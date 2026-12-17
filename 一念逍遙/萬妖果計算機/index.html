@@ -133,9 +133,10 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
   body.side-collapsed .sidebar{transform:translateX(-100%)}
   body.side-collapsed .btn-menu{display:block}
   body.side-collapsed .bottombar{left:0}
-  body.side-collapsed .wrap{padding-left:72px}
+  body.side-collapsed{padding-left:72px}
 }
 @media (max-width:899px){.btn-collapse{display:none}}
+@media (min-width:600px) and (max-width:899px){body{padding-left:72px}}
 </style>
 </head>
 <body>
