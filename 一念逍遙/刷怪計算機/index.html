@@ -226,8 +226,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .collapse-head h2{margin:0}
 .jump-btn{display:none}
 @media (max-width:719px){
-.jump-btn{display:block;position:fixed;right:14px;bottom:96px;z-index:40;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:10px 14px;font-weight:800;box-shadow:0 4px 16px rgba(0,0,0,.25);cursor:pointer}
-.jump-menu{position:fixed;right:14px;bottom:148px;z-index:40;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 8px 24px rgba(0,0,0,.3);display:flex;flex-direction:column;min-width:150px}
+.jump-btn{display:block;position:fixed;right:14px;bottom:18px;z-index:40;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:10px 14px;font-weight:800;box-shadow:0 4px 16px rgba(0,0,0,.25);cursor:pointer}
+.jump-menu{position:fixed;right:14px;bottom:70px;z-index:40;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 8px 24px rgba(0,0,0,.3);display:flex;flex-direction:column;min-width:150px}
 .jump-menu[hidden]{display:none}
 .jump-menu button{background:none;border:none;color:var(--ink);text-align:left;padding:10px 12px;font-size:.95rem;font-weight:700;cursor:pointer;border-radius:8px}
 }
@@ -270,7 +270,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 </style>
 <script>(function(){try{var t=localStorage.getItem("shuaguai.theme.v1");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
 </head>
-<body class="has-bottombar">
+<body>
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
 <nav class="sidebar" id="sidebar"><div class="brand">一念逍遙</div><button type="button" class="btn-collapse" id="btn-collapse" aria-label="收合側欄">◀</button><a href="../">目錄</a><a href="../刷怪計算機/" class="active">刷怪計算機</a><a href="../萬妖果計算機/">萬妖果計算機</a><a href="../星痕計算機/">星痕計算機</a><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
@@ -430,15 +430,6 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
   <button type="button" data-jump="sec-skills">神通排行</button>
   <button type="button" data-jump="sec-spots">怪點效率</button>
 </nav>
-<div class="bottombar" id="bottombar">
-  <div class="inner">
-    <div class="rate">
-      <div class="k">擊殺上限</div>
-      <div class="v" id="bar-rate">—</div>
-    </div>
-    <div class="effs" id="bar-effs"></div>
-  </div>
-</div>
 
 <script>
 (() => {
@@ -1202,9 +1193,6 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     bar.style.width = Math.min(r.rate, 1) * 100 + "%";
     bar.style.background = "var(--" + vc + ")";
 
-    $("bar-rate").textContent = hasPanel ? String(r.theory) : "—";
-    $("bar-effs").innerHTML = "神通效率 <b>" + r.skillEff.toFixed(2) + "</b> / 需求 <b>" +
-      r.needEff.toFixed(2) + "</b><br>出怪量 <b>" + r.spawn.toFixed(2) + " 隻</b>";
 
     /* 研習分頁 */
     var yanxiHp = state.yanxi.hpAuto ? r.HP : state.yanxi.hp;
@@ -1331,8 +1319,6 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     $("tab-yanxi").setAttribute("aria-selected", panel ? "false" : "true");
     $("main-panel").hidden = !panel;
     $("main-yanxi").hidden = panel;
-    $("bottombar").hidden = !panel;
-    document.body.className = panel ? "has-bottombar" : "";
   }
   $("tab-panel").addEventListener("click", function () { setTab(true); });
   $("tab-yanxi").addEventListener("click", function () { setTab(false); });
