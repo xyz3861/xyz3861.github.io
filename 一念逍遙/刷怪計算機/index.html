@@ -1393,15 +1393,14 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
       var row = document.createElement("div");
       row.className = "preset-row";
       var name = document.createElement("span");
-      name.className = "pname"; name.textContent = p.name;
+      name.className = "pname"; name.textContent = p.name + (activePresetId === p.id ? "（目前方案）" : "");
       var meta = document.createElement("span");
       meta.className = "pmeta";
-      meta.textContent = (activePresetId === p.id ? "目前方案" : "") +
-        (p.updated_at
-          ? (activePresetId === p.id ? " · " : "") + new Date(p.updated_at).toLocaleString("zh-TW", {
-              month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit"
-            }) + " 更新"
-          : "");
+      meta.textContent = p.updated_at
+        ? new Date(p.updated_at).toLocaleString("zh-TW", {
+            month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit"
+          }) + " 更新"
+        : "";
       var spacer = document.createElement("span");
       spacer.className = "spacer";
       row.appendChild(name); row.appendChild(meta); row.appendChild(spacer);

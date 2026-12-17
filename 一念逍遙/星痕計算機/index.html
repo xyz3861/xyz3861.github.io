@@ -597,7 +597,7 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
       var row = document.createElement("div"); row.className = "preset-row";
       var name = document.createElement("span"); name.className = "pname"; name.textContent = p.name + (p.id === activePresetId ? "（目前方案）" : "");
       var time = document.createElement("span"); time.className = "ptime";
-      time.textContent = new Date(p.updated_at).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+      time.textContent = new Date(p.updated_at).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) + " 更新";
       row.appendChild(name); row.appendChild(time);
       [["載入", "load"], ["儲存", "save"], ["改名", "rename"], ["刪除", "delete"]].forEach(function (pair) {
         var b = document.createElement("button");
