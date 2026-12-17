@@ -267,6 +267,15 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 @media (max-width:719px){.head-auth #auth-status{display:none}}
 .announce{align-items:center}.announce button{min-height:0;line-height:1}
 @media (min-width:900px){.wrap{max-width:880px;padding:0 28px 28px}}
+
+@media (max-width:719px){
+  .preset-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .preset-row .pname{grid-column:span 2;min-width:0}
+  .preset-row .pmeta,.preset-row .ptime{grid-column:span 2;text-align:right;align-self:center}
+  .preset-row .spacer{display:none}
+  .preset-row .btn-small{width:100%;padding:8px 2px}
+  .preset-row input.rename{grid-column:span 4}
+}
 </style>
 <script>(function(){try{var t=localStorage.getItem("shuaguai.theme.v1");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
 </head>

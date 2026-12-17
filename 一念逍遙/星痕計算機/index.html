@@ -206,6 +206,15 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
   .xh-card .prev div.cur{background:var(--gold-soft,#f6ecd2);font-weight:900}
   .xh-card .ref{color:var(--muted);font-size:.75rem;text-align:center;margin-top:8px;line-height:1.5}
 }
+
+@media (max-width:719px){
+  .preset-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .preset-row .pname{grid-column:span 2;min-width:0}
+  .preset-row .pmeta,.preset-row .ptime{grid-column:span 2;text-align:right;align-self:center}
+  .preset-row .spacer{display:none}
+  .preset-row .btn-small{width:100%;padding:8px 2px}
+  .preset-row input.rename{grid-column:span 4}
+}
 </style>
 <script>(function(){try{var t=localStorage.getItem("shuaguai.theme.v1");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
 </head>
