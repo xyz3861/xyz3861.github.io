@@ -187,12 +187,11 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .collapse-head h2{margin:0}
 .notice{color:var(--muted);font-size:.85rem;margin:8px 0 0}
 
-.xh-table{border-collapse:separate;border-spacing:4px;min-width:820px}
-.xh-table th,.xh-table td{border-radius:10px;padding:12px 8px;font-size:1rem}
+.xh-table{min-width:0;table-layout:fixed}
+.xh-table th:first-child,.xh-table td.rowhead{width:92px}
 .xh-table tbody tr:nth-child(even) td:not(.cur){background:var(--surface-2)}
 .xh-table tbody tr:nth-child(2) td{border-bottom:3px solid var(--accent)}
 .xh-table tbody tr:nth-child(6) td{border-bottom:3px solid var(--accent)}
-.xh-table input,.xh-table select{padding:10px 6px;font-size:1rem}
 </style>
 <script>(function(){try{var t=localStorage.getItem("shuaguai.theme.v1");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
 </head>
