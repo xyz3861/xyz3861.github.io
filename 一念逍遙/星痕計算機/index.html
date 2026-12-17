@@ -452,5 +452,23 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
   $("btn-head-logout").addEventListener("click", function () { auth.signOut(); });
 })();
 </script>
+<script>
+(function () {
+  var themeBtn = document.getElementById("btn-theme");
+  function currentTheme() {
+    var t = document.documentElement.getAttribute("data-theme");
+    if (t) return t;
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  function paintThemeBtn() { themeBtn.textContent = currentTheme() === "dark" ? "☀️" : "🌙"; }
+  paintThemeBtn();
+  themeBtn.addEventListener("click", function () {
+    var next = currentTheme() === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try { localStorage.setItem("shuaguai.theme.v1", next); } catch (e) {}
+    paintThemeBtn();
+  });
+})();
+</script>
 </body>
 </html>
