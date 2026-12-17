@@ -766,6 +766,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     if (cloudQueueHandler) { try { cloudQueueHandler(); } catch (e) { /* sync errors stay in sync bar */ } }
   }
   var confirmDeleteId = null;
+  var confirmAction = null; /* { id, type: "load" | "overwrite" } */
   var saveTimer = null;
 
   /* ---- save status / notices ---- */
@@ -1085,23 +1086,50 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
         row.appendChild(b);
         return b;
       }
-      addBtn("載入", "載入方案 " + p.name, false, function () {
-        state = sanitizeState(clone(p.state));
-        syncInputs();
-        render();
-        autosaveNow();
-        markLocalChange();
-        showNotice("已載入方案「" + p.name + "」。");
-        showPresetError("");
-      });
-      addBtn("覆寫", "以目前設定覆寫方案 " + p.name, false, function () {
-        p.state = clone(state);
-        p.updated_at = Date.now();
-        presets.sort(function (a, b) { return b.updated_at - a.updated_at; });
-        if (persistPresets()) { showNotice("已覆寫方案「" + p.name + "」。"); markLocalChange(); }
-        else showPresetError("儲存方案失敗：此瀏覽環境無法使用 localStorage。");
-        renderPresets();
-      });
+      if (confirmAction && confirmAction.id === p.id && confirmAction.type === "load") {
+        addBtn("確認載入", "確認載入方案 " + p.name, true, function () {
+          confirmAction = null;
+          state = sanitizeState(clone(p.state));
+          syncInputs();
+          render();
+          autosaveNow();
+          markLocalChange();
+          showNotice("已載入方案「" + p.name + "」。");
+          showPresetError("");
+          renderPresets();
+        });
+        addBtn("取消", "取消載入", false, function () {
+          confirmAction = null;
+          renderPresets();
+        });
+      } else {
+        addBtn("載入", "載入方案 " + p.name, false, function () {
+          confirmAction = { id: p.id, type: "load" };
+          confirmDeleteId = null;
+          renderPresets();
+        });
+      }
+      if (confirmAction && confirmAction.id === p.id && confirmAction.type === "overwrite") {
+        addBtn("確認覆寫", "確認以目前設定覆寫方案 " + p.name, true, function () {
+          confirmAction = null;
+          p.state = clone(state);
+          p.updated_at = Date.now();
+          presets.sort(function (a, b) { return b.updated_at - a.updated_at; });
+          if (persistPresets()) { showNotice("已覆寫方案「" + p.name + "」。"); markLocalChange(); }
+          else showPresetError("儲存方案失敗：此瀏覽環境無法使用 localStorage。");
+          renderPresets();
+        });
+        addBtn("取消", "取消覆寫", false, function () {
+          confirmAction = null;
+          renderPresets();
+        });
+      } else {
+        addBtn("覆寫", "以目前設定覆寫方案 " + p.name, false, function () {
+          confirmAction = { id: p.id, type: "overwrite" };
+          confirmDeleteId = null;
+          renderPresets();
+        });
+      }
       if (confirmDeleteId === p.id) {
         addBtn("確認刪除", "確認刪除方案 " + p.name, true, function () {
           presets = presets.filter(function (x) { return x.id !== p.id; });
