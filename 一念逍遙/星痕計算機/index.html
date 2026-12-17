@@ -533,6 +533,19 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
   var presets = lsGet("xinghen.presets.v1", []);
   var deleted = lsGet("xinghen.deletedPresets.v1", []);
   var pendingConfirm = null;
+  var activePresetId = lsGet("xinghen.activePresetId.v1", null);
+  var baseline = lsGet("xinghen.baselineState.v1", null);
+  if (!baseline) { baseline = getState(); lsSet("xinghen.baselineState.v1", baseline); }
+  function setBaseline(state, presetId) {
+    baseline = state; activePresetId = presetId;
+    lsSet("xinghen.baselineState.v1", baseline);
+    lsSet("xinghen.activePresetId.v1", activePresetId);
+  }
+  function isDirty() {
+    var cur = getState();
+    return FIELDS.some(function (id) { return String(cur[id] == null ? "" : cur[id]) !== String(baseline[id] == null ? "" : baseline[id]); });
+  }
+  function activePreset() { return presets.filter(function (x) { return x.id === activePresetId; })[0] || null; }
   function persistPresets() {
     lsSet("xinghen.presets.v1", presets);
     if (presets.length) lsSet("xinghen.presetsBackup.v1", presets);
@@ -552,7 +565,7 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
     }
     presets.slice().sort(function (a, b) { return b.updated_at - a.updated_at; }).forEach(function (p) {
       var row = document.createElement("div"); row.className = "preset-row";
-      var name = document.createElement("span"); name.className = "pname"; name.textContent = p.name;
+      var name = document.createElement("span"); name.className = "pname"; name.textContent = p.name + (p.id === activePresetId ? "（目前方案）" : "");
       var time = document.createElement("span"); time.className = "ptime";
       time.textContent = new Date(p.updated_at).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
       row.appendChild(name); row.appendChild(time);
@@ -586,6 +599,34 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
       input.addEventListener("keydown", function (e) { if (e.key === "Enter") doRename(); if (e.key === "Escape") renderPresets(); });
       return;
     }
+    if ((action === "load" || action === "save") && p.id !== activePresetId && isDirty()
+        && !(pendingConfirm && pendingConfirm.id === p.id && pendingConfirm.action === action + "-dirty-ok")) {
+      var ap = activePreset();
+      if (ap) {
+        pendingConfirm = { id: p.id, action: action + "-dirty-save" };
+        renderPresets();
+        notice("目前設定已更動，還未儲存到方案「" + ap.name + "」。再按一次「" + (action === "load" ? "載入" : "儲存") + "」會先儲存到「" + ap.name + "」再繼續；按其他按鈕取消。");
+        return;
+      }
+      pendingConfirm = { id: p.id, action: action + "-dirty-ok" };
+      renderPresets();
+      notice("目前設定已更動，還未儲存成方案。再按一次「" + (action === "load" ? "載入" : "儲存") + "」直接繼續，或先在上方輸入名稱儲存。");
+      return;
+    }
+    if (pendingConfirm && pendingConfirm.id === p.id && pendingConfirm.action === action + "-dirty-save") {
+      var ap2 = activePreset();
+      if (ap2) { ap2.state = getState(); ap2.updated_at = Date.now(); persistPresets(); }
+      pendingConfirm = { id: p.id, action: action };
+      renderPresets();
+      notice("已先儲存到目前方案。再按一次「確認" + (action === "load" ? "載入" : "儲存") + "」繼續。");
+      return;
+    }
+    if (pendingConfirm && pendingConfirm.id === p.id && pendingConfirm.action === action + "-dirty-ok") {
+      pendingConfirm = { id: p.id, action: action };
+      renderPresets();
+      notice("再按一次「確認" + (action === "load" ? "載入" : "儲存") + "」繼續。");
+      return;
+    }
     if (!pendingConfirm || pendingConfirm.id !== p.id || pendingConfirm.action !== action) {
       pendingConfirm = { id: p.id, action: action };
       renderPresets();
@@ -595,10 +636,11 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
       return;
     }
     pendingConfirm = null;
-    if (action === "load") { applyState(p.state); markChange(); notice("已載入方案「" + p.name + "」。"); }
-    if (action === "save") { p.state = getState(); p.updated_at = Date.now(); persistPresets(); markChange(); notice("已儲存到方案「" + p.name + "」。"); }
+    if (action === "load") { applyState(p.state); setBaseline(getState(), p.id); markChange(); notice("已載入方案「" + p.name + "」。"); }
+    if (action === "save") { p.state = getState(); p.updated_at = Date.now(); persistPresets(); setBaseline(getState(), p.id); markChange(); notice("已儲存到方案「" + p.name + "」。"); }
     if (action === "delete") {
       presets = presets.filter(function (x) { return x.id !== p.id; });
+      if (activePresetId === p.id) setBaseline(getState(), null);
       deleted.push({ id: p.id, at: Date.now() });
       persistPresets(); markChange(); notice("已刪除方案「" + p.name + "」。");
     }
@@ -620,6 +662,8 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
       presets.push({ id: Date.now(), name: name, state: getState(), updated_at: Date.now() });
     }
     $("preset-name").value = "";
+    var savedP = presets.filter(function (x) { return x.name === name; })[0];
+    if (savedP) setBaseline(getState(), savedP.id);
     persistPresets(); markChange(); renderPresets();
     notice("已儲存方案「" + name + "」。");
   });
