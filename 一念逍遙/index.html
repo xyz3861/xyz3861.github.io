@@ -163,6 +163,9 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .preset-row .spacer{flex:1}
 .btn-small{border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:9px;font-weight:700;font-size:.85rem;cursor:pointer;padding:7px 12px;min-height:2.5rem}
 .btn-small.danger{color:var(--bad)}
+.unsaved-reminder{border:1px solid var(--warn);background:var(--warn-soft);border-radius:12px;padding:12px;margin-top:10px}
+.unsaved-reminder p{margin:0 0 10px;font-size:.92rem;line-height:1.55;color:var(--ink)}
+.unsaved-reminder .actions{display:flex;flex-wrap:wrap;gap:8px}
 .field-error{color:var(--bad);font-size:.85rem;margin-top:8px}
 .notice{color:var(--good);font-size:.85rem;margin-top:8px}
 [hidden]{display:none!important}
@@ -198,6 +201,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     </div>
     <p class="field-error" id="preset-error" role="alert" hidden></p>
     <p class="notice" id="notice" role="status" hidden></p>
+    <div class="unsaved-reminder" id="unsaved-reminder" role="alertdialog" aria-label="未儲存提醒" hidden></div>
     <div id="preset-list" style="margin-top:8px"></div>
     <p class="save-status" id="save-status" role="status">變更欄位後會自動儲存。</p>
   </section>
@@ -702,6 +706,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
   var PRESETS_KEY = "shuaguai.presets.v1";
   var DEVICE_KEY = "shuaguai.deviceId.v1";
   var UPDATED_KEY = "shuaguai.updatedAt.v1";
+  var ACTIVE_PRESET_KEY = "shuaguai.activePresetId.v1";
+  var BASELINE_KEY = "shuaguai.baselineState.v1";
   var storageOk = (function () {
     try {
       var k = "__shuaguai_test__";
@@ -767,7 +773,52 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
   }
   var confirmDeleteId = null;
   var confirmAction = null; /* { id, type: "load" | "overwrite" } */
+  var pendingUnsaved = null; /* { id, type } 等待未儲存提醒選擇的目標動作 */
   var saveTimer = null;
+
+  /* ---- 目前方案與未儲存判斷 ----
+     activePresetId：最後一次載入／儲存／覆寫的方案。
+     baselineState：最後一次載入／儲存／覆寫／清空時的設定基準。
+     自動儲存不更新基準，所以改了欄位但沒存進方案仍算未儲存。 */
+  var activePresetId = parseInt(storeGet(ACTIVE_PRESET_KEY) || "", 10);
+  if (!Number.isFinite(activePresetId)) activePresetId = null;
+  var baselineState = null;
+  try {
+    var rawBaseline = storeGet(BASELINE_KEY);
+    if (rawBaseline) baselineState = sanitizeState(JSON.parse(rawBaseline));
+  } catch (e) { baselineState = null; }
+  function findPreset(id) {
+    var found = null;
+    presets.forEach(function (x) { if (x.id === id) found = x; });
+    return found;
+  }
+  if (activePresetId !== null && !findPreset(activePresetId)) activePresetId = null;
+  if (!baselineState) {
+    /* 首次使用此功能：以開啟當下的設定為基準，避免誤報 */
+    baselineState = sanitizeState(clone(state));
+    storeSet(BASELINE_KEY, JSON.stringify(baselineState));
+  }
+  function normalizedStateJSON(s) {
+    return JSON.stringify(sanitizeState(clone(s)));
+  }
+  function setBaseline(s, presetId) {
+    baselineState = sanitizeState(clone(s));
+    storeSet(BASELINE_KEY, JSON.stringify(baselineState));
+    if (presetId !== undefined) {
+      activePresetId = presetId;
+      if (presetId === null) {
+        try { window.localStorage.removeItem(ACTIVE_PRESET_KEY); } catch (e) {}
+      } else {
+        storeSet(ACTIVE_PRESET_KEY, String(presetId));
+      }
+    }
+  }
+  function hasUnsavedChanges() {
+    var active = activePresetId !== null ? findPreset(activePresetId) : null;
+    var base = active ? active.state : baselineState;
+    if (!base) return false;
+    return normalizedStateJSON(state) !== normalizedStateJSON(base);
+  }
 
   /* ---- save status / notices ---- */
   function setSaveStatus(text, isErr) {
@@ -1048,15 +1099,93 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 
   $("btn-reset").addEventListener("click", function () {
     state = clone(DEFAULT_STATE);
+    pendingUnsaved = null;
+    setBaseline(state, null);
     syncInputs();
     render();
     autosaveNow();
     markLocalChange();
     showNotice("已清空設定，所有欄位回到空白。");
+    renderPresets();
     showPresetError("");
   });
 
   /* ---- presets ---- */
+  function renderUnsavedReminder() {
+    var box = $("unsaved-reminder");
+    if (!pendingUnsaved) { box.hidden = true; box.innerHTML = ""; return; }
+    var target = findPreset(pendingUnsaved.id);
+    if (!target) { pendingUnsaved = null; box.hidden = true; box.innerHTML = ""; return; }
+    var active = activePresetId !== null ? findPreset(activePresetId) : null;
+    var actionWord = pendingUnsaved.type === "load" ? "載入" : "覆寫";
+    box.innerHTML = "";
+    var text = document.createElement("p");
+    text.textContent = active
+      ? "目前設定已更動，還未儲存到方案「" + active.name + "」，是否要先儲存？儲存後會再請你確認" + actionWord + "方案「" + target.name + "」。"
+      : "目前設定已更動，還未儲存到任何方案，是否要先儲存？按「先儲存」會請你輸入方案名稱，儲存後請再按一次" + actionWord + "。";
+    box.appendChild(text);
+    var actions = document.createElement("div");
+    actions.className = "actions";
+    function addChoice(label, fn) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn-small";
+      b.textContent = label;
+      b.addEventListener("click", fn);
+      actions.appendChild(b);
+    }
+    addChoice("先儲存", function () {
+      var pending = pendingUnsaved;
+      pendingUnsaved = null;
+      if (active) {
+        active.state = clone(state);
+        active.updated_at = Date.now();
+        presets.sort(function (a, b) { return b.updated_at - a.updated_at; });
+        if (persistPresets()) {
+          setBaseline(state, active.id);
+          showNotice("已儲存到方案「" + active.name + "」。");
+          showPresetError("");
+          markLocalChange();
+        } else {
+          showPresetError("儲存方案失敗：此瀏覽環境無法使用 localStorage。");
+        }
+        confirmAction = pending;
+        renderPresets();
+      } else {
+        renderPresets();
+        showPresetError("請輸入方案名稱儲存目前設定，儲存後再按一次" + actionWord + "。");
+        var input = $("preset-name");
+        input.scrollIntoView({ block: "center" });
+        input.focus();
+      }
+    });
+    addChoice("不儲存，繼續", function () {
+      confirmAction = pendingUnsaved;
+      pendingUnsaved = null;
+      renderPresets();
+    });
+    addChoice("取消", function () {
+      pendingUnsaved = null;
+      renderPresets();
+    });
+    box.appendChild(actions);
+    box.hidden = false;
+  }
+
+  /* 按下載入／覆寫：有未儲存更動先提醒，否則直接進二次確認。
+     按目前方案自己的覆寫本身就是儲存，不跳提醒。 */
+  function startPresetAction(p, type) {
+    confirmDeleteId = null;
+    if (!(type === "overwrite" && activePresetId === p.id) && hasUnsavedChanges()) {
+      pendingUnsaved = { id: p.id, type: type };
+      confirmAction = null;
+    } else {
+      pendingUnsaved = null;
+      confirmAction = { id: p.id, type: type };
+    }
+    renderPresets();
+  }
+
   function renderPresets() {
     var wrap = $("preset-list");
     wrap.innerHTML = "";
@@ -1067,11 +1196,12 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
       name.className = "pname"; name.textContent = p.name;
       var meta = document.createElement("span");
       meta.className = "pmeta";
-      meta.textContent = p.updated_at
-        ? new Date(p.updated_at).toLocaleString("zh-TW", {
-            month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit"
-          }) + " 更新"
-        : "";
+      meta.textContent = (activePresetId === p.id ? "目前方案" : "") +
+        (p.updated_at
+          ? (activePresetId === p.id ? " · " : "") + new Date(p.updated_at).toLocaleString("zh-TW", {
+              month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit"
+            }) + " 更新"
+          : "");
       var spacer = document.createElement("span");
       spacer.className = "spacer";
       row.appendChild(name); row.appendChild(meta); row.appendChild(spacer);
@@ -1090,6 +1220,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
         addBtn("確認載入", "確認載入方案 " + p.name, true, function () {
           confirmAction = null;
           state = sanitizeState(clone(p.state));
+          setBaseline(state, p.id);
           syncInputs();
           render();
           autosaveNow();
@@ -1104,9 +1235,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
         });
       } else {
         addBtn("載入", "載入方案 " + p.name, false, function () {
-          confirmAction = { id: p.id, type: "load" };
-          confirmDeleteId = null;
-          renderPresets();
+          startPresetAction(p, "load");
         });
       }
       if (confirmAction && confirmAction.id === p.id && confirmAction.type === "overwrite") {
@@ -1115,7 +1244,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
           p.state = clone(state);
           p.updated_at = Date.now();
           presets.sort(function (a, b) { return b.updated_at - a.updated_at; });
-          if (persistPresets()) { showNotice("已覆寫方案「" + p.name + "」。"); markLocalChange(); }
+          if (persistPresets()) { setBaseline(state, p.id); showNotice("已覆寫方案「" + p.name + "」。"); markLocalChange(); }
           else showPresetError("儲存方案失敗：此瀏覽環境無法使用 localStorage。");
           renderPresets();
         });
@@ -1125,15 +1254,15 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
         });
       } else {
         addBtn("覆寫", "以目前設定覆寫方案 " + p.name, false, function () {
-          confirmAction = { id: p.id, type: "overwrite" };
-          confirmDeleteId = null;
-          renderPresets();
+          startPresetAction(p, "overwrite");
         });
       }
       if (confirmDeleteId === p.id) {
         addBtn("確認刪除", "確認刪除方案 " + p.name, true, function () {
           presets = presets.filter(function (x) { return x.id !== p.id; });
           confirmDeleteId = null;
+          if (pendingUnsaved && pendingUnsaved.id === p.id) pendingUnsaved = null;
+          if (activePresetId === p.id) setBaseline(baselineState || state, null);
           if (persistPresets()) { showNotice("方案已刪除。"); markLocalChange(); }
           else showPresetError("刪除方案失敗：此瀏覽環境無法使用 localStorage。");
           renderPresets();
@@ -1145,11 +1274,14 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
       } else {
         addBtn("刪除", "刪除方案 " + p.name, true, function () {
           confirmDeleteId = p.id;
+          confirmAction = null;
+          pendingUnsaved = null;
           renderPresets();
         });
       }
       wrap.appendChild(row);
     });
+    renderUnsavedReminder();
   }
 
   function submitPreset() {
@@ -1157,19 +1289,24 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     if (!name) { showPresetError("請輸入方案名稱。"); return; }
     var existing = null;
     presets.forEach(function (p) { if (p.name === name) existing = p; });
+    var saved;
     if (existing) {
       existing.state = clone(state);
       existing.updated_at = Date.now();
+      saved = existing;
     } else {
-      presets.push({
+      saved = {
         id: Date.now(),
         name: name,
         state: clone(state),
         updated_at: Date.now()
-      });
+      };
+      presets.push(saved);
     }
     presets.sort(function (a, b) { return b.updated_at - a.updated_at; });
     if (persistPresets()) {
+      setBaseline(state, saved.id);
+      pendingUnsaved = null;
       showNotice(existing ? "已覆寫方案「" + name + "」。" : "已儲存方案「" + name + "」。");
       showPresetError("");
       $("preset-name").value = "";
@@ -1205,6 +1342,18 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
       try {
         if (data && data.settings) state = sanitizeState(clone(data.settings));
         if (data && data.presets) presets = sanitizePresets(clone(data.presets));
+        /* 遠端設定是已同步的狀態，不算未儲存：以它為基準，
+           若與某方案完全相同就認那個方案為目前方案。 */
+        pendingUnsaved = null;
+        confirmAction = null;
+        confirmDeleteId = null;
+        var matched = null;
+        presets.forEach(function (x) {
+          if (normalizedStateJSON(x.state) === normalizedStateJSON(state)) {
+            if (!matched || x.id === activePresetId) matched = x;
+          }
+        });
+        setBaseline(state, matched ? matched.id : null);
         localUpdatedAt = remoteUpdatedAt || Date.now();
         storeSet(UPDATED_KEY, String(localUpdatedAt));
         storeSet(AUTOSAVE_KEY, JSON.stringify(state));
