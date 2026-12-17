@@ -1113,6 +1113,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
           '<div class="main"><div class="title">' +
           '<span class="sname">' + esc(sk.name) + "</span>" +
           '<span class="tag">' + esc(sk.flow) + " · " + esc(sk.realm) + "</span>" +
+          '<span class="minmult">單攻最低倍率 <b>' + fmtPct(sk.minMult) + "</b></span>" +
           '<span class="eff"><span class="num">' + sk.eff.toFixed(2) + '</span><div class="lbl">清怪效率</div></span><span class="chev">▾</span>' +
           '</div><div class="detail">' +
           "<span>目標數 <b>" + fmtTrim(sk.target) + "</b></span>" +
