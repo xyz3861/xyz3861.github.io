@@ -148,6 +148,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .skill .detail{display:none;flex-wrap:wrap;gap:4px 14px;margin-top:5px;font-size:.85rem;color:var(--muted)}
 .skill.open .detail{display:flex}
 .skill .minmult{font-size:.85rem;color:var(--muted)}
+.skill .mult-line{font-size:.85rem;color:var(--muted)}
+@media (max-width:719px){.skill .mult-line{order:10;flex-basis:100%}}
 .skill .chev{color:var(--muted);font-size:.8rem;transition:transform .15s}
 .skill.open .chev{transform:rotate(180deg)}
 .skill .detail b{color:var(--ink);font-weight:700}
@@ -1115,12 +1117,11 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
           '<div class="main"><div class="title">' +
           '<span class="sname">' + esc(sk.name) + "</span>" +
           '<span class="tag">' + esc(sk.flow) + " · " + esc(sk.realm) + "</span>" +
-          '<span class="minmult">神通倍率 <b>' +
+          '<span class="mult-line">神通倍率 <b>' +
           ((sk.flow === "體" || sk.flow === "劍" || sk.flow === "血")
             ? "物攻 " + fmtPct(sk.pMult) + " · 法攻 " + fmtPct(sk.mMult)
             : "法攻 " + fmtPct(sk.mMult) + " · 物攻 " + fmtPct(sk.pMult)) +
-          "</b></span>" +
-          '<span class="minmult">單攻最低倍率 <b>' + fmtPct(sk.minMult) + "</b></span>" +
+          "</b>　單攻最低倍率 <b>" + fmtPct(sk.minMult) + "</b></span>" +
           '<span class="eff"><span class="num">' + sk.eff.toFixed(2) + '</span><div class="lbl">清怪效率</div></span><span class="chev">▾</span>' +
           '</div><div class="detail">' +
           "<span>目標數 <b>" + fmtTrim(sk.target) + "</b></span>" +
