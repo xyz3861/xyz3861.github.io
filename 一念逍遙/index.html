@@ -278,9 +278,6 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
       <h2>自身面板</h2>
       <p class="hint">填入人物面板數值；有效攻擊 = 人物攻擊 + 中天攻擊加成 + 基礎攻擊 × 萬界攻擊加成。</p>
       <div class="grid" id="panel-fields"></div>
-      <div class="stats">
-        <div class="stat gold"><div class="k">對怪會心率</div><div class="v" id="out-crate">—</div></div>
-      </div>
       <table class="thr">
         <thead><tr><th>攻擊類型</th><th>單段會心秒怪門檻</th><th>單段直接秒怪門檻</th></tr></thead>
         <tbody>
@@ -931,6 +928,10 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
       '<span class="unit">' + f[2] + "</span></div>";
     panelWrap.appendChild(div);
   });
+  var crateDiv = document.createElement("div");
+  crateDiv.className = "field";
+  crateDiv.innerHTML = '<label>對怪會心率</label><div class="stat gold" style="padding:8px 12px"><div class="v" id="out-crate" style="margin:0">—</div></div>';
+  panelWrap.appendChild(crateDiv);
 
   var flowsWrap = $("flows");
   FLOWS.forEach(function (f) {
