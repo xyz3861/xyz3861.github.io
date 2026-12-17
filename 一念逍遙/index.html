@@ -107,6 +107,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .stat .v{font-size:1.22rem;font-weight:900;margin-top:2px;overflow-wrap:anywhere}
 .stat .v small{font-size:.8rem;font-weight:700;color:var(--muted)}
 .stat.gold{background:var(--gold-soft);border-color:transparent}
+.stat.high{background:var(--gold-soft);border-color:var(--gold)}
+.stat.high .v{color:var(--gold)}
 .stat.gold .v{color:var(--gold)}
 .thr{width:100%;border-collapse:collapse;margin-top:14px;font-size:.95rem}
 .thr th,.thr td{padding:9px 8px;text-align:right;border-top:1px solid var(--line)}
@@ -265,10 +267,10 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
         <div class="field"><label for="in-candle">妖燭</label><select id="in-candle"></select></div>
       </div>
       <div class="stats">
-        <div class="stat"><div class="k" id="out-hp-label">菁英怪血量</div><div class="v" id="out-hp">—</div></div>
-        <div class="stat"><div class="k" id="out-resist-label">菁英怪會抗</div><div class="v" id="out-resist">—</div></div>
-        <div class="stat"><div class="k" id="out-candle-label">妖燭血量</div><div class="v" id="out-candle-hp">—</div></div>
-        <div class="stat"><div class="k" id="out-candle-resist-label">妖燭會抗</div><div class="v" id="out-candle-resist">—</div></div>
+        <div class="stat" id="stat-hp"><div class="k" id="out-hp-label">菁英怪血量</div><div class="v" id="out-hp">—</div></div>
+        <div class="stat" id="stat-resist"><div class="k" id="out-resist-label">菁英怪會抗</div><div class="v" id="out-resist">—</div></div>
+        <div class="stat" id="stat-candle-hp"><div class="k" id="out-candle-label">妖燭血量</div><div class="v" id="out-candle-hp">—</div></div>
+        <div class="stat" id="stat-candle-resist"><div class="k" id="out-candle-resist-label">妖燭會抗</div><div class="v" id="out-candle-resist">—</div></div>
       </div>
     </section>
 
@@ -1001,6 +1003,10 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     $("out-candle-hp").textContent = fmtYi(r.candleHp);
     $("out-candle-resist-label").textContent = state.candle === "不開" ? "妖燭會抗" : state.candle + "妖燭會抗";
     $("out-candle-resist").innerHTML = state.candle === "不開" ? "—" : r.candleResist.toFixed(2) + " <small>萬</small>";
+    $("stat-hp").classList.toggle("high", r.hp >= r.candleHp && r.hp > 0);
+    $("stat-candle-hp").classList.toggle("high", r.candleHp > r.hp);
+    $("stat-resist").classList.toggle("high", r.baseResist >= r.candleResist);
+    $("stat-candle-resist").classList.toggle("high", state.candle !== "不開" && r.candleResist > r.baseResist);
     $("out-crate").textContent = state.crit == null ? "—" : fmtPct(r.crate);
 
     $("out-ma").textContent = "有效攻擊 " + fmtYi(r.ma);
