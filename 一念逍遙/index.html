@@ -84,18 +84,53 @@ button{font:inherit;color:inherit}
   .bottombar{left:220px}
 }
 .sidebar .btn-theme{position:static;margin-top:auto;align-self:center;width:48px;height:48px;border-radius:999px;background:var(--surface-2);font-size:1.3rem}
+
+/* 公告欄 */
+:root{--warn:#9a7414;--warn-soft:#f6ecd2}
+@media (prefers-color-scheme:dark){:root{--warn:#e3c878;--warn-soft:#2c2a18}}
+:root[data-theme="dark"]{--warn:#e3c878;--warn-soft:#2c2a18}
+:root[data-theme="light"]{--warn:#9a7414;--warn-soft:#f6ecd2}
+.announce{border:1px solid var(--warn);background:var(--warn-soft);border-radius:12px;padding:8px 14px;margin:14px 0 0;display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.announce[hidden]{display:none}
+.announce .a-text{flex:1;font-size:.95rem;line-height:1.6;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.announce.open .a-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.announce .a-tag{font-weight:900;color:var(--warn);margin-right:6px}
+.announce button{border:none;background:none;color:var(--muted);font-size:1rem;cursor:pointer;padding:2px 6px;min-height:0}
+.announce-edit textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--ink);padding:9px 10px;font-size:1rem;font-family:inherit;min-height:64px}
+.announce-edit .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.announce-edit button{border:1px solid var(--line);background:var(--surface-2);color:var(--accent);border-radius:10px;font-weight:700;font-size:.9rem;cursor:pointer;padding:8px 14px;min-height:2.5rem}
+.announce-edit .notice{color:var(--muted);font-size:.85rem;margin:8px 0 0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px;margin-top:14px}
+.card h2{font-family:"Songti TC","PMingLiU","Noto Serif TC",serif;font-size:1.12rem;font-weight:900;margin:0 0 10px}
+.card[hidden]{display:none}
 </style>
 </head>
 <body>
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
 <nav class="sidebar" id="sidebar"><div class="brand">一念逍遙</div><a href="" class="active">目錄</a><a href="刷怪計算機/">刷怪計算機</a><a href="萬妖果計算機/">萬妖果計算機</a><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
+  <section class="card announce-edit" id="announce-edit" hidden>
+    <h2>公告管理</h2>
+    <textarea id="announce-input" placeholder="公告內容（只有你看得到這個編輯框）" maxlength="500"></textarea>
+    <div class="row">
+      <button type="button" id="btn-announce-publish">發布公告</button>
+      <button type="button" id="btn-announce-clear">清除公告</button>
+    </div>
+    <p class="notice" id="announce-notice" role="status" hidden></p>
+  </section>
+  <p style="text-align:right;margin-top:14px"><button type="button" id="btn-owner-login" hidden style="border:none;background:none;color:var(--muted);font-size:.82rem;cursor:pointer">站長登入</button></p>
+
 
 <div class="wrap">
   <header class="page-head">
     <h1>一念逍遙計算機</h1>
     <p>選一個計算機開始。</p>
   </header>
+  <div class="announce" id="announce" hidden>
+    <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
+    <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
+  </div>
+
 
   <nav class="list">
     <a class="tool" href="刷怪計算機/">
@@ -141,6 +176,78 @@ function close(){s.classList.remove("open");d.classList.remove("show");}
 b.addEventListener("click",function(){s.classList.toggle("open");d.classList.toggle("show",s.classList.contains("open"));});
 d.addEventListener("click",close);
 s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);});})();
+</script>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+<script>
+(function () {
+  "use strict";
+  if (!window.firebase) return;
+  try { firebase.initializeApp({
+      apiKey: "AIzaSyBH_RFNgPqGr-r9KhO560aUnVIHevbd71M",
+      authDomain: "yinian-765f5.firebaseapp.com",
+      projectId: "yinian-765f5",
+      storageBucket: "yinian-765f5.firebasestorage.app",
+      messagingSenderId: "266394189917",
+      appId: "1:266394189917:web:0436170325e2030c7c4db4"
+    }); } catch (e) { return; }
+  var auth = firebase.auth(), db = firebase.firestore();
+  var ref = db.collection("public").doc("announcement");
+  var el = document.getElementById("announce");
+  var textEl = document.getElementById("announce-text");
+  var currentAt = 0, lastText = "";
+  ref.onSnapshot(function (snap) {
+    var d = snap.exists ? snap.data() : null;
+    var text = d && typeof d.text === "string" ? d.text.trim() : "";
+    lastText = text;
+    currentAt = d && typeof d.updatedAt === "number" ? d.updatedAt : 0;
+    var dismissed = 0;
+    try { dismissed = Number(localStorage.getItem("shuaguai.announceDismissed.v1")) || 0; } catch (e) {}
+    if (text && currentAt > dismissed) { textEl.textContent = text; el.hidden = false; }
+    else { el.hidden = true; }
+    var input = document.getElementById("announce-input");
+    if (input && document.activeElement !== input) input.value = text;
+  }, function () {});
+  el.addEventListener("click", function (e) {
+    if (e.target.id !== "announce-close") el.classList.toggle("open");
+  });
+  document.getElementById("announce-close").addEventListener("click", function () {
+    el.hidden = true;
+    try { localStorage.setItem("shuaguai.announceDismissed.v1", String(currentAt)); } catch (e) {}
+  });
+
+  var editEl = document.getElementById("announce-edit");
+  var input = document.getElementById("announce-input");
+  var notice = document.getElementById("announce-notice");
+  var loginBtn = document.getElementById("btn-owner-login");
+  function showNotice(t) { notice.textContent = t; notice.hidden = false; }
+  auth.onAuthStateChanged(function (user) {
+    var isOwner = !!(user && user.email === "jerry10655156@gmail.com");
+    editEl.hidden = !isOwner;
+    loginBtn.hidden = !!user;
+    if (isOwner && document.activeElement !== input) input.value = lastText;
+  });
+  loginBtn.addEventListener("click", function () {
+    var provider = new firebase.auth.GoogleAuthProvider();
+    auth.signInWithPopup(provider).catch(function () { auth.signInWithRedirect(provider); });
+  });
+  document.getElementById("btn-announce-publish").addEventListener("click", function () {
+    var text = input.value.trim();
+    ref.set({ text: text, updatedAt: Date.now() }).then(function () {
+      showNotice(text ? "公告已發布。" : "公告已清除。");
+    }).catch(function (e) { showNotice("發布失敗（" + ((e && e.code) || "未知錯誤") + "）。"); });
+  });
+  document.getElementById("btn-announce-clear").addEventListener("click", function () {
+    input.value = "";
+    ref.set({ text: "", updatedAt: Date.now() }).then(function () {
+      showNotice("公告已清除。");
+    }).catch(function (e) { showNotice("清除失敗（" + ((e && e.code) || "未知錯誤") + "）。"); });
+  });
+
+})();
 </script>
 </body>
 </html>

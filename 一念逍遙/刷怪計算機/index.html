@@ -286,12 +286,6 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
       <button type="button" class="btn-sync" id="btn-sync-login">使用 Google 登入同步</button>
       <button type="button" class="btn-sync" id="btn-sync-logout" hidden>登出</button>
     </div>
-    <div class="announce-edit" id="announce-edit" hidden>
-      <textarea id="announce-input" placeholder="公告內容（只有你看得到這個編輯框）" maxlength="500"></textarea>
-      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-        <button type="button" class="btn-primary" id="btn-announce-publish">發布公告</button>
-        <button type="button" class="btn-small danger" id="btn-announce-clear">清除公告</button>
-      </div>
       <p class="notice" id="announce-notice" role="status" hidden></p>
     </div>
     <div class="preset-save">
@@ -1836,12 +1830,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
   var OWNER_EMAIL = "jerry10655156@gmail.com";
   var announceEl = document.getElementById("announce");
   var announceTextEl = document.getElementById("announce-text");
-  var announceEditEl = document.getElementById("announce-edit");
-  var announceInput = document.getElementById("announce-input");
-  var announceNotice = document.getElementById("announce-notice");
   var currentAnnounceAt = 0;
   function announceRef() { return db.collection("public").doc("announcement"); }
-  function showAnnounceNotice(t) { announceNotice.textContent = t; announceNotice.hidden = false; }
   db.collection("public").doc("announcement").onSnapshot(function (snap) {
     var d = snap.exists ? snap.data() : null;
     var text = d && typeof d.text === "string" ? d.text.trim() : "";
@@ -1854,9 +1844,6 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     } else {
       announceEl.hidden = true;
     }
-    if (announceEditEl && !announceEditEl.hidden && document.activeElement !== announceInput) {
-      announceInput.value = text;
-    }
   }, function () { /* 規則未開放或離線時不顯示公告 */ });
   announceEl.addEventListener("click", function (e) {
     if (e.target.id !== "announce-close") announceEl.classList.toggle("open");
@@ -1864,22 +1851,6 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
   document.getElementById("announce-close").addEventListener("click", function () {
     announceEl.hidden = true;
     try { localStorage.setItem("shuaguai.announceDismissed.v1", String(currentAnnounceAt)); } catch (e) {}
-  });
-  document.getElementById("btn-announce-publish").addEventListener("click", function () {
-    var text = announceInput.value.trim();
-    announceRef().set({ text: text, updatedAt: Date.now() }).then(function () {
-      showAnnounceNotice(text ? "公告已發布。" : "公告已清除。");
-    }).catch(function (e) {
-      showAnnounceNotice("發布失敗（" + ((e && e.code) || "未知錯誤") + "），請確認 Firestore 規則已更新。");
-    });
-  });
-  document.getElementById("btn-announce-clear").addEventListener("click", function () {
-    announceInput.value = "";
-    announceRef().set({ text: "", updatedAt: Date.now() }).then(function () {
-      showAnnounceNotice("公告已清除。");
-    }).catch(function (e) {
-      showAnnounceNotice("清除失敗（" + ((e && e.code) || "未知錯誤") + "）。");
-    });
   });
 
   var currentUser = null;
@@ -1977,7 +1948,6 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
   }
 
   auth.onAuthStateChanged(function (user) {
-    announceEditEl.hidden = !(user && user.email === OWNER_EMAIL);
     currentUser = user;
     if (unsubscribe) { unsubscribe(); unsubscribe = null; }
     initialSnapshotSeen = false;
