@@ -850,6 +850,19 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     if (!raw) return [];
     try { return sanitizeDeletedPresets(JSON.parse(raw)); } catch (e) { return []; }
   }
+  function loadPresetsBackup() {
+    var raw = storeGet(PRESETS_BACKUP_KEY);
+    if (!raw) return [];
+    try { return sanitizePresets(JSON.parse(raw)); } catch (e) { return []; }
+  }
+  /* 面板數字全為空白／0 的設定視為「沒有資料」：
+     同步時不能拿它蓋掉另一邊有數字的設定。 */
+  function isBlankState(s) {
+    if (!s) return true;
+    var fields = ["wanjie", "crit", "critmult", "critadd", "monsterdmg",
+      "zhongtian", "matk", "patk", "mbase", "pbase"];
+    return fields.every(function (f) { return !s[f]; });
+  }
   /* 合併本機與雲端的方案：以 id 為準取較新的一份，
      只有一邊有的保留，墓碑時間晚於方案更新時間的才算已刪除。
      這樣空列表（例如新裝置還沒同步完就推上去）蓋不掉另一邊的方案。 */
@@ -974,6 +987,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
   }
   function persistPresets() {
     if (!storageOk) { storageUnavailableNote(); return false; }
+    if (presets.length > 0) storeSet(PRESETS_BACKUP_KEY, JSON.stringify(presets));
     return storeSet(PRESETS_KEY, JSON.stringify(presets));
   }
 
@@ -1532,7 +1546,14 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     getLocalUpdatedAt: function () { return localUpdatedAt; },
     hasLocalDataAtLoad: function () { return hadLocalDataAtLoad; },
     getData: function () {
-      return { settings: clone(state), presets: clone(presets), deletedPresets: clone(deletedPresets) };
+      /* presetsBackup：雲端另存一份最後的非空方案列表，
+         就算 presets 被意外寫成空的，也能從備份合併回來
+         （真的刪掉的方案有墓碑紀錄，不會被備份救回）。 */
+      var backup = presets.length > 0 ? presets : loadPresetsBackup();
+      return {
+        settings: clone(state), presets: clone(presets),
+        deletedPresets: clone(deletedPresets), presetsBackup: clone(backup)
+      };
     },
     setQueueHandler: function (fn) { cloudQueueHandler = fn; },
     applyRemote: function (data, remoteUpdatedAt) {
@@ -1540,15 +1561,30 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
       applyingRemote = true;
       var needPushBack = false;
       try {
-        if (data && data.settings) state = sanitizeState(clone(data.settings));
+        if (data && data.settings) {
+          var remoteState = sanitizeState(clone(data.settings));
+          if (isBlankState(remoteState) && !isBlankState(state)) {
+            /* 雲端設定是空白、本機有數字：保留本機並推回雲端，
+               空白設定永遠不能蓋掉有數字的設定。 */
+            needPushBack = true;
+          } else {
+            state = remoteState;
+          }
+        }
         /* 方案不直接覆寫，改與本機合併：雲端若是空列表而本機有方案，
-           保留本機的並推回雲端，避免方案被某台裝置的空列表蓋掉。 */
+           保留本機的並推回雲端，避免方案被某台裝置的空列表蓋掉。
+           雲端備份（presetsBackup）與本機備份也一起參與合併。 */
         var remotePresets = data && data.presets ? sanitizePresets(clone(data.presets)) : [];
+        var remoteBackup = data && data.presetsBackup ? sanitizePresets(clone(data.presetsBackup)) : [];
         var remoteDeleted = data && data.deletedPresets ? sanitizeDeletedPresets(clone(data.deletedPresets)) : [];
         if (presets.length > 0) storeSet(PRESETS_BACKUP_KEY, JSON.stringify(presets));
-        var merged = mergePresets(presets, remotePresets, deletedPresets, remoteDeleted);
+        var merged = mergePresets(
+          presets.concat(loadPresetsBackup()),
+          remotePresets.concat(remoteBackup),
+          deletedPresets, remoteDeleted);
         presets = merged.presets;
         deletedPresets = merged.deletedPresets;
+        if (presets.length > 0) storeSet(PRESETS_BACKUP_KEY, JSON.stringify(presets));
         storeSet(DELETED_PRESETS_KEY, JSON.stringify(deletedPresets));
         needPushBack = JSON.stringify(presets) !== JSON.stringify(remotePresets) ||
           JSON.stringify(deletedPresets) !== JSON.stringify(remoteDeleted);
@@ -1716,6 +1752,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     docRef().set({
       settings: data.settings,
       presets: data.presets,
+      presetsBackup: data.presetsBackup || [],
       deletedPresets: data.deletedPresets || [],
       updatedAt: updatedAt,
       deviceId: bridge.deviceId
