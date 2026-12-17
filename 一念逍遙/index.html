@@ -212,6 +212,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .announce.open .a-text{white-space:pre-wrap;overflow-wrap:anywhere}
 .announce .a-tag{font-weight:900;color:var(--warn);margin-right:6px}
 .announce button{border:none;background:none;color:var(--muted);font-size:1rem;cursor:pointer;padding:2px 6px}
+.share-banner{border:1px solid var(--accent);background:var(--surface-2);border-radius:12px;padding:10px 14px;margin:0 0 14px;display:flex;gap:10px;align-items:flex-start;font-size:.9rem;line-height:1.5}
+.share-banner button{border:none;background:none;color:var(--muted);font-size:1rem;cursor:pointer;padding:2px 6px;margin-left:auto}
 .announce-edit{margin-top:10px}
 .announce-edit textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--input-bg);padding:9px 10px;font-size:1rem;font-family:inherit;min-height:64px}
 [hidden]{display:none!important}
@@ -246,8 +248,11 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
   <div class="tabs" role="tablist" aria-label="計算機分頁">
     <button type="button" class="tab" id="tab-panel" role="tab" aria-selected="true">整合面板</button>
     <button type="button" class="tab" id="tab-yanxi" role="tab" aria-selected="false">研習倍率計算</button>
+    <button type="button" class="reset" id="btn-share">分享連結</button>
     <button type="button" class="reset" id="btn-reset">清空設定</button>
   </div>
+
+  <div class="share-banner" id="share-banner" hidden><span id="share-banner-text"></span><button type="button" id="share-banner-close" aria-label="關閉">✕</button></div>
 
   <section class="card" id="sec-presets" aria-label="儲存方案">
     <button type="button" class="collapse-head" id="preset-toggle" aria-expanded="false"><h2>儲存方案</h2><span id="preset-chev">▾</span></button>
@@ -819,6 +824,26 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     }
     return clone(DEFAULT_STATE);
   }
+  /* 分享連結：網址 #s= 後面是 base64url 編碼的設定 JSON。
+     打開分享連結只顯示對方的設定，不覆蓋自己的本機／雲端設定；
+     使用者改動欄位或儲存方案後，才視為自己的設定存下來。 */
+  function encodeShareState(st) {
+    var json = JSON.stringify(sanitizeState(clone(st)));
+    return btoa(unescape(encodeURIComponent(json)))
+      .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function loadShareState() {
+    var m = /[#&]s=([A-Za-z0-9_-]+)/.exec(window.location.hash || "");
+    if (!m) return null;
+    try {
+      var b64 = m[1].replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4) b64 += "=";
+      var json = decodeURIComponent(escape(atob(b64)));
+      return sanitizeState(JSON.parse(json));
+    } catch (e) { return null; }
+  }
+  var shareState = loadShareState();
+  var shareMode = !!shareState;
   function sanitizePresets(arr) {
       if (!Array.isArray(arr)) return [];
       return arr.filter(function (p) {
@@ -884,7 +909,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     return { presets: merged, deletedPresets: deleted };
   }
 
-  var state = loadInitialState();
+  var state = shareMode ? shareState : loadInitialState();
   var presets = loadPresets();
   var deletedPresets = loadDeletedPresets();
   /* 本機原本就有資料（自動儲存或方案）才算「已有設定」；
@@ -900,6 +925,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
   var applyingRemote = false;
   function markLocalChange() {
     if (applyingRemote) return;
+    shareMode = false;
     localUpdatedAt = Date.now();
     storeSet(UPDATED_KEY, String(localUpdatedAt));
     if (cloudQueueHandler) { try { cloudQueueHandler(); } catch (e) { /* sync errors stay in sync bar */ } }
@@ -975,6 +1001,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
   }
 
   function autosaveNow() {
+    if (shareMode) return;
     if (!storageOk) { storageUnavailableNote(); return; }
     if (storeSet(AUTOSAVE_KEY, JSON.stringify(state))) {
       var t = new Date().toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" });
@@ -984,6 +1011,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     }
   }
   function scheduleAutosave() {
+    if (shareMode) return;
     if (!storageOk) { storageUnavailableNote(); return; }
     setSaveStatus("自動儲存中…", false);
     if (saveTimer) clearTimeout(saveTimer);
@@ -1566,7 +1594,9 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
       applyingRemote = true;
       var needPushBack = false;
       try {
-        if (data && data.settings) {
+        if (shareMode) {
+          /* 分享模式：保留連結裡的設定，只合併方案，不覆蓋也不推回雲端。 */
+        } else if (data && data.settings) {
           var remoteState = sanitizeState(clone(data.settings));
           if (isBlankState(remoteState) && !isBlankState(state)) {
             /* 雲端設定是空白、本機有數字：保留本機並推回雲端，
@@ -1591,8 +1621,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
         deletedPresets = merged.deletedPresets;
         if (presets.length > 0) storeSet(PRESETS_BACKUP_KEY, JSON.stringify(presets));
         storeSet(DELETED_PRESETS_KEY, JSON.stringify(deletedPresets));
-        needPushBack = JSON.stringify(presets) !== JSON.stringify(remotePresets) ||
-          JSON.stringify(deletedPresets) !== JSON.stringify(remoteDeleted);
+        needPushBack = !shareMode && (JSON.stringify(presets) !== JSON.stringify(remotePresets) ||
+          JSON.stringify(deletedPresets) !== JSON.stringify(remoteDeleted));
         /* 遠端設定是已同步的狀態，不算未儲存：以它為基準，
            若與某方案完全相同就認那個方案為目前方案。 */
         pendingUnsaved = null;
@@ -1604,10 +1634,12 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
             if (!matched || x.id === activePresetId) matched = x;
           }
         });
-        setBaseline(state, matched ? matched.id : null);
-        localUpdatedAt = remoteUpdatedAt || Date.now();
-        storeSet(UPDATED_KEY, String(localUpdatedAt));
-        storeSet(AUTOSAVE_KEY, JSON.stringify(state));
+        if (!shareMode) {
+          setBaseline(state, matched ? matched.id : null);
+          localUpdatedAt = remoteUpdatedAt || Date.now();
+          storeSet(UPDATED_KEY, String(localUpdatedAt));
+          storeSet(AUTOSAVE_KEY, JSON.stringify(state));
+        }
         storeSet(PRESETS_KEY, JSON.stringify(presets));
         syncInputs();
         render();
@@ -1622,11 +1654,36 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     }
   };
 
+  /* ---- 分享連結按鈕 ---- */
+  $("btn-share").addEventListener("click", function () {
+    var url = window.location.origin + window.location.pathname + "#s=" + encodeShareState(state);
+    function done() {
+      var banner = $("share-banner");
+      $("share-banner-text").textContent = "分享連結已複製，傳給別人打開就是目前這組設定。";
+      banner.hidden = false;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(done, function () { window.prompt("複製這個分享連結：", url); });
+    } else {
+      window.prompt("複製這個分享連結：", url);
+    }
+  });
+  $("share-banner-close").addEventListener("click", function () {
+    $("share-banner").hidden = true;
+  });
+
   /* ---- init ---- */
   syncInputs();
   render();
   renderPresets();
-  if (!storageOk) storageUnavailableNote();
+  if (shareMode) {
+    setBaseline(state, null);
+    $("share-banner-text").textContent =
+      "這是分享連結的設定，只供查看，不會覆蓋你原本的設定。改動欄位或儲存成方案後，才會存成你的設定。";
+    $("share-banner").hidden = false;
+    try { history.replaceState(null, "", window.location.pathname + window.location.search); } catch (e) {}
+    setSaveStatus("已載入分享連結的設定（未儲存）。", false);
+  } else if (!storageOk) storageUnavailableNote();
   else if (storeGet(AUTOSAVE_KEY)) setSaveStatus("已載入上次自動儲存的設定。", false);
 })();
 </script>
