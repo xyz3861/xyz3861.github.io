@@ -168,6 +168,13 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .unsaved-reminder .actions{display:flex;flex-wrap:wrap;gap:8px}
 .field-error{color:var(--bad);font-size:.85rem;margin-top:8px}
 .notice{color:var(--good);font-size:.85rem;margin-top:8px}
+
+.announce{border:1px solid var(--warn);background:var(--warn-soft);border-radius:12px;padding:12px 14px;margin:0 0 14px;display:flex;gap:10px;align-items:flex-start}
+.announce .a-text{flex:1;font-size:.95rem;line-height:1.6;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.announce .a-tag{font-weight:900;color:var(--warn);margin-right:6px}
+.announce button{border:none;background:none;color:var(--muted);font-size:1rem;cursor:pointer;padding:2px 6px}
+.announce-edit{margin-top:10px}
+.announce-edit textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--input-bg);padding:9px 10px;font-size:1rem;font-family:inherit;min-height:64px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){
   .switch input,.switch input::after,.bar>div{transition:none}
@@ -180,6 +187,11 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     <h1>刷怪計算機</h1>
     <p>選地圖與怪點、填自身面板，即時算出秒怪門檻、神通排行與清怪達成率。</p>
   </header>
+
+  <div class="announce" id="announce" hidden>
+    <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
+    <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
+  </div>
 
   <div class="tabs" role="tablist" aria-label="計算機分頁">
     <button type="button" class="tab" id="tab-panel" role="tab" aria-selected="true">整合面板</button>
@@ -194,6 +206,14 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
       <span class="sync-status" id="sync-status" role="status">未登入，使用本機設定。</span>
       <button type="button" class="btn-sync" id="btn-sync-login">使用 Google 登入同步</button>
       <button type="button" class="btn-sync" id="btn-sync-logout" hidden>登出</button>
+    </div>
+    <div class="announce-edit" id="announce-edit" hidden>
+      <textarea id="announce-input" placeholder="公告內容（只有你看得到這個編輯框）" maxlength="500"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+        <button type="button" class="btn-primary" id="btn-announce-publish">發布公告</button>
+        <button type="button" class="btn-small danger" id="btn-announce-clear">清除公告</button>
+      </div>
+      <p class="notice" id="announce-notice" role="status" hidden></p>
     </div>
     <div class="preset-save">
       <input type="text" id="preset-name" aria-label="方案名稱" placeholder="方案名稱，例如：法系真仙二圖" maxlength="60">
@@ -1427,6 +1447,54 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     return;
   }
 
+
+  /* 公告欄：public/announcement，所有人可讀，只有站長可寫。 */
+  var OWNER_EMAIL = "jerry10655156@gmail.com";
+  var announceEl = document.getElementById("announce");
+  var announceTextEl = document.getElementById("announce-text");
+  var announceEditEl = document.getElementById("announce-edit");
+  var announceInput = document.getElementById("announce-input");
+  var announceNotice = document.getElementById("announce-notice");
+  var currentAnnounceAt = 0;
+  function announceRef() { return db.collection("public").doc("announcement"); }
+  function showAnnounceNotice(t) { announceNotice.textContent = t; announceNotice.hidden = false; }
+  db.collection("public").doc("announcement").onSnapshot(function (snap) {
+    var d = snap.exists ? snap.data() : null;
+    var text = d && typeof d.text === "string" ? d.text.trim() : "";
+    currentAnnounceAt = d && typeof d.updatedAt === "number" ? d.updatedAt : 0;
+    var dismissed = 0;
+    try { dismissed = Number(localStorage.getItem("shuaguai.announceDismissed.v1")) || 0; } catch (e) {}
+    if (text && currentAnnounceAt > dismissed) {
+      announceTextEl.textContent = text;
+      announceEl.hidden = false;
+    } else {
+      announceEl.hidden = true;
+    }
+    if (announceEditEl && !announceEditEl.hidden && document.activeElement !== announceInput) {
+      announceInput.value = text;
+    }
+  }, function () { /* 規則未開放或離線時不顯示公告 */ });
+  document.getElementById("announce-close").addEventListener("click", function () {
+    announceEl.hidden = true;
+    try { localStorage.setItem("shuaguai.announceDismissed.v1", String(currentAnnounceAt)); } catch (e) {}
+  });
+  document.getElementById("btn-announce-publish").addEventListener("click", function () {
+    var text = announceInput.value.trim();
+    announceRef().set({ text: text, updatedAt: Date.now() }).then(function () {
+      showAnnounceNotice(text ? "公告已發布。" : "公告已清除。");
+    }).catch(function (e) {
+      showAnnounceNotice("發布失敗（" + ((e && e.code) || "未知錯誤") + "），請確認 Firestore 規則已更新。");
+    });
+  });
+  document.getElementById("btn-announce-clear").addEventListener("click", function () {
+    announceInput.value = "";
+    announceRef().set({ text: "", updatedAt: Date.now() }).then(function () {
+      showAnnounceNotice("公告已清除。");
+    }).catch(function (e) {
+      showAnnounceNotice("清除失敗（" + ((e && e.code) || "未知錯誤") + "）。");
+    });
+  });
+
   var currentUser = null;
   var unsubscribe = null;
   var writeTimer = null;
@@ -1507,6 +1575,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
   }
 
   auth.onAuthStateChanged(function (user) {
+    announceEditEl.hidden = !(user && user.email === OWNER_EMAIL);
     currentUser = user;
     if (unsubscribe) { unsubscribe(); unsubscribe = null; }
     pendingRemote = null;
