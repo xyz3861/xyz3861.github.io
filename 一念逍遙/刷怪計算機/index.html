@@ -283,7 +283,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div>
+  </div><script>(function(){try{var c=JSON.parse(localStorage.getItem("shuaguai.announceCache.v1")||"null");var d=Number(localStorage.getItem("shuaguai.announceDismissed.v1"))||0;if(c&&c.text&&c.updatedAt>d){document.getElementById("announce-text").textContent=c.text;document.getElementById("announce").hidden=false;}}catch(e){}})();</script>
 
   <div class="tabs" role="tablist" aria-label="計算機分頁">
     <button type="button" class="tab" id="tab-panel" role="tab" aria-selected="true">整合面板</button>
