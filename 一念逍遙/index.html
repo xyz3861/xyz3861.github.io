@@ -777,8 +777,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
   var saveTimer = null;
 
   /* ---- 目前方案與未儲存判斷 ----
-     activePresetId：最後一次載入／儲存／覆寫的方案。
-     baselineState：最後一次載入／儲存／覆寫／清空時的設定基準。
+     activePresetId：最後一次載入／儲存／儲存的方案。
+     baselineState：最後一次載入／儲存／儲存／清空時的設定基準。
      自動儲存不更新基準，所以改了欄位但沒存進方案仍算未儲存。 */
   var activePresetId = parseInt(storeGet(ACTIVE_PRESET_KEY) || "", 10);
   if (!Number.isFinite(activePresetId)) activePresetId = null;
@@ -1117,7 +1117,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     var target = findPreset(pendingUnsaved.id);
     if (!target) { pendingUnsaved = null; box.hidden = true; box.innerHTML = ""; return; }
     var active = activePresetId !== null ? findPreset(activePresetId) : null;
-    var actionWord = pendingUnsaved.type === "load" ? "載入" : "覆寫";
+    var actionWord = pendingUnsaved.type === "load" ? "載入" : "儲存";
     box.innerHTML = "";
     var text = document.createElement("p");
     text.textContent = active
@@ -1172,8 +1172,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     box.hidden = false;
   }
 
-  /* 按下載入／覆寫：有未儲存更動先提醒，否則直接進二次確認。
-     按目前方案自己的覆寫本身就是儲存，不跳提醒。 */
+  /* 按下載入／儲存：有未儲存更動先提醒，否則直接進二次確認。
+     按目前方案自己的儲存本身就是儲存，不跳提醒。 */
   function startPresetAction(p, type) {
     confirmDeleteId = null;
     if (!(type === "overwrite" && activePresetId === p.id) && hasUnsavedChanges()) {
@@ -1239,21 +1239,21 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
         });
       }
       if (confirmAction && confirmAction.id === p.id && confirmAction.type === "overwrite") {
-        addBtn("確認覆寫", "確認以目前設定覆寫方案 " + p.name, true, function () {
+        addBtn("確認儲存", "確認以目前設定儲存方案 " + p.name, true, function () {
           confirmAction = null;
           p.state = clone(state);
           p.updated_at = Date.now();
           presets.sort(function (a, b) { return b.updated_at - a.updated_at; });
-          if (persistPresets()) { setBaseline(state, p.id); showNotice("已覆寫方案「" + p.name + "」。"); markLocalChange(); }
+          if (persistPresets()) { setBaseline(state, p.id); showNotice("已儲存方案「" + p.name + "」。"); markLocalChange(); }
           else showPresetError("儲存方案失敗：此瀏覽環境無法使用 localStorage。");
           renderPresets();
         });
-        addBtn("取消", "取消覆寫", false, function () {
+        addBtn("取消", "取消儲存", false, function () {
           confirmAction = null;
           renderPresets();
         });
       } else {
-        addBtn("覆寫", "以目前設定覆寫方案 " + p.name, false, function () {
+        addBtn("儲存", "以目前設定儲存方案 " + p.name, false, function () {
           startPresetAction(p, "overwrite");
         });
       }
@@ -1307,7 +1307,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     if (persistPresets()) {
       setBaseline(state, saved.id);
       pendingUnsaved = null;
-      showNotice(existing ? "已覆寫方案「" + name + "」。" : "已儲存方案「" + name + "」。");
+      showNotice(existing ? "已儲存方案「" + name + "」。" : "已儲存方案「" + name + "」。");
       showPresetError("");
       $("preset-name").value = "";
       markLocalChange();
