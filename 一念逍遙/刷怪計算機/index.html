@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="刷怪計算機：整合面板與研習倍率計算，依地圖、怪點與自身面板即時算出清怪達成率與神通排行。">
+<meta name="description" content="刷怪計算機：整合面板與研習倍率，依地圖、怪點與自身面板即時算出清怪達成率與神通排行。">
 <link rel="icon" href="data:,">
 <title>刷怪計算機</title>
 <style>
@@ -320,7 +320,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 
   <div class="tabs" role="tablist" aria-label="計算機分頁">
     <button type="button" class="tab" id="tab-panel" role="tab" aria-selected="true">整合面板</button>
-    <button type="button" class="tab" id="tab-yanxi" role="tab" aria-selected="false">研習倍率計算</button>
+    <button type="button" class="tab" id="tab-yanxi" role="tab" aria-selected="false">研習倍率</button>
     <button type="button" class="reset" id="btn-share">分享連結</button>
     <button type="button" class="reset" id="btn-reset">清空設定</button>
   </div>
@@ -429,7 +429,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 
   <main id="main-yanxi" hidden>
     <section class="card">
-      <h2>研習倍率計算</h2>
+      <h2>研習倍率</h2>
       <p class="hint">已知一邊（物攻或法攻）的神通倍率時，算出另一邊至少需要多少倍率才能秒怪。人物面板沿用整合面板的設定。</p>
       <div class="grid">
         <div class="field"><label for="in-yx-type">已知倍率類型</label><select id="in-yx-type"></select></div>
