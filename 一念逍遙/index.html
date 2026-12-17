@@ -147,6 +147,12 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .foot{color:var(--muted);font-size:.8rem;text-align:center;margin-top:18px;line-height:1.6}
 .save-status{font-size:.8rem;color:var(--muted);margin-top:10px}
 .save-status.err{color:var(--bad)}
+.sync-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);padding:8px 10px;margin:0 0 12px}
+.sync-bar .sync-status{font-size:.85rem;color:var(--muted);flex:1;min-width:140px;line-height:1.45}
+.sync-bar .sync-status.err{color:var(--bad)}
+.sync-bar .sync-email{font-weight:700;color:var(--ink);overflow-wrap:anywhere}
+.btn-sync{border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:9px;font-weight:700;font-size:.85rem;cursor:pointer;padding:7px 12px;min-height:2.5rem}
+.btn-sync:disabled{opacity:.5;cursor:default}
 .preset-save{display:flex;gap:8px;flex-wrap:wrap}
 .preset-save input[type="text"]{flex:1;min-width:160px;border:1px solid var(--line);border-radius:10px;background:var(--input-bg);padding:9px 10px;font-size:1rem}
 .btn-primary{border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);border-radius:10px;font-weight:700;cursor:pointer;padding:9px 16px}
@@ -180,7 +186,12 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 
   <section class="card" aria-label="儲存方案">
     <h2>儲存方案</h2>
-    <p class="hint">所有欄位變更都會自動儲存在這台裝置的瀏覽器裡，下次開啟自動載入；也可以把目前設定存成方案，之後一鍵切換不同角色或地圖的配置。</p>
+    <p class="hint">所有欄位變更都會自動儲存在這台裝置的瀏覽器裡，下次開啟自動載入；也可以把目前設定存成方案，之後一鍵切換不同角色或地圖的配置。登入 Google 後，設定與方案會自動同步到其他裝置。</p>
+    <div class="sync-bar" id="sync-bar">
+      <span class="sync-status" id="sync-status" role="status">未登入，使用本機設定。</span>
+      <button type="button" class="btn-sync" id="btn-sync-login">使用 Google 登入同步</button>
+      <button type="button" class="btn-sync" id="btn-sync-logout" hidden>登出</button>
+    </div>
     <div class="preset-save">
       <input type="text" id="preset-name" aria-label="方案名稱" placeholder="方案名稱，例如：法系真仙二圖" maxlength="60">
       <button type="button" class="btn-primary" id="btn-save-preset">儲存目前設定</button>
@@ -677,6 +688,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
   /* ---- localStorage (safe: unavailable storage falls back to defaults) ---- */
   var AUTOSAVE_KEY = "shuaguai.autosave.v1";
   var PRESETS_KEY = "shuaguai.presets.v1";
+  var DEVICE_KEY = "shuaguai.deviceId.v1";
+  var UPDATED_KEY = "shuaguai.updatedAt.v1";
   var storageOk = (function () {
     try {
       var k = "__shuaguai_test__";
@@ -702,11 +715,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     }
     return clone(DEFAULT_STATE);
   }
-  function loadPresets() {
-    var raw = storeGet(PRESETS_KEY);
-    if (!raw) return [];
-    try {
-      var arr = JSON.parse(raw);
+  function sanitizePresets(arr) {
       if (!Array.isArray(arr)) return [];
       return arr.filter(function (p) {
         return p && typeof p.name === "string" && p.name && p.state;
@@ -718,11 +727,29 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
           updated_at: typeof p.updated_at === "number" ? p.updated_at : 0
         };
       }).sort(function (a, b) { return b.updated_at - a.updated_at; });
-    } catch (e) { return []; }
+  }
+  function loadPresets() {
+    var raw = storeGet(PRESETS_KEY);
+    if (!raw) return [];
+    try { return sanitizePresets(JSON.parse(raw)); } catch (e) { return []; }
   }
 
   var state = loadInitialState();
   var presets = loadPresets();
+  var deviceId = storeGet(DEVICE_KEY);
+  if (!deviceId) {
+    deviceId = "d-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+    storeSet(DEVICE_KEY, deviceId);
+  }
+  var localUpdatedAt = parseInt(storeGet(UPDATED_KEY) || "0", 10) || 0;
+  var cloudQueueHandler = null;
+  var applyingRemote = false;
+  function markLocalChange() {
+    if (applyingRemote) return;
+    localUpdatedAt = Date.now();
+    storeSet(UPDATED_KEY, String(localUpdatedAt));
+    if (cloudQueueHandler) { try { cloudQueueHandler(); } catch (e) { /* sync errors stay in sync bar */ } }
+  }
   var confirmDeleteId = null;
   var saveTimer = null;
 
@@ -929,7 +956,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     }).join("");
   }
 
-  function changed() { render(); scheduleAutosave(); }
+  function changed() { render(); scheduleAutosave(); markLocalChange(); }
 
   /* ---- events ---- */
   NUM_BINDINGS.forEach(function (b) {
@@ -1008,6 +1035,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     syncInputs();
     render();
     autosaveNow();
+    markLocalChange();
     showNotice("已恢復試算表預設值。");
     showPresetError("");
   });
@@ -1047,6 +1075,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
         syncInputs();
         render();
         autosaveNow();
+        markLocalChange();
         showNotice("已載入方案「" + p.name + "」。");
         showPresetError("");
       });
@@ -1054,7 +1083,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
         p.state = clone(state);
         p.updated_at = Date.now();
         presets.sort(function (a, b) { return b.updated_at - a.updated_at; });
-        if (persistPresets()) showNotice("已覆寫方案「" + p.name + "」。");
+        if (persistPresets()) { showNotice("已覆寫方案「" + p.name + "」。"); markLocalChange(); }
         else showPresetError("儲存方案失敗：此瀏覽環境無法使用 localStorage。");
         renderPresets();
       });
@@ -1062,7 +1091,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
         addBtn("確認刪除", "確認刪除方案 " + p.name, true, function () {
           presets = presets.filter(function (x) { return x.id !== p.id; });
           confirmDeleteId = null;
-          if (persistPresets()) showNotice("方案已刪除。");
+          if (persistPresets()) { showNotice("方案已刪除。"); markLocalChange(); }
           else showPresetError("刪除方案失敗：此瀏覽環境無法使用 localStorage。");
           renderPresets();
         });
@@ -1101,6 +1130,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
       showNotice(existing ? "已覆寫方案「" + name + "」。" : "已儲存方案「" + name + "」。");
       showPresetError("");
       $("preset-name").value = "";
+      markLocalChange();
     } else {
       showPresetError("儲存方案失敗：此瀏覽環境無法使用 localStorage。");
     }
@@ -1119,12 +1149,205 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     }
   });
 
+  /* ---- cloud sync bridge (Firebase script below; optional) ---- */
+  window.__shuaguaiSyncBridge = {
+    deviceId: deviceId,
+    getLocalUpdatedAt: function () { return localUpdatedAt; },
+    getData: function () { return { settings: clone(state), presets: clone(presets) }; },
+    setQueueHandler: function (fn) { cloudQueueHandler = fn; },
+    applyRemote: function (data, remoteUpdatedAt) {
+      applyingRemote = true;
+      try {
+        if (data && data.settings) state = sanitizeState(clone(data.settings));
+        if (data && data.presets) presets = sanitizePresets(clone(data.presets));
+        localUpdatedAt = remoteUpdatedAt || Date.now();
+        storeSet(UPDATED_KEY, String(localUpdatedAt));
+        storeSet(AUTOSAVE_KEY, JSON.stringify(state));
+        storeSet(PRESETS_KEY, JSON.stringify(presets));
+        syncInputs();
+        render();
+        renderPresets();
+      } finally { applyingRemote = false; }
+    }
+  };
+
   /* ---- init ---- */
   syncInputs();
   render();
   renderPresets();
   if (!storageOk) storageUnavailableNote();
   else if (storeGet(AUTOSAVE_KEY)) setSaveStatus("已載入上次自動儲存的設定。", false);
+})();
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+(function () {
+  var statusEl = document.getElementById("sync-status");
+  var loginBtn = document.getElementById("btn-sync-login");
+  var logoutBtn = document.getElementById("btn-sync-logout");
+  var bridge = window.__shuaguaiSyncBridge;
+  if (!statusEl || !loginBtn || !logoutBtn) return;
+
+  function setStatus(text, isErr) {
+    statusEl.textContent = text;
+    statusEl.className = "sync-status" + (isErr ? " err" : "");
+  }
+  function friendlyError(e) {
+    var code = (e && e.code) || "";
+    if (code === "auth/operation-not-allowed" || code === "auth/configuration-not-found")
+      return "同步尚未啟用：請先在 Firebase 後台啟用 Authentication 的 Google 登入。目前離線使用本機設定。";
+    if (code === "auth/unauthorized-domain")
+      return "同步失敗：此網域尚未加入 Firebase 的授權網域。目前離線使用本機設定。";
+    if (code === "permission-denied")
+      return "同步失敗：Firestore 規則尚未開放讀寫自己的資料。目前離線使用本機設定。";
+    if (code === "unavailable" || code === "auth/network-request-failed")
+      return "目前離線，使用本機設定；恢復連線後會再同步。";
+    if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request")
+      return "已取消登入，使用本機設定。";
+    return "同步暫時無法使用（" + (code || "未知錯誤") + "），目前使用本機設定，計算不受影響。";
+  }
+
+  if (!bridge || !window.firebase || !firebase.initializeApp || !firebase.auth || !firebase.firestore) {
+    setStatus("雲端同步暫時無法載入，離線使用本機設定。", true);
+    loginBtn.disabled = true;
+    return;
+  }
+
+  var auth, db;
+  try {
+    firebase.initializeApp({
+      apiKey: "AIzaSyBH_RFNgPqGr-r9KhO560aUnVIHevbd71M",
+      authDomain: "yinian-765f5.firebaseapp.com",
+      projectId: "yinian-765f5",
+      storageBucket: "yinian-765f5.firebasestorage.app",
+      messagingSenderId: "266394189917",
+      appId: "1:266394189917:web:0436170325e2030c7c4db4"
+    });
+    auth = firebase.auth();
+    db = firebase.firestore();
+  } catch (e) {
+    setStatus("雲端同步初始化失敗，離線使用本機設定。", true);
+    loginBtn.disabled = true;
+    return;
+  }
+
+  var currentUser = null;
+  var unsubscribe = null;
+  var writeTimer = null;
+  var pendingRemote = null;
+  var retryTimer = null;
+
+  function userLabel() { return currentUser && currentUser.email ? currentUser.email : ""; }
+  function syncedStatus() { setStatus("已同步" + (userLabel() ? "（" + userLabel() + "）" : "") + "，設定會自動同步到其他裝置。", false); }
+  function docRef() { return db.collection("users").doc(currentUser.uid); }
+
+  function writeNow() {
+    if (!currentUser) return;
+    var data = bridge.getData();
+    var updatedAt = Math.max(Date.now(), bridge.getLocalUpdatedAt());
+    setStatus("同步中…" + (userLabel() ? "（" + userLabel() + "）" : ""), false);
+    docRef().set({
+      settings: data.settings,
+      presets: data.presets,
+      updatedAt: updatedAt,
+      deviceId: bridge.deviceId
+    }, { merge: true }).then(function () {
+      if (currentUser) syncedStatus();
+    }).catch(function (e) {
+      if (currentUser) setStatus(friendlyError(e), true);
+    });
+  }
+  function queueWrite() {
+    if (!currentUser) return;
+    setStatus("同步中…" + (userLabel() ? "（" + userLabel() + "）" : ""), false);
+    if (writeTimer) clearTimeout(writeTimer);
+    writeTimer = setTimeout(function () { writeTimer = null; writeNow(); }, 800);
+  }
+  bridge.setQueueHandler(queueWrite);
+
+  function isEditing() {
+    var el = document.activeElement;
+    return !!el && (el.tagName === "INPUT" || el.tagName === "SELECT" || el.tagName === "TEXTAREA");
+  }
+  function applyPendingRemote() {
+    retryTimer = null;
+    if (!pendingRemote || !currentUser) { pendingRemote = null; return; }
+    if (pendingRemote.updatedAt <= bridge.getLocalUpdatedAt()) {
+      pendingRemote = null;
+      queueWrite();
+      return;
+    }
+    if (isEditing()) { retryTimer = setTimeout(applyPendingRemote, 1200); return; }
+    var remote = pendingRemote;
+    pendingRemote = null;
+    bridge.applyRemote(remote.data, remote.updatedAt);
+    syncedStatus();
+  }
+
+  function onSnapshot(snap) {
+    if (!currentUser) return;
+    if (!snap.exists) { writeNow(); return; }
+    var data = snap.data() || {};
+    var remoteUpdatedAt = typeof data.updatedAt === "number" ? data.updatedAt : 0;
+    if (data.deviceId === bridge.deviceId) { syncedStatus(); return; }
+    if (remoteUpdatedAt > bridge.getLocalUpdatedAt()) {
+      pendingRemote = { data: data, updatedAt: remoteUpdatedAt };
+      if (isEditing()) {
+        setStatus("偵測到其他裝置的更新，輸入完成後會自動套用。", false);
+        if (!retryTimer) retryTimer = setTimeout(applyPendingRemote, 1200);
+      } else {
+        applyPendingRemote();
+      }
+    } else if (remoteUpdatedAt < bridge.getLocalUpdatedAt()) {
+      queueWrite();
+    } else {
+      syncedStatus();
+    }
+  }
+
+  auth.onAuthStateChanged(function (user) {
+    currentUser = user;
+    if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+    pendingRemote = null;
+    if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+    if (!user) {
+      loginBtn.hidden = false;
+      logoutBtn.hidden = true;
+      setStatus("未登入，使用本機設定。", false);
+      return;
+    }
+    loginBtn.hidden = true;
+    logoutBtn.hidden = false;
+    setStatus("同步中…" + (userLabel() ? "（" + userLabel() + "）" : ""), false);
+    unsubscribe = docRef().onSnapshot(onSnapshot, function (e) {
+      if (currentUser) setStatus(friendlyError(e), true);
+    });
+  });
+
+  auth.getRedirectResult().catch(function (e) {
+    if (!currentUser) setStatus(friendlyError(e), true);
+  });
+
+  loginBtn.addEventListener("click", function () {
+    var provider = new firebase.auth.GoogleAuthProvider();
+    setStatus("登入中…", false);
+    auth.signInWithPopup(provider).catch(function (e) {
+      var code = (e && e.code) || "";
+      if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+        setStatus("彈出視窗被擋，改用轉址登入…", false);
+        return auth.signInWithRedirect(provider).catch(function (e2) {
+          setStatus(friendlyError(e2), true);
+        });
+      }
+      setStatus(friendlyError(e), true);
+    });
+  });
+  logoutBtn.addEventListener("click", function () {
+    auth.signOut().catch(function (e) { setStatus(friendlyError(e), true); });
+  });
+  window.addEventListener("online", function () { if (currentUser) queueWrite(); });
 })();
 </script>
 </body>
