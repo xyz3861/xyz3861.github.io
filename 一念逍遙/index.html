@@ -147,6 +147,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .skill{cursor:pointer}
 .skill .detail{display:none;flex-wrap:wrap;gap:4px 14px;margin-top:5px;font-size:.85rem;color:var(--muted)}
 .skill.open .detail{display:flex}
+.skill .minmult{font-size:.85rem;color:var(--muted)}
 .skill .chev{color:var(--muted);font-size:.8rem;transition:transform .15s}
 .skill.open .chev{transform:rotate(180deg)}
 .skill .detail b{color:var(--ink);font-weight:700}
@@ -1069,7 +1070,6 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
           "<span>最低會心段數 <b>" + sk.displayCritSeg + "</b></span>" +
           "<span>冷卻 <b>" + sk.cd + " 秒</b></span>" +
           "<span>秒怪率 <b>" + fmtPct(sk.prob) + "</b></span>" +
-          "<span>單攻最低倍率 <b>" + fmtPct(sk.minMult) + "</b></span>" +
           "</div></div></div>";
       }).join("");
     }
