@@ -114,12 +114,15 @@ button{font:inherit;color:inherit}
 }
 @media (max-width:899px){.btn-collapse{display:none}}
 @media (min-width:600px) and (max-width:899px){body{padding-left:72px}}
+.side-auth{margin-top:auto;padding:10px 4px 0;border-top:1px solid var(--line);font-size:.82rem;color:var(--muted);overflow-wrap:anywhere}
+.side-auth button{width:100%;margin-top:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--accent);border-radius:10px;font-weight:700;cursor:pointer;padding:9px 10px;min-height:2.5rem}
+.sidebar .btn-theme{margin-top:10px}
 </style>
 </head>
 <body>
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
-<nav class="sidebar" id="sidebar"><div class="brand">一念逍遙</div><button type="button" class="btn-collapse" id="btn-collapse" aria-label="收合側欄">◀</button><a href="" class="active">目錄</a><a href="刷怪計算機/">刷怪計算機</a><a href="萬妖果計算機/">萬妖果計算機</a><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
+<nav class="sidebar" id="sidebar"><div class="brand">一念逍遙</div><button type="button" class="btn-collapse" id="btn-collapse" aria-label="收合側欄">◀</button><a href="" class="active">目錄</a><a href="刷怪計算機/">刷怪計算機</a><a href="萬妖果計算機/">萬妖果計算機</a><div class="side-auth"><span id="auth-status">未登入</span><button type="button" id="btn-side-login">使用 Google 登入</button><button type="button" id="btn-side-logout" hidden>登出</button></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
 
 
 <div class="wrap">
@@ -154,7 +157,6 @@ button{font:inherit;color:inherit}
     </div>
     <p class="notice" id="announce-notice" role="status" hidden></p>
   </section>
-  <p style="text-align:right;margin-top:14px"><button type="button" id="btn-owner-login" hidden style="border:none;background:none;color:var(--muted);font-size:.82rem;cursor:pointer">管理員登入</button></p>
 </div>
 
 <script>
@@ -239,15 +241,17 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
   var editEl = document.getElementById("announce-edit");
   var input = document.getElementById("announce-input");
   var notice = document.getElementById("announce-notice");
-  var loginBtn = document.getElementById("btn-owner-login");
   function showNotice(t) { notice.textContent = t; notice.hidden = false; }
   auth.onAuthStateChanged(function (user) {
     var isOwner = !!(user && user.email === "jerry10655156@gmail.com");
     editEl.hidden = !isOwner;
-    loginBtn.hidden = !!user;
+    document.getElementById("auth-status").textContent = user ? user.email : "未登入";
+    document.getElementById("btn-side-login").hidden = !!user;
+    document.getElementById("btn-side-logout").hidden = !user;
     if (isOwner && document.activeElement !== input) input.value = lastText;
   });
-  loginBtn.addEventListener("click", function () {
+    document.getElementById("btn-side-logout").addEventListener("click", function () { auth.signOut(); });
+  document.getElementById("btn-side-login").addEventListener("click", function () {
     var provider = new firebase.auth.GoogleAuthProvider();
     auth.signInWithPopup(provider).catch(function () { auth.signInWithRedirect(provider); });
   });
