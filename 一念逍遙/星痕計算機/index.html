@@ -192,6 +192,20 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .xh-table tbody tr:nth-child(even) td:not(.cur){background:var(--surface-2)}
 .xh-table tbody tr:nth-child(2) td{border-bottom:3px solid var(--accent)}
 .xh-table tbody tr:nth-child(6) td{border-bottom:3px solid var(--accent)}
+
+.xh-cards{display:none}
+@media (max-width:719px){
+  .xh-scroll{display:none}
+  .xh-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .xh-card{border:1px solid var(--line);border-radius:12px;background:var(--surface-2);padding:10px}
+  .xh-card h3{margin:0 0 8px;font-size:1rem;text-align:center}
+  .xh-card label{display:block;font-size:.78rem;color:var(--muted);margin:6px 0 3px}
+  .xh-card input,.xh-card select{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;background:var(--input-bg);color:var(--ink);padding:8px 6px;font-size:.95rem;text-align:center}
+  .xh-card .prev{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:8px}
+  .xh-card .prev div{border:1px solid var(--line);border-radius:8px;padding:5px 2px;text-align:center;font-size:.85rem;background:var(--surface)}
+  .xh-card .prev div.cur{background:var(--gold-soft,#f6ecd2);font-weight:900}
+  .xh-card .ref{color:var(--muted);font-size:.75rem;text-align:center;margin-top:8px;line-height:1.5}
+}
 </style>
 <script>(function(){try{var t=localStorage.getItem("shuaguai.theme.v1");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
 </head>
@@ -236,6 +250,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
       <tbody id="xh-body"></tbody>
     </table>
     </div>
+    <div class="xh-cards" id="xh-cards"></div>
   </section>
   <p class="foot">資料與公式依「星痕計算機」試算表重建；輸入會記在瀏覽器，登入後同步到其他裝置。</p>
 </div>
@@ -703,6 +718,61 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
     }
   };
   renderPresets();
+})();
+</script>
+
+<script>
+(function () {
+  "use strict";
+  var STARS = [
+    { name: "鬼金羊", min0: 3.9, max0: 5.2, max3: 7.2 },
+    { name: "女士蝠", min0: 3, max0: 4, max3: 7 },
+    { name: "觜火猴", min0: 6.6, max0: 8.8, max3: 12.1 },
+    { name: "角木蛟", min0: 11.5, max0: 15.3, max3: 21.1 },
+    { name: "尾火虎", min0: 3, max0: 4, max3: 7 },
+    { name: "鬥木獬", min0: 8.2, max0: 11, max3: 15.1 },
+    { name: "軫水蚓", min0: 7.9, max0: 10.5, max3: 14.4 },
+    { name: "亢金龍", min0: 11.5, max0: 15.3, max3: 21.1 }
+  ];
+  var wrap = document.getElementById("xh-cards");
+  STARS.forEach(function (st, i) {
+    var card = document.createElement("div");
+    card.className = "xh-card";
+    card.innerHTML = "<h3>" + st.name + "</h3>"
+      + '<label>當前屬性</label><input type="number" step="0.1" min="0" id="xh-m-attr-' + i + '">'
+      + '<label>當前星數</label><select id="xh-m-star-' + i + '">'
+      + ["零星", "一星", "二星", "三星"].map(function (n) { return '<option value="' + n + '">' + n + "</option>"; }).join("")
+      + "</select>"
+      + '<div class="prev">' + [0, 1, 2, 3].map(function (k) {
+          return '<div id="xh-m-prev-' + i + "-" + k + '">—</div>';
+        }).join("") + "</div>"
+      + '<p class="ref">零星 ' + st.min0.toFixed(1) + "–" + st.max0.toFixed(1)
+      + "<br>三星最高 " + st.max3.toFixed(1) + "</p>";
+    wrap.appendChild(card);
+  });
+  function syncFromTable() {
+    STARS.forEach(function (st, i) {
+      document.getElementById("xh-m-attr-" + i).value = document.getElementById("xh-attr-" + i).value;
+      document.getElementById("xh-m-star-" + i).value = document.getElementById("xh-star-" + i).value;
+      var rows = document.querySelectorAll(".xh-table tbody tr");
+      [0, 1, 2, 3].forEach(function (k) {
+        var cell = rows[2 + k].children[i + 1];
+        var box = document.getElementById("xh-m-prev-" + i + "-" + k);
+        box.textContent = ["零星", "一星", "二星", "三星"][k] + " " + cell.textContent;
+        box.className = cell.className === "cur" ? "cur" : "";
+      });
+    });
+  }
+  wrap.addEventListener("input", function (e) {
+    var m = e.target.id.match(/^xh-m-(attr|star)-(\d)$/);
+    if (!m) return;
+    var target = document.getElementById("xh-" + m[1] + "-" + m[2]);
+    target.value = e.target.value;
+    target.dispatchEvent(new Event("input", { bubbles: true }));
+    syncFromTable();
+  });
+  document.querySelector(".xh-table").addEventListener("input", syncFromTable);
+  syncFromTable();
 })();
 </script>
 </body>
