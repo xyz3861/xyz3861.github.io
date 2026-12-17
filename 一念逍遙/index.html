@@ -144,7 +144,11 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .skill .eff{margin-left:auto;text-align:right;flex:none}
 .skill .eff .num{font-size:1.3rem;font-weight:900;color:var(--gold);line-height:1.1}
 .skill .eff .lbl{font-size:.7rem;font-weight:700;color:var(--muted)}
-.skill .detail{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:5px;font-size:.85rem;color:var(--muted)}
+.skill{cursor:pointer}
+.skill .detail{display:none;flex-wrap:wrap;gap:4px 14px;margin-top:5px;font-size:.85rem;color:var(--muted)}
+.skill.open .detail{display:flex}
+.skill .chev{color:var(--muted);font-size:.8rem;transition:transform .15s}
+.skill.open .chev{transform:rotate(180deg)}
 .skill .detail b{color:var(--ink);font-weight:700}
 .empty{color:var(--muted);padding:18px 4px;text-align:center;line-height:1.6}
 .verdict-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px}
@@ -200,7 +204,9 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .notice{color:var(--good);font-size:.85rem;margin-top:8px}
 
 .announce{border:1px solid var(--warn);background:var(--warn-soft);border-radius:12px;padding:12px 14px;margin:0 0 14px;display:flex;gap:10px;align-items:flex-start}
-.announce .a-text{flex:1;font-size:.95rem;line-height:1.6;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.announce{cursor:pointer;padding:8px 14px}
+.announce .a-text{flex:1;font-size:.95rem;line-height:1.6;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.announce.open .a-text{white-space:pre-wrap;overflow-wrap:anywhere}
 .announce .a-tag{font-weight:900;color:var(--warn);margin-right:6px}
 .announce button{border:none;background:none;color:var(--muted);font-size:1rem;cursor:pointer;padding:2px 6px}
 .announce-edit{margin-top:10px}
@@ -208,6 +214,16 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){
   .switch input,.switch input::after,.bar>div{transition:none}
+}
+
+.collapse-head{display:flex;align-items:center;justify-content:space-between;cursor:pointer;background:none;border:none;width:100%;padding:0;color:inherit;font:inherit;text-align:left}
+.collapse-head h2{margin:0}
+.jump-btn{display:none}
+@media (max-width:719px){
+.jump-btn{display:block;position:fixed;right:14px;bottom:96px;z-index:40;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:10px 14px;font-weight:800;box-shadow:0 4px 16px rgba(0,0,0,.25);cursor:pointer}
+.jump-menu{position:fixed;right:14px;bottom:148px;z-index:40;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 8px 24px rgba(0,0,0,.3);display:flex;flex-direction:column;min-width:150px}
+.jump-menu[hidden]{display:none}
+.jump-menu button{background:none;border:none;color:var(--ink);text-align:left;padding:10px 12px;font-size:.95rem;font-weight:700;cursor:pointer;border-radius:8px}
 }
 </style>
 </head>
@@ -230,8 +246,9 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     <button type="button" class="reset" id="btn-reset">清空設定</button>
   </div>
 
-  <section class="card" aria-label="儲存方案">
-    <h2>儲存方案</h2>
+  <section class="card" id="sec-presets" aria-label="儲存方案">
+    <button type="button" class="collapse-head" id="preset-toggle" aria-expanded="false"><h2>儲存方案</h2><span id="preset-chev">▾</span></button>
+    <div id="preset-body" hidden>
     <p class="hint">所有欄位變更都會自動儲存在這台裝置的瀏覽器裡，下次開啟自動載入；也可以把目前設定存成方案，之後一鍵切換不同角色或地圖的配置。登入 Google 後，設定與方案會自動同步到其他裝置。</p>
     <div class="sync-bar" id="sync-bar">
       <span class="sync-status" id="sync-status" role="status">未登入，使用本機設定。</span>
@@ -255,10 +272,11 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     <div class="unsaved-reminder" id="unsaved-reminder" role="alertdialog" aria-label="未儲存提醒" hidden></div>
     <div id="preset-list" style="margin-top:8px"></div>
     <p class="save-status" id="save-status" role="status">變更欄位後會自動儲存。</p>
+    </div>
   </section>
 
   <main id="main-panel">
-    <section class="card">
+    <section class="card" id="sec-map">
       <h2>地圖與怪物</h2>
       <p class="hint">選擇刷怪地圖與怪點，血量與會抗會即時更新。</p>
       <div class="grid">
@@ -276,7 +294,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
       </div>
     </section>
 
-    <section class="card">
+    <section class="card" id="sec-panel">
       <h2>自身面板</h2>
       <p class="hint">填入人物面板數值；有效攻擊 = 人物攻擊 + 中天攻擊加成 + 基礎攻擊 × 萬界攻擊加成。</p>
       <div class="grid" id="panel-fields"></div>
@@ -295,19 +313,19 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
       </table>
     </section>
 
-    <section class="card">
+    <section class="card" id="sec-flows">
       <h2>自身境界</h2>
       <p class="hint">開啟已修的流派並設定境界，神通排行只會列入不超過自身境界的神通。</p>
       <div class="flows" id="flows"></div>
     </section>
 
-    <section class="card">
+    <section class="card" id="sec-skills">
       <h2>刷怪神通排行</h2>
       <p class="hint">依清怪效率取前六名；無法秒怪的神通不會列入。單攻最低倍率為每段至少需要的倍率。</p>
       <div id="skill-list"></div>
     </section>
 
-    <section class="card">
+    <section class="card" id="sec-spots">
       <h2>怪點效率</h2>
       <p class="hint">出怪量決定清怪需求效率；神通清怪效率為上方六個神通的總和。</p>
       <div class="grid">
@@ -366,6 +384,15 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
   <p class="foot">資料與公式依「刷怪計算機」試算表重建，含神通資料與新增神通共 367 列。</p>
 </div>
 
+<button type="button" class="jump-btn" id="jump-btn" aria-label="快速跳轉">☰ 跳轉</button>
+<nav class="jump-menu" id="jump-menu" hidden aria-label="快速跳轉選單">
+  <button type="button" data-jump="sec-presets">儲存方案</button>
+  <button type="button" data-jump="sec-map">地圖與怪物</button>
+  <button type="button" data-jump="sec-panel">自身面板</button>
+  <button type="button" data-jump="sec-flows">自身境界</button>
+  <button type="button" data-jump="sec-skills">神通排行</button>
+  <button type="button" data-jump="sec-spots">怪點效率</button>
+</nav>
 <div class="bottombar" id="bottombar">
   <div class="inner">
     <div class="rate">
@@ -994,6 +1021,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     if (!state.yanxi.hpAuto) $("in-yx-hp").value = state.yanxi.hp == null ? "" : String(state.yanxi.hp);
   }
 
+  var openSkills = new Set();
   /* ---- rendering outputs ---- */
   function render() {
     var r = compute(state);
@@ -1003,7 +1031,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     $("out-resist-label").textContent = state.monster + "會抗";
     $("out-resist").innerHTML = r.baseResist.toFixed(2) + " <small>萬</small>";
     $("out-candle-label").textContent = state.candle === "不開" ? "妖燭血量" : state.candle + "妖燭血量";
-    $("out-candle-hp").textContent = fmtYi(r.candleHp);
+    $("out-candle-hp").textContent = state.candle === "不開" ? "—" : fmtYi(r.candleHp);
     $("out-candle-resist-label").textContent = state.candle === "不開" ? "妖燭會抗" : state.candle + "妖燭會抗";
     $("out-candle-resist").innerHTML = state.candle === "不開" ? "—" : r.candleResist.toFixed(2) + " <small>萬</small>";
     $("stat-hp").classList.toggle("high", r.hp >= r.candleHp && r.hp > 0);
@@ -1029,12 +1057,12 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
       list.innerHTML = '<p class="empty">目前沒有能列入排行的神通。<br>填入攻擊面板並開啟已修流派後，這裡會顯示前六名。</p>';
     } else {
       list.innerHTML = r.top.map(function (sk, i) {
-        return '<div class="skill' + (i === 0 ? " top1" : "") + '">' +
+        return '<div class="skill' + (i === 0 ? " top1" : "") + (openSkills.has(sk.name) ? " open" : "") + '" data-skill="' + esc(sk.name) + '">' +
           '<span class="rank">' + (i + 1) + "</span>" +
           '<div class="main"><div class="title">' +
           '<span class="sname">' + esc(sk.name) + "</span>" +
           '<span class="tag">' + esc(sk.flow) + " · " + esc(sk.realm) + "</span>" +
-          '<span class="eff"><span class="num">' + sk.eff.toFixed(2) + '</span><div class="lbl">清怪效率</div></span>' +
+          '<span class="eff"><span class="num">' + sk.eff.toFixed(2) + '</span><div class="lbl">清怪效率</div></span><span class="chev">▾</span>' +
           '</div><div class="detail">' +
           "<span>目標數 <b>" + fmtTrim(sk.target) + "</b></span>" +
           "<span>段數 <b>" + sk.hits + "</b></span>" +
@@ -1046,22 +1074,23 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
       }).join("");
     }
 
-    $("out-spawn").innerHTML = r.spawn.toFixed(2) + " <small>隻</small>";
-    $("out-theory").textContent = String(r.theory);
-    $("out-skill-eff").textContent = r.skillEff.toFixed(2);
-    $("out-need-eff").textContent = r.needEff.toFixed(2);
-    $("out-rate").textContent = fmtPct(r.rate);
-    $("out-convert").textContent = r.convert.toFixed(2);
+    var hasPanel = state.matk != null || state.patk != null;
+    $("out-spawn").innerHTML = hasPanel ? r.spawn.toFixed(2) + " <small>隻</small>" : "—";
+    $("out-theory").textContent = hasPanel ? String(r.theory) : "—";
+    $("out-skill-eff").textContent = hasPanel && r.top.length ? r.skillEff.toFixed(2) : "—";
+    $("out-need-eff").textContent = hasPanel ? r.needEff.toFixed(2) : "—";
+    $("out-rate").textContent = hasPanel && r.top.length ? fmtPct(r.rate) : "—";
+    $("out-convert").textContent = hasPanel && state.crit != null ? r.convert.toFixed(2) : "—";
 
     var vc = verdictClass(r.verdict);
     var verdictEl = $("out-verdict");
-    verdictEl.textContent = r.verdict;
+    verdictEl.textContent = hasPanel && r.top.length ? r.verdict : "—";
     verdictEl.className = "verdict " + vc;
     var bar = $("out-bar");
     bar.style.width = Math.min(r.rate, 1) * 100 + "%";
     bar.style.background = "var(--" + vc + ")";
 
-    $("bar-rate").textContent = String(r.theory);
+    $("bar-rate").textContent = hasPanel ? String(r.theory) : "—";
     $("bar-effs").innerHTML = "神通效率 <b>" + r.skillEff.toFixed(2) + "</b> / 需求 <b>" +
       r.needEff.toFixed(2) + "</b><br>出怪量 <b>" + r.spawn.toFixed(2) + " 隻</b>";
 
@@ -1086,6 +1115,44 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 
   function changed() { render(); scheduleAutosave(); markLocalChange(); }
 
+
+  $("skill-list").addEventListener("click", function (e) {
+    var row = e.target.closest(".skill");
+    if (!row) return;
+    var name = row.getAttribute("data-skill");
+    if (openSkills.has(name)) openSkills.delete(name); else openSkills.add(name);
+    row.classList.toggle("open");
+  });
+  (function () {
+    var body = $("preset-body"), toggle = $("preset-toggle"), chev = $("preset-chev");
+    var saved = null;
+    try { saved = localStorage.getItem("shuaguai.presetOpen.v1"); } catch (e) {}
+    function apply(open) {
+      body.hidden = !open;
+      toggle.setAttribute("aria-expanded", String(open));
+      chev.textContent = open ? "▴" : "▾";
+    }
+    apply(saved === "1");
+    toggle.addEventListener("click", function () {
+      var open = body.hidden;
+      apply(open);
+      try { localStorage.setItem("shuaguai.presetOpen.v1", open ? "1" : "0"); } catch (e) {}
+    });
+  })();
+  (function () {
+    var btn = $("jump-btn"), menu = $("jump-menu");
+    btn.addEventListener("click", function () { menu.hidden = !menu.hidden; });
+    menu.addEventListener("click", function (e) {
+      var t = e.target.closest("[data-jump]");
+      if (!t) return;
+      menu.hidden = true;
+      var el = document.getElementById(t.getAttribute("data-jump"));
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    document.addEventListener("click", function (e) {
+      if (!menu.hidden && !menu.contains(e.target) && e.target !== btn) menu.hidden = true;
+    });
+  })();
   /* ---- events ---- */
   NUM_BINDINGS.forEach(function (b) {
     $(b[0]).addEventListener("input", function (e) {
@@ -1546,6 +1613,9 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
       announceInput.value = text;
     }
   }, function () { /* 規則未開放或離線時不顯示公告 */ });
+  announceEl.addEventListener("click", function (e) {
+    if (e.target.id !== "announce-close") announceEl.classList.toggle("open");
+  });
   document.getElementById("announce-close").addEventListener("click", function () {
     announceEl.hidden = true;
     try { localStorage.setItem("shuaguai.announceDismissed.v1", String(currentAnnounceAt)); } catch (e) {}
