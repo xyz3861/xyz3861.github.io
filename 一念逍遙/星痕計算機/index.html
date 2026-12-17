@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="星痕計算機：輸入各星宿當前屬性和星數，即時算出零星到三星預覽值。">
+<link rel="icon" href="data:,">
+<title>星痕計算機</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#e9ebf5;--surface:#ffffff;--surface-2:#f2f3fa;
+  --ink:#1c1f38;--muted:#5d6285;--line:#aab0d4;
+  --accent:#3d4196;--accent-ink:#ffffff;
+  --gold:#9a7414;--gold-soft:#f6ecd2;
+  --input-bg:#ffffff;
+  --shadow:0 1px 3px rgba(28,31,56,.08),0 8px 24px rgba(28,31,56,.06);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0c0f26;--surface:#171b3a;--surface-2:#1e2347;
+    --ink:#eceaf8;--muted:#a9acd2;--line:#565f9e;
+    --accent:#aab1ff;--accent-ink:#14173a;
+    --gold:#e3c878;--gold-soft:#2c2a18;
+    --input-bg:#101331;
+    --shadow:0 1px 3px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);
+  }
+}
+:root[data-theme="dark"]{color-scheme:dark;
+  --bg:#0c0f26;--surface:#171b3a;--surface-2:#1e2347;
+  --ink:#eceaf8;--muted:#a9acd2;--line:#565f9e;
+  --accent:#aab1ff;--accent-ink:#14173a;
+  --gold:#e3c878;--gold-soft:#2c2a18;
+  --input-bg:#101331;
+  --shadow:0 1px 3px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);
+}
+:root[data-theme="light"]{color-scheme:light;
+  --bg:#e9ebf5;--surface:#ffffff;--surface-2:#f2f3fa;
+  --ink:#1c1f38;--muted:#5d6285;--line:#aab0d4;
+  --accent:#3d4196;--accent-ink:#ffffff;
+  --gold:#9a7414;--gold-soft:#f6ecd2;
+  --input-bg:#ffffff;
+  --shadow:0 1px 3px rgba(28,31,56,.08),0 8px 24px rgba(28,31,56,.06);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:system-ui,-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
+  font-variant-numeric:tabular-nums;padding-bottom:24px;
+}
+button,select,input{font:inherit;color:inherit}
+button,select,input{min-height:2.75rem}
+.wrap{max-width:920px;margin:0 auto;padding:0 14px 28px}
+.page-head{position:relative;padding:20px 2px 2px}
+.page-head h1{
+  font-family:"Songti TC","PMingLiU","Noto Serif TC",serif;
+  font-size:1.7rem;font-weight:900;letter-spacing:.04em;margin:0;
+}
+.page-head p{color:var(--muted);font-size:.88rem;margin:4px 0 0;line-height:1.55}
+.btn-theme{position:absolute;top:16px;right:2px;border:1px solid var(--line);background:var(--surface);border-radius:999px;width:44px;height:44px;font-size:1.25rem;cursor:pointer;line-height:1}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px;margin-top:14px}
+.card h2{font-family:"Songti TC","PMingLiU","Noto Serif TC",serif;font-size:1.12rem;font-weight:900;margin:0 0 4px;letter-spacing:.02em}
+.card .hint{color:var(--muted);font-size:.85rem;margin:0 0 12px;line-height:1.55}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media (min-width:720px){.grid{grid-template-columns:repeat(4,1fr)}}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field label{font-size:.82rem;font-weight:700;color:var(--muted)}
+.input-wrap{position:relative}
+.input-wrap input,.field select{
+  width:100%;border:1px solid var(--line);border-radius:10px;
+  background:var(--input-bg);padding:9px 10px;font-size:1rem;font-weight:500;
+  appearance:none;-webkit-appearance:none;
+}
+.input-wrap input{padding-right:34px}
+.input-wrap .unit{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.82rem;pointer-events:none}
+.field select{
+  background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:calc(100% - 18px) 55%,calc(100% - 12px) 55%;
+  background-size:6px 6px;background-repeat:no-repeat;padding-right:30px;
+}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media (min-width:720px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.stat .k{font-size:.78rem;font-weight:700;color:var(--muted)}
+.stat .v{font-size:1.22rem;font-weight:900;margin-top:2px;overflow-wrap:anywhere}
+.stat.gold{background:var(--gold-soft);border-color:var(--gold)}
+.stat.gold .v{color:var(--gold)}
+.stat-inline{align-self:end}
+.foot{color:var(--muted);font-size:.82rem;margin-top:16px;line-height:1.6}
+.foot a{color:var(--accent)}
+.back-link{display:inline-block;color:var(--accent);font-size:.88rem;font-weight:700;text-decoration:none;margin-bottom:6px}
+
+/* 全站左側欄 */
+.sidebar{position:fixed;top:0;left:0;bottom:0;width:220px;z-index:60;background:var(--surface);border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:4px;transform:translateX(-100%);transition:transform .22s ease}
+.sidebar.open{transform:none;box-shadow:8px 0 32px rgba(0,0,0,.28)}
+.sidebar .brand{font-family:"Songti TC","PMingLiU","Noto Serif TC",serif;font-size:1.15rem;font-weight:900;letter-spacing:.04em;padding:2px 10px 14px}
+.sidebar a{display:block;padding:11px 12px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:700;font-size:.95rem}
+.sidebar a:hover{background:var(--surface-2)}
+.sidebar a.active{background:var(--surface-2);color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.side-backdrop{position:fixed;inset:0;background:rgba(8,10,28,.45);z-index:55;display:none}
+.side-backdrop.show{display:block}
+.btn-menu{position:fixed;top:12px;left:12px;z-index:50;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;width:44px;height:44px;font-size:1.25rem;cursor:pointer;line-height:1;box-shadow:var(--shadow)}
+@media (max-width:899px){.page-head{padding-left:56px}}
+@media (min-width:900px){
+  body{padding-left:220px}
+  .sidebar{transform:none}
+  .btn-menu{display:none}
+  .bottombar{left:220px}
+}
+.sidebar .btn-theme{position:static;margin-top:auto;align-self:center;width:48px;height:48px;border-radius:999px;background:var(--surface-2);font-size:1.3rem}
+
+/* 公告欄 */
+:root{--warn:#9a7414;--warn-soft:#f6ecd2}
+@media (prefers-color-scheme:dark){:root{--warn:#e3c878;--warn-soft:#2c2a18}}
+:root[data-theme="dark"]{--warn:#e3c878;--warn-soft:#2c2a18}
+:root[data-theme="light"]{--warn:#9a7414;--warn-soft:#f6ecd2}
+.announce{border:1px solid var(--warn);background:var(--warn-soft);border-radius:12px;padding:8px 14px;margin:14px 0 0;display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.announce[hidden]{display:none}
+.announce .a-text{flex:1;min-width:0;font-size:.95rem;line-height:1.6;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.announce.open .a-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.announce .a-tag{font-weight:900;color:var(--warn);margin-right:6px}
+.announce button{border:none;background:none;color:var(--muted);font-size:1rem;cursor:pointer;padding:2px 6px;min-height:0}
+.announce-edit textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--ink);padding:9px 10px;font-size:1rem;font-family:inherit;min-height:64px}
+.announce-edit .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.announce-edit button{border:1px solid var(--line);background:var(--surface-2);color:var(--accent);border-radius:10px;font-weight:700;font-size:.9rem;cursor:pointer;padding:8px 14px;min-height:2.5rem}
+.announce-edit .notice{color:var(--muted);font-size:.85rem;margin:8px 0 0}
+
+.btn-collapse{position:absolute;top:14px;right:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--muted);border-radius:8px;width:32px;height:32px;cursor:pointer;line-height:1;font-size:.9rem}
+@media (min-width:900px){
+  body.side-collapsed{padding-left:0}
+  body.side-collapsed .sidebar{transform:translateX(-100%)}
+  body.side-collapsed .btn-menu{display:block}
+  body.side-collapsed .bottombar{left:0}
+  body.side-collapsed{padding-left:72px}
+}
+@media (max-width:899px){.btn-collapse{display:none}}
+@media (min-width:600px) and (max-width:899px){body{padding-left:72px}}
+
+/* 儲存方案與同步 */
+.sync-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);padding:8px 10px;margin:0 0 12px}
+.sync-status{font-size:.85rem;color:var(--muted);flex:1;min-width:160px}
+.btn-sync,.btn-primary,.btn-small{border:1px solid var(--line);border-radius:10px;font-weight:700;cursor:pointer;padding:8px 12px;min-height:2.5rem}
+.btn-sync{background:var(--surface);color:var(--accent);font-size:.85rem}
+.btn-primary{background:var(--accent);color:var(--accent-ink,#fff);border-color:var(--accent)}
+.btn-small{background:var(--surface);color:var(--ink);font-size:.85rem}
+.btn-small.danger{color:#c0392b}
+.preset-save{display:flex;gap:8px;flex-wrap:wrap}
+.preset-save input{flex:1;min-width:180px;border:1px solid var(--line);border-radius:10px;background:var(--input-bg);color:var(--ink);padding:9px 10px;font-size:1rem}
+.preset-row{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);margin-top:8px;flex-wrap:wrap}
+.preset-row .pname{font-weight:900;flex:1;min-width:120px;overflow-wrap:anywhere}
+.preset-row .ptime{color:var(--muted);font-size:.78rem}
+.preset-row input.rename{flex:1;min-width:140px;border:1px solid var(--line);border-radius:10px;background:var(--input-bg);color:var(--ink);padding:8px 10px}
+.collapse-head{width:100%;display:flex;justify-content:space-between;align-items:center;background:none;border:none;color:inherit;cursor:pointer;padding:0;text-align:left}
+.collapse-head h2{margin:0}
+.share-banner{border:1px solid var(--accent);background:var(--surface-2);border-radius:12px;padding:10px 14px;margin:14px 0 0;font-size:.9rem;line-height:1.6}
+.share-banner[hidden]{display:none}
+.notice{color:var(--muted);font-size:.85rem;margin:8px 0 0}
+.head-auth{position:absolute;top:16px;right:2px;display:flex;align-items:center;gap:8px;font-size:.82rem;color:var(--muted)}
+.head-auth button{border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:10px;font-weight:700;cursor:pointer;padding:8px 12px;min-height:2.5rem}
+@media (max-width:719px){.head-auth #auth-status{display:none}}
+.announce{align-items:center}.announce button{min-height:0;line-height:1}
+@media (min-width:900px){.wrap{max-width:880px;padding:0 28px 28px}}
+
+.xh-scroll{overflow-x:auto}
+.xh-table{border-collapse:collapse;width:100%;min-width:760px}
+.xh-table th,.xh-table td{border:1px solid var(--line);padding:8px;text-align:center;font-size:.95rem}
+.xh-table th{background:var(--surface-2);font-weight:900}
+.xh-table td.rowhead,.xh-table th:first-child{background:var(--surface-2);font-weight:700;white-space:nowrap;text-align:left}
+.xh-table input,.xh-table select{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;background:var(--input-bg);color:var(--ink);padding:7px 6px;font-size:.95rem;text-align:center}
+.xh-table td.cur{background:var(--gold-soft,#f6ecd2);font-weight:900}
+.xh-table td.max{color:var(--accent);font-weight:900}
+</style>
+<script>(function(){try{var t=localStorage.getItem("shuaguai.theme.v1");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+</head>
+<body>
+<button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
+<div class="side-backdrop" id="side-backdrop"></div>
+<nav class="sidebar" id="sidebar"><div class="brand">一念逍遙</div><button type="button" class="btn-collapse" id="btn-collapse" aria-label="收合側欄">◀</button><a href="../">目錄</a><a href="../刷怪計算機/">刷怪計算機</a><a href="../萬妖果計算機/">萬妖果計算機</a><a href="../星痕計算機/" class="active">星痕計算機</a><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
+
+<div class="wrap">
+  <header class="page-head">
+    <h1>星痕計算機</h1>
+    <p>輸入各星宿當前屬性和星數，即時算出零星到三星的預覽值。</p>
+<div class="head-auth"><span id="auth-status">未登入</span><button type="button" id="btn-head-login">使用 Google 登入</button><button type="button" id="btn-head-logout" hidden>登出</button></div><script>(function(){try{var e=localStorage.getItem("shuaguai.authEmail.v1");if(e){document.getElementById("auth-status").textContent=e;document.getElementById("btn-head-login").hidden=true;document.getElementById("btn-head-logout").hidden=false;}}catch(err){}})();</script>
+  </header>
+  <div class="announce" id="announce" hidden>
+    <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
+    <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
+  </div><script>(function(){try{var c=JSON.parse(localStorage.getItem("shuaguai.announceCache.v1")||"null");var d=Number(localStorage.getItem("shuaguai.announceDismissed.v1"))||0;if(c&&c.text&&c.updatedAt>d){document.getElementById("announce-text").textContent=c.text;document.getElementById("announce").hidden=false;}}catch(e){}})();</script>
+
+
+
+  <section class="card">
+    <h2>星痕預覽</h2>
+    <p class="hint">填當前屬性和當前星數，下面即時算出各星數的預覽值；登入後自動同步到其他裝置。</p>
+    <div class="xh-scroll">
+    <table class="xh-table">
+      <thead><tr><th></th></tr></thead>
+      <tbody id="xh-body"></tbody>
+    </table>
+    </div>
+  </section>
+  <p class="foot">資料與公式依「星痕計算機」試算表重建；輸入會記在瀏覽器，登入後同步到其他裝置。</p>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var STARS = [
+    { name: "鬼金羊", inc: [0.4, 0.7, 0.9], min0: 3.9, max0: 5.2, max3: 7.2 },
+    { name: "女士蝠", inc: [1, 1, 1],       min0: 3,   max0: 4,   max3: 7 },
+    { name: "觜火猴", inc: [0.7, 1.1, 1.5], min0: 6.6, max0: 8.8, max3: 12.1 },
+    { name: "角木蛟", inc: [1.2, 1.9, 2.7], min0: 11.5, max0: 15.3, max3: 21.1 },
+    { name: "尾火虎", inc: [1, 1, 1],       min0: 3,   max0: 4,   max3: 7 },
+    { name: "鬥木獬", inc: [0.8, 1.4, 1.9], min0: 8.2, max0: 11,  max3: 15.1 },
+    { name: "軫水蚓", inc: [0.7, 1.4, 1.8], min0: 7.9, max0: 10.5, max3: 14.4 },
+    { name: "亢金龍", inc: [1.2, 1.9, 2.7], min0: 11.5, max0: 15.3, max3: 21.1 }
+  ];
+  var STAR_NAMES = ["零星", "一星", "二星", "三星"];
+  var thead = document.querySelector(".xh-table thead tr");
+  STARS.forEach(function (st) {
+    var th = document.createElement("th"); th.textContent = st.name; thead.appendChild(th);
+  });
+  var body = document.getElementById("xh-body");
+  function row(label) {
+    var tr = document.createElement("tr");
+    var td = document.createElement("td"); td.className = "rowhead"; td.textContent = label;
+    tr.appendChild(td); body.appendChild(tr);
+    return tr;
+  }
+  var trAttr = row("當前屬性"), trStar = row("當前星數");
+  var trPrev = [row("零星預覽"), row("一星預覽"), row("二星預覽"), row("三星預覽")];
+  var trMin = row("零星最低"), trMax0 = row("零星最高"), trMax3 = row("三星最高");
+  STARS.forEach(function (st, i) {
+    var td = document.createElement("td");
+    td.innerHTML = '<input type="number" step="0.1" min="0" id="xh-attr-' + i + '" aria-label="' + st.name + '當前屬性">';
+    trAttr.appendChild(td);
+    td = document.createElement("td");
+    td.innerHTML = '<select id="xh-star-' + i + '" aria-label="' + st.name + '當前星數">'
+      + STAR_NAMES.map(function (n) { return '<option value="' + n + '">' + n + "</option>"; }).join("") + "</select>";
+    trStar.appendChild(td);
+    trPrev.forEach(function (tr) { tr.appendChild(document.createElement("td")); });
+    [trMin, trMax0, trMax3].forEach(function (tr, k) {
+      var c = document.createElement("td");
+      c.textContent = [st.min0, st.max0, st.max3][k].toFixed(1);
+      if (k === 2) c.className = "max";
+      tr.appendChild(c);
+    });
+  });
+  function fmt(v) { return (Math.round(v * 10) / 10).toFixed(1); }
+  function render() {
+    STARS.forEach(function (st, i) {
+      var attrEl = document.getElementById("xh-attr-" + i);
+      var starEl = document.getElementById("xh-star-" + i);
+      var cur = STAR_NAMES.indexOf(starEl.value);
+      var attr = parseFloat(attrEl.value);
+      var has = !isNaN(attr);
+      var base = has ? attr - st.inc.slice(0, cur).reduce(function (a, b) { return a + b; }, 0) : null;
+      var acc = 0;
+      trPrev.forEach(function (tr, k) {
+        if (k > 0) acc += st.inc[k - 1];
+        var cell = tr.children[i + 1];
+        cell.textContent = has ? fmt(base + acc) : "—";
+        cell.className = (has && k === cur) ? "cur" : "";
+      });
+    });
+  }
+  function save() {
+    var s = {};
+    STARS.forEach(function (st, i) {
+      s["xh-attr-" + i] = document.getElementById("xh-attr-" + i).value;
+      s["xh-star-" + i] = document.getElementById("xh-star-" + i).value;
+    });
+    try { localStorage.setItem("xinghen.state.v1", JSON.stringify(s)); } catch (e) {}
+  }
+  try {
+    var saved = JSON.parse(localStorage.getItem("xinghen.state.v1") || "null");
+    if (saved) Object.keys(saved).forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.value = saved[id];
+    });
+  } catch (e) {}
+  document.querySelector(".xh-table").addEventListener("input", function () { render(); save(); });
+  render();
+})();
+</script>
+
+<script>
+(function(){var b=document.getElementById("btn-menu"),s=document.getElementById("sidebar"),d=document.getElementById("side-backdrop");
+function close(){s.classList.remove("open");d.classList.remove("show");}
+try{if(localStorage.getItem("shuaguai.sidebar.v1")==="collapsed")document.body.classList.add("side-collapsed");}catch(e){}
+b.addEventListener("click",function(){
+  if(window.innerWidth>=900){document.body.classList.remove("side-collapsed");try{localStorage.setItem("shuaguai.sidebar.v1","open");}catch(e){}}
+  else{s.classList.toggle("open");d.classList.toggle("show",s.classList.contains("open"));}
+});
+var cb=document.getElementById("btn-collapse");
+if(cb)cb.addEventListener("click",function(){document.body.classList.add("side-collapsed");try{localStorage.setItem("shuaguai.sidebar.v1","collapsed");}catch(e){}});
+d.addEventListener("click",close);
+s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);});})();
+</script>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+<script>
+(function () {
+  "use strict";
+  if (!window.firebase) return;
+  try { firebase.initializeApp({
+      apiKey: "AIzaSyBH_RFNgPqGr-r9KhO560aUnVIHevbd71M",
+      authDomain: "yinian-765f5.firebaseapp.com",
+      projectId: "yinian-765f5",
+      storageBucket: "yinian-765f5.firebasestorage.app",
+      messagingSenderId: "266394189917",
+      appId: "1:266394189917:web:0436170325e2030c7c4db4"
+    }); } catch (e) { return; }
+  var auth = firebase.auth(), db = firebase.firestore();
+  var ref = db.collection("public").doc("announcement");
+  var el = document.getElementById("announce");
+  var textEl = document.getElementById("announce-text");
+  var currentAt = 0, lastText = "";
+  try {
+    var cached = JSON.parse(localStorage.getItem("shuaguai.announceCache.v1") || "null");
+    var dismissed0 = Number(localStorage.getItem("shuaguai.announceDismissed.v1")) || 0;
+    if (cached && cached.text && cached.updatedAt > dismissed0) {
+      textEl.textContent = cached.text; el.hidden = false;
+      currentAt = cached.updatedAt; lastText = cached.text;
+    }
+  } catch (e) {}
+  ref.onSnapshot(function (snap) {
+    var d = snap.exists ? snap.data() : null;
+    var text = d && typeof d.text === "string" ? d.text.trim() : "";
+    lastText = text;
+    currentAt = d && typeof d.updatedAt === "number" ? d.updatedAt : 0;
+    var dismissed = 0;
+    try { dismissed = Number(localStorage.getItem("shuaguai.announceDismissed.v1")) || 0; } catch (e) {}
+    try { localStorage.setItem("shuaguai.announceCache.v1", JSON.stringify({ text: text, updatedAt: currentAt })); } catch (e) {}
+    if (text && currentAt > dismissed) { textEl.textContent = text; el.hidden = false; }
+    else { el.hidden = true; }
+    var input = document.getElementById("announce-input");
+    if (input && document.activeElement !== input) input.value = text;
+  }, function () {});
+  el.addEventListener("click", function (e) {
+    if (e.target.id !== "announce-close") el.classList.toggle("open");
+  });
+  document.getElementById("announce-close").addEventListener("click", function () {
+    el.hidden = true;
+    try { localStorage.setItem("shuaguai.announceDismissed.v1", String(currentAt)); } catch (e) {}
+  });
+
+})();
+</script>
+
+
+<script>
+(function () {
+  "use strict";
+  var FIELDS = [];
+  for (var i = 0; i < 8; i++) { FIELDS.push("xh-attr-" + i, "xh-star-" + i); }
+  var NUMERIC = FIELDS.filter(function (id) { return id.indexOf("attr") >= 0; });
+  var $ = function (id) { return document.getElementById(id); };
+  function lsGet(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function getState() { var s = {}; FIELDS.forEach(function (id) { s[id] = $(id).value; }); return s; }
+  function applyState(s) {
+    if (!s) return;
+    FIELDS.forEach(function (id) { if (s[id] != null) $(id).value = s[id]; });
+    lsSet("xinghen.state.v1", getState());
+    $(FIELDS[0]).dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  function isBlank(s) {
+    if (!s) return true;
+    return NUMERIC.every(function (id) { return s[id] == null || String(s[id]).trim() === ""; });
+  }
+  var localUpdatedAt = lsGet("xinghen.updatedAt.v1", 0);
+  var deviceId = lsGet("xinghen.deviceId.v1", null);
+  if (!deviceId) { deviceId = Math.random().toString(36).slice(2); lsSet("xinghen.deviceId.v1", deviceId); }
+  var auth = null, db = null, currentUser = null, unsubscribe = null;
+  var initialSnapshotSeen = false, writeQueued = false, writeTimer = null;
+  function setStatus(t) { if (currentUser) $("auth-status").textContent = currentUser.email; }
+  function markLocalChange() {
+    localUpdatedAt = Date.now();
+    lsSet("xinghen.updatedAt.v1", localUpdatedAt);
+    queueWrite();
+  }
+  FIELDS.forEach(function (id) { $(id).addEventListener("input", markLocalChange); });
+  function queueWrite() {
+    if (!currentUser || !db) return;
+    if (!initialSnapshotSeen) { writeQueued = true; return; }
+    clearTimeout(writeTimer);
+    writeTimer = setTimeout(writeCloud, 800);
+  }
+  function writeCloud() {
+    if (!currentUser || !db) return;
+    setStatus("同步中…");
+    db.collection("users").doc(currentUser.uid).set({
+      xinghenSettings: getState(),
+      xinghenUpdatedAt: localUpdatedAt,
+      xinghenDeviceId: deviceId
+    }, { merge: true }).then(function () {
+      setStatus("已同步（" + currentUser.email + "），設定會自動同步到其他裝置。");
+    }).catch(function () { setStatus("同步失敗，離線使用本機設定。"); });
+  }
+  function applyRemote(d) {
+    initialSnapshotSeen = true;
+    if (d && d.xinghenSettings && d.xinghenDeviceId !== deviceId
+        && (d.xinghenUpdatedAt || 0) > localUpdatedAt) {
+      if (isBlank(d.xinghenSettings) && !isBlank(getState())) {
+        queueWrite(); /* 空白雲端設定不覆蓋本機有數字的設定，推回本機版 */
+      } else {
+        applyState(d.xinghenSettings);
+        localUpdatedAt = d.xinghenUpdatedAt || 0;
+        lsSet("xinghen.updatedAt.v1", localUpdatedAt);
+      }
+    }
+    setStatus("已同步（" + currentUser.email + "），設定會自動同步到其他裝置。");
+    if (writeQueued) { writeQueued = false; queueWrite(); }
+  }
+  if (!window.firebase) return;
+  try { firebase.app(); } catch (e) { try { firebase.initializeApp({
+      apiKey: "AIzaSyBH_RFNgPqGr-r9KhO560aUnVIHevbd71M",
+      authDomain: "yinian-765f5.firebaseapp.com",
+      projectId: "yinian-765f5",
+      storageBucket: "yinian-765f5.firebasestorage.app",
+      messagingSenderId: "266394189917",
+      appId: "1:266394189917:web:0436170325e2030c7c4db4"
+    }); } catch (e2) { return; } }
+  auth = firebase.auth(); db = firebase.firestore();
+  auth.onAuthStateChanged(function (user) {
+    try{if(user)localStorage.setItem("shuaguai.authEmail.v1",user.email);else localStorage.removeItem("shuaguai.authEmail.v1");}catch(e){}
+    currentUser = user;
+    if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+    initialSnapshotSeen = false; writeQueued = false;
+    $("btn-head-login").hidden = !!user;
+    $("btn-head-logout").hidden = !user;
+    if (!user) { $("auth-status").textContent = "未登入"; setStatus("未登入，使用本機設定。"); return; }
+    setStatus("同步中…");
+    unsubscribe = db.collection("users").doc(user.uid).onSnapshot(function (snap) {
+      applyRemote(snap.exists ? snap.data() : null);
+    }, function () {
+      initialSnapshotSeen = true;
+      setStatus("同步失敗，離線使用本機設定。");
+    });
+  });
+  $("btn-head-login").addEventListener("click", function () {
+    var provider = new firebase.auth.GoogleAuthProvider();
+    auth.signInWithPopup(provider).catch(function () { auth.signInWithRedirect(provider); });
+  });
+  $("btn-head-logout").addEventListener("click", function () { auth.signOut(); });
+})();
+</script>
+</body>
+</html>
