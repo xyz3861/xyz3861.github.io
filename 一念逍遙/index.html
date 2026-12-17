@@ -338,10 +338,9 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 <div class="bottombar" id="bottombar">
   <div class="inner">
     <div class="rate">
-      <div class="k">清怪達成率</div>
+      <div class="k">理論擊敗量</div>
       <div class="v" id="bar-rate">—</div>
     </div>
-    <span class="verdict bad" id="bar-verdict">不足</span>
     <div class="effs" id="bar-effs"></div>
   </div>
 </div>
@@ -1017,10 +1016,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     bar.style.width = Math.min(r.rate, 1) * 100 + "%";
     bar.style.background = "var(--" + vc + ")";
 
-    $("bar-rate").textContent = fmtPct(r.rate);
-    var barVerdict = $("bar-verdict");
-    barVerdict.textContent = r.verdict;
-    barVerdict.className = "verdict " + vc;
+    $("bar-rate").textContent = String(r.theory);
     $("bar-effs").innerHTML = "神通效率 <b>" + r.skillEff.toFixed(2) + "</b> / 需求 <b>" +
       r.needEff.toFixed(2) + "</b><br>出怪量 <b>" + r.spawn.toFixed(2) + " 隻</b>";
 
