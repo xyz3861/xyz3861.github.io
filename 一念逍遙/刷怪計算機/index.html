@@ -195,7 +195,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .btn-primary{border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);border-radius:10px;font-weight:700;cursor:pointer;padding:9px 16px}
 .preset-row{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);margin-top:8px;flex-wrap:wrap}
 .preset-row:first-child{margin-top:0}
-.preset-row .pname{font-weight:700;font-size:1rem}
+.preset-row .pname{font-weight:900;flex:1;min-width:120px;overflow-wrap:anywhere}
 .preset-row .pmeta{font-size:.78rem;color:var(--muted)}
 .preset-row .spacer{flex:1}
 .btn-small{border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:9px;font-weight:700;font-size:.85rem;cursor:pointer;padding:7px 12px;min-height:2.5rem}
@@ -1353,75 +1353,40 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
   /* ---- presets ---- */
   function renderUnsavedReminder() {
     var box = $("unsaved-reminder");
-    if (!pendingUnsaved) { box.hidden = true; box.innerHTML = ""; return; }
-    var target = findPreset(pendingUnsaved.id);
-    if (!target) { pendingUnsaved = null; box.hidden = true; box.innerHTML = ""; return; }
-    var active = activePresetId !== null ? findPreset(activePresetId) : null;
-    var actionWord = pendingUnsaved.type === "load" ? "載入" : "儲存";
-    box.innerHTML = "";
-    var text = document.createElement("p");
-    text.textContent = active
-      ? "目前設定已更動，還未儲存到方案「" + active.name + "」，是否要先儲存？儲存後會再請你確認" + actionWord + "方案「" + target.name + "」。"
-      : "目前設定已更動，還未儲存到任何方案，是否要先儲存？按「先儲存」會請你輸入方案名稱，儲存後請再按一次" + actionWord + "。";
-    box.appendChild(text);
-    var actions = document.createElement("div");
-    actions.className = "actions";
-    function addChoice(label, fn) {
-      var b = document.createElement("button");
-      b.type = "button";
-      b.className = "btn-small";
-      b.textContent = label;
-      b.addEventListener("click", fn);
-      actions.appendChild(b);
-    }
-    addChoice("先儲存", function () {
-      var pending = pendingUnsaved;
-      pendingUnsaved = null;
-      if (active) {
-        active.state = clone(state);
-        active.updated_at = Date.now();
-        presets.sort(function (a, b) { return b.updated_at - a.updated_at; });
-        if (persistPresets()) {
-          setBaseline(state, active.id);
-          showNotice("已儲存到方案「" + active.name + "」。");
-          showPresetError("");
-          markLocalChange();
-        } else {
-          showPresetError("儲存方案失敗：此瀏覽環境無法使用 localStorage。");
-        }
-        confirmAction = pending;
-        renderPresets();
-      } else {
-        renderPresets();
-        showPresetError("請輸入方案名稱儲存目前設定，儲存後再按一次" + actionWord + "。");
-        var input = $("preset-name");
-        input.scrollIntoView({ block: "center" });
-        input.focus();
-      }
-    });
-    addChoice("不儲存，繼續", function () {
-      confirmAction = pendingUnsaved;
-      pendingUnsaved = null;
-      renderPresets();
-    });
-    addChoice("取消", function () {
-      pendingUnsaved = null;
-      renderPresets();
-    });
-    box.appendChild(actions);
-    box.hidden = false;
+    box.hidden = true; box.innerHTML = "";
   }
 
   /* 按下載入／儲存：有未儲存更動先提醒，否則直接進二次確認。
      按目前方案自己的儲存本身就是儲存，不跳提醒。 */
   function startPresetAction(p, type) {
     confirmDeleteId = null;
-    if (!(type === "overwrite" && activePresetId === p.id) && hasUnsavedChanges()) {
+    var actionWord = type === "load" ? "載入" : "儲存";
+    var dirty = !(type === "overwrite" && activePresetId === p.id) && hasUnsavedChanges();
+    if (dirty && pendingUnsaved && pendingUnsaved.id === p.id && pendingUnsaved.type === type) {
+      var active = activePresetId !== null ? findPreset(activePresetId) : null;
+      pendingUnsaved = null;
+      if (active) {
+        active.state = clone(state);
+        active.updated_at = Date.now();
+        presets.sort(function (a, b) { return b.updated_at - a.updated_at; });
+        if (persistPresets()) { setBaseline(state, active.id); markLocalChange(); }
+        showNotice("已先儲存到目前方案。再按一次「確認" + actionWord + "」繼續。");
+      } else {
+        showNotice("再按一次「確認" + actionWord + "」繼續。");
+      }
+      confirmAction = { id: p.id, type: type };
+    } else if (dirty) {
       pendingUnsaved = { id: p.id, type: type };
       confirmAction = null;
+      var active2 = activePresetId !== null ? findPreset(activePresetId) : null;
+      showNotice(active2
+        ? "目前設定已更動，還未儲存到方案「" + active2.name + "」。再按一次「" + actionWord + "」會先儲存到「" + active2.name + "」再繼續；按其他按鈕取消。"
+        : "目前設定已更動，還未儲存成方案。再按一次「" + actionWord + "」直接繼續，或先在上方輸入名稱儲存。");
     } else {
       pendingUnsaved = null;
       confirmAction = { id: p.id, type: type };
+      showNotice("再按一次「確認" + actionWord + "」，方案「" + p.name + "」" +
+        (type === "load" ? "會取代目前欄位。" : "會被目前欄位取代。"));
     }
     renderPresets();
   }
@@ -1469,10 +1434,6 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
           showPresetError("");
           renderPresets();
         });
-        addBtn("取消", "取消載入", false, function () {
-          confirmAction = null;
-          renderPresets();
-        });
       } else {
         addBtn("載入", "載入方案 " + p.name, false, function () {
           startPresetAction(p, "load");
@@ -1486,10 +1447,6 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
           presets.sort(function (a, b) { return b.updated_at - a.updated_at; });
           if (persistPresets()) { setBaseline(state, p.id); showNotice("已儲存方案「" + p.name + "」。"); markLocalChange(); }
           else showPresetError("儲存方案失敗：此瀏覽環境無法使用 localStorage。");
-          renderPresets();
-        });
-        addBtn("取消", "取消儲存", false, function () {
-          confirmAction = null;
           renderPresets();
         });
       } else {
@@ -1538,10 +1495,6 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
           if (activePresetId === p.id) setBaseline(baselineState || state, null);
           if (persistPresets()) { showNotice("方案已刪除。"); markLocalChange(); }
           else showPresetError("刪除方案失敗：此瀏覽環境無法使用 localStorage。");
-          renderPresets();
-        });
-        addBtn("取消", "取消刪除", false, function () {
-          confirmDeleteId = null;
           renderPresets();
         });
       } else {
