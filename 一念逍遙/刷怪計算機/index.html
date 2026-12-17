@@ -266,6 +266,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .head-auth button{border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:10px;font-weight:700;cursor:pointer;padding:8px 12px;min-height:2.5rem}
 @media (max-width:719px){.head-auth #auth-status{display:none}}
 </style>
+<script>(function(){try{var t=localStorage.getItem("shuaguai.theme.v1");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
 </head>
 <body class="has-bottombar">
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
@@ -276,7 +277,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
   <header class="page-head">
     <h1>刷怪計算機</h1>
     <p>選地圖與怪點、填自身面板，即時算出秒怪門檻、神通排行與清怪達成率。</p>
-<div class="head-auth"><span id="auth-status">未登入</span><button type="button" id="btn-head-login">使用 Google 登入</button><button type="button" id="btn-head-logout" hidden>登出</button></div>
+<div class="head-auth"><span id="auth-status">未登入</span><button type="button" id="btn-head-login">使用 Google 登入</button><button type="button" id="btn-head-logout" hidden>登出</button></div><script>(function(){try{var e=localStorage.getItem("shuaguai.authEmail.v1");if(e){document.getElementById("auth-status").textContent=e;document.getElementById("btn-head-login").hidden=true;document.getElementById("btn-head-logout").hidden=false;}}catch(err){}})();</script>
   </header>
 
   <div class="announce" id="announce" hidden>
@@ -1957,6 +1958,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
   }
 
   auth.onAuthStateChanged(function (user) {
+    try{if(user)localStorage.setItem("shuaguai.authEmail.v1",user.email);else localStorage.removeItem("shuaguai.authEmail.v1");}catch(e){}
     currentUser = user;
     if (unsubscribe) { unsubscribe(); unsubscribe = null; }
     initialSnapshotSeen = false;

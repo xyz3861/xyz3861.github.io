@@ -120,6 +120,7 @@ button{font:inherit;color:inherit}
 .head-auth button{border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:10px;font-weight:700;cursor:pointer;padding:8px 12px;min-height:2.5rem}
 @media (max-width:719px){.head-auth #auth-status{display:none}}
 </style>
+<script>(function(){try{var t=localStorage.getItem("shuaguai.theme.v1");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
 </head>
 <body>
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
@@ -131,7 +132,7 @@ button{font:inherit;color:inherit}
   <header class="page-head">
     <h1>一念逍遙計算機</h1>
     <p>選一個計算機開始。</p>
-  <div class="head-auth"><span id="auth-status">未登入</span><button type="button" id="btn-side-login">使用 Google 登入</button><button type="button" id="btn-side-logout" hidden>登出</button></div>
+  <div class="head-auth"><span id="auth-status">未登入</span><button type="button" id="btn-side-login">使用 Google 登入</button><button type="button" id="btn-side-logout" hidden>登出</button></div><script>(function(){try{var e=localStorage.getItem("shuaguai.authEmail.v1");if(e){document.getElementById("auth-status").textContent=e;document.getElementById("btn-side-login").hidden=true;document.getElementById("btn-side-logout").hidden=false;}}catch(err){}})();</script>
   </header>
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
@@ -221,6 +222,14 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
   var el = document.getElementById("announce");
   var textEl = document.getElementById("announce-text");
   var currentAt = 0, lastText = "";
+  try {
+    var cached = JSON.parse(localStorage.getItem("shuaguai.announceCache.v1") || "null");
+    var dismissed0 = Number(localStorage.getItem("shuaguai.announceDismissed.v1")) || 0;
+    if (cached && cached.text && cached.updatedAt > dismissed0) {
+      textEl.textContent = cached.text; el.hidden = false;
+      currentAt = cached.updatedAt; lastText = cached.text;
+    }
+  } catch (e) {}
   ref.onSnapshot(function (snap) {
     var d = snap.exists ? snap.data() : null;
     var text = d && typeof d.text === "string" ? d.text.trim() : "";
@@ -228,6 +237,7 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
     currentAt = d && typeof d.updatedAt === "number" ? d.updatedAt : 0;
     var dismissed = 0;
     try { dismissed = Number(localStorage.getItem("shuaguai.announceDismissed.v1")) || 0; } catch (e) {}
+    try { localStorage.setItem("shuaguai.announceCache.v1", JSON.stringify({ text: text, updatedAt: currentAt })); } catch (e) {}
     if (text && currentAt > dismissed) { textEl.textContent = text; el.hidden = false; }
     else { el.hidden = true; }
     var input = document.getElementById("announce-input");
@@ -246,6 +256,7 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
   var notice = document.getElementById("announce-notice");
   function showNotice(t) { notice.textContent = t; notice.hidden = false; }
   auth.onAuthStateChanged(function (user) {
+    try{if(user)localStorage.setItem("shuaguai.authEmail.v1",user.email);else localStorage.removeItem("shuaguai.authEmail.v1");}catch(e){}
     var isOwner = !!(user && user.email === "jerry10655156@gmail.com");
     editEl.hidden = !isOwner;
     document.getElementById("auth-status").textContent = user ? user.email : "未登入";
