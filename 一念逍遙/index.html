@@ -788,6 +788,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
   var UPDATED_KEY = "shuaguai.updatedAt.v1";
   var ACTIVE_PRESET_KEY = "shuaguai.activePresetId.v1";
   var BASELINE_KEY = "shuaguai.baselineState.v1";
+  var DELETED_PRESETS_KEY = "shuaguai.deletedPresets.v1";
+  var PRESETS_BACKUP_KEY = "shuaguai.presetsBackup.v1";
   var storageOk = (function () {
     try {
       var k = "__shuaguai_test__";
@@ -831,9 +833,43 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     if (!raw) return [];
     try { return sanitizePresets(JSON.parse(raw)); } catch (e) { return []; }
   }
+  /* 已刪除方案的墓碑紀錄：同步合併時靠它分辨「真的刪掉」
+     和「某台裝置還沒收到」，避免刪掉的方案被其他裝置救回來。 */
+  function sanitizeDeletedPresets(arr) {
+    if (!Array.isArray(arr)) return [];
+    var byId = {};
+    arr.forEach(function (d) {
+      if (d && typeof d.id === "number" && typeof d.at === "number") {
+        if (!byId[d.id] || d.at > byId[d.id].at) byId[d.id] = { id: d.id, at: d.at };
+      }
+    });
+    return Object.keys(byId).map(function (k) { return byId[k]; });
+  }
+  function loadDeletedPresets() {
+    var raw = storeGet(DELETED_PRESETS_KEY);
+    if (!raw) return [];
+    try { return sanitizeDeletedPresets(JSON.parse(raw)); } catch (e) { return []; }
+  }
+  /* 合併本機與雲端的方案：以 id 為準取較新的一份，
+     只有一邊有的保留，墓碑時間晚於方案更新時間的才算已刪除。
+     這樣空列表（例如新裝置還沒同步完就推上去）蓋不掉另一邊的方案。 */
+  function mergePresets(localPresets, remotePresets, localDeleted, remoteDeleted) {
+    var deleted = sanitizeDeletedPresets((localDeleted || []).concat(remoteDeleted || []));
+    var deletedAt = {};
+    deleted.forEach(function (d) { deletedAt[d.id] = d.at; });
+    var byId = {};
+    (remotePresets || []).concat(localPresets || []).forEach(function (p) {
+      if (!byId[p.id] || p.updated_at > byId[p.id].updated_at) byId[p.id] = p;
+    });
+    var merged = Object.keys(byId).map(function (k) { return byId[k]; })
+      .filter(function (p) { return !(deletedAt[p.id] >= p.updated_at); })
+      .sort(function (a, b) { return b.updated_at - a.updated_at; });
+    return { presets: merged, deletedPresets: deleted };
+  }
 
   var state = loadInitialState();
   var presets = loadPresets();
+  var deletedPresets = loadDeletedPresets();
   /* 本機原本就有資料（自動儲存或方案）才算「已有設定」；
      全新裝置第一次登入時，雲端資料優先，空白預設不能蓋掉雲端。 */
   var hadLocalDataAtLoad = !!storeGet(AUTOSAVE_KEY) || presets.length > 0;
@@ -1419,6 +1455,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
       if (confirmDeleteId === p.id) {
         addBtn("確認刪除", "確認刪除方案 " + p.name, true, function () {
           presets = presets.filter(function (x) { return x.id !== p.id; });
+          deletedPresets = sanitizeDeletedPresets(deletedPresets.concat([{ id: p.id, at: Date.now() }]));
+          storeSet(DELETED_PRESETS_KEY, JSON.stringify(deletedPresets));
           confirmDeleteId = null;
           if (pendingUnsaved && pendingUnsaved.id === p.id) pendingUnsaved = null;
           if (activePresetId === p.id) setBaseline(baselineState || state, null);
@@ -1493,14 +1531,27 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     deviceId: deviceId,
     getLocalUpdatedAt: function () { return localUpdatedAt; },
     hasLocalDataAtLoad: function () { return hadLocalDataAtLoad; },
-    getData: function () { return { settings: clone(state), presets: clone(presets) }; },
+    getData: function () {
+      return { settings: clone(state), presets: clone(presets), deletedPresets: clone(deletedPresets) };
+    },
     setQueueHandler: function (fn) { cloudQueueHandler = fn; },
     applyRemote: function (data, remoteUpdatedAt) {
       hadLocalDataAtLoad = true;
       applyingRemote = true;
+      var needPushBack = false;
       try {
         if (data && data.settings) state = sanitizeState(clone(data.settings));
-        if (data && data.presets) presets = sanitizePresets(clone(data.presets));
+        /* 方案不直接覆寫，改與本機合併：雲端若是空列表而本機有方案，
+           保留本機的並推回雲端，避免方案被某台裝置的空列表蓋掉。 */
+        var remotePresets = data && data.presets ? sanitizePresets(clone(data.presets)) : [];
+        var remoteDeleted = data && data.deletedPresets ? sanitizeDeletedPresets(clone(data.deletedPresets)) : [];
+        if (presets.length > 0) storeSet(PRESETS_BACKUP_KEY, JSON.stringify(presets));
+        var merged = mergePresets(presets, remotePresets, deletedPresets, remoteDeleted);
+        presets = merged.presets;
+        deletedPresets = merged.deletedPresets;
+        storeSet(DELETED_PRESETS_KEY, JSON.stringify(deletedPresets));
+        needPushBack = JSON.stringify(presets) !== JSON.stringify(remotePresets) ||
+          JSON.stringify(deletedPresets) !== JSON.stringify(remoteDeleted);
         /* 遠端設定是已同步的狀態，不算未儲存：以它為基準，
            若與某方案完全相同就認那個方案為目前方案。 */
         pendingUnsaved = null;
@@ -1521,6 +1572,12 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
         render();
         renderPresets();
       } finally { applyingRemote = false; }
+      if (needPushBack) {
+        /* 合併結果與雲端不同（多半是把本機方案救回來），推回雲端讓其他裝置也拿到。 */
+        localUpdatedAt = Date.now();
+        storeSet(UPDATED_KEY, String(localUpdatedAt));
+        if (cloudQueueHandler) { try { cloudQueueHandler(); } catch (e) { /* sync errors stay in sync bar */ } }
+      }
     }
   };
 
@@ -1642,6 +1699,10 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
   var writeTimer = null;
   var pendingRemote = null;
   var retryTimer = null;
+  /* 第一次收到雲端資料前不寫入：避免新裝置在本機還是空的時候
+     就把空方案列表推上去，蓋掉雲端既有的方案。 */
+  var initialSnapshotSeen = false;
+  var writeQueuedBeforeSync = false;
 
   function userLabel() { return currentUser && currentUser.email ? currentUser.email : ""; }
   function syncedStatus() { setStatus("已同步" + (userLabel() ? "（" + userLabel() + "）" : "") + "，設定會自動同步到其他裝置。", false); }
@@ -1655,6 +1716,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     docRef().set({
       settings: data.settings,
       presets: data.presets,
+      deletedPresets: data.deletedPresets || [],
       updatedAt: updatedAt,
       deviceId: bridge.deviceId
     }, { merge: true }).then(function () {
@@ -1665,6 +1727,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
   }
   function queueWrite() {
     if (!currentUser) return;
+    if (!initialSnapshotSeen) { writeQueuedBeforeSync = true; return; }
     setStatus("同步中…" + (userLabel() ? "（" + userLabel() + "）" : ""), false);
     if (writeTimer) clearTimeout(writeTimer);
     writeTimer = setTimeout(function () { writeTimer = null; writeNow(); }, 800);
@@ -1690,12 +1753,17 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     syncedStatus();
   }
 
+  function flushQueuedWrite() {
+    if (writeQueuedBeforeSync) { writeQueuedBeforeSync = false; queueWrite(); }
+  }
   function onSnapshot(snap) {
     if (!currentUser) return;
+    var firstSnapshot = !initialSnapshotSeen;
+    initialSnapshotSeen = true;
     if (!snap.exists) { writeNow(); return; }
     var data = snap.data() || {};
     var remoteUpdatedAt = typeof data.updatedAt === "number" ? data.updatedAt : 0;
-    if (data.deviceId === bridge.deviceId) { syncedStatus(); return; }
+    if (data.deviceId === bridge.deviceId) { syncedStatus(); if (firstSnapshot) flushQueuedWrite(); return; }
     if (!bridge.hasLocalDataAtLoad() && (data.settings || data.presets)) {
       /* 全新裝置第一次登入：雲端已有資料就直接載入，
          不讓本機空白預設（或登入前誤觸的變更）蓋掉雲端設定與方案。 */
@@ -1714,12 +1782,17 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     } else {
       syncedStatus();
     }
+    /* 雲端資料已套用（或確認本機較新）後，才把同步前排隊的寫入送出；
+       若還在等輸入完成才套用，就先不寫，避免舊設定蓋掉雲端。 */
+    if (firstSnapshot && !pendingRemote) flushQueuedWrite();
   }
 
   auth.onAuthStateChanged(function (user) {
     announceEditEl.hidden = !(user && user.email === OWNER_EMAIL);
     currentUser = user;
     if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+    initialSnapshotSeen = false;
+    writeQueuedBeforeSync = false;
     pendingRemote = null;
     if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
     if (!user) {
@@ -1732,6 +1805,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     logoutBtn.hidden = false;
     setStatus("同步中…" + (userLabel() ? "（" + userLabel() + "）" : ""), false);
     unsubscribe = docRef().onSnapshot(onSnapshot, function (e) {
+      initialSnapshotSeen = true;
       if (currentUser) setStatus(friendlyError(e), true);
     });
   });
