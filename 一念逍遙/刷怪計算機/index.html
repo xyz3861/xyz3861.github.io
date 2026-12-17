@@ -75,6 +75,7 @@ button,select,input:not([type="checkbox"]){min-height:2.75rem}
   font-size:1.7rem;font-weight:900;letter-spacing:.04em;margin:0;
 }
 .page-head p{color:var(--muted);font-size:.88rem;margin:4px 0 0;line-height:1.55}
+.back-link{display:inline-block;color:var(--accent);font-size:.88rem;font-weight:700;text-decoration:none;margin-bottom:6px}
 html{scroll-padding-top:84px}
 .card{scroll-margin-top:84px}
 .tabs{position:sticky;top:0;z-index:20;display:flex;gap:8px;align-items:center;padding:12px 0 10px;background:var(--bg)}
@@ -235,6 +236,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 <body class="has-bottombar">
 <div class="wrap">
   <header class="page-head">
+    <a class="back-link" href="../">← 回目錄</a>
     <h1>刷怪計算機</h1>
     <button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮暗版">🌙</button>
     <p>選地圖與怪點、填自身面板，即時算出秒怪門檻、神通排行與清怪達成率。</p>
