@@ -126,12 +126,22 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .announce-edit .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .announce-edit button{border:1px solid var(--line);background:var(--surface-2);color:var(--accent);border-radius:10px;font-weight:700;font-size:.9rem;cursor:pointer;padding:8px 14px;min-height:2.5rem}
 .announce-edit .notice{color:var(--muted);font-size:.85rem;margin:8px 0 0}
+
+.btn-collapse{position:absolute;top:14px;right:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--muted);border-radius:8px;width:32px;height:32px;cursor:pointer;line-height:1;font-size:.9rem}
+@media (min-width:900px){
+  body.side-collapsed{padding-left:0}
+  body.side-collapsed .sidebar{transform:translateX(-100%)}
+  body.side-collapsed .btn-menu{display:block}
+  body.side-collapsed .bottombar{left:0}
+  body.side-collapsed .page-head{padding-left:56px}
+}
+@media (max-width:899px){.btn-collapse{display:none}}
 </style>
 </head>
 <body>
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
-<nav class="sidebar" id="sidebar"><div class="brand">一念逍遙</div><a href="../">目錄</a><a href="../刷怪計算機/">刷怪計算機</a><a href="../萬妖果計算機/" class="active">萬妖果計算機</a><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
+<nav class="sidebar" id="sidebar"><div class="brand">一念逍遙</div><button type="button" class="btn-collapse" id="btn-collapse" aria-label="收合側欄">◀</button><a href="../">目錄</a><a href="../刷怪計算機/">刷怪計算機</a><a href="../萬妖果計算機/" class="active">萬妖果計算機</a><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
 
 <div class="wrap">
   <header class="page-head">
@@ -399,7 +409,13 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 <script>
 (function(){var b=document.getElementById("btn-menu"),s=document.getElementById("sidebar"),d=document.getElementById("side-backdrop");
 function close(){s.classList.remove("open");d.classList.remove("show");}
-b.addEventListener("click",function(){s.classList.toggle("open");d.classList.toggle("show",s.classList.contains("open"));});
+try{if(localStorage.getItem("shuaguai.sidebar.v1")==="collapsed")document.body.classList.add("side-collapsed");}catch(e){}
+b.addEventListener("click",function(){
+  if(window.innerWidth>=900){document.body.classList.remove("side-collapsed");try{localStorage.setItem("shuaguai.sidebar.v1","open");}catch(e){}}
+  else{s.classList.toggle("open");d.classList.toggle("show",s.classList.contains("open"));}
+});
+var cb=document.getElementById("btn-collapse");
+if(cb)cb.addEventListener("click",function(){document.body.classList.add("side-collapsed");try{localStorage.setItem("shuaguai.sidebar.v1","collapsed");}catch(e){}});
 d.addEventListener("click",close);
 s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);});})();
 </script>
