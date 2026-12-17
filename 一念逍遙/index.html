@@ -1686,13 +1686,13 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
   $("btn-share").addEventListener("click", function () {
     var longUrl = window.location.origin + window.location.pathname + "#s=" + encodeShareState(state);
     if (window.__shuaguaiCreateShare) {
-      $("share-banner-text").textContent = "正在產生分享短連結…";
+      $("share-banner-text").textContent = "正在產生分享連結…";
       $("share-banner").hidden = false;
       window.__shuaguaiCreateShare(clone(state)).then(function (code) {
         copyShareUrl(window.location.origin + window.location.pathname + "#s=" + code,
-          "分享短連結已複製，傳給別人打開就是目前這組設定。");
+          "分享連結已複製，傳給別人打開就是目前這組設定。");
       }).catch(function () {
-        copyShareUrl(longUrl, "短連結產生失敗（可能尚未登入），已改複製一般分享連結。登入 Google 後可產生短連結。");
+        copyShareUrl(longUrl, "分享連結產生失敗（可能尚未登入），已改複製一般分享連結。");
       });
     } else {
       copyShareUrl(longUrl, "分享連結已複製，傳給別人打開就是目前這組設定。");
