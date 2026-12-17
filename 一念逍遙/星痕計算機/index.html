@@ -233,13 +233,16 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 @media (max-width:719px){
   header h1{font-size:1.5rem;padding-right:110px}
 }
+
+.sidebar a.sub{margin-left:18px;padding-left:14px;border-left:2px solid var(--line);border-radius:0 10px 10px 0;font-size:.9rem}
+.sidebar a.sub.active{border-left-color:var(--accent)}
 </style>
 <script>(function(){try{var t=localStorage.getItem("shuaguai.theme.v1");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
 </head>
 <body>
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
-<nav class="sidebar" id="sidebar"><div class="brand">一念逍遙</div><button type="button" class="btn-collapse" id="btn-collapse" aria-label="收合側欄">◀</button><a href="../">目錄</a><a href="../刷怪計算機/">刷怪計算機</a><a href="../萬妖果計算機/">萬妖果計算機</a><a href="../星痕計算機/" class="active">星痕計算機</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
+<nav class="sidebar" id="sidebar"><div class="brand">一念逍遙</div><button type="button" class="btn-collapse" id="btn-collapse" aria-label="收合側欄">◀</button><a href="../">目錄</a><a href="../刷怪計算機/" class="sub">刷怪計算機</a><a href="../萬妖果計算機/" class="sub">萬妖果計算機</a><a href="../星痕計算機/" class="sub active">星痕計算機</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
 
 <div class="wrap">
   <header class="page-head">
