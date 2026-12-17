@@ -834,7 +834,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
   }
   function loadShareState() {
     var m = /[#&]s=([A-Za-z0-9_-]+)/.exec(window.location.hash || "");
-    if (!m) return null;
+    if (!m || m[1].length <= 10) return null; /* 短碼由 Firebase 那段處理 */
     try {
       var b64 = m[1].replace(/-/g, "+").replace(/_/g, "/");
       while (b64.length % 4) b64 += "=";
@@ -1589,6 +1589,23 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
       };
     },
     setQueueHandler: function (fn) { cloudQueueHandler = fn; },
+    getState: function () { return clone(state); },
+    applyShareState: function (raw) {
+      shareMode = true;
+      state = sanitizeState(clone(raw));
+      pendingUnsaved = null;
+      confirmAction = null;
+      confirmDeleteId = null;
+      setBaseline(state, null);
+      syncInputs();
+      render();
+      renderPresets();
+      $("share-banner-text").textContent =
+        "這是分享連結的設定，只供查看，不會覆蓋你原本的設定。改動欄位或儲存成方案後，才會存成你的設定。";
+      $("share-banner").hidden = false;
+      try { history.replaceState(null, "", window.location.pathname + window.location.search); } catch (e) {}
+      setSaveStatus("已載入分享連結的設定（未儲存）。", false);
+    },
     applyRemote: function (data, remoteUpdatedAt) {
       hadLocalDataAtLoad = true;
       applyingRemote = true;
@@ -1655,17 +1672,30 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
   };
 
   /* ---- 分享連結按鈕 ---- */
-  $("btn-share").addEventListener("click", function () {
-    var url = window.location.origin + window.location.pathname + "#s=" + encodeShareState(state);
+  function copyShareUrl(url, note) {
     function done() {
-      var banner = $("share-banner");
-      $("share-banner-text").textContent = "分享連結已複製，傳給別人打開就是目前這組設定。";
-      banner.hidden = false;
+      $("share-banner-text").textContent = note;
+      $("share-banner").hidden = false;
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(done, function () { window.prompt("複製這個分享連結：", url); });
     } else {
       window.prompt("複製這個分享連結：", url);
+    }
+  }
+  $("btn-share").addEventListener("click", function () {
+    var longUrl = window.location.origin + window.location.pathname + "#s=" + encodeShareState(state);
+    if (window.__shuaguaiCreateShare) {
+      $("share-banner-text").textContent = "正在產生分享短連結…";
+      $("share-banner").hidden = false;
+      window.__shuaguaiCreateShare(clone(state)).then(function (code) {
+        copyShareUrl(window.location.origin + window.location.pathname + "#s=" + code,
+          "分享短連結已複製，傳給別人打開就是目前這組設定。");
+      }).catch(function () {
+        copyShareUrl(longUrl, "短連結產生失敗（可能尚未登入），已改複製一般分享連結。登入 Google 後可產生短連結。");
+      });
+    } else {
+      copyShareUrl(longUrl, "分享連結已複製，傳給別人打開就是目前這組設定。");
     }
   });
   $("share-banner-close").addEventListener("click", function () {
@@ -1741,6 +1771,43 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     return;
   }
 
+
+  /* 分享短碼：shares/{code}，登入者可建立、所有人可讀。
+     沒登入或規則未開放時，分享按鈕會退回一般長連結。 */
+  function randomShareCode() {
+    var chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+    var code = "";
+    for (var i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    return code;
+  }
+  window.__shuaguaiCreateShare = function (settings) {
+    var user = auth.currentUser;
+    if (!user) return Promise.reject(new Error("not-signed-in"));
+    function attempt(tries) {
+      var code = randomShareCode();
+      var ref = db.collection("shares").doc(code);
+      return ref.get().then(function (snap) {
+        if (snap.exists) {
+          if (tries <= 0) throw new Error("code-collision");
+          return attempt(tries - 1);
+        }
+        return ref.set({
+          settings: settings,
+          ownerUid: user.uid,
+          createdAt: Date.now()
+        }).then(function () { return code; });
+      });
+    }
+    return attempt(5);
+  };
+  (function loadShortShare() {
+    var m = /[#&]s=([A-Za-z0-9]{4,10})(?:&|$)/.exec(window.location.hash || "");
+    if (!m) return;
+    db.collection("shares").doc(m[1]).get().then(function (snap) {
+      var d = snap.exists ? snap.data() : null;
+      if (d && d.settings) bridge.applyShareState(d.settings);
+    }).catch(function () { /* 讀不到就維持自己的設定 */ });
+  })();
 
   /* 公告欄：public/announcement，所有人可讀，只有站長可寫。 */
   var OWNER_EMAIL = "jerry10655156@gmail.com";
