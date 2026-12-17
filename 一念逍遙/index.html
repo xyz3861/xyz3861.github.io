@@ -75,6 +75,8 @@ button,select,input:not([type="checkbox"]){min-height:2.75rem}
   font-size:1.7rem;font-weight:900;letter-spacing:.04em;margin:0;
 }
 .page-head p{color:var(--muted);font-size:.88rem;margin:4px 0 0;line-height:1.55}
+html{scroll-padding-top:84px}
+.card{scroll-margin-top:84px}
 .tabs{position:sticky;top:0;z-index:20;display:flex;gap:8px;align-items:center;padding:12px 0 10px;background:var(--bg)}
 .tab{flex:1;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--muted);font-weight:700;font-size:1rem;cursor:pointer;padding:10px 8px}
 .tab[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
@@ -432,7 +434,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     pearl: null,
     wanjieLure: null,
     gulu: null,
-    yanxi: { type: "物攻", known: null, hits: null, hp: null, hpAuto: false }
+    yanxi: { type: "物攻", known: null, hits: null, hp: null, hpAuto: true }
   };
   function num(v, fallback) {
     return typeof v === "number" && Number.isFinite(v) ? v : fallback;
@@ -489,7 +491,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
         known: num(ry.known, d.yanxi.known),
         hits: typeof ry.hits === "number" && Number.isFinite(ry.hits) ? Math.max(1, Math.min(20, Math.floor(ry.hits) || 1)) : null,
         hp: num(ry.hp, d.yanxi.hp),
-        hpAuto: typeof ry.hpAuto === "boolean" ? ry.hpAuto : d.yanxi.hpAuto
+        hpAuto: num(ry.hp, d.yanxi.hp) == null ? true : (typeof ry.hpAuto === "boolean" ? ry.hpAuto : d.yanxi.hpAuto)
       }
     };
   }
@@ -510,7 +512,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     return sum;
   }
   function compute(input) {
-    const n = (v) => typeof v === "number" && Number.isFinite(v) ? v : 0;
+    const n = (v) => typeof v === "number" && Number.isFinite(v) ? Math.max(0, v) : 0;
     const s = {
       ...input,
       wanjie: n(input.wanjie) / 100,
@@ -699,7 +701,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     };
   }
   function computeYanxi(input, hp) {
-    const n = (v) => typeof v === "number" && Number.isFinite(v) ? v : 0;
+    const n = (v) => typeof v === "number" && Number.isFinite(v) ? Math.max(0, v) : 0;
     hp = n(hp);
     const critmult = n(input.critmult) / 100;
     const monsterdmg = n(input.monsterdmg) / 100;
