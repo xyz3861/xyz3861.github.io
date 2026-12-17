@@ -608,6 +608,15 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
     if (window.__xhQueueWrite) window.__xhQueueWrite();
   }
   function renderPresets() {
+    if (!activePreset() && presets.length) {
+      var cur = getState();
+      var match = presets.filter(function (p) {
+        return p.state && FIELDS.every(function (id) {
+          return String(cur[id] == null ? "" : cur[id]) === String(p.state[id] == null ? "" : p.state[id]);
+        });
+      })[0];
+      if (match) setBaseline(cur, match.id);
+    }
     var list = $("preset-list");
     list.innerHTML = "";
     if (!presets.length) {
