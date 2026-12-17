@@ -123,7 +123,14 @@ button{font:inherit;color:inherit}
 @media (min-width:900px){.wrap{max-width:880px;padding:0 28px 28px}}
 
 @media (max-width:719px){
-  .auth-email{display:inline-block;max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;font-size:.8rem}
+  
+}
+
+.side-email{display:none}
+@media (max-width:899px){
+  .head-auth #auth-status{display:none}
+  .side-email{display:block;margin-top:auto;text-align:center;color:var(--muted);font-size:.82rem;padding:10px 4px 2px;overflow-wrap:anywhere}
+  .sidebar .btn-theme{margin-top:8px}
 }
 </style>
 <script>(function(){try{var t=localStorage.getItem("shuaguai.theme.v1");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
@@ -131,7 +138,7 @@ button{font:inherit;color:inherit}
 <body>
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
-<nav class="sidebar" id="sidebar"><div class="brand">一念逍遙</div><button type="button" class="btn-collapse" id="btn-collapse" aria-label="收合側欄">◀</button><a href="" class="active">目錄</a><a href="刷怪計算機/">刷怪計算機</a><a href="萬妖果計算機/">萬妖果計算機</a><a href="星痕計算機/">星痕計算機</a><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
+<nav class="sidebar" id="sidebar"><div class="brand">一念逍遙</div><button type="button" class="btn-collapse" id="btn-collapse" aria-label="收合側欄">◀</button><a href="" class="active">目錄</a><a href="刷怪計算機/">刷怪計算機</a><a href="萬妖果計算機/">萬妖果計算機</a><a href="星痕計算機/">星痕計算機</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
 
 
 <div class="wrap">
@@ -294,6 +301,12 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
   });
 
 })();
+</script>
+
+<script>
+(function(){var el=document.getElementById("side-email"),st=document.getElementById("auth-status");
+function upd(){var t=st?st.textContent:"";el.textContent=t&&t!=="未登入"?t:"";}
+upd();if(st&&window.MutationObserver)new MutationObserver(upd).observe(st,{childList:true,characterData:true,subtree:true});})();
 </script>
 </body>
 </html>
