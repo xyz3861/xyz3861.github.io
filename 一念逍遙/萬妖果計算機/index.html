@@ -87,6 +87,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .stat .v{font-size:1.22rem;font-weight:900;margin-top:2px;overflow-wrap:anywhere}
 .stat.gold{background:var(--gold-soft);border-color:var(--gold)}
 .stat.gold .v{color:var(--gold)}
+.stat-inline{align-self:end}
+@media (min-width:720px){.stat-inline{grid-column:span 2}}
 .foot{color:var(--muted);font-size:.82rem;margin-top:16px;line-height:1.6}
 .foot a{color:var(--accent)}
 </style>
@@ -112,9 +114,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
       <div class="field"><label for="in-top">主修在位面最高境界</label><select id="in-top">
         <option value="否">否</option><option value="是">是</option>
       </select></div>
-    </div>
-    <div class="stats" style="margin-top:14px">
-      <div class="stat"><div class="k">目前重數</div><div class="v" id="out-current-stage">—</div></div>
+      <div class="stat stat-inline"><div class="k">目前重數</div><div class="v" id="out-current-stage">—</div></div>
     </div>
   </section>
 
