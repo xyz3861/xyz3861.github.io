@@ -33,6 +33,31 @@
     --shadow:0 1px 3px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);
   }
 }
+
+:root[data-theme="dark"]{color-scheme:dark;
+    --bg:#0c0f26;--surface:#171b3a;--surface-2:#1e2347;
+    --ink:#eceaf8;--muted:#a9acd2;--line:#2e3464;
+    --accent:#aab1ff;--accent-ink:#14173a;
+    --gold:#e3c878;--gold-soft:#2c2a18;
+    --good:#5fd598;--good-soft:#123325;
+    --warn:#f2c14e;--warn-soft:#38300f;
+    --bad:#ff9a8f;--bad-soft:#3d1a16;
+    --input-bg:#101331;
+    --shadow:0 1px 3px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);
+}
+:root[data-theme="light"]{color-scheme:light;
+    --bg:#e9ebf5;--surface:#ffffff;--surface-2:#f2f3fa;
+    --ink:#1c1f38;--muted:#5d6285;--line:#d8dbec;
+    --accent:#3d4196;--accent-ink:#ffffff;
+    --gold:#9a7414;--gold-soft:#f6ecd2;
+    --good:#14713f;--good-soft:#e0f2e6;
+    --warn:#9a5b06;--warn-soft:#fbeed3;
+    --bad:#b42318;--bad-soft:#fbe7e4;
+    --input-bg:#ffffff;
+    --shadow:0 1px 3px rgba(28,31,56,.08),0 8px 24px rgba(28,31,56,.06);
+}
+.page-head{position:relative}
+.btn-theme{position:absolute;top:16px;right:2px;border:1px solid var(--line);background:var(--surface);border-radius:999px;width:44px;height:44px;font-size:1.25rem;cursor:pointer;line-height:1}
 *{box-sizing:border-box}
 body{
   margin:0;background:var(--bg);color:var(--ink);
@@ -185,6 +210,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 <div class="wrap">
   <header class="page-head">
     <h1>刷怪計算機</h1>
+    <button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮暗版">🌙</button>
     <p>選地圖與怪點、填自身面板，即時算出秒怪門檻、神通排行與清怪達成率。</p>
   </header>
 
@@ -1612,6 +1638,31 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     auth.signOut().catch(function (e) { setStatus(friendlyError(e), true); });
   });
   window.addEventListener("online", function () { if (currentUser) queueWrite(); });
+})();
+</script>
+
+<script>
+(function () {
+  var KEY = "shuaguai.theme.v1";
+  var btn = document.getElementById("btn-theme");
+  function systemDark() { return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches; }
+  function current() {
+    var t = document.documentElement.getAttribute("data-theme");
+    return t === "dark" || t === "light" ? t : (systemDark() ? "dark" : "light");
+  }
+  function apply(t) {
+    document.documentElement.setAttribute("data-theme", t);
+    btn.textContent = t === "dark" ? "☀️" : "🌙";
+    btn.setAttribute("aria-label", t === "dark" ? "切換成亮版" : "切換成暗版");
+  }
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  apply(saved === "dark" || saved === "light" ? saved : current());
+  btn.addEventListener("click", function () {
+    var next = current() === "dark" ? "light" : "dark";
+    apply(next);
+    try { localStorage.setItem(KEY, next); } catch (e) {}
+  });
 })();
 </script>
 </body>
