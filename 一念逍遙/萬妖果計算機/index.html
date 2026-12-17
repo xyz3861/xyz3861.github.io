@@ -157,6 +157,9 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .share-banner{border:1px solid var(--accent);background:var(--surface-2);border-radius:12px;padding:10px 14px;margin:14px 0 0;font-size:.9rem;line-height:1.6}
 .share-banner[hidden]{display:none}
 .notice{color:var(--muted);font-size:.85rem;margin:8px 0 0}
+.head-auth{position:absolute;top:16px;right:2px;display:flex;align-items:center;gap:8px;font-size:.82rem;color:var(--muted)}
+.head-auth button{border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:10px;font-weight:700;cursor:pointer;padding:8px 12px;min-height:2.5rem}
+@media (max-width:719px){.head-auth #auth-status{display:none}}
 </style>
 </head>
 <body>
@@ -168,6 +171,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
   <header class="page-head">
     <h1>萬妖果計算機</h1>
     <p>輸入主修境界、目前境界進度與化靈台等級，即時算出吃萬妖果獲得的修為與達到境界。</p>
+<div class="head-auth"><span id="auth-status">未登入</span><button type="button" id="btn-head-login">使用 Google 登入</button><button type="button" id="btn-head-logout" hidden>登出</button></div>
   </header>
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
@@ -176,13 +180,6 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 
 
 
-  <section class="card" id="sec-sync">
-    <div class="sync-bar" style="margin:0">
-      <span class="sync-status" id="sync-status">未登入，使用本機設定。</span>
-      <button type="button" class="btn-sync" id="btn-sync-login">使用 Google 登入同步</button>
-      <button type="button" class="btn-sync" id="btn-sync-logout" hidden>登出</button>
-    </div>
-  </section>
   <section class="card">
     <h2>境界</h2>
     <p class="hint">主修境界決定萬妖果基礎修為；計算境界是目前要衝的境界與進度。</p>
@@ -519,7 +516,7 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
   if (!deviceId) { deviceId = Math.random().toString(36).slice(2); lsSet("wanyaoguo.deviceId.v1", deviceId); }
   var auth = null, db = null, currentUser = null, unsubscribe = null;
   var initialSnapshotSeen = false, writeQueued = false, writeTimer = null;
-  function setStatus(t) { $("sync-status").textContent = t; }
+  function setStatus(t) { if (currentUser) $("auth-status").textContent = currentUser.email; }
   function markLocalChange() {
     localUpdatedAt = Date.now();
     lsSet("wanyaoguo.updatedAt.v1", localUpdatedAt);
@@ -572,9 +569,9 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
     currentUser = user;
     if (unsubscribe) { unsubscribe(); unsubscribe = null; }
     initialSnapshotSeen = false; writeQueued = false;
-    $("btn-sync-login").hidden = !!user;
-    $("btn-sync-logout").hidden = !user;
-    if (!user) { setStatus("未登入，使用本機設定。"); return; }
+    $("btn-head-login").hidden = !!user;
+    $("btn-head-logout").hidden = !user;
+    if (!user) { $("auth-status").textContent = "未登入"; setStatus("未登入，使用本機設定。"); return; }
     setStatus("同步中…");
     unsubscribe = db.collection("users").doc(user.uid).onSnapshot(function (snap) {
       applyRemote(snap.exists ? snap.data() : null);
@@ -583,11 +580,11 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
       setStatus("同步失敗，離線使用本機設定。");
     });
   });
-  $("btn-sync-login").addEventListener("click", function () {
+  $("btn-head-login").addEventListener("click", function () {
     var provider = new firebase.auth.GoogleAuthProvider();
     auth.signInWithPopup(provider).catch(function () { auth.signInWithRedirect(provider); });
   });
-  $("btn-sync-logout").addEventListener("click", function () { auth.signOut(); });
+  $("btn-head-logout").addEventListener("click", function () { auth.signOut(); });
 })();
 </script>
 </body>

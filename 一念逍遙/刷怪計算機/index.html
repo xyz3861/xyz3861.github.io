@@ -262,6 +262,9 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 }
 @media (max-width:899px){.btn-collapse{display:none}}
 @media (min-width:600px) and (max-width:899px){body{padding-left:72px}}
+.head-auth{position:absolute;top:16px;right:2px;display:flex;align-items:center;gap:8px;font-size:.82rem;color:var(--muted)}
+.head-auth button{border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:10px;font-weight:700;cursor:pointer;padding:8px 12px;min-height:2.5rem}
+@media (max-width:719px){.head-auth #auth-status{display:none}}
 </style>
 </head>
 <body class="has-bottombar">
@@ -273,6 +276,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
   <header class="page-head">
     <h1>刷怪計算機</h1>
     <p>選地圖與怪點、填自身面板，即時算出秒怪門檻、神通排行與清怪達成率。</p>
+<div class="head-auth"><span id="auth-status">未登入</span><button type="button" id="btn-head-login">使用 Google 登入</button><button type="button" id="btn-head-logout" hidden>登出</button></div>
   </header>
 
   <div class="announce" id="announce" hidden>
@@ -293,11 +297,6 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     <button type="button" class="collapse-head" id="preset-toggle" aria-expanded="false"><h2>儲存方案</h2><span id="preset-chev">▾</span></button>
     <div id="preset-body" hidden>
     <p class="hint">所有欄位變更都會自動儲存在這台裝置的瀏覽器裡，下次開啟自動載入；也可以把目前設定存成方案，之後一鍵切換不同角色或地圖的配置。登入 Google 後，設定與方案會自動同步到其他裝置。</p>
-    <div class="sync-bar" id="sync-bar">
-      <span class="sync-status" id="sync-status" role="status">未登入，使用本機設定。</span>
-      <button type="button" class="btn-sync" id="btn-sync-login">使用 Google 登入同步</button>
-      <button type="button" class="btn-sync" id="btn-sync-logout" hidden>登出</button>
-    </div>
     <div class="preset-save">
       <input type="text" id="preset-name" aria-label="方案名稱" placeholder="方案名稱，例如：法系真仙二圖" maxlength="60">
       <button type="button" class="btn-primary" id="btn-save-preset">儲存目前設定</button>
@@ -1749,15 +1748,15 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 (function () {
-  var statusEl = document.getElementById("sync-status");
-  var loginBtn = document.getElementById("btn-sync-login");
-  var logoutBtn = document.getElementById("btn-sync-logout");
+  var statusEl = document.getElementById("auth-status");
+  var loginBtn = document.getElementById("btn-head-login");
+  var logoutBtn = document.getElementById("btn-head-logout");
   var bridge = window.__shuaguaiSyncBridge;
   if (!statusEl || !loginBtn || !logoutBtn) return;
 
   function setStatus(text, isErr) {
-    statusEl.textContent = text;
-    statusEl.className = "sync-status" + (isErr ? " err" : "");
+    statusEl.textContent = currentUser ? currentUser.email : "未登入";
+    statusEl.title = text || "";
   }
   function friendlyError(e) {
     var code = (e && e.code) || "";
@@ -1964,6 +1963,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
     writeQueuedBeforeSync = false;
     pendingRemote = null;
     if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+    document.getElementById("auth-status").textContent = user ? user.email : "未登入";
     if (!user) {
       loginBtn.hidden = false;
       logoutBtn.hidden = true;
