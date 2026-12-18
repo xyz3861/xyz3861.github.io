@@ -1,0 +1,60 @@
+
+name: 一念逍遙自動化驗收
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - '一念逍遙/測試版/**'
+      - '.github/workflows/emulator-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    defaults:
+      run:
+        working-directory: 一念逍遙/測試版/tests
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: 安裝測試套件
+        run: npm ci
+
+      - name: Node 自動化測試
+        run: npm test
+
+      - name: 安裝 Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Playwright 瀏覽器測試
+        env:
+          BASE_URL: http://127.0.0.1:8765/一念逍遙/測試版/
+        run: |
+          python3 -m http.server 8765 \
+            --bind 127.0.0.1 \
+            --directory "$GITHUB_WORKSPACE" \
+            > /tmp/yinian-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          curl --fail --retry 5 --retry-connrefused http://127.0.0.1:8765/
+          npm run test:ui
+
+      - name: Firebase Emulator 測試
+        run: npm run test:emulator
