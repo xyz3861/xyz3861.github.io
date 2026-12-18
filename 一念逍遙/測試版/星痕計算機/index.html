@@ -530,7 +530,7 @@ html[data-theme="dark"] .announce button{color:#D1D5DB!important}
 
 
 
-  <section class="card" id="sec-presets">
+  <section class="card" id="sec-presets" aria-label="儲存方案">
     <button type="button" class="collapse-head" id="preset-toggle" aria-expanded="false">
       <h2>儲存方案</h2><span id="preset-toggle-icon">▸</span>
     </button>
@@ -929,7 +929,6 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
     var list = $("preset-list");
     list.innerHTML = "";
     if (!presets.length) {
-      list.innerHTML = '<p class="notice">還沒有方案，輸入名稱按「儲存目前設定」。</p>';
       return;
     }
     presets.slice().sort(function (a, b) { return b.updated_at - a.updated_at; }).forEach(function (p) {
@@ -940,9 +939,13 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
       row.appendChild(name); row.appendChild(time);
       [["載入", "load"], ["儲存", "save"], ["改名", "rename"], ["刪除", "delete"]].forEach(function (pair) {
         var b = document.createElement("button");
-        b.type = "button"; b.className = "btn-small" + (pair[1] === "delete" ? " danger" : "");
-        b.textContent = (pendingConfirm && pendingConfirm.id === p.id && pendingConfirm.action === pair[1])
-          ? "確認" + pair[0] : pair[0];
+        var isConfirm = pendingConfirm && pendingConfirm.id === p.id && pendingConfirm.action === pair[1];
+        b.type = "button"; b.className = "btn-small" + ((pair[1] === "delete" || isConfirm) ? " danger" : "");
+        b.textContent = isConfirm ? "確認" + pair[0] : pair[0];
+        b.setAttribute("aria-label", (pair[1] === "load" ? (isConfirm ? "確認載入方案 " : "載入方案 ")
+          : pair[1] === "save" ? (isConfirm ? "確認以目前設定儲存方案 " : "以目前設定儲存方案 ")
+          : pair[1] === "rename" ? "改名方案 "
+          : (isConfirm ? "確認刪除方案 " : "刪除方案 ")) + p.name);
         b.addEventListener("click", function () { presetAction(p, pair[1], row, name); });
         row.appendChild(b);
       });
@@ -953,15 +956,15 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
     if (action === "rename") {
       if (row.querySelector("input.rename")) return;
       var input = document.createElement("input");
-      input.className = "rename"; input.value = p.name; input.maxLength = 60;
+      input.className = "rename"; input.value = p.name; input.maxLength = 60; input.setAttribute("aria-label", "新方案名稱");
       var ok = document.createElement("button"); ok.type = "button"; ok.className = "btn-small"; ok.textContent = "確認改名";
       var cancel = document.createElement("button"); cancel.type = "button"; cancel.className = "btn-small"; cancel.textContent = "取消";
-      nameEl.replaceWith(input); row.appendChild(ok); row.appendChild(cancel); input.focus();
+      nameEl.replaceWith(input); row.appendChild(ok); row.appendChild(cancel); input.focus(); input.select();
       cancel.addEventListener("click", renderPresets);
       function doRename() {
         var n = input.value.trim();
         if (!n) { notice("方案名稱不能空白。"); return; }
-        if (presets.some(function (x) { return x.id !== p.id && x.name === n; })) { notice("已有同名方案。"); return; }
+        if (presets.some(function (x) { return x.id !== p.id && x.name === n; })) { notice("已有同名方案「" + n + "」，請換一個名稱。"); return; }
         p.name = n; persistPresets(); markChange(); renderPresets(); notice("已改名為「" + n + "」。");
       }
       ok.addEventListener("click", doRename);
@@ -999,14 +1002,12 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
     if (!pendingConfirm || pendingConfirm.id !== p.id || pendingConfirm.action !== action) {
       pendingConfirm = { id: p.id, action: action };
       renderPresets();
-      notice(action === "load" ? "再按一次「確認載入」，目前欄位會被方案「" + p.name + "」取代。"
-        : action === "save" ? "再按一次「確認儲存」，方案「" + p.name + "」會被目前欄位取代。"
-        : "再按一次「確認刪除」，方案「" + p.name + "」會被刪除。");
+      if (action !== "delete") notice("再按一次「確認" + (action === "load" ? "載入" : "儲存") + "」，方案「" + p.name + "」" + (action === "load" ? "會取代目前欄位。" : "會被目前欄位取代。"));
       return;
     }
     pendingConfirm = null;
     if (action === "load") { applyState(p.state); setBaseline(getState(), p.id); markChange(); notice("已載入方案「" + p.name + "」。"); }
-    if (action === "save") { p.state = getState(); p.updated_at = Date.now(); persistPresets(); setBaseline(getState(), p.id); markChange(); notice("已儲存到方案「" + p.name + "」。"); }
+    if (action === "save") { p.state = getState(); p.updated_at = Date.now(); persistPresets(); setBaseline(getState(), p.id); markChange(); notice("已儲存方案「" + p.name + "」。"); }
     if (action === "delete") {
       presets = presets.filter(function (x) { return x.id !== p.id; });
       if (activePresetId === p.id) setBaseline(getState(), null);
@@ -1017,7 +1018,7 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
   }
   $("btn-save-preset").addEventListener("click", function () {
     var name = $("preset-name").value.trim();
-    if (!name) { notice("先輸入方案名稱。"); $("preset-name").focus(); return; }
+    if (!name) { notice("請輸入方案名稱。"); $("preset-name").focus(); return; }
     var existing = presets.filter(function (x) { return x.name === name; })[0];
     if (existing) {
       if (!pendingConfirm || pendingConfirm.id !== existing.id || pendingConfirm.action !== "save") {
@@ -1035,6 +1036,9 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
     if (savedP) setBaseline(getState(), savedP.id);
     persistPresets(); markChange(); renderPresets();
     notice("已儲存方案「" + name + "」。");
+  });
+  $("preset-name").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") $("btn-save-preset").click();
   });
   var body = $("preset-body"), toggle = $("preset-toggle");
   function setOpen(open) {
