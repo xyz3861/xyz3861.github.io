@@ -11,13 +11,12 @@
     return {
       /* 回傳 true 表示本次為最外層操作（由呼叫端負責 commit/rollback） */
       begin: function () {
-        if (depth === 0) {
-          snap = {};
-          keys.forEach(function (k) { snap[k] = raw(k); });
-          restoreFailed = false;
-        }
-        depth++;
-        return depth === 1;
+        if (depth > 0) return false;
+        snap = {};
+        keys.forEach(function (k) { snap[k] = raw(k); });
+        restoreFailed = false;
+        depth = 1;
+        return true;
       },
       commit: function () {
         if (depth > 0) depth--;
