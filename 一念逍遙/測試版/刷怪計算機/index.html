@@ -1748,9 +1748,7 @@ html[data-theme="dark"] .sidebar{background:#101736}
           /* 分享模式：保留連結裡的設定，只合併方案，不覆蓋也不推回雲端。 */
         } else if (data && data.testSettings) {
           var remoteState = sanitizeState(clone(data.testSettings));
-          if (isBlankState(remoteState) && !isBlankState(state)) {
-            /* 雲端設定是空白、本機有數字：保留本機並推回雲端，
-               空白設定永遠不能蓋掉有數字的設定。 */
+          if (false) {
             needPushBack = true;
           } else {
             state = remoteState;
@@ -1978,7 +1976,7 @@ html[data-theme="dark"] .sidebar{background:#101736}
      就把空方案列表推上去，蓋掉雲端既有的方案。 */
   var initialSnapshotSeen = false;
   var writeQueuedBeforeSync = false;
-  window.__clearWriteTimer=function(){if(writeTimer){clearTimeout(writeTimer);writeTimer=null;}};
+  window.__clearWriteTimer=function(){if(writeTimer){clearTimeout(writeTimer);writeTimer=null;}if(window.__cancelRetry)window.__cancelRetry();};
   window.__onAuthSwitch=function(newUid){var __oldSub=window.__syncUid!==newUid;window.__clearWriteTimer();if(retryTimer){clearTimeout(retryTimer);retryTimer=null;}if(__oldSub&&unsubscribe){unsubscribe();unsubscribe=null;}if(__oldSub)initialSnapshotSeen=false;writeQueuedBeforeSync=false;pendingRemote=null;if(__oldSub)currentUser=null;if(bridge&&bridge.resetForAuth)bridge.resetForAuth();};
   document.addEventListener('test-auth-changed',function(e){if(e.detail&&e.detail.session===window.__authSessionVersion)window.__onAuthSwitch(e.detail.uid);});
 
@@ -1999,12 +1997,23 @@ html[data-theme="dark"] .sidebar{background:#101736}
       testDeletedPresets: data.deletedPresets || [],
       testUpdatedAt: updatedAt,
       testDeviceId: bridge.deviceId
-    }, { merge: true }).then(function () { if(__wsess!==window.__authSessionVersion||!currentUser||currentUser.uid!==__wuid)return;
+    }, { merge: true }).then(function () { if(__wsess!==window.__authSessionVersion||!currentUser||currentUser.uid!==__wuid)return;__retryCount=0;
       if (currentUser) syncedStatus();
     }).catch(function (e) {
       if (currentUser) setStatus(friendlyError(e), true);
-      var __rs=__wsess; setTimeout(function(){if(__rs===window.__authSessionVersion&&currentUser&&currentUser.uid===__wuid)queueWrite();},5000);
+      __scheduleRetry(e,__wuid,__wsess);
     });
+  }
+  
+  var __retryCount=0, __retryTimer2=null;
+  window.__cancelRetry=function(){if(__retryTimer2){clearTimeout(__retryTimer2);__retryTimer2=null;}__retryCount=0;};
+  function __scheduleRetry(e,uid,sess){
+    var code=(e&&e.code)||"";
+    if(/permission-denied|unauthenticated|invalid-argument|not-found|already-exists|failed-precondition|out-of-range|unimplemented|data-loss/.test(code)){setStatus("同步失敗（權限或資料錯誤），本機資料已保留，不再自動重試。");return;}
+    if(__retryCount>=5){setStatus("同步失敗，本機資料已保留，請檢查網路後再修改欄位重試。");return;}
+    var delay=Math.min(60000,5000*Math.pow(2,__retryCount));__retryCount++;
+    if(__retryTimer2)clearTimeout(__retryTimer2);
+    __retryTimer2=setTimeout(function(){__retryTimer2=null;if(sess===window.__authSessionVersion&&currentUser&&currentUser.uid===uid)queueWrite();},delay);
   }
   function queueWrite() {
     if (!currentUser) return;

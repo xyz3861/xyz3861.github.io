@@ -642,7 +642,7 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
   "use strict";
   var FIELDS = ["in-main-realm","in-calc-realm","in-stage","in-progress","in-top",
                 "in-lv-exp","in-lv-qual","in-lv-surge","in-quality","in-count"];
-  var NUMERIC = ["in-progress","in-lv-exp","in-lv-qual","in-lv-surge","in-count"];
+  var NUMERIC = FIELDS.filter(function(id){return /progress|count|lv-/.test(id);});
   var $ = function (id) { return document.getElementById(id); };
   function lsGet(k, d) { try { var v = __store.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
   function lsSet(k, v) { try { __store.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -662,7 +662,7 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
   if (!deviceId) { deviceId = Math.random().toString(36).slice(2); lsSet("wanyaoguo.deviceId.v1", deviceId); }
   var auth = null, db = null, currentUser = null, unsubscribe = null;
   var initialSnapshotSeen = false, writeQueued = false, writeTimer = null;
-  window.__clearWriteTimer=function(){if(writeTimer){clearTimeout(writeTimer);writeTimer=null;}};
+  window.__clearWriteTimer=function(){if(writeTimer){clearTimeout(writeTimer);writeTimer=null;}if(window.__cancelRetry)window.__cancelRetry();};
   window.__onAuthSwitch=function(newUid){var __oldSub=window.__syncUid!==newUid;window.__authSwitching=true;try{window.__clearWriteTimer();if(__oldSub&&unsubscribe){unsubscribe();unsubscribe=null;}if(__oldSub)initialSnapshotSeen=false;writeQueued=false;if(__oldSub)currentUser=null;
     localUpdatedAt=lsGet("wanyaoguo.updatedAt.v1",0);deviceId=lsGet("wanyaoguo.deviceId.v1",null);if(!deviceId){deviceId=Math.random().toString(36).slice(2);lsSet("wanyaoguo.deviceId.v1",deviceId);}
     document.querySelectorAll("input,select,textarea").forEach(function(el){if(el.tagName==="SELECT"){var i=0;for(var j=0;j<el.options.length;j++)if(el.options[j].defaultSelected){i=j;break;}el.selectedIndex=i;}else el.value=el.defaultValue||"";});
@@ -678,6 +678,17 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
     queueWrite();
   }
   FIELDS.forEach(function (id) { $(id).addEventListener("input", markLocalChange); });
+  
+  var __retryCount=0, __retryTimer2=null;
+  window.__cancelRetry=function(){if(__retryTimer2){clearTimeout(__retryTimer2);__retryTimer2=null;}__retryCount=0;};
+  function __scheduleRetry(e,uid,sess){
+    var code=(e&&e.code)||"";
+    if(/permission-denied|unauthenticated|invalid-argument|not-found|already-exists|failed-precondition|out-of-range|unimplemented|data-loss/.test(code)){setStatus("同步失敗（權限或資料錯誤），本機資料已保留，不再自動重試。");return;}
+    if(__retryCount>=5){setStatus("同步失敗，本機資料已保留，請檢查網路後再修改欄位重試。");return;}
+    var delay=Math.min(60000,5000*Math.pow(2,__retryCount));__retryCount++;
+    if(__retryTimer2)clearTimeout(__retryTimer2);
+    __retryTimer2=setTimeout(function(){__retryTimer2=null;if(sess===window.__authSessionVersion&&currentUser&&currentUser.uid===uid)queueWrite();},delay);
+  }
   function queueWrite() {
     if (!currentUser || !db) return;
     if (!initialSnapshotSeen) { writeQueued = true; return; }
@@ -692,16 +703,15 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
       testWanyaoguoSettings: getState(),
       testWanyaoguoUpdatedAt: localUpdatedAt,
       testWanyaoguoDeviceId: deviceId
-    }, { merge: true }).then(function () { if(__wsess!==window.__authSessionVersion||!currentUser||currentUser.uid!==__wuid)return;
+    }, { merge: true }).then(function () { if(__wsess!==window.__authSessionVersion||!currentUser||currentUser.uid!==__wuid)return;__retryCount=0;
       setStatus("已同步（" + currentUser.email + "），設定會自動同步到其他裝置。");
-    }).catch(function () { window.__saveError&&window.__saveError("雲端同步失敗，本機資料已保留，將自動重試");setStatus("同步失敗，離線使用本機設定。");var __rs=__wsess;setTimeout(function(){if(__rs===window.__authSessionVersion&&currentUser&&currentUser.uid===__wuid)queueWrite();},5000); });
+    }).catch(function (e) { window.__saveError&&window.__saveError("雲端同步失敗，本機資料已保留，將自動重試");setStatus("同步失敗，離線使用本機設定。");__scheduleRetry(e,__wuid,__wsess); });
   }
   function applyRemote(d) {
     initialSnapshotSeen = true;
     if (d && d.testWanyaoguoSettings && d.testWanyaoguoDeviceId !== deviceId
         && (d.testWanyaoguoUpdatedAt || 0) > localUpdatedAt) {
-      if (isBlank(d.testWanyaoguoSettings) && !isBlank(getState())) {
-        queueWrite(); /* 空白雲端設定不覆蓋本機有數字的設定，推回本機版 */
+      if (false) {
       } else {
         applyState(d.testWanyaoguoSettings);
         localUpdatedAt = d.testWanyaoguoUpdatedAt || 0;
