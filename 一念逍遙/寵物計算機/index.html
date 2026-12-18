@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="寵物計算機：填三隻靈獸目前與目標的血脈、三靈等級和背包數量，全部重置後算出精魄還剩或還缺多少。">
+<link rel="icon" href="data:,">
+<title>寵物計算機</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#e9ebf5;--surface:#ffffff;--surface-2:#f2f3fa;
+  --ink:#1c1f38;--muted:#5d6285;--line:#aab0d4;
+  --accent:#3d4196;--accent-ink:#ffffff;
+  --gold:#9a7414;--gold-soft:#f6ecd2;--bad:#b42318;--bad-soft:#fbe7e4;
+  --input-bg:#ffffff;
+  --shadow:0 1px 3px rgba(28,31,56,.08),0 8px 24px rgba(28,31,56,.06);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0c0f26;--surface:#171b3a;--surface-2:#1e2347;
+    --ink:#eceaf8;--muted:#a9acd2;--line:#565f9e;
+    --accent:#aab1ff;--accent-ink:#14173a;
+    --gold:#e3c878;--gold-soft:#2c2a18;--bad:#ff9a8f;--bad-soft:#3d1a16;
+    --input-bg:#101331;
+    --shadow:0 1px 3px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);
+  }
+}
+:root[data-theme="dark"]{color-scheme:dark;
+  --bg:#0c0f26;--surface:#171b3a;--surface-2:#1e2347;
+  --ink:#eceaf8;--muted:#a9acd2;--line:#565f9e;
+  --accent:#aab1ff;--accent-ink:#14173a;
+  --gold:#e3c878;--gold-soft:#2c2a18;--bad:#ff9a8f;--bad-soft:#3d1a16;
+  --input-bg:#101331;
+  --shadow:0 1px 3px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);
+}
+:root[data-theme="light"]{color-scheme:light;
+  --bg:#e9ebf5;--surface:#ffffff;--surface-2:#f2f3fa;
+  --ink:#1c1f38;--muted:#5d6285;--line:#aab0d4;
+  --accent:#3d4196;--accent-ink:#ffffff;
+  --gold:#9a7414;--gold-soft:#f6ecd2;--bad:#b42318;--bad-soft:#fbe7e4;
+  --input-bg:#ffffff;
+  --shadow:0 1px 3px rgba(28,31,56,.08),0 8px 24px rgba(28,31,56,.06);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:system-ui,-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
+  font-variant-numeric:tabular-nums;padding-bottom:24px;
+}
+button,select,input{font:inherit;color:inherit}
+button,select,input{min-height:2.75rem}
+.wrap{max-width:920px;margin:0 auto;padding:0 14px 28px}
+.page-head{position:relative;padding:20px 2px 2px}
+.page-head h1{
+  font-family:"Songti TC","PMingLiU","Noto Serif TC",serif;
+  font-size:1.7rem;font-weight:900;letter-spacing:.04em;margin:0;
+}
+.page-head p{color:var(--muted);font-size:.88rem;margin:4px 0 0;line-height:1.55}
+.btn-theme{position:absolute;top:16px;right:2px;border:1px solid var(--line);background:var(--surface);border-radius:999px;width:44px;height:44px;font-size:1.25rem;cursor:pointer;line-height:1}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px;margin-top:14px}
+.card h2{font-family:"Songti TC","PMingLiU","Noto Serif TC",serif;font-size:1.12rem;font-weight:900;margin:0 0 4px;letter-spacing:.02em}
+.card .hint{color:var(--muted);font-size:.85rem;margin:0 0 12px;line-height:1.55}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media (min-width:720px){.grid{grid-template-columns:repeat(4,1fr)}}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field label{font-size:.82rem;font-weight:700;color:var(--muted)}
+.input-wrap{position:relative}
+.input-wrap input,.field select{
+  width:100%;border:1px solid var(--line);border-radius:10px;
+  background:var(--input-bg);padding:9px 10px;font-size:1rem;font-weight:500;
+  appearance:none;-webkit-appearance:none;
+}
+.input-wrap input{padding-right:34px}
+.input-wrap .unit{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.82rem;pointer-events:none}
+.field select{
+  background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:calc(100% - 18px) 55%,calc(100% - 12px) 55%;
+  background-size:6px 6px;background-repeat:no-repeat;padding-right:30px;
+}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media (min-width:720px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.stat .k{font-size:.78rem;font-weight:700;color:var(--muted)}
+.stat .v{font-size:1.22rem;font-weight:900;margin-top:2px;overflow-wrap:anywhere}
+.stat.gold{background:var(--gold-soft);border-color:var(--gold)}
+.stat.gold .v{color:var(--gold)}
+.stat-inline{align-self:end}
+.foot{color:var(--muted);font-size:.82rem;margin-top:16px;line-height:1.6}
+.foot a{color:var(--accent)}
+.back-link{display:inline-block;color:var(--accent);font-size:.88rem;font-weight:700;text-decoration:none;margin-bottom:6px}
+
+/* 全站左側欄 */
+.sidebar{position:fixed;top:0;left:0;bottom:0;width:220px;z-index:60;background:var(--surface);border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:4px;transform:translateX(-100%);transition:transform .22s ease}
+.sidebar.open{transform:none;box-shadow:8px 0 32px rgba(0,0,0,.28)}
+.sidebar .brand{font-family:"Songti TC","PMingLiU","Noto Serif TC",serif;font-size:1.15rem;font-weight:900;letter-spacing:.04em;padding:2px 10px 14px}
+.sidebar a{display:block;padding:11px 12px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:700;font-size:.95rem}
+.sidebar a:hover{background:var(--surface-2)}
+.sidebar a.active{background:var(--surface-2);color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.side-backdrop{position:fixed;inset:0;background:rgba(8,10,28,.45);z-index:55;display:none}
+.side-backdrop.show{display:block}
+.btn-menu{position:fixed;top:12px;left:12px;z-index:50;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;width:44px;height:44px;font-size:1.25rem;cursor:pointer;line-height:1;box-shadow:var(--shadow)}
+@media (max-width:899px){.page-head{padding-left:56px}}
+@media (min-width:900px){
+  body{padding-left:220px}
+  .sidebar{transform:none}
+  .btn-menu{display:none}
+  .bottombar{left:220px}
+}
+.sidebar .btn-theme{position:static;margin-top:auto;align-self:center;width:48px;height:48px;border-radius:999px;background:var(--surface-2);font-size:1.3rem}
+
+/* 公告欄 */
+:root{--warn:#9a7414;--warn-soft:#f6ecd2}
+@media (prefers-color-scheme:dark){:root{--warn:#e3c878;--warn-soft:#2c2a18}}
+:root[data-theme="dark"]{--warn:#e3c878;--warn-soft:#2c2a18}
+:root[data-theme="light"]{--warn:#9a7414;--warn-soft:#f6ecd2}
+.announce{border:1px solid var(--warn);background:var(--warn-soft);border-radius:12px;padding:8px 14px;margin:14px 0 0;display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.announce[hidden]{display:none}
+.announce .a-text{flex:1;min-width:0;font-size:.95rem;line-height:1.6;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.announce.open .a-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.announce .a-tag{font-weight:900;color:var(--warn);margin-right:6px}
+.announce button{border:none;background:none;color:var(--muted);font-size:1rem;cursor:pointer;padding:2px 6px;min-height:0}
+.announce-edit textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--ink);padding:9px 10px;font-size:1rem;font-family:inherit;min-height:64px}
+.announce-edit .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.announce-edit button{border:1px solid var(--line);background:var(--surface-2);color:var(--accent);border-radius:10px;font-weight:700;font-size:.9rem;cursor:pointer;padding:8px 14px;min-height:2.5rem}
+.announce-edit .notice{color:var(--muted);font-size:.85rem;margin:8px 0 0}
+
+.btn-collapse{position:absolute;top:14px;right:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--muted);border-radius:8px;width:32px;height:32px;cursor:pointer;line-height:1;font-size:.9rem}
+@media (min-width:900px){
+  body.side-collapsed{padding-left:0}
+  body.side-collapsed .sidebar{transform:translateX(-100%)}
+  body.side-collapsed .btn-menu{display:block}
+  body.side-collapsed .bottombar{left:0}
+  body.side-collapsed{padding-left:72px}
+}
+@media (max-width:899px){.btn-collapse{display:none}}
+@media (min-width:600px) and (max-width:899px){body{padding-left:72px}}
+
+/* 儲存方案與同步 */
+.sync-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);padding:8px 10px;margin:0 0 12px}
+.sync-status{font-size:.85rem;color:var(--muted);flex:1;min-width:160px}
+.btn-sync,.btn-primary,.btn-small{border:1px solid var(--line);border-radius:10px;font-weight:700;cursor:pointer;padding:8px 12px;min-height:2.5rem}
+.btn-sync{background:var(--surface);color:var(--accent);font-size:.85rem}
+.btn-primary{background:var(--accent);color:var(--accent-ink,#fff);border-color:var(--accent)}
+.btn-small{background:var(--surface);color:var(--ink);font-size:.85rem}
+.btn-small.danger{color:var(--bad)}
+.preset-save{display:flex;gap:8px;flex-wrap:wrap}
+.preset-save input{flex:1;min-width:180px;border:1px solid var(--line);border-radius:10px;background:var(--input-bg);color:var(--ink);padding:9px 10px;font-size:1rem}
+.preset-row{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);margin-top:8px;flex-wrap:wrap}
+.preset-row .pname{font-weight:900;flex:1;min-width:120px;overflow-wrap:anywhere}
+.preset-row .ptime{color:var(--muted);font-size:.78rem}
+.preset-row input.rename{flex:1;min-width:140px;border:1px solid var(--line);border-radius:10px;background:var(--input-bg);color:var(--ink);padding:8px 10px}
+.collapse-head{width:100%;display:flex;justify-content:space-between;align-items:center;background:none;border:none;color:inherit;cursor:pointer;padding:0;text-align:left}
+.collapse-head h2{margin:0}
+.share-banner{border:1px solid var(--accent);background:var(--surface-2);border-radius:12px;padding:10px 14px;margin:14px 0 0;font-size:.9rem;line-height:1.6}
+.share-banner[hidden]{display:none}
+.notice{color:var(--muted);font-size:.85rem;margin:8px 0 0}
+.head-auth{position:absolute;top:16px;right:2px;display:flex;align-items:center;gap:8px;font-size:.82rem;color:var(--muted)}
+.head-auth button{border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:10px;font-weight:700;cursor:pointer;padding:8px 12px;min-height:2.5rem}
+@media (max-width:719px){.head-auth #auth-status{display:none}}
+.announce{align-items:center}.announce button{min-height:0;line-height:1}
+@media (min-width:900px){.wrap{max-width:880px;padding:0 28px 28px}}
+
+@media (max-width:719px){
+  
+}
+
+.side-email{display:none}
+@media (max-width:899px){
+  .head-auth #auth-status{display:none}
+  .side-email{display:block;margin-top:auto;text-align:center;color:var(--muted);font-size:.82rem;padding:10px 4px 2px;overflow-wrap:anywhere}
+  .sidebar .btn-theme{margin-top:8px}
+}
+
+@media (max-width:719px){
+  header h1{font-size:1.5rem;padding-right:110px}
+}
+
+.sidebar a.sub{margin-left:18px;padding-left:14px;border-left:2px solid var(--line);border-radius:0 10px 10px 0;font-size:.9rem}
+.sidebar a.sub.active{border-left-color:var(--accent)}
+
+@media (max-width:719px){
+  header h1{white-space:nowrap}
+}
+
+@import url('https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=LXGW+WenKai+TC&display=swap');
+:root{--bg:#0a1024;--surface:rgba(18,24,52,.82);--surface-2:rgba(28,36,72,.78);--ink:#f0ead6;--muted:#a9b4d4;--line:#4a5a94;--accent:#d9b45b;--accent-ink:#241a05;--gold:#e3c878;--gold-soft:#2c2a18;--input-bg:rgba(10,16,38,.85)}
+:root[data-theme="light"]{--bg:#dfe7f2;--surface:rgba(255,255,255,.86);--surface-2:rgba(238,243,250,.85);--ink:#1c2440;--muted:#55618a;--line:#9aa8cc;--accent:#8a6a1c;--accent-ink:#ffffff;--gold:#9a7414;--gold-soft:#f6ecd2;--input-bg:rgba(255,255,255,.92)}
+body{background:radial-gradient(1200px 600px at 80% -10%,rgba(217,180,91,.20),transparent 60%),radial-gradient(900px 500px at 10% 110%,rgba(64,160,150,.18),transparent 60%),linear-gradient(180deg,#0a1024,#101a3e 55%,#0a1024);background-attachment:fixed}
+:root[data-theme="light"] body{background:radial-gradient(1200px 600px at 80% -10%,rgba(217,180,91,.25),transparent 60%),linear-gradient(180deg,#e8eef7,#d5e0ef)}
+header h1,.sidebar .brand{font-family:"Ma Shan Zheng","Songti TC","PMingLiU",serif;letter-spacing:.06em;color:var(--gold)}
+.card,.preset-row,.tool-card{backdrop-filter:blur(6px)}
+
+h2{font-family:"Ma Shan Zheng","Songti TC","PMingLiU",serif;letter-spacing:.05em}
+a{color:var(--accent)}
+
+@media (max-width:719px){
+  header h1{font-size:1.35rem;padding-right:118px}
+}
+
+@media (max-width:719px){
+  header h1{font-size:1.15rem;padding-right:126px}
+  .head-auth button{padding:6px 8px;font-size:.8rem}
+}
+
+@media (max-width:719px){
+  header h1{font-size:1.05rem;padding-right:150px}
+}
+
+body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;background-size:cover;background-position:center;background-attachment:fixed}
+:root[data-theme="light"] body{background-image:linear-gradient(rgba(232,238,247,.82),rgba(213,224,239,.88)),none;background-size:cover;background-position:center;background-attachment:fixed}
+
+@media (max-width:899px){
+  header{position:relative}
+  header h1{font-size:clamp(1.05rem,6.2vw,1.6rem);padding-right:0;max-width:calc(100% - 150px);white-space:normal;line-height:1.25}
+  .head-auth{top:0;right:0;max-width:142px}
+  .head-auth button{white-space:nowrap;font-size:.78rem;padding:6px 8px}
+}
+
+@media (max-width:899px){
+  .head-auth{right:10px;max-width:none}
+}
+
+@media (max-width:899px){
+  .head-auth{top:14px;right:10px;max-width:none}
+  .head-auth button{min-height:44px;display:flex;align-items:center}
+}
+
+[hidden]{display:none!important}
+
+@media (max-width:899px){
+  header h1{font-size:clamp(.95rem,5.4vw,1.5rem);white-space:nowrap;max-width:calc(100% - 86px)}
+}
+
+@media (max-width:899px){
+  .page-head{padding-left:0;padding-top:58px}
+  .head-auth{top:14px}
+}
+
+@media (max-width:899px){
+  .page-head{padding-left:56px;padding-top:0}
+}
+
+@media (max-width:899px){
+  .page-head{padding-left:56px;padding-top:0;min-height:44px;display:flex;flex-direction:column;justify-content:center}
+  header h1{line-height:44px}
+  .head-auth{top:14px;height:44px}
+}
+
+@media (max-width:899px){
+  .page-head .sub,.page-head p{padding-right:150px}
+}
+</style>
+<script>(function(){try{var t=localStorage.getItem("shuaguai.theme.v1");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../bg.css"></head>
+<body>
+<button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
+<div class="side-backdrop" id="side-backdrop"></div>
+<nav class="sidebar" id="sidebar"><div class="brand">一念逍遙</div><button type="button" class="btn-collapse" id="btn-collapse" aria-label="收合側欄">◀</button><a href="../">目錄</a><a href="../刷怪計算機/" class="sub">刷怪計算機</a><a href="../萬妖果計算機/" class="sub">萬妖果計算機</a><a href="../星痕計算機/" class="sub">星痕計算機</a><a href="../寵物計算機/" class="sub active">寵物計算機</a><a href="../管理員/" class="admin-only" hidden>管理員</a><a href="../管理員/公告設定/" class="sub admin-only" hidden>公告設定</a><a href="../管理員/接收的回饋/" class="sub admin-only" hidden>接收的回饋</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
+
+<div class="wrap">
+  <header class="page-head">
+    <h1>寵物計算機</h1>
+    <p>填三隻靈獸目前與目標的血脈、三靈等級和背包數量，全部重置後算出精魄還剩或還缺多少。</p>
+<div class="head-auth"><span id="auth-status">未登入</span><button type="button" id="btn-head-login">使用 Google 登入</button><button type="button" id="btn-head-logout" hidden>登出</button></div><script>(function(){try{var e=localStorage.getItem("shuaguai.authEmail.v1");if(e){document.getElementById("auth-status").textContent=e;document.getElementById("btn-head-login").hidden=true;document.getElementById("btn-head-logout").hidden=false;}}catch(err){}})();</script>
+  </header>
+  <div class="announce" id="announce" hidden>
+    <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
+    <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
+  </div><script>(function(){try{var c=JSON.parse(localStorage.getItem("shuaguai.announceCache.v1")||"null");var d=Number(localStorage.getItem("shuaguai.announceDismissed.v1"))||0;if(c&&c.text&&c.updatedAt>d){document.getElementById("announce-text").textContent=c.text;document.getElementById("announce").hidden=false;}}catch(e){}})();</script>
+
+
+
+  <section class="card">
+    <h2>靈獸一</h2>
+    <p class="hint" id="hint-pet1">化形：目前未化形 → 目標未化形</p>
+    <div class="grid">
+      <div class="field"><label for="pet1-cur-grade">目前血脈</label><select id="pet1-cur-grade"><option value="無寵物" selected>無寵物</option><option value="未培養">未培養</option><option value="白">白</option><option value="綠">綠</option><option value="綠+1">綠+1</option><option value="藍">藍</option><option value="藍+1">藍+1</option><option value="藍+2">藍+2</option><option value="紫">紫</option><option value="紫+1">紫+1</option><option value="紫+2">紫+2</option><option value="靈品">靈品</option><option value="靈品+1">靈品+1</option><option value="靈品+2">靈品+2</option><option value="靈品+3">靈品+3</option><option value="靈品+4">靈品+4</option><option value="靈品+5">靈品+5</option><option value="仙品">仙品</option><option value="仙品+1">仙品+1</option><option value="仙品+2">仙品+2</option><option value="仙品+3">仙品+3</option><option value="仙品+4">仙品+4</option><option value="仙品+5">仙品+5</option><option value="仙品+5（全滿）">仙品+5（全滿）</option></select></div>
+      <div class="field"><label for="pet1-cur-lv0">目前人靈</label><select id="pet1-cur-lv0"><option value="未啟動" selected>未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="field"><label for="pet1-cur-lv1">目前地靈</label><select id="pet1-cur-lv1"><option value="未啟動" selected>未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="field"><label for="pet1-cur-lv2">目前天靈</label><select id="pet1-cur-lv2"><option value="未啟動" selected>未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="field"><label for="pet1-tgt-grade">目標血脈</label><select id="pet1-tgt-grade"><option value="維持原狀" selected>維持原狀</option><option value="無寵物">無寵物</option><option value="未培養">未培養</option><option value="白">白</option><option value="綠">綠</option><option value="綠+1">綠+1</option><option value="藍">藍</option><option value="藍+1">藍+1</option><option value="藍+2">藍+2</option><option value="紫">紫</option><option value="紫+1">紫+1</option><option value="紫+2">紫+2</option><option value="靈品">靈品</option><option value="靈品+1">靈品+1</option><option value="靈品+2">靈品+2</option><option value="靈品+3">靈品+3</option><option value="靈品+4">靈品+4</option><option value="靈品+5">靈品+5</option><option value="仙品">仙品</option><option value="仙品+1">仙品+1</option><option value="仙品+2">仙品+2</option><option value="仙品+3">仙品+3</option><option value="仙品+4">仙品+4</option><option value="仙品+5">仙品+5</option><option value="仙品+5（全滿）">仙品+5（全滿）</option></select></div>
+      <div class="field"><label for="pet1-tgt-lv0">目標人靈</label><select id="pet1-tgt-lv0"><option value="維持原狀" selected>維持原狀</option><option value="未啟動">未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="field"><label for="pet1-tgt-lv1">目標地靈</label><select id="pet1-tgt-lv1"><option value="維持原狀" selected>維持原狀</option><option value="未啟動">未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="field"><label for="pet1-tgt-lv2">目標天靈</label><select id="pet1-tgt-lv2"><option value="維持原狀" selected>維持原狀</option><option value="未啟動">未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>靈獸二</h2>
+    <p class="hint" id="hint-pet2">化形：目前未化形 → 目標未化形</p>
+    <div class="grid">
+      <div class="field"><label for="pet2-cur-grade">目前血脈</label><select id="pet2-cur-grade"><option value="無寵物" selected>無寵物</option><option value="未培養">未培養</option><option value="白">白</option><option value="綠">綠</option><option value="綠+1">綠+1</option><option value="藍">藍</option><option value="藍+1">藍+1</option><option value="藍+2">藍+2</option><option value="紫">紫</option><option value="紫+1">紫+1</option><option value="紫+2">紫+2</option><option value="靈品">靈品</option><option value="靈品+1">靈品+1</option><option value="靈品+2">靈品+2</option><option value="靈品+3">靈品+3</option><option value="靈品+4">靈品+4</option><option value="靈品+5">靈品+5</option><option value="仙品">仙品</option><option value="仙品+1">仙品+1</option><option value="仙品+2">仙品+2</option><option value="仙品+3">仙品+3</option><option value="仙品+4">仙品+4</option><option value="仙品+5">仙品+5</option><option value="仙品+5（全滿）">仙品+5（全滿）</option></select></div>
+      <div class="field"><label for="pet2-cur-lv0">目前人靈</label><select id="pet2-cur-lv0"><option value="未啟動" selected>未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="field"><label for="pet2-cur-lv1">目前地靈</label><select id="pet2-cur-lv1"><option value="未啟動" selected>未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="field"><label for="pet2-cur-lv2">目前天靈</label><select id="pet2-cur-lv2"><option value="未啟動" selected>未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="field"><label for="pet2-tgt-grade">目標血脈</label><select id="pet2-tgt-grade"><option value="維持原狀" selected>維持原狀</option><option value="無寵物">無寵物</option><option value="未培養">未培養</option><option value="白">白</option><option value="綠">綠</option><option value="綠+1">綠+1</option><option value="藍">藍</option><option value="藍+1">藍+1</option><option value="藍+2">藍+2</option><option value="紫">紫</option><option value="紫+1">紫+1</option><option value="紫+2">紫+2</option><option value="靈品">靈品</option><option value="靈品+1">靈品+1</option><option value="靈品+2">靈品+2</option><option value="靈品+3">靈品+3</option><option value="靈品+4">靈品+4</option><option value="靈品+5">靈品+5</option><option value="仙品">仙品</option><option value="仙品+1">仙品+1</option><option value="仙品+2">仙品+2</option><option value="仙品+3">仙品+3</option><option value="仙品+4">仙品+4</option><option value="仙品+5">仙品+5</option><option value="仙品+5（全滿）">仙品+5（全滿）</option></select></div>
+      <div class="field"><label for="pet2-tgt-lv0">目標人靈</label><select id="pet2-tgt-lv0"><option value="維持原狀" selected>維持原狀</option><option value="未啟動">未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="field"><label for="pet2-tgt-lv1">目標地靈</label><select id="pet2-tgt-lv1"><option value="維持原狀" selected>維持原狀</option><option value="未啟動">未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="field"><label for="pet2-tgt-lv2">目標天靈</label><select id="pet2-tgt-lv2"><option value="維持原狀" selected>維持原狀</option><option value="未啟動">未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>靈獸三</h2>
+    <p class="hint" id="hint-pet3">化形：目前未化形 → 目標未化形</p>
+    <div class="grid">
+      <div class="field"><label for="pet3-cur-grade">目前血脈</label><select id="pet3-cur-grade"><option value="無寵物" selected>無寵物</option><option value="未培養">未培養</option><option value="白">白</option><option value="綠">綠</option><option value="綠+1">綠+1</option><option value="藍">藍</option><option value="藍+1">藍+1</option><option value="藍+2">藍+2</option><option value="紫">紫</option><option value="紫+1">紫+1</option><option value="紫+2">紫+2</option><option value="靈品">靈品</option><option value="靈品+1">靈品+1</option><option value="靈品+2">靈品+2</option><option value="靈品+3">靈品+3</option><option value="靈品+4">靈品+4</option><option value="靈品+5">靈品+5</option><option value="仙品">仙品</option><option value="仙品+1">仙品+1</option><option value="仙品+2">仙品+2</option><option value="仙品+3">仙品+3</option><option value="仙品+4">仙品+4</option><option value="仙品+5">仙品+5</option><option value="仙品+5（全滿）">仙品+5（全滿）</option></select></div>
+      <div class="field"><label for="pet3-cur-lv0">目前人靈</label><select id="pet3-cur-lv0"><option value="未啟動" selected>未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="field"><label for="pet3-cur-lv1">目前地靈</label><select id="pet3-cur-lv1"><option value="未啟動" selected>未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="field"><label for="pet3-cur-lv2">目前天靈</label><select id="pet3-cur-lv2"><option value="未啟動" selected>未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="field"><label for="pet3-tgt-grade">目標血脈</label><select id="pet3-tgt-grade"><option value="維持原狀" selected>維持原狀</option><option value="無寵物">無寵物</option><option value="未培養">未培養</option><option value="白">白</option><option value="綠">綠</option><option value="綠+1">綠+1</option><option value="藍">藍</option><option value="藍+1">藍+1</option><option value="藍+2">藍+2</option><option value="紫">紫</option><option value="紫+1">紫+1</option><option value="紫+2">紫+2</option><option value="靈品">靈品</option><option value="靈品+1">靈品+1</option><option value="靈品+2">靈品+2</option><option value="靈品+3">靈品+3</option><option value="靈品+4">靈品+4</option><option value="靈品+5">靈品+5</option><option value="仙品">仙品</option><option value="仙品+1">仙品+1</option><option value="仙品+2">仙品+2</option><option value="仙品+3">仙品+3</option><option value="仙品+4">仙品+4</option><option value="仙品+5">仙品+5</option><option value="仙品+5（全滿）">仙品+5（全滿）</option></select></div>
+      <div class="field"><label for="pet3-tgt-lv0">目標人靈</label><select id="pet3-tgt-lv0"><option value="維持原狀" selected>維持原狀</option><option value="未啟動">未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="field"><label for="pet3-tgt-lv1">目標地靈</label><select id="pet3-tgt-lv1"><option value="維持原狀" selected>維持原狀</option><option value="未啟動">未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="field"><label for="pet3-tgt-lv2">目標天靈</label><select id="pet3-tgt-lv2"><option value="維持原狀" selected>維持原狀</option><option value="未啟動">未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>共用背包</h2>
+    <p class="hint">寵物本體只填額外的寵物；精魄填背包現有數量。</p>
+    <div class="grid">
+      <div class="field"><label for="bag-body">寵物本體</label><div class="input-wrap"><input id="bag-body" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">隻</span></div></div>
+      <div class="field"><label for="bag-green">綠色精魄</label><div class="input-wrap"><input id="bag-green" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
+      <div class="field"><label for="bag-blue">藍色精魄</label><div class="input-wrap"><input id="bag-blue" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
+      <div class="field"><label for="bag-purple">紫色精魄</label><div class="input-wrap"><input id="bag-purple" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
+      <div class="field"><label for="bag-di">滌靈精魄</label><div class="input-wrap"><input id="bag-di" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>計算結果</h2>
+    <p class="hint">全部重置成全身數量，先扣目標本體（不夠的 1 隻用 10 紫色精魄平替），再扣目標精魄。</p>
+    <h3>一、全身數量（目前全退＋背包）</h3>
+    <div class="stats" id="out-total"></div>
+    <h3>二、扣目標本體</h3>
+    <div class="stats" id="out-body"></div>
+    <h3>三、目標精魄需求</h3>
+    <div class="stats" id="out-need"></div>
+    <h3>四、最後結餘</h3>
+    <div class="stats" id="out-final"></div>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var GRADES = ["無寵物", "未培養", "白", "綠", "綠+1", "藍", "藍+1", "藍+2", "紫", "紫+1", "紫+2", "靈品", "靈品+1", "靈品+2", "靈品+3", "靈品+4", "靈品+5", "仙品", "仙品+1", "仙品+2", "仙品+3", "仙品+4", "仙品+5", "仙品+5（全滿）"];
+  var BLOOD = {"白": [0, 0, 0, 0, 0], "綠": [0, 11, 4, 0, 0], "綠+1": [0, 36, 9, 2, 0], "藍": [1, 118, 39, 5, 0], "藍+1": [2, 224, 71, 9, 0], "藍+2": [4, 366, 109, 13, 0], "紫": [7, 540, 167, 25, 0], "紫+1": [10, 775, 235, 41, 0], "紫+2": [13, 1041, 339, 65, 0], "靈品": [16, 1345, 477, 92, 0], "靈品+1": [20, 1721, 655, 133, 0], "靈品+2": [25, 2193, 881, 192, 0], "靈品+3": [31, 2761, 1155, 269, 0], "靈品+4": [38, 3464, 1474, 399, 0], "靈品+5": [46, 4271, 1836, 553, 0], "仙品": [55, 5317, 2309, 767, 0], "仙品+1": [65, 6412, 2790, 982, 9], "仙品+2": [85, 8092, 3615, 1297, 27], "仙品+3": [115, 10732, 4645, 1703, 54], "仙品+4": [125, 14332, 5585, 2223, 63], "仙品+5": [135, 17932, 6525, 2743, 72], "仙品+5（全滿）": [145, 21532, 7465, 3263, 81], "未培養": [0, 0, 0, 0, 0], "無寵物": [0, 0, 0, 0, 0]};
+  var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2, 40, 45, 23, 0], [2, 70, 45, 38, 0], [5, 105, 80, 50, 0], [5, 105, 120, 70, 0], [8, 150, 165, 86, 0], [8, 200, 165, 111, 0], [8, 200, 220, 141, 0], [11, 260, 280, 165, 0], [11, 310, 280, 205, 1], [11, 310, 340, 255, 1], [13, 380, 412, 295, 2], [13, 440, 412, 345, 2], [15, 500, 484, 385, 3], [15, 500, 574, 435, 3], [17, 590, 646, 483, 4], [20, 680, 646, 531, 5], [23, 680, 746, 579, 6], [27, 780, 838, 627, 7], [27, 835, 838, 697, 9], [27, 835, 898, 777, 9], [29, 915, 966, 841, 11], [29, 985, 966, 921, 11], [31, 1055, 1034, 985, 13], [31, 1055, 1119, 1065, 13], [33, 1155, 1187, 1141, 15], [36, 1255, 1187, 1217, 17], [39, 1255, 1282, 1293, 19], [43, 1370, 1370, 1369, 21]], "地靈": [[0, 0, 0, 0, 0], [0, 30, 0, 10, 0], [0, 30, 40, 30, 0], [2, 80, 90, 46, 0], [2, 140, 90, 76, 0], [5, 210, 160, 100, 0], [5, 210, 240, 140, 0], [8, 300, 330, 172, 0], [8, 400, 330, 222, 0], [8, 400, 440, 272, 0], [11, 520, 560, 320, 0], [11, 620, 560, 400, 2], [11, 620, 680, 500, 2], [13, 760, 824, 580, 4], [13, 880, 824, 680, 4], [15, 1000, 968, 760, 6], [15, 1000, 1148, 860, 6], [17, 1180, 1292, 956, 8], [20, 1360, 1292, 1052, 10], [23, 1360, 1492, 1148, 12], [27, 1560, 1676, 1244, 14], [27, 1670, 1676, 1384, 17], [27, 1670, 1796, 1544, 17], [29, 1830, 1932, 1672, 20], [29, 1970, 1932, 1832, 20], [31, 2110, 2068, 1960, 23], [31, 2110, 2238, 2120, 23], [33, 2310, 2374, 2272, 26], [36, 2510, 2374, 2424, 29], [39, 2510, 2564, 2576, 32], [43, 2740, 2740, 2728, 35]], "天靈": [[0, 0, 0, 0, 0], [0, 45, 0, 15, 0], [0, 45, 60, 45, 0], [2, 120, 135, 69, 0], [2, 210, 135, 114, 0], [5, 315, 240, 150, 0], [5, 315, 360, 210, 0], [8, 450, 495, 258, 0], [8, 600, 495, 333, 0], [8, 600, 660, 408, 0], [11, 780, 840, 480, 0], [11, 930, 840, 600, 3], [11, 930, 1020, 750, 3], [13, 1140, 1236, 870, 6], [13, 1320, 1236, 1020, 6], [15, 1500, 1452, 1140, 9], [15, 1500, 1722, 1290, 9], [17, 1770, 1938, 1434, 12], [20, 2040, 1938, 1578, 15], [23, 2040, 2238, 1722, 18], [27, 2340, 2514, 1866, 21], [27, 2505, 2514, 2076, 25], [27, 2505, 2694, 2316, 25], [29, 2745, 2898, 2508, 29], [29, 2955, 2898, 2748, 29], [31, 3165, 3102, 2940, 33], [31, 3165, 3357, 3180, 33], [33, 3465, 3561, 3408, 37], [36, 3765, 3561, 3636, 41], [39, 3765, 3846, 3864, 45], [43, 4110, 4110, 4092, 49]]};
+  var LABELS = ["寵物本體","綠色精魄","藍色精魄","紫色精魄","滌靈精魄"];
+  var FIELDS = ["pet1-cur-grade", "pet1-cur-lv0", "pet1-cur-lv1", "pet1-cur-lv2", "pet1-tgt-grade", "pet1-tgt-lv0", "pet1-tgt-lv1", "pet1-tgt-lv2", "pet2-cur-grade", "pet2-cur-lv0", "pet2-cur-lv1", "pet2-cur-lv2", "pet2-tgt-grade", "pet2-tgt-lv0", "pet2-tgt-lv1", "pet2-tgt-lv2", "pet3-cur-grade", "pet3-cur-lv0", "pet3-cur-lv1", "pet3-cur-lv2", "pet3-tgt-grade", "pet3-tgt-lv0", "pet3-tgt-lv1", "pet3-tgt-lv2", "bag-body", "bag-green", "bag-blue", "bag-purple", "bag-di"];
+  var $ = function(id){return document.getElementById(id);};
+  function lv(v){return v==="未啟動"?0:Number(v)||0;}
+  function stage(grade,levels){
+    var cap = GRADES.indexOf(grade) >= GRADES.indexOf("仙品") ? 3 : 1;
+    return Math.min(Math.floor(Math.min.apply(null,levels)/10), cap);
+  }
+  function cost(grade,levels){
+    if(grade==="無寵物") return [0,0,0,0,0];
+    var c = BLOOD[grade].slice(); c[0] += 1;
+    ["人靈","地靈","天靈"].forEach(function(name,j){
+      var a=CUM[name][levels[j]]; for(var i=0;i<5;i++) c[i]+=a[i];
+    });
+    c[0] += 5*stage(grade,levels);
+    return c;
+  }
+  function pet(i){
+    var cg=$("pet"+i+"-cur-grade").value;
+    var cl=[0,1,2].map(function(j){return lv($("pet"+i+"-cur-lv"+j).value);});
+    var tg=$("pet"+i+"-tgt-grade").value; if(tg==="維持原狀") tg=cg;
+    var tl=[0,1,2].map(function(j){var v=$("pet"+i+"-tgt-lv"+j).value; return v==="維持原狀"?cl[j]:lv(v);});
+    return {cg:cg,cl:cl,tg:tg,tl:tl,cur:cost(cg,cl),tgt:cost(tg,tl)};
+  }
+  function fmt(n){return n.toLocaleString("zh-TW");}
+  function stats(id,items){
+    $(id).innerHTML = items.map(function(x){
+      return '<div class="stat'+(x[2]?' gold':'')+'"><div class="k">'+x[0]+'</div><div class="v">'+x[1]+'</div></div>';
+    }).join("");
+  }
+  function stageName(g,l){ if(g==="無寵物") return "無寵物"; var st=stage(g,l);
+    if(st===1 && Math.min.apply(null,l)>=20) return "一階（待仙品）";
+    return ["未化形","一階化形","二階化形","三階化形"][st]; }
+  function render(){
+    var pets=[pet(1),pet(2),pet(3)];
+    pets.forEach(function(p,i){ $("hint-pet"+(i+1)).textContent="化形：目前"+stageName(p.cg,p.cl)+" → 目標"+stageName(p.tg,p.tl); });
+    var bag=["bag-body","bag-green","bag-blue","bag-purple","bag-di"].map(function(id){return Math.max(0,Math.floor(Number($(id).value)||0));});
+    var total=bag.slice(), need=[0,0,0,0,0];
+    pets.forEach(function(p){for(var i=0;i<5;i++){total[i]+=p.cur[i];need[i]+=p.tgt[i];}});
+    var short=Math.max(0,need[0]-total[0]), sub=short*10;
+    var final=total.map(function(v,i){return v-need[i];}); final[3]-=sub;
+    stats("out-total",LABELS.map(function(l,i){return [l,fmt(total[i])+(i===0?" 隻":" 個")];}));
+    stats("out-body",[["目標本體",fmt(need[0])+" 隻"],["本體不夠",fmt(short)+" 隻"],["紫色平替",fmt(sub)+" 個",1],["扣完本體剩",fmt(Math.max(0,total[0]-need[0]))+" 隻"]]);
+    stats("out-need",LABELS.slice(1).map(function(l,i){return [l,fmt(need[i+1])+" 個"];}));
+    stats("out-final",LABELS.slice(1).map(function(l,i){var v=final[i+1];
+      return [l,(v>=0?"剩 ":"缺 ")+fmt(Math.abs(v))+" 個",v<0];}));
+  }
+  var KEY="chongwu.state.v1";
+  try{var saved=JSON.parse(localStorage.getItem(KEY)||"null");
+    if(saved)FIELDS.forEach(function(id){if(saved[id]!=null)$(id).value=saved[id];});}catch(e){}
+  function save(){var d={};FIELDS.forEach(function(id){d[id]=$(id).value;});
+    try{localStorage.setItem(KEY,JSON.stringify(d));}catch(e){}}
+  FIELDS.forEach(function(id){$(id).addEventListener("input",function(){save();render();});
+    $(id).addEventListener("change",function(){save();render();});});
+  var themeBtn=$("btn-theme");
+  function currentTheme(){var t=document.documentElement.getAttribute("data-theme");
+    return t?t:(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");}
+  function paintThemeBtn(){themeBtn.textContent=currentTheme()==="dark"?"☀️":"🌙";}
+  try{var st=localStorage.getItem("shuaguai.theme.v1");if(st)document.documentElement.setAttribute("data-theme",st);}catch(e){}
+  paintThemeBtn();
+  themeBtn.addEventListener("click",function(){var next=currentTheme()==="dark"?"light":"dark";
+    document.documentElement.setAttribute("data-theme",next);
+    try{localStorage.setItem("shuaguai.theme.v1",next);}catch(e){} paintThemeBtn();});
+  render();
+})();
+</script>
+
+<script>
+(function(){var b=document.getElementById("btn-menu"),s=document.getElementById("sidebar"),d=document.getElementById("side-backdrop");
+function close(){s.classList.remove("open");d.classList.remove("show");}
+try{if(localStorage.getItem("shuaguai.sidebar.v1")==="collapsed")document.body.classList.add("side-collapsed");}catch(e){}
+b.addEventListener("click",function(){
+  if(window.innerWidth>=900){document.body.classList.remove("side-collapsed");try{localStorage.setItem("shuaguai.sidebar.v1","open");}catch(e){}}
+  else{s.classList.toggle("open");d.classList.toggle("show",s.classList.contains("open"));}
+});
+var cb=document.getElementById("btn-collapse");
+if(cb)cb.addEventListener("click",function(){document.body.classList.add("side-collapsed");try{localStorage.setItem("shuaguai.sidebar.v1","collapsed");}catch(e){}});
+d.addEventListener("click",close);
+s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);});})();
+</script>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+<script>
+(function () {
+  "use strict";
+  if (!window.firebase) return;
+  try { firebase.initializeApp({
+      apiKey: "AIzaSyBH_RFNgPqGr-r9KhO560aUnVIHevbd71M",
+      authDomain: "yinian-765f5.firebaseapp.com",
+      projectId: "yinian-765f5",
+      storageBucket: "yinian-765f5.firebasestorage.app",
+      messagingSenderId: "266394189917",
+      appId: "1:266394189917:web:0436170325e2030c7c4db4"
+    }); } catch (e) { return; }
+  var auth = firebase.auth(), db = firebase.firestore();
+  var ref = db.collection("public").doc("announcement");
+  var el = document.getElementById("announce");
+  var textEl = document.getElementById("announce-text");
+  var currentAt = 0, lastText = "";
+  try {
+    var cached = JSON.parse(localStorage.getItem("shuaguai.announceCache.v1") || "null");
+    var dismissed0 = Number(localStorage.getItem("shuaguai.announceDismissed.v1")) || 0;
+    if (cached && cached.text && cached.updatedAt > dismissed0) {
+      textEl.textContent = cached.text; el.hidden = false;
+      currentAt = cached.updatedAt; lastText = cached.text;
+    }
+  } catch (e) {}
+  ref.onSnapshot(function (snap) {
+    var d = snap.exists ? snap.data() : null;
+    var text = d && typeof d.text === "string" ? d.text.trim() : "";
+    lastText = text;
+    currentAt = d && typeof d.updatedAt === "number" ? d.updatedAt : 0;
+    var dismissed = 0;
+    try { dismissed = Number(localStorage.getItem("shuaguai.announceDismissed.v1")) || 0; } catch (e) {}
+    try { localStorage.setItem("shuaguai.announceCache.v1", JSON.stringify({ text: text, updatedAt: currentAt })); } catch (e) {}
+    if (text && currentAt > dismissed) { textEl.textContent = text; el.hidden = false; }
+    else { el.hidden = true; }
+    var input = document.getElementById("announce-input");
+    if (input && document.activeElement !== input) input.value = text;
+  }, function () {});
+  el.addEventListener("click", function (e) {
+    if (e.target.id !== "announce-close") el.classList.toggle("open");
+  });
+  document.getElementById("announce-close").addEventListener("click", function () {
+    el.hidden = true;
+    try { localStorage.setItem("shuaguai.announceDismissed.v1", String(currentAt)); } catch (e) {}
+  });
+
+})();
+</script>
+
+
+<script>
+(function () {
+  "use strict";
+  var FIELDS = ["pet1-cur-grade", "pet1-cur-lv0", "pet1-cur-lv1", "pet1-cur-lv2", "pet1-tgt-grade", "pet1-tgt-lv0", "pet1-tgt-lv1", "pet1-tgt-lv2", "pet2-cur-grade", "pet2-cur-lv0", "pet2-cur-lv1", "pet2-cur-lv2", "pet2-tgt-grade", "pet2-tgt-lv0", "pet2-tgt-lv1", "pet2-tgt-lv2", "pet3-cur-grade", "pet3-cur-lv0", "pet3-cur-lv1", "pet3-cur-lv2", "pet3-tgt-grade", "pet3-tgt-lv0", "pet3-tgt-lv1", "pet3-tgt-lv2", "bag-body", "bag-green", "bag-blue", "bag-purple", "bag-di"];
+  var NUMERIC = ["bag-body","bag-green","bag-blue","bag-purple","bag-di"];
+  var $ = function (id) { return document.getElementById(id); };
+  function lsGet(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function getState() { var s = {}; FIELDS.forEach(function (id) { s[id] = $(id).value; }); return s; }
+  function applyState(s) {
+    if (!s) return;
+    FIELDS.forEach(function (id) { if (s[id] != null) $(id).value = s[id]; });
+    lsSet("chongwu.state.v1", getState());
+    $(FIELDS[0]).dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  function isBlank(s) {
+    if (!s) return true;
+    return NUMERIC.every(function (id) { return s[id] == null || String(s[id]).trim() === ""; });
+  }
+  var localUpdatedAt = lsGet("chongwu.updatedAt.v1", 0);
+  var deviceId = lsGet("chongwu.deviceId.v1", null);
+  if (!deviceId) { deviceId = Math.random().toString(36).slice(2); lsSet("chongwu.deviceId.v1", deviceId); }
+  var auth = null, db = null, currentUser = null, unsubscribe = null;
+  var initialSnapshotSeen = false, writeQueued = false, writeTimer = null;
+  function setStatus(t) { if (currentUser) $("auth-status").textContent = currentUser.email; }
+  function markLocalChange() {
+    localUpdatedAt = Date.now();
+    lsSet("chongwu.updatedAt.v1", localUpdatedAt);
+    queueWrite();
+  }
+  FIELDS.forEach(function (id) { $(id).addEventListener("input", markLocalChange); });
+  function queueWrite() {
+    if (!currentUser || !db) return;
+    if (!initialSnapshotSeen) { writeQueued = true; return; }
+    clearTimeout(writeTimer);
+    writeTimer = setTimeout(writeCloud, 800);
+  }
+  function writeCloud() {
+    if (!currentUser || !db) return;
+    setStatus("同步中…");
+    db.collection("users").doc(currentUser.uid).set({
+      chongwuSettings: getState(),
+      chongwuUpdatedAt: localUpdatedAt,
+      chongwuDeviceId: deviceId
+    }, { merge: true }).then(function () {
+      setStatus("已同步（" + currentUser.email + "），設定會自動同步到其他裝置。");
+    }).catch(function () { setStatus("同步失敗，離線使用本機設定。"); });
+  }
+  function applyRemote(d) {
+    initialSnapshotSeen = true;
+    if (d && d.chongwuSettings && d.chongwuDeviceId !== deviceId
+        && (d.chongwuUpdatedAt || 0) > localUpdatedAt) {
+      if (isBlank(d.chongwuSettings) && !isBlank(getState())) {
+        queueWrite(); /* 空白雲端設定不覆蓋本機有數字的設定，推回本機版 */
+      } else {
+        applyState(d.chongwuSettings);
+        localUpdatedAt = d.chongwuUpdatedAt || 0;
+        lsSet("chongwu.updatedAt.v1", localUpdatedAt);
+      }
+    }
+    setStatus("已同步（" + currentUser.email + "），設定會自動同步到其他裝置。");
+    if (writeQueued) { writeQueued = false; queueWrite(); }
+  }
+  if (!window.firebase) return;
+  try { firebase.app(); } catch (e) { try { firebase.initializeApp({
+      apiKey: "AIzaSyBH_RFNgPqGr-r9KhO560aUnVIHevbd71M",
+      authDomain: "yinian-765f5.firebaseapp.com",
+      projectId: "yinian-765f5",
+      storageBucket: "yinian-765f5.firebasestorage.app",
+      messagingSenderId: "266394189917",
+      appId: "1:266394189917:web:0436170325e2030c7c4db4"
+    }); } catch (e2) { return; } }
+  auth = firebase.auth(); db = firebase.firestore();
+  auth.getRedirectResult().catch(function(){}); auth.onAuthStateChanged(function (user) {
+    try{if(user)localStorage.setItem("shuaguai.authEmail.v1",user.email);else localStorage.removeItem("shuaguai.authEmail.v1");}catch(e){}
+    currentUser = user;
+    if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+    initialSnapshotSeen = false; writeQueued = false;
+    $("btn-head-login").hidden = !!user;
+    $("btn-head-logout").hidden = !user;
+    if (!user) { $("auth-status").textContent = "未登入"; setStatus("未登入，使用本機設定。"); return; }
+    setStatus("同步中…");
+    unsubscribe = db.collection("users").doc(user.uid).onSnapshot(function (snap) {
+      applyRemote(snap.exists ? snap.data() : null);
+    }, function () {
+      initialSnapshotSeen = true;
+      setStatus("同步失敗，離線使用本機設定。");
+    });
+  });
+  $("btn-head-login").addEventListener("click", function () {
+    var provider = new firebase.auth.GoogleAuthProvider();
+    auth.signInWithPopup(provider).catch(function () { auth.signInWithRedirect(provider); });
+  });
+  $("btn-head-logout").addEventListener("click", function () { auth.signOut(); });
+})();
+</script>
+
+<script>
+(function(){var el=document.getElementById("side-email"),st=document.getElementById("auth-status");
+function upd(){var t=st?st.textContent:"";el.textContent=t&&t!=="未登入"?t:"";}
+upd();if(st&&window.MutationObserver)new MutationObserver(upd).observe(st,{childList:true,characterData:true,subtree:true});})();
+</script>
+
+<script>
+(function(){
+  function apply(user){
+    var cached='';try{cached=localStorage.getItem('shuaguai.authEmail.v1')||'';}catch(e){} var isOwner=!!((user&&user.email==='jerry10655156@gmail.com')||(!user&&cached==='jerry10655156@gmail.com'));
+    document.querySelectorAll('.admin-only').forEach(function(el){el.hidden=!isOwner;});
+    var gate=document.getElementById('admin-gate');
+    if(gate)gate.hidden=isOwner;
+    var main=document.getElementById('admin-main');
+    if(main)main.hidden=!isOwner;
+  }
+  function init(){
+    if(!window.firebase||!firebase.apps.length){setTimeout(init,400);return;}
+    firebase.auth().onAuthStateChanged(apply);
+  }
+  apply(null);init();
+})();
+</script>
+</body>
+</html>
