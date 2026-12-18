@@ -1,15 +1,12 @@
 // v20 跨瀏覽器整合測試：真實測試版網站程式 + Firebase SDK(compat) +
 // Authentication Emulator + Firestore Emulator + Playwright 雙 Browser Context。
-//
-// 執行（在 tests/ 目錄）：npm run test:cross
-//   run.sh 會以 firebase emulators:exec 啟動 demo 專案後執行本檔。
-// 安全邊界：
-//   - 只連本機 Emulator（127.0.0.1:19099 / 18080）與 demo-yinian-test，
-//     攔截 HTML 把網站設定改寫為 demo 專案並注入 useEmulator，
-//     任何請求都不會連到正式 Firebase；虛擬帳號僅存在 Emulator。
-//   - Firebase SDK 由 node_modules 本機檔案提供（攔截 gstatic CDN），離線可跑。
-// 每項驗證同時比對三處：實際畫面（方案列/排序/同步圖示）、
-// 本機 localStorage（test:UID: 命名空間）、Emulator 資料庫文件。
+// 執行：npm run test:cross（run.sh 以 emulators:exec 啟動 demo 專案）
+// 安全邊界：所有網路請求僅允許 127.0.0.1（靜態伺服器 + 兩台 Emulator）；
+//   gstatic SDK 改本機檔案；其他外部請求一律中止並記錄，測試結束檢查
+//   不得出現正式 Firebase 主機。Emulator 初始化失敗立即中止（beforeAll
+//   健康檢查 + 頁面注入不吞錯誤），不略過、不假裝通過。
+// 每項同時比對三處「內容」：實際畫面（方案列/欄位值/排序/同步圖示）、
+// 本機 localStorage 完整物件、Emulator 文件完整欄位（id/name/state/updated_at）。
 const { test, expect } = require('@playwright/test');
 const http = require('http');
 const fs = require('fs');
@@ -18,32 +15,48 @@ const path = require('path');
 const AUTH = 'http://127.0.0.1:19099';
 const FS = 'http://127.0.0.1:18080';
 const PROJECT = 'demo-yinian-test';
-// SITE_ROOT = 測試版目錄；其父層（一念逍遙/）為靜態根，../bg.css 才解析得到。
 const SITE_ROOT = process.env.SITE_ROOT || path.resolve(__dirname, '..', '..');
 const STATIC_ROOT = path.dirname(SITE_ROOT);
 const SITE_NAME = path.basename(SITE_ROOT);
 const SDK_DIR = path.resolve(__dirname, '..', 'node_modules', 'firebase');
 
+// probe：每計算機一個數值欄位，驗證方案 state 內容真的同步（不只名稱）
 const CALCS = [
-  { name: '刷怪計算機', prefix: 'shuaguai', field: 'testPresets', deleted: 'testDeletedPresets' },
-  { name: '萬妖果計算機', prefix: 'wanyaoguo', field: 'testWanyaoguoPresets', deleted: 'testWanyaoguoDeletedPresets' },
-  { name: '星痕計算機', prefix: 'xinghen', field: 'testXinghenPresets', deleted: 'testXinghenDeletedPresets' },
-  { name: '寵物計算機', prefix: 'chongwu', field: 'testChongwuPresets', deleted: 'testChongwuDeletedPresets' },
+  { name: '刷怪計算機', prefix: 'shuaguai', field: 'testPresets', deleted: 'testDeletedPresets',
+    probe: { input: '#in-pearl', key: 'pearl', v1: '11', v2: '22', v3: '33', v9: '99' } },
+  { name: '萬妖果計算機', prefix: 'wanyaoguo', field: 'testWanyaoguoPresets', deleted: 'testWanyaoguoDeletedPresets',
+    probe: { input: '#in-count', key: 'in-count', v1: '3', v2: '7', v3: '9', v9: '19' } },
+  { name: '星痕計算機', prefix: 'xinghen', field: 'testXinghenPresets', deleted: 'testXinghenDeletedPresets',
+    probe: { input: '#xh-attr-0', key: 'xh-attr-0', v1: '4.5', v2: '5.5', v3: '6.5', v9: '9.5' } },
+  { name: '寵物計算機', prefix: 'chongwu', field: 'testChongwuPresets', deleted: 'testChongwuDeletedPresets',
+    probe: { input: '#bag-body', key: 'bag-body', v1: '3', v2: '9', v3: '12', v9: '21' } },
 ];
 
-// Chrome Private Network Access 會擋 127.0.0.1 不同 port 的 loopback 請求，測試需放行。
-test.setTimeout(180000);
+test.setTimeout(240000);
 test.use({ launchOptions: { args: [
   '--disable-features=BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights,LocalNetworkAccessChecks',
 ] } });
 
 let server, base;
+const externalAttempts = [];
+
 test.beforeAll(async () => {
+  // Emulator 健康檢查：任一未啟動立即中止整組，不跳過
+  for (const [label, url] of [['Auth Emulator', AUTH + '/'], ['Firestore Emulator', FS + '/']]) {
+    let r;
+    try { r = await fetch(url); } catch (e) {
+      throw new Error(label + ' 未啟動（' + url + '）：' + e.message + '，中止跨瀏覽器測試');
+    }
+    if (!r.ok && r.status !== 404) throw new Error(label + ' 健康檢查異常 HTTP ' + r.status + '，中止');
+  }
+  for (const f of ['firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js']) {
+    if (!fs.existsSync(path.join(SDK_DIR, f))) throw new Error('本機 Firebase SDK 缺檔：' + f + '，中止');
+  }
   const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css' };
   server = http.createServer((req, res) => {
-    let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    if (p.endsWith('/')) p += 'index.html';
-    const file = path.join(STATIC_ROOT, p);
+    const p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    const rel = p.endsWith('/') ? p + 'index.html' : p;
+    const file = path.join(STATIC_ROOT, rel);
     if (!file.startsWith(STATIC_ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
       res.writeHead(404); return res.end('nf');
     }
@@ -53,11 +66,16 @@ test.beforeAll(async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${server.address().port}/${encodeURIComponent(SITE_NAME)}/`;
 });
-test.afterAll(async () => { if (server) await new Promise(r => server.close(r)); });
+test.afterAll(async () => {
+  if (server) await new Promise(r => server.close(r));
+  const bad = externalAttempts.filter(u => /firestore\.googleapis|identitytoolkit|securetoken|firebaseio|yinian-765f5/.test(u));
+  expect(bad, '不得連線正式 Firebase：' + bad.join(', ')).toEqual([]);
+});
 
 async function clearEmulators() {
-  await fetch(`${FS}/emulator/v1/projects/${PROJECT}/databases/(default)/documents`, { method: 'DELETE' });
-  await fetch(`${AUTH}/emulator/v1/projects/${PROJECT}/accounts`, { method: 'DELETE' });
+  const r1 = await fetch(`${FS}/emulator/v1/projects/${PROJECT}/databases/(default)/documents`, { method: 'DELETE' });
+  const r2 = await fetch(`${AUTH}/emulator/v1/projects/${PROJECT}/accounts`, { method: 'DELETE' });
+  if (!r1.ok || !r2.ok) throw new Error(`清除 Emulator 失敗 FS=${r1.status} AUTH=${r2.status}，中止`);
 }
 async function makeUser(email) {
   const r = await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake-api-key`, {
@@ -87,62 +105,68 @@ async function emuDoc(uid) {
   const r = await fetch(`${FS}/v1/projects/${PROJECT}/databases/(default)/documents/users-test/${uid}`,
     { headers: { Authorization: 'Bearer owner' } });
   if (r.status === 404) return null;
+  if (!r.ok) throw new Error('讀 Emulator 文件失敗 HTTP ' + r.status);
   const j = await r.json();
   return j.fields ? decodeFields(j.fields) : null;
 }
 async function waitEmu(uid, pred, msg) {
   await expect.poll(async () => {
     const d = await emuDoc(uid);
-    return d && pred(d) ? 'ok' : JSON.stringify(d && Object.keys(d));
-  }, { timeout: 20000, message: msg }).toBe('ok');
+    return d && pred(d) ? 'ok' : JSON.stringify(d);
+  }, { timeout: 30000, message: msg }).toBe('ok');
   return emuDoc(uid);
 }
 
-// 攔截：HTML 改寫為 demo 專案 + 注入 useEmulator；SDK 改本機檔案。
+// 攔截全部請求：僅 127.0.0.1 放行；SDK 本機檔案；HTML 改 demo + useEmulator（不吞錯）
+function rewriteHtml(html) {
+  if (!html.includes('firebase-firestore-compat')) {
+    throw new Error('頁面未載入 firebase-firestore-compat，Emulator 注入失敗，中止');
+  }
+  const out = html
+    .replace(/apiKey:\s*"[^"]*"/g, 'apiKey: "fake-api-key"')
+    .replace(/authDomain:\s*"[^"]*"/g, 'authDomain: "127.0.0.1"')
+    .replace(/projectId:\s*"[^"]*"/g, `projectId: "${PROJECT}"`)
+    .replace(/yinian-765f5/g, PROJECT)
+    .replace(/(firebase-firestore-compat\.js"><\/script>)/,
+      '$1<script>(function(){var o=firebase.initializeApp.bind(firebase);' +
+      'firebase.initializeApp=function(c,n){var app=o(c,n);' +
+      'firebase.auth().useEmulator("' + AUTH + '",{disableWarnings:true});' +
+      'firebase.firestore().useEmulator("127.0.0.1",18080);' +
+      'window.__emuWired=app.options.projectId;return app;};})();</script>');
+  if (!out.includes('__emuWired')) throw new Error('useEmulator 注入失敗，中止');
+  return out;
+}
 async function wireEmulator(context) {
-  await context.route('https://www.gstatic.com/firebasejs/**', route => {
-    const file = path.join(SDK_DIR, path.basename(new URL(route.request().url()).pathname));
-    route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(file) });
-  });
-  await context.route('**/*.html', async route => {
-    const res = await route.fetch();
-    let html = await res.text();
-    html = html
-      .replace(/apiKey:\s*"[^"]*"/g, 'apiKey: "fake-api-key"')
-      .replace(/authDomain:\s*"[^"]*"/g, 'authDomain: "127.0.0.1"')
-      .replace(/projectId:\s*"[^"]*"/g, `projectId: "${PROJECT}"`)
-      .replace(/(firebase-firestore-compat\.js"><\/script>)/,
-        '$1<script>(function(){var o=firebase.initializeApp.bind(firebase);' +
-        'firebase.initializeApp=function(c,n){var app=o(c,n);' +
-        'try{firebase.auth().useEmulator("' + AUTH + '",{disableWarnings:true});}catch(e){}' +
-        'try{firebase.firestore().useEmulator("127.0.0.1",18080);}catch(e){}return app;};})();</script>');
-    route.fulfill({ response: res, body: html, contentType: 'text/html; charset=utf-8' });
-  });
-  // 目錄頁路徑以 / 結尾（無 .html），同樣攔截文件請求
-  await context.route('**/', async route => {
-    if (route.request().resourceType() !== 'document') return route.continue();
-    const res = await route.fetch();
-    let html = await res.text();
-    if (!html.includes('firebase-firestore-compat')) return route.fulfill({ response: res, body: html });
-    html = html
-      .replace(/apiKey:\s*"[^"]*"/g, 'apiKey: "fake-api-key"')
-      .replace(/authDomain:\s*"[^"]*"/g, 'authDomain: "127.0.0.1"')
-      .replace(/projectId:\s*"[^"]*"/g, `projectId: "${PROJECT}"`)
-      .replace(/(firebase-firestore-compat\.js"><\/script>)/,
-        '$1<script>(function(){var o=firebase.initializeApp.bind(firebase);' +
-        'firebase.initializeApp=function(c,n){var app=o(c,n);' +
-        'try{firebase.auth().useEmulator("' + AUTH + '",{disableWarnings:true});}catch(e){}' +
-        'try{firebase.firestore().useEmulator("127.0.0.1",18080);}catch(e){}return app;};})();</script>');
-    route.fulfill({ response: res, body: html, contentType: 'text/html; charset=utf-8' });
+  await context.route('**/*', async route => {
+    const url = route.request().url();
+    const u = new URL(url);
+    if (u.hostname === 'www.gstatic.com' && u.pathname.includes('/firebasejs/')) {
+      const file = path.join(SDK_DIR, path.basename(u.pathname));
+      return route.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(file) });
+    }
+    if (u.hostname !== '127.0.0.1' && u.hostname !== 'localhost') {
+      externalAttempts.push(url);
+      return route.abort('blockedbyclient');
+    }
+    if (route.request().resourceType() === 'document') {
+      const res = await route.fetch();
+      const html = await res.text();
+      return route.fulfill({ response: res, body: rewriteHtml(html), contentType: 'text/html; charset=utf-8' });
+    }
+    return route.continue();
   });
 }
-
 async function newDevice(browser) {
   const context = await browser.newContext();
   await wireEmulator(context);
   return { context, page: await context.newPage() };
 }
+async function assertEmuWired(page) {
+  await expect.poll(() => page.evaluate(() => window.__emuWired || null),
+    { timeout: 15000, message: 'Emulator 初始化未完成' }).toBe(PROJECT);
+}
 async function signIn(page, user) {
+  await assertEmuWired(page);
   await page.evaluate(async u => {
     await firebase.auth().signInWithEmailAndPassword(u.email, u.password);
   }, user);
@@ -150,6 +174,7 @@ async function signIn(page, user) {
 }
 async function openCalc(page, calc) {
   await page.goto(base + encodeURIComponent(calc.name) + '/');
+  await assertEmuWired(page);
   const toggle = page.locator('#preset-toggle');
   await expect(toggle).toBeVisible();
   if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
@@ -158,77 +183,133 @@ async function openCalc(page, calc) {
 function rowByName(page, name) {
   return page.locator('.preset-row', { has: page.locator('.pname', { hasText: name }) }).first();
 }
+async function setProbe(page, calc, value) {
+  await page.fill(calc.probe.input, value);
+  await expect(page.locator(calc.probe.input)).toHaveValue(value);
+}
 async function createPreset(page, name) {
   await page.fill('#preset-name', name);
   await page.click('#btn-save-preset');
   await expect(rowByName(page, name)).toBeVisible();
 }
+// 完整本機方案物件（非僅名稱）
 async function localPresets(page, uid, calc) {
   return page.evaluate(([u, p]) => {
     const raw = localStorage.getItem(`test:${u}:${p}.presets.v1`);
-    return raw ? JSON.parse(raw).map(x => x.name) : null;
+    return raw ? JSON.parse(raw) : null;
   }, [uid, calc.prefix]);
 }
-async function expectThreeWay(page, uid, calc, names) {
-  // 畫面
-  await expect(page.locator('.preset-row .pname')).toHaveCount(names.length);
-  for (const n of names) await expect(rowByName(page, n)).toBeVisible();
-  // 本機
-  expect((await localPresets(page, uid, calc)).sort()).toEqual([...names].sort());
-  // Emulator
-  const doc = await waitEmu(uid, d =>
-    JSON.stringify((d[calc.field] || []).map(x => x.name).sort()) === JSON.stringify([...names].sort()),
-    calc.name + ' Emulator 方案一致');
-  expect(doc[calc.field].map(x => x.name).sort()).toEqual([...names].sort());
+function normalizePresets(list) {
+  return (list || []).map(p => ({ id: p.id, name: p.name, state: p.state, updated_at: p.updated_at }))
+    .sort((x, y) => String(x.id).localeCompare(String(y.id)));
+}
+// expected: [{name, probe}]；三處內容比對：畫面列、本機完整物件、Emulator 完整欄位
+async function expectThreeWay(page, uid, calc, expected) {
+  await expect(page.locator('.preset-row .pname')).toHaveCount(expected.length, { timeout: 30000 });
+  for (const e of expected) await expect(rowByName(page, e.name)).toBeVisible();
+  const doc = await waitEmu(uid, d => {
+    const list = d[calc.field] || [];
+    return list.length === expected.length && expected.every(e => {
+      const p = list.find(x => x.name === e.name);
+      return p && String(p.state[calc.probe.key]) === e.probe;
+    });
+  }, calc.name + ' Emulator 內容一致 ' + JSON.stringify(expected));
+  // 本機與 Emulator 完整物件一致（含 id/state/updated_at）
+  await expect.poll(async () =>
+    JSON.stringify(normalizePresets(await localPresets(page, uid, calc))),
+    { timeout: 30000, message: calc.name + ' 本機與 Emulator 完整內容一致' })
+    .toBe(JSON.stringify(normalizePresets(doc[calc.field])));
+  return doc;
+}
+// 同步圖示：元素必須存在（找不到即失敗），回傳 data-state
+async function syncState(page) {
+  const icon = page.locator('#sync-status');
+  await expect(icon, '#sync-status 同步圖示必須存在').toHaveCount(1);
+  return icon.getAttribute('data-state');
+}
+async function expectSyncState(page, state) {
+  await expect(page.locator('#sync-status'), '#sync-status 同步圖示必須存在').toHaveCount(1);
+  await expect.poll(() => page.locator('#sync-status').getAttribute('data-state'),
+    { timeout: 30000, message: '同步圖示應為 ' + state }).toBe(state);
 }
 
 test.beforeEach(async () => { await clearEmulators(); });
 
 for (const calc of CALCS) {
-  test(`${calc.name} 同帳號雙裝置：新增/改名/刪除同步，三處一致`, async ({ browser }) => {
+  test(`${calc.name} 雙裝置：新增/數值修改/載入/改名/離線刪除不復活，三處內容一致`, async ({ browser }) => {
     const user = await makeUser('alice@example.test');
     const a = await newDevice(browser);
     const b = await newDevice(browser);
     await openCalc(a.page, calc); await signIn(a.page, user);
     await openCalc(b.page, calc); await signIn(b.page, user);
 
-    // A 新增 → B 畫面/本機/Emulator 同步
-    await createPreset(a.page, '跨裝置方案');
-    await expect(rowByName(b.page, '跨裝置方案')).toBeVisible({ timeout: 20000 });
-    await expectThreeWay(b.page, user.uid, calc, ['跨裝置方案']);
+    // A 以數值 v1 新增甲 → B 同步（畫面/本機/Emulator 內容，雙裝置都驗）
+    await setProbe(a.page, calc, calc.probe.v1);
+    await createPreset(a.page, '甲方案');
+    await expectThreeWay(a.page, user.uid, calc, [{ name: '甲方案', probe: calc.probe.v1 }]);
+    await expectThreeWay(b.page, user.uid, calc, [{ name: '甲方案', probe: calc.probe.v1 }]);
 
-    // B 改名 → A 同步
-    await rowByName(b.page, '跨裝置方案').getByRole('button', { name: /^改名/ }).click();
-    await b.page.fill(calc.name === '刷怪計算機' ? 'input.rename-input' : 'input.rename', '改名後方案');
-    await b.page.getByRole('button', { name: '確認改名' }).click();
-    await expect(rowByName(a.page, '改名後方案')).toBeVisible({ timeout: 20000 });
-    await expectThreeWay(a.page, user.uid, calc, ['改名後方案']);
+    // A 以數值 v2 新增乙 → B 同步
+    await setProbe(a.page, calc, calc.probe.v2);
+    await createPreset(a.page, '乙方案');
+    const both = [{ name: '甲方案', probe: calc.probe.v1 }, { name: '乙方案', probe: calc.probe.v2 }];
+    await expectThreeWay(b.page, user.uid, calc, both);
 
-    // A 刪除（兩段確認）→ B 同步消失且不復活
-    const row = rowByName(a.page, '改名後方案');
+    // B 載入甲 → 畫面欄位回到 v1
+    await rowByName(b.page, '甲方案').getByRole('button', { name: /^載入/ }).click();
+    const loadConfirm = rowByName(b.page, '甲方案').getByRole('button', { name: /確認載入/ });
+    if (await loadConfirm.count()) await loadConfirm.first().click();
+    await expect(b.page.locator(calc.probe.input)).toHaveValue(calc.probe.v1, { timeout: 15000 });
+
+    // B 數值修改 v3 存回甲 → A 同步到新內容
+    await setProbe(b.page, calc, calc.probe.v3);
+    await rowByName(b.page, '甲方案').getByRole('button', { name: /儲存/ }).first().click();
+    const saveConfirm = rowByName(b.page, '甲方案').getByRole('button', { name: /確認.*儲存|確認儲存/ });
+    if (await saveConfirm.count()) await saveConfirm.first().click();
+    const modified = [{ name: '甲方案', probe: calc.probe.v3 }, { name: '乙方案', probe: calc.probe.v2 }];
+    await expectThreeWay(a.page, user.uid, calc, modified);
+    await expectThreeWay(b.page, user.uid, calc, modified);
+
+    // A 改名乙 → B 同步，內容不變
+    await rowByName(a.page, '乙方案').getByRole('button', { name: /^改名/ }).click();
+    await a.page.fill(calc.name === '刷怪計算機' ? 'input.rename-input' : 'input.rename', '乙改名');
+    await a.page.getByRole('button', { name: '確認改名' }).click();
+    const renamed = [{ name: '甲方案', probe: calc.probe.v3 }, { name: '乙改名', probe: calc.probe.v2 }];
+    await expectThreeWay(b.page, user.uid, calc, renamed);
+
+    // 離線舊資料復活：B 離線（保有甲舊資料）→ A 刪除甲 → B 離線改欄位 → 重連，甲不得復活
+    await b.context.setOffline(true);
+    const row = rowByName(a.page, '甲方案');
     await row.getByRole('button', { name: /^刪除/ }).click();
-    await rowByName(a.page, '改名後方案').getByRole('button', { name: /確認|刪除/ }).first().click();
-    await expect(a.page.locator('.preset-row')).toHaveCount(0);
-    await expect(b.page.locator('.preset-row')).toHaveCount(0, { timeout: 20000 });
-    const doc = await waitEmu(user.uid, d => (d[calc.field] || []).length === 0 &&
-      (d[calc.deleted] || []).length >= 1, calc.name + ' 刪除紀錄寫入 Emulator');
-    expect(doc[calc.deleted].length).toBeGreaterThanOrEqual(1);
-    // B 重新整理不得復活
-    await openCalc(b.page, calc);
-    await expect(b.page.locator('.preset-row')).toHaveCount(0);
+    await rowByName(a.page, '甲方案').getByRole('button', { name: /確認|刪除/ }).first().click();
+    await waitEmu(user.uid, d => (d[calc.field] || []).every(p => p.name !== '甲方案') &&
+      (d[calc.deleted] || []).length >= 1, calc.name + ' 刪除紀錄入庫');
+    await setProbe(b.page, calc, calc.probe.v9); // 離線觸發本機自動儲存/待同步
+    await b.page.waitForTimeout(2000);
+    await b.context.setOffline(false);
+    const afterDelete = [{ name: '乙改名', probe: calc.probe.v2 }];
+    await expectThreeWay(b.page, user.uid, calc, afterDelete);
+    await expectThreeWay(a.page, user.uid, calc, afterDelete);
+    await b.page.waitForTimeout(4000); // 給延遲回寫機會，仍不得復活
+    const doc = await emuDoc(user.uid);
+    expect((doc[calc.field] || []).map(p => p.name)).toEqual(['乙改名']);
+    await openCalc(b.page, calc); // 重新整理不復活
+    await expect(b.page.locator('.preset-row')).toHaveCount(1);
+    await expect(rowByName(b.page, '甲方案')).toHaveCount(0);
     await a.context.close(); await b.context.close();
   });
 }
 
-test('不同帳號隔離：B 看不到 A 的方案與排序', async ({ browser }) => {
+test('不同帳號隔離：B 看不到 A 的方案內容', async ({ browser }) => {
   const alice = await makeUser('alice@example.test');
   const bob = await makeUser('bob@example.test');
   const calc = CALCS[0];
   const a = await newDevice(browser);
   const b = await newDevice(browser);
   await openCalc(a.page, calc); await signIn(a.page, alice);
+  await setProbe(a.page, calc, calc.probe.v1);
   await createPreset(a.page, 'Alice 專屬');
-  await waitEmu(alice.uid, d => (d[calc.field] || []).length === 1, 'alice 方案入庫');
+  await expectThreeWay(a.page, alice.uid, calc, [{ name: 'Alice 專屬', probe: calc.probe.v1 }]);
   await openCalc(b.page, calc); await signIn(b.page, bob);
   await b.page.waitForTimeout(3000);
   await expect(b.page.locator('.preset-row')).toHaveCount(0);
@@ -238,21 +319,23 @@ test('不同帳號隔離：B 看不到 A 的方案與排序', async ({ browser }
   await a.context.close(); await b.context.close();
 });
 
-test('同時修改衝突：雙裝置各新增一方案，最終合併不遺失', async ({ browser }) => {
+test('同時修改衝突：雙裝置各新增一方案，合併不遺失且內容一致', async ({ browser }) => {
   const user = await makeUser('alice@example.test');
   const calc = CALCS[2];
   const a = await newDevice(browser);
   const b = await newDevice(browser);
   await openCalc(a.page, calc); await signIn(a.page, user);
   await openCalc(b.page, calc); await signIn(b.page, user);
+  await setProbe(a.page, calc, calc.probe.v1);
+  await setProbe(b.page, calc, calc.probe.v2);
   await Promise.all([createPreset(a.page, 'A 同時'), createPreset(b.page, 'B 同時')]);
-  await expect(rowByName(a.page, 'B 同時')).toBeVisible({ timeout: 20000 });
-  await expect(rowByName(b.page, 'A 同時')).toBeVisible({ timeout: 20000 });
-  await expectThreeWay(a.page, user.uid, calc, ['A 同時', 'B 同時']);
+  const expected = [{ name: 'A 同時', probe: calc.probe.v1 }, { name: 'B 同時', probe: calc.probe.v2 }];
+  await expectThreeWay(a.page, user.uid, calc, expected);
+  await expectThreeWay(b.page, user.uid, calc, expected);
   await a.context.close(); await b.context.close();
 });
 
-test('離線新增後重連：同步至另一裝置且不遺失', async ({ browser }) => {
+test('離線新增後重連：同步至另一裝置且內容一致', async ({ browser }) => {
   const user = await makeUser('alice@example.test');
   const calc = CALCS[1];
   const a = await newDevice(browser);
@@ -260,94 +343,108 @@ test('離線新增後重連：同步至另一裝置且不遺失', async ({ brows
   await openCalc(a.page, calc); await signIn(a.page, user);
   await openCalc(b.page, calc); await signIn(b.page, user);
   await a.context.setOffline(true);
+  await setProbe(a.page, calc, calc.probe.v1);
   await createPreset(a.page, '離線方案');
   await a.page.waitForTimeout(2500);
   await expect(b.page.locator('.preset-row')).toHaveCount(0);
   await a.context.setOffline(false);
-  await expect(rowByName(b.page, '離線方案')).toBeVisible({ timeout: 30000 });
-  await expectThreeWay(b.page, user.uid, calc, ['離線方案']);
+  await expectThreeWay(b.page, user.uid, calc, [{ name: '離線方案', probe: calc.probe.v1 }]);
+  await expectThreeWay(a.page, user.uid, calc, [{ name: '離線方案', probe: calc.probe.v1 }]);
   await a.context.close(); await b.context.close();
 });
 
-test('快速帳號切換 A→B→A：不串帳、不遺失', async ({ browser }) => {
+test('快速帳號切換 A→B→A：不串帳、不遺失、內容一致', async ({ browser }) => {
   const alice = await makeUser('alice@example.test');
   const bob = await makeUser('bob@example.test');
   const calc = CALCS[3];
   const d = await newDevice(browser);
   await openCalc(d.page, calc); await signIn(d.page, alice);
+  await setProbe(d.page, calc, calc.probe.v1);
   await createPreset(d.page, 'Alice 方案');
-  await waitEmu(alice.uid, x => (x[calc.field] || []).length === 1, 'alice 入庫');
+  await expectThreeWay(d.page, alice.uid, calc, [{ name: 'Alice 方案', probe: calc.probe.v1 }]);
   await d.page.evaluate(async () => { await firebase.auth().signOut(); });
   await signIn(d.page, bob);
   await d.page.waitForTimeout(2500);
   await expect(d.page.locator('.preset-row')).toHaveCount(0);
+  await setProbe(d.page, calc, calc.probe.v2);
   await createPreset(d.page, 'Bob 方案');
-  await waitEmu(bob.uid, x => (x[calc.field] || []).some(p => p.name === 'Bob 方案'), 'bob 入庫');
+  await expectThreeWay(d.page, bob.uid, calc, [{ name: 'Bob 方案', probe: calc.probe.v2 }]);
   await d.page.evaluate(async () => { await firebase.auth().signOut(); });
   await signIn(d.page, alice);
-  await expect(rowByName(d.page, 'Alice 方案')).toBeVisible({ timeout: 20000 });
+  await expectThreeWay(d.page, alice.uid, calc, [{ name: 'Alice 方案', probe: calc.probe.v1 }]);
   await expect(rowByName(d.page, 'Bob 方案')).toHaveCount(0);
-  const doc = await emuDoc(alice.uid);
-  expect(doc[calc.field].map(p => p.name)).toEqual(['Alice 方案']);
   await d.context.close();
 });
 
-test('延遲寫入與寫入失敗：不誤標已同步，恢復後同步成功', async ({ browser }) => {
+test('延遲寫入與寫入失敗：#sync-status 不誤標已同步，恢復後已同步', async ({ browser }) => {
   const user = await makeUser('alice@example.test');
   const calc = CALCS[0];
   const a = await newDevice(browser);
   const b = await newDevice(browser);
   await openCalc(a.page, calc); await signIn(a.page, user);
   await openCalc(b.page, calc); await signIn(b.page, user);
-  // 攔截 Firestore Write 通道：先全部失敗
+  await expectSyncState(a.page, 'synced'); // 圖示存在且初始同步完成
   let mode = 'fail';
   await a.context.route('**/google.firestore.v1.Firestore/Write**', async route => {
     if (mode === 'fail') return route.abort('failed');
     if (mode === 'delay') await new Promise(r => setTimeout(r, 4000));
     return route.continue();
   });
+  await setProbe(a.page, calc, calc.probe.v1);
   await createPreset(a.page, '失敗後方案');
   await a.page.waitForTimeout(4000);
   await expect(b.page.locator('.preset-row')).toHaveCount(0);
-  const icon = a.page.locator('#sync-icon-btn, [id*="sync"] button').first();
-  if (await icon.count()) {
-    expect(await icon.getAttribute('data-state')).not.toBe('synced');
-  }
+  expect(await syncState(a.page), '寫入失敗不得顯示已同步').not.toBe('synced');
   mode = 'delay';
+  await setProbe(a.page, calc, calc.probe.v2);
   await createPreset(a.page, '延遲方案');
-  await expect(rowByName(b.page, '失敗後方案')).toBeVisible({ timeout: 40000 });
-  await expect(rowByName(b.page, '延遲方案')).toBeVisible({ timeout: 40000 });
+  await a.page.waitForTimeout(1500);
+  expect(await syncState(a.page), '延遲寫入未確認不得顯示已同步').not.toBe('synced');
+  const expected = [{ name: '失敗後方案', probe: calc.probe.v1 }, { name: '延遲方案', probe: calc.probe.v2 }];
+  await expectThreeWay(b.page, user.uid, calc, expected);
+  await expectThreeWay(a.page, user.uid, calc, expected);
+  await expectSyncState(a.page, 'synced');
   await a.context.close(); await b.context.close();
 });
 
-test('首頁目錄排序與同步狀態：雙裝置一致、三處一致', async ({ browser }) => {
+test('首頁目錄排序與同步狀態：雙裝置畫面/本機/Emulator 一致', async ({ browser }) => {
   const user = await makeUser('alice@example.test');
   const a = await newDevice(browser);
   const b = await newDevice(browser);
-  await a.page.goto(base); await signIn(a.page, user);
+  await a.page.goto(base); await assertEmuWired(a.page); await signIn(a.page, user);
   await a.page.click('#menu-order-start');
-  // 把第一張卡下移
   const firstCard = a.page.locator('.list > a').first();
   const firstHref = await firstCard.getAttribute('href');
   await firstCard.getByRole('button', { name: '下移' }).click();
   await a.page.click('#menu-order-done');
-  const orderA = await a.page.locator('.list > a').evaluateAll(els => els.map(e => e.getAttribute('href')));
-  expect(orderA[1]).toBe(firstHref);
-  // Emulator
+  const hrefsA = await a.page.locator('.list > a').evaluateAll(els => els.map(e => e.getAttribute('href')));
+  expect(hrefsA[1]).toBe(firstHref);
   const doc = await waitEmu(user.uid, d => Array.isArray(d.testMenuOrder) && d.testMenuOrder.length === 4,
     '目錄排序入庫');
-  // 本機
-  const local = await a.page.evaluate(u =>
+  // 本機物件的 order 與雲端陣列比對（非整個物件比陣列）
+  const localA = await a.page.evaluate(u =>
     JSON.parse(localStorage.getItem(`test:${u}:shuaguai.menuOrder.v1`) || 'null'), user.uid);
-  expect(local).toEqual(doc.testMenuOrder);
-  // 同步圖示已同步 + 時間紀錄
+  expect(localA, '本機排序物件必須存在').not.toBeNull();
+  expect(localA.order).toEqual(doc.testMenuOrder);
+  expect(localA.updatedAt).toBe(doc.testMenuOrderUpdatedAt);
+  // 畫面順序對應同一組 id
+  const idOf = h => CALCS.find(c => decodeURIComponent(h).includes(c.name)).prefix;
+  expect(hrefsA.map(idOf)).toEqual(doc.testMenuOrder);
+  // 同步圖示存在且已同步 + 時間紀錄
+  await expectSyncState(a.page, 'synced');
   await expect.poll(() => a.page.evaluate(u =>
     Number(localStorage.getItem(`test:shuaguai.lastSyncAt.home.${u}`)) || 0, user.uid),
     { timeout: 20000 }).toBeGreaterThan(0);
-  // B 裝置畫面順序一致
-  await b.page.goto(base); await signIn(b.page, user);
+  // B 裝置：畫面、本機 order、圖示皆一致
+  await b.page.goto(base); await assertEmuWired(b.page); await signIn(b.page, user);
   await expect.poll(async () =>
     b.page.locator('.list > a').evaluateAll(els => els.map(e => e.getAttribute('href'))),
-    { timeout: 20000 }).toEqual(orderA);
+    { timeout: 30000 }).toEqual(hrefsA);
+  await expect.poll(async () => {
+    const localB = await b.page.evaluate(u =>
+      JSON.parse(localStorage.getItem(`test:${u}:shuaguai.menuOrder.v1`) || 'null'), user.uid);
+    return localB && localB.order;
+  }, { timeout: 30000 }).toEqual(doc.testMenuOrder);
+  await expectSyncState(b.page, 'synced');
   await a.context.close(); await b.context.close();
 });
