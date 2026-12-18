@@ -192,6 +192,11 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 @media (max-width:899px){
   header h1{font-size:clamp(.95rem,5.4vw,1.5rem);white-space:nowrap;max-width:calc(100% - 86px)}
 }
+
+@media (max-width:899px){
+  .page-head{padding-left:0;padding-top:58px}
+  .head-auth{top:14px}
+}
 </style>
 <script>(function(){try{var t=localStorage.getItem("shuaguai.theme.v1");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
 <link rel="stylesheet" href="bg.css"></head>
@@ -367,6 +372,35 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
 (function(){var el=document.getElementById("side-email"),st=document.getElementById("auth-status");
 function upd(){var t=st?st.textContent:"";el.textContent=t&&t!=="未登入"?t:"";}
 upd();if(st&&window.MutationObserver)new MutationObserver(upd).observe(st,{childList:true,characterData:true,subtree:true});})();
+</script>
+
+<button id="feedback-btn" type="button" aria-label="提出回饋">💬 回饋</button>
+<div id="feedback-panel" hidden>
+  <h3>提出回饋</h3>
+  <textarea id="feedback-text" rows="4" maxlength="1000" placeholder="想說什麼都可以，bug、建議、想要的功能…"></textarea>
+  <div class="fb-actions"><button id="feedback-cancel" type="button">取消</button><button id="feedback-send" type="button" class="btn-primary">送出</button></div>
+  <p id="feedback-note" class="hint"></p>
+</div>
+<style>
+#feedback-btn{position:fixed;right:16px;bottom:16px;z-index:60;border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:999px;padding:10px 16px;font-weight:700;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+#feedback-panel{position:fixed;right:16px;bottom:70px;z-index:60;width:min(320px,calc(100vw - 32px));background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#feedback-panel h3{margin:0 0 8px}
+#feedback-text{width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px}
+.fb-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+</style>
+<script>
+(function(){
+  var btn=document.getElementById('feedback-btn'),panel=document.getElementById('feedback-panel'),text=document.getElementById('feedback-text'),note=document.getElementById('feedback-note');
+  btn.addEventListener('click',function(){panel.hidden=!panel.hidden;if(!panel.hidden)text.focus();});
+  document.getElementById('feedback-cancel').addEventListener('click',function(){panel.hidden=true;});
+  document.getElementById('feedback-send').addEventListener('click',function(){
+    var v=text.value.trim();if(!v){note.textContent='先寫一點內容再送出。';return;}
+    var subject=encodeURIComponent('一念逍遙計算機回饋');
+    var body=encodeURIComponent(v+'\n\n（來自目錄頁回饋）');
+    window.location.href='mailto:jerry10655156@gmail.com?subject='+subject+'&body='+body;
+    note.textContent='已開啟郵件，送出就完成了，謝謝回饋！';
+  });
+})();
 </script>
 </body>
 </html>
