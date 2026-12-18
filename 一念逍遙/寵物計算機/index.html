@@ -736,7 +736,7 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
       return;
     }
     if ((action === "load" || action === "save") && p.id !== activePresetId && isDirty()
-        && !(pendingConfirm && pendingConfirm.id === p.id && pendingConfirm.action === action + "-dirty-ok")) {
+        && !(pendingConfirm && pendingConfirm.id === p.id && (pendingConfirm.action === action + "-dirty-ok" || pendingConfirm.action === action + "-dirty-save" || pendingConfirm.action === action))) {
       var ap = activePreset();
       if (ap) {
         pendingConfirm = { id: p.id, action: action + "-dirty-save" };
