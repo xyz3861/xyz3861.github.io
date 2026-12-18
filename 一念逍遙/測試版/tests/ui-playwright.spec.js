@@ -718,3 +718,36 @@ test('v18 未確認快照後寫入成功才標已同步並更新時間', async (
   await expect.poll(async () => (await syncIconState(page)).state, { timeout: 5000 }).toBe('synced');
   expect(await lastSyncAt(page, 'uidA')).toBeGreaterThan(syncedAt);
 });
+
+test('v19 離線取消排序不標已同步不更新時間、連線取消亦然、重連重新確認', async ({ page }) => {
+  await installMenuFake(page, { uid: 'uidA', orders: {
+    uidA: [['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100]
+  }});
+  await page.goto(BASE);
+  await waitMenuSub(page, 'uidA');
+  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100, false);
+  await expect.poll(async () => (await syncIconState(page)).state).toBe('synced');
+  const syncedAt = await lastSyncAt(page, 'uidA');
+  // 連線時取消：不更新時間
+  await page.click('#menu-order-start');
+  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.click('#menu-order-cancel');
+  await page.waitForTimeout(150);
+  expect(await lastSyncAt(page, 'uidA')).toBe(syncedAt);
+  // 離線後進入排序再取消：顯示離線，不得已同步、不得更新時間
+  await page.context().setOffline(true);
+  await expect.poll(async () => (await syncIconState(page)).state).toBe('offline');
+  await page.click('#menu-order-start');
+  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.click('#menu-order-cancel');
+  await page.waitForTimeout(150);
+  expect((await syncIconState(page)).state).toBe('offline');
+  expect(await lastSyncAt(page, 'uidA')).toBe(syncedAt);
+  // 重連：先同步中，伺服器重新確認後才已同步並更新時間
+  await page.context().setOffline(false);
+  await expect.poll(async () => (await syncIconState(page)).state).toBe('syncing');
+  expect(await lastSyncAt(page, 'uidA')).toBe(syncedAt);
+  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100, false);
+  await expect.poll(async () => (await syncIconState(page)).state).toBe('synced');
+  expect(await lastSyncAt(page, 'uidA')).toBeGreaterThan(syncedAt);
+});

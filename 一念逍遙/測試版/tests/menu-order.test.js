@@ -89,7 +89,7 @@ const pages = [
 pages.forEach(function (rel) {
   const s = fs.readFileSync(path.join(root, rel), "utf8");
   const depth = rel.split("/").length - 1;
-  const expectSrc = "../".repeat(depth) + "shared/menu-order.js?v=20261219i";
+  const expectSrc = "../".repeat(depth) + "shared/menu-order.js?v=20261219j";
   t(rel + " 載入 menu-order", s.includes('src="' + expectSrc + '"'));
   t(rel + " menuOrder 列入私有鍵（UID 隔離）", s.includes("presetOpen|authEmail|menuOrder"));
   t(rel + " 管理員入口仍在", s.includes("admin-only"));
@@ -144,6 +144,16 @@ t("v18 pending 較新遠端不採用", api.decideSnapshot({ fromCache: false, ha
 t("v18 pending 編輯中不覆草稿", api.decideSnapshot({ fromCache: false, hasPendingWrites: true, sorting: true, localUpdatedAt: 100, remoteUpdatedAt: 200, sameOrder: false }) === "wait-server");
 t("v18 無 pending 確認一致", api.decideSnapshot({ fromCache: false, hasPendingWrites: false, localUpdatedAt: 100, remoteUpdatedAt: 100, sameOrder: true }) === "none");
 t("v18 handleSnapshot 讀 hasPendingWrites", js.includes("snap.metadata.hasPendingWrites") && js.includes("hasPendingWrites: hasPendingWrites"));
+/* v19：離線取消不誤標已同步 */
+t("v19 離線取消→offline", api.cancelSyncMark({ offline: true, pendingPush: false, serverConfirmed: true }) === "offline");
+t("v19 離線+待推送取消→offline", api.cancelSyncMark({ offline: true, pendingPush: true, serverConfirmed: true }) === "offline");
+t("v19 連線未確認取消→syncing", api.cancelSyncMark({ offline: false, pendingPush: false, serverConfirmed: false }) === "syncing");
+t("v19 連線待推送取消→syncing", api.cancelSyncMark({ offline: false, pendingPush: true, serverConfirmed: true }) === "syncing");
+t("v19 連線已確認取消→不更動", api.cancelSyncMark({ offline: false, pendingPush: false, serverConfirmed: true }) === null);
+t("v19 取消永不 synced", [true,false].every(o=>[true,false].every(p=>[true,false].every(c=>api.cancelSyncMark({offline:o,pendingPush:p,serverConfirmed:c})!=="synced"))));
+t("v19 cancel handler 不 reportSynced", !js.includes("else if (serverConfirmed && isLoggedIn(activeUid)) reportSynced()") && js.includes("cancelSyncMark({ offline: isOffline()"));
+t("v19 斷線清除伺服器確認", js.includes('addEventListener("offline", function () {\n      serverConfirmed = false;'));
+t("v19 重連強制重新訂閱", js.includes("subscribeCloud(true)"));
 console.log("通過 " + pass + " / 失敗 " + fail + " / 總計 " + (pass + fail));
 process.exit(fail ? 1 : 0);
 

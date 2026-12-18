@@ -101,5 +101,5 @@ BASE_URL=https://xyz3861.github.io/一念逍遙/測試版/ npm run test:ui
 
 ## Firebase Emulator 測試
 一鍵：`npm install && npm run test:emulator`（需 Java 11+；本機 demo 專案 demo-yinian-test，不連正式 Firebase）。
-全部：`npm run test:all`。設定在 `emulator/`（firebase.json、firestore.rules 測試副本、emulator.test.js、run.sh）。
+全部（Node＋Playwright＋Emulator）：`npm run test:all`。CI 工作流程在 repo 根目錄 `.github/workflows/emulator-tests.yml`。v19：離線取消排序不標已同步、不更新同步時間；斷線清除伺服器確認，重連重新確認。設定在 `emulator/`（firebase.json、firestore.rules 測試副本、emulator.test.js、run.sh）。
 若本機環境無法跑 Emulator，`emulator/github-actions.yml` 可放至 repo `.github/workflows/` 在 CI 執行。

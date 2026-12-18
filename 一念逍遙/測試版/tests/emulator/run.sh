@@ -3,8 +3,17 @@
 # Firestore Emulator (Java) 無法處理中文路徑，故複製到 ASCII 暫存目錄執行。
 set -e
 cd "$(dirname "$0")/.."
-export JAVA_HOME="${JAVA_HOME:-$HOME/workspace/tools/jdk-17.0.21.1+2-jre}"
-export PATH="$JAVA_HOME/bin:$PATH"
+# 自動偵測 Java：PATH → JAVA_HOME → 常見安裝位置（不綁特定電腦路徑）
+if ! command -v java >/dev/null 2>&1; then
+  for d in "$JAVA_HOME" "$HOME/workspace/tools"/jdk-* /usr/lib/jvm/* /opt/homebrew/opt/openjdk* /usr/local/opt/openjdk*; do
+    if [ -n "$d" ] && [ -x "$d/bin/java" ]; then JAVA_HOME="$d"; break; fi
+  done
+  if [ -n "${JAVA_HOME:-}" ] && [ -x "$JAVA_HOME/bin/java" ]; then
+    export JAVA_HOME; export PATH="$JAVA_HOME/bin:$PATH"
+  else
+    echo "錯誤：找不到 Java。請安裝 Java 17+（Firestore Emulator 需要），或設定 JAVA_HOME。" >&2; exit 1
+  fi
+fi
 export JAVA_TOOL_OPTIONS="-Dfile.encoding=UTF-8"
 export NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost
 unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy NODE_USE_ENV_PROXY

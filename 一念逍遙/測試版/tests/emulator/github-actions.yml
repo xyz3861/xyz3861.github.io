@@ -11,5 +11,7 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - run: npm install
         working-directory: 一念逍遙/測試版/tests
+      - run: npx playwright install --with-deps chromium
+        working-directory: 一念逍遙/測試版/tests
       - run: npm run test:all
         working-directory: 一念逍遙/測試版/tests

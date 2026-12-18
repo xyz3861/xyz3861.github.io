@@ -58,6 +58,8 @@ function t(name, cond) { if (cond) { pass++; console.log('ok -', name); } else {
   await assertFails(getDoc(doc(bob, 'feedback-test/f1'))); t('他人讀回饋被拒', true);
   await assertSucceeds(getDoc(doc(admin, 'feedback-test/f1'))); t('管理員讀回饋', true);
   await assertFails(deleteDoc(doc(alice, 'feedback-test/f1'))); t('非管理員刪回饋被拒', true);
+  await assertFails(setDoc(doc(alice, 'feedback-test/f2'), { text: 'x', createdAt: 'now', email: 'alice@example.test' })); t('回饋 createdAt 非 number 被拒', true);
+  await assertFails(setDoc(doc(alice, 'feedback-test/f3'), { text: 'x', email: 'alice@example.test' })); t('回饋缺 createdAt 被拒', true);
 
   await env.cleanup();
   console.log(`\n通過 ${pass} / 失敗 ${fail}`);

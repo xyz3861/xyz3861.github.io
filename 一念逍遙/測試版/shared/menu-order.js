@@ -2,6 +2,8 @@
    v16：帳號切換取消編輯、伺服器快照確認後才回寫、編輯衝突保留草稿、
    同步失敗明確狀態與有限重試、本機儲存失敗保留草稿。
    v18：hasPendingWrites 未確認快照不標已同步。
+   v19：取消排序不標已同步、不更新同步時間；斷線清除伺服器確認狀態，
+   重連必須重新取得伺服器確認才可標已同步。
    v17：首頁雲端圖示串接——等待伺服器/寫入中顯示同步中，伺服器確認一致、
    採用雲端或寫入成功才顯示已同步並更新首頁（home）最後成功同步時間；
    快取快照、失敗、離線、衝突不標已同步；回報核對 UID/session/generation，
@@ -70,6 +72,14 @@
     if (action === "wait-server" || action === "push-local" || action === "conflict") return "syncing";
     return null;
   }
+  /* v19：取消排序本身不是同步成功，永遠不回報 synced、不更新同步時間。
+     離線→offline；有待推送或尚未伺服器確認→syncing；已確認且無待推送→null（不更動圖示）。 */
+  function cancelSyncMark(input) {
+    input = input || {};
+    if (input.offline) return "offline";
+    if (input.pendingPush || !input.serverConfirmed) return "syncing";
+    return null;
+  }
   function classifyAuthChange(currentUid, currentSession, nextUid, nextSession) {
     nextUid = nextUid || "guest";
     if (nextUid !== currentUid) return "switch";
@@ -93,6 +103,7 @@
     sameOrder: sameOrder,
     decideSnapshot: decideSnapshot,
     syncMarkForSnapshot: syncMarkForSnapshot,
+    cancelSyncMark: cancelSyncMark,
     classifyAuthChange: classifyAuthChange,
     isPermanentSyncError: isPermanentSyncError,
     retryDelayMs: retryDelayMs,
@@ -610,8 +621,14 @@
       pendingRemote = null;
       setStatus("");
       applyAll(current);
-      if (pendingPush && isLoggedIn(activeUid)) pushCloud();
-      else if (serverConfirmed && isLoggedIn(activeUid)) reportSynced();
+      /* v19：取消不得標已同步或更新同步時間；離線顯示離線，
+         待推送/未確認顯示同步中，已確認且無待推送不更動圖示。 */
+      if (isLoggedIn(activeUid)) {
+        var mark = cancelSyncMark({ offline: isOffline(), pendingPush: !!pendingPush, serverConfirmed: serverConfirmed });
+        if (mark === "offline") reportSync("offline", "目錄排序離線使用中，尚未同步；重新連線後將同步。");
+        else if (pendingPush) pushCloud();
+        else if (mark === "syncing") reportSyncing("目錄排序同步中，正在等待雲端確認…");
+      }
     });
     reset.addEventListener("click", function () {
       if (!sorting) return;
@@ -702,6 +719,7 @@
       handleAuthEvent(e && e.detail);
     });
     window.addEventListener("offline", function () {
+      serverConfirmed = false; /* v19：斷線後先前確認失效，重連須重新確認 */
       if (!isLoggedIn(activeUid) || pendingAuthUid != null) return;
       reportSync("offline", "目錄排序離線使用中，尚未同步；重新連線後將同步。");
     });
