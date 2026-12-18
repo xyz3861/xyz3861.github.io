@@ -337,9 +337,9 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
   <section class="card" id="sec-presets" aria-label="儲存方案">
     <button type="button" class="collapse-head" id="preset-toggle" aria-expanded="false"><h2>儲存方案</h2><span id="preset-chev">▾</span></button>
     <div id="preset-body" hidden>
-    <p class="hint">所有欄位變更都會自動儲存在這台裝置的瀏覽器裡，下次開啟自動載入；也可以把目前設定存成方案，之後一鍵切換不同角色或地圖的配置。登入 Google 後，設定與方案會自動同步到其他裝置。</p>
+    <p class="hint">欄位變更會自動儲存；登入後同步到其他裝置，也可以存成方案切換。</p>
     <div class="preset-save">
-      <input type="text" id="preset-name" aria-label="方案名稱" placeholder="方案名稱，例如：法系真仙二圖" maxlength="60">
+      <input type="text" id="preset-name" aria-label="方案名稱" placeholder="方案名稱" maxlength="60">
       <button type="button" class="btn-primary" id="btn-save-preset">儲存目前設定</button>
     </div>
     <p class="field-error" id="preset-error" role="alert" hidden></p>
@@ -1492,7 +1492,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
           }
           p.name = newName;
           renamingId = null;
-          if (persistPresets()) { showNotice("方案已改名為「" + newName + "」。"); showPresetError(""); markLocalChange(); }
+          if (persistPresets()) { showNotice("已改名為「" + newName + "」。"); showPresetError(""); markLocalChange(); }
           else showPresetError("改名失敗：此瀏覽環境無法使用 localStorage。");
           renderPresets();
         }
@@ -1516,7 +1516,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
           confirmDeleteId = null;
           if (pendingUnsaved && pendingUnsaved.id === p.id) pendingUnsaved = null;
           if (activePresetId === p.id) setBaseline(baselineState || state, null);
-          if (persistPresets()) { showNotice("方案已刪除。"); markLocalChange(); }
+          if (persistPresets()) { showNotice("已刪除方案「" + p.name + "」。"); markLocalChange(); }
           else showPresetError("刪除方案失敗：此瀏覽環境無法使用 localStorage。");
           renderPresets();
         });
