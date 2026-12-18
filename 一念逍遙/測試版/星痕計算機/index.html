@@ -736,6 +736,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
         localUpdatedAt = d.testXinghenUpdatedAt || 0;
         lsSet("xinghen.updatedAt.v1", localUpdatedAt);
     }
+    if (d && localUpdatedAt > (d.testXinghenUpdatedAt || 0)) writeQueued = true; /* 離線編輯後重載遺失待寫旗標：本機較新必須回寫 */
     offlineWritePending = false;
     if (writeQueued) { writeQueued = false; setStatus("同步中…"); queueWrite(); }
     else setStatus("已同步（" + currentUser.email + "），設定會自動同步到其他裝置。");
