@@ -56,3 +56,11 @@ BASE_URL=https://xyz3861.github.io/一念逍遙/測試版/ npm run test:ui
 - `ui-playwright.spec.js`：改名選擇器依頁面區分（刷怪 `input.rename-input`、其餘 `input.rename`），
   新增四頁 QuotaExceeded、刷怪 320~1920px 寬度、四頁×兩主題×10 特殊名稱案例；
   刪除紀錄多裝置同步需 Emulator，明確 skip。
+
+## v13 新增
+
+- `shared/preset-tx.js`：方案相關儲存鍵統一交易，任一寫入失敗還原全部原始鍵值。
+- `storage-failure.test.js`：逐鍵（presets/presetsBackup/deletedPresets/activePresetId/baselineState）
+  失敗 × 新增/覆蓋/改名/刪除/載入，完整原始值比對 + Ghost 復活情境 + 還原失敗旗標。
+- `ui-playwright.spec.js`：取消改名選擇器修正（刷怪 aria-label「取消改名」）；
+  四頁逐鍵故障瀏覽器案例（全鍵快照比對、重新整理無 Ghost）。

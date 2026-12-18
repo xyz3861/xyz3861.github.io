@@ -210,10 +210,10 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 @media (max-width:719px){
 }
 </style>
-<link rel="stylesheet" href="../shared/common.css?v=20261219c">
-<script src="../shared/theme-init.js?v=20261219c"></script>
-<script src="../shared/preset-compare.js?v=20261219c"></script>
-<script src="../shared/preset-notice.js?v=20261219c"></script>
+<link rel="stylesheet" href="../shared/common.css?v=20261219d">
+<script src="../shared/theme-init.js?v=20261219d"></script>
+<script src="../shared/preset-compare.js?v=20261219d"></script>
+<script src="../shared/preset-notice.js?v=20261219d"></script><script src="../shared/preset-tx.js?v=20261219d"></script>
 <link rel="stylesheet" href="../../bg.css"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('test:currentUid')||'guest';}catch(e){}
@@ -413,7 +413,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="../shared/announcement.js?v=20261219c"></script>
+  </div><script src="../shared/announcement.js?v=20261219d"></script>
 
 
 
@@ -678,7 +678,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 })();
 </script>
 
-<script src="../shared/sidebar.js?v=20261219c"></script>
+<script src="../shared/sidebar.js?v=20261219d"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -904,11 +904,18 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   var activePresetId = lsGet("wanyaoguo.activePresetId.v1", null);
   var baseline = lsGet("wanyaoguo.baselineState.v1", null);
   if (!baseline) { baseline = getState(); lsSet("wanyaoguo.baselineState.v1", baseline); }
+  /* v13：方案相關儲存鍵統一交易，任一寫入失敗還原全部原始鍵值 */
+  var presetTx = window.__makePresetTx(__store, ["wanyaoguo.presets.v1", "wanyaoguo.presetsBackup.v1",
+    "wanyaoguo.deletedPresets.v1", "wanyaoguo.activePresetId.v1", "wanyaoguo.baselineState.v1", "wanyaoguo.state.v1"]);
   function setBaseline(state, presetId) {
+    var own = presetTx.begin();
+    var prevBase = baseline, prevActive = activePresetId;
     baseline = state; activePresetId = presetId;
-    var ok1 = lsSet("wanyaoguo.baselineState.v1", baseline);
-    var ok2 = lsSet("wanyaoguo.activePresetId.v1", activePresetId);
-    return ok1 && ok2;
+    var ok = lsSet("wanyaoguo.baselineState.v1", baseline);
+    if (ok) ok = lsSet("wanyaoguo.activePresetId.v1", activePresetId);
+    if (!ok) { baseline = prevBase; activePresetId = prevActive; presetTx.rollback(); }
+    else if (own) presetTx.commit();
+    return ok;
   }
   function isDirty() {
     var cur = getState();
@@ -916,20 +923,18 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   }
   function activePreset() { return presets.filter(function (x) { return x.id === activePresetId; })[0] || null; }
   function persistPresets() {
-    /* v12：任一寫入失敗即還原三個鍵的原值，避免部分更新；回傳成功與否 */
-    var keys = ["wanyaoguo.presets.v1", "wanyaoguo.presetsBackup.v1", "wanyaoguo.deletedPresets.v1"];
-    var oldRaw = keys.map(function (k) { try { return __store.getItem(k); } catch (e) { return null; } });
-    var ok = lsSet(keys[0], presets);
-    if (ok && presets.length) ok = lsSet(keys[1], presets);
-    if (ok) ok = lsSet(keys[2], deleted);
-    if (!ok) {
-      keys.forEach(function (k, i) {
-        try { if (oldRaw[i] == null) __store.removeItem(k); else __store.setItem(k, oldRaw[i]); } catch (e) {}
-      });
-    }
+    /* v13：與 setBaseline 共用同一交易快照，失敗還原全部相關鍵（含備份/目前方案/基準） */
+    var own = presetTx.begin();
+    var ok = lsSet("wanyaoguo.presets.v1", presets);
+    if (ok && presets.length) ok = lsSet("wanyaoguo.presetsBackup.v1", presets);
+    if (ok) ok = lsSet("wanyaoguo.deletedPresets.v1", deleted);
+    if (!ok) presetTx.rollback();
+    else if (own) presetTx.commit();
     return ok;
   }
-  var SAVE_FAIL_MSG = "本機儲存失敗（儲存空間可能已滿），資料未保存，原有方案與草稿已保留，請清理瀏覽器儲存空間後再試。";
+  var SAVE_FAIL_MSG = "本機儲存失敗，資料未保存，原有方案與草稿已保留。請保留目前頁面，不要清除本站資料；可先釋放其他網站或裝置的可用空間後再試。";
+  var RESTORE_FAIL_MSG = "本機儲存失敗，且無法完整還原原有資料。請保留目前頁面，不要清除本站資料；可先釋放其他可用空間，再重新整理確認方案內容。";
+  function presetFailMsg() { return presetTx.restoreFailed() ? RESTORE_FAIL_MSG : SAVE_FAIL_MSG; }
   function notice(t, kind) { window.__applyPresetNotice($("preset-notice"), t || "", kind); }
   function markChange() {
     if (window.__authSwitching || window.__applyingRemote) return;
@@ -979,7 +984,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     target.name = n; target.updated_at = Date.now();
     if (!persistPresets()) {
       presets = __snapP; /* 還原原資料；renameEdit 與草稿保留，輸入框不消失 */
-      notice(SAVE_FAIL_MSG, "error");
+      notice(presetFailMsg(), "error");
       return;
     }
     renameEdit = null; presetRenderDeferred = false; lastPresetSig = null;
@@ -1087,7 +1092,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       if (ap2) {
         var __oldState = ap2.state, __oldAt = ap2.updated_at;
         ap2.state = getState(); ap2.updated_at = Date.now();
-        if (!persistPresets()) { ap2.state = __oldState; ap2.updated_at = __oldAt; notice(SAVE_FAIL_MSG, "error"); return; }
+        if (!persistPresets()) { ap2.state = __oldState; ap2.updated_at = __oldAt; notice(presetFailMsg(), "error"); return; }
       }
       pendingConfirm = { id: p.id, action: action };
       renderPresets();
@@ -1110,32 +1115,38 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     pendingConfirm = null;
     if (action === "load") {
       var __prevState = getState(), __prevBase = baseline, __prevActive = activePresetId;
+      presetTx.begin();
       applyState(p.state);
       if (!setBaseline(getState(), p.id)) {
         baseline = __prevBase; activePresetId = __prevActive; applyState(__prevState);
-        notice(SAVE_FAIL_MSG, "error"); renderPresets(); return;
+        notice(presetFailMsg(), "error"); renderPresets(); return;
       }
+      presetTx.commit();
       markChange(); notice("已載入方案「" + p.name + "」。", "success");
     }
     if (action === "save") {
       var __oState = p.state, __oAt = p.updated_at, __oBase = baseline, __oActive = activePresetId;
       p.state = getState(); p.updated_at = Date.now();
+      presetTx.begin();
       if (!persistPresets() || !setBaseline(getState(), p.id)) {
         p.state = __oState; p.updated_at = __oAt; baseline = __oBase; activePresetId = __oActive;
-        persistPresets(); notice(SAVE_FAIL_MSG, "error"); renderPresets(); return;
+        notice(presetFailMsg(), "error"); renderPresets(); return;
       }
+      presetTx.commit();
       markChange(); notice("已儲存方案「" + p.name + "」。", "success");
     }
     if (action === "delete") {
       var __snapPresets = presets, __snapDeleted = deleted.slice(), __snapBase = baseline, __snapActive = activePresetId;
       presets = presets.filter(function (x) { return x.id !== p.id; });
       deleted.push({ id: p.id, at: Date.now() });
+      presetTx.begin();
       var __okDel = persistPresets();
       if (__okDel && activePresetId === p.id) __okDel = setBaseline(getState(), null);
       if (!__okDel) {
         presets = __snapPresets; deleted = __snapDeleted; baseline = __snapBase; activePresetId = __snapActive;
-        persistPresets(); notice(SAVE_FAIL_MSG, "error"); renderPresets(); return;
+        notice(presetFailMsg(), "error"); renderPresets(); return;
       }
+      presetTx.commit();
       markChange(); notice("已刪除方案「" + p.name + "」。", "success");
     }
     renderPresets();
@@ -1162,12 +1173,13 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       presets.push({ id: Date.now(), name: name, state: getState(), updated_at: Date.now() });
     }
     var savedP = presets.filter(function (x) { return x.name === name; })[0];
+    presetTx.begin();
     if (!persistPresets() || (savedP && !setBaseline(getState(), savedP.id))) {
       presets = __snapAll; baseline = __snapBase2; activePresetId = __snapActive2;
-      persistPresets();
-      notice(SAVE_FAIL_MSG, "error"); /* 名稱輸入保留，不顯示成功 */
+      notice(presetFailMsg(), "error"); /* 名稱輸入保留，不顯示成功 */
       renderPresets(); return;
     }
+    presetTx.commit();
     $("preset-name").value = "";
     markChange(); renderPresets();
     notice("已儲存方案「" + name + "」。", "success");
@@ -1235,7 +1247,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
         }
       }
       if (pendingConfirm && !presets.some(function (x) { return x.id === pendingConfirm.id; })) pendingConfirm = null;
-      if (window.__presetCanon([presets, deleted]) !== __before) { if (!persistPresets()) notice(SAVE_FAIL_MSG, "error"); renderPresets(); }
+      if (window.__presetCanon([presets, deleted]) !== __before) { if (!persistPresets()) notice(presetFailMsg(), "error"); renderPresets(); }
       return presets;
     }
   };

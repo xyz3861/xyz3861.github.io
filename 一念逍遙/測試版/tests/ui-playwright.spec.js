@@ -113,7 +113,7 @@ for (const calc of CALCS) {
       const row = rowByName(page, '原名');
       await row.getByRole('button', { name: /^改名/ }).click();
       await expect(page.locator(calc === '刷怪計算機' ? 'input.rename-input' : 'input.rename')).toBeVisible();
-      await page.getByRole('button', { name: '取消', exact: true }).click();
+      await page.getByRole('button', { name: calc === '刷怪計算機' ? '取消改名' : '取消', exact: true }).click();
       await expect(page.locator(calc === '刷怪計算機' ? 'input.rename-input' : 'input.rename')).toHaveCount(0);
       await expect(rowByName(page, '原名')).toBeVisible();
 
@@ -214,3 +214,68 @@ for (const calc of CALCS) {
 // 刪除紀錄多裝置同步需 Firebase Emulator/雙帳號環境，瀏覽器訪客模式無法驗證；
 // 邏輯回歸見 preset-sync.test.js 情境7~9。此處明確 skip，不標示通過。
 test.skip('刪除紀錄多裝置同步（需 Emulator）', async () => {});
+
+// ---- v13 新增：逐鍵寫入失敗完整還原（Ghost 復活情境）----
+const PREFIX = { '刷怪計算機': 'shuaguai', '萬妖果計算機': 'wanyaoguo', '星痕計算機': 'xinghen', '寵物計算機': 'chongwu' };
+const FAIL_KEYS = ['presets.v1', 'presetsBackup.v1', 'deletedPresets.v1', 'activePresetId.v1', 'baselineState.v1'];
+async function presetKeysSnapshot(page, calc) {
+  return page.evaluate(prefix => {
+    const o = {};
+    for (const suf of ['presets.v1','presetsBackup.v1','deletedPresets.v1','activePresetId.v1','baselineState.v1']) {
+      o[suf] = localStorage.getItem('test:guest:' + prefix + '.' + suf);
+    }
+    return o;
+  }, PREFIX[calc]);
+}
+for (const calc of CALCS) {
+  for (const failKey of FAIL_KEYS) {
+    test(calc + ' 首次新增於 ' + failKey + ' 寫入失敗：全鍵還原、重新整理無 Ghost', async ({ page }) => {
+      await page.addInitScript(() => {
+        const orig = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (k, v) {
+          if (window.__failSuffix && k.endsWith(window.__failSuffix)) {
+            const e = new Error('quota'); e.name = 'QuotaExceededError'; throw e;
+          }
+          return orig.call(this, k, v);
+        };
+      });
+      await openCalc(page, calc, 'light');
+      const before = await presetKeysSnapshot(page, calc);
+      await page.evaluate(suf => { window.__failSuffix = suf; }, '.' + failKey);
+      await createPreset(page, 'Ghost');
+      await expectNotice(page, calc, 'error', COLOR.light.error);
+      await expect(page.locator('#preset-name')).toHaveValue('Ghost'); // 草稿保留
+      expect(await presetKeysSnapshot(page, calc)).toEqual(before); // 完整原始值比對
+      await page.reload();
+      const toggle = page.locator('#preset-toggle');
+      if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+      await expect(page.locator('.preset-row')).toHaveCount(0); // 合併後不復活
+      const after = await presetKeysSnapshot(page, calc);
+      expect(after['presetsBackup.v1'] || '').not.toContain('Ghost');
+    });
+  }
+  test(calc + ' 已有方案時 activePresetId 失敗新增：原方案與全鍵保留', async ({ page }) => {
+    await page.addInitScript(() => {
+      const orig = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, v) {
+        if (window.__failSuffix && k.endsWith(window.__failSuffix)) {
+          const e = new Error('quota'); e.name = 'QuotaExceededError'; throw e;
+        }
+        return orig.call(this, k, v);
+      };
+    });
+    await openCalc(page, calc, 'light');
+    await createPreset(page, '原有方案');
+    await expectNotice(page, calc, 'success', COLOR.light.success);
+    const before = await presetKeysSnapshot(page, calc);
+    await page.evaluate(() => { window.__failSuffix = '.activePresetId.v1'; });
+    await createPreset(page, 'Ghost');
+    await expectNotice(page, calc, 'error', COLOR.light.error);
+    expect(await presetKeysSnapshot(page, calc)).toEqual(before);
+    await page.reload();
+    const toggle = page.locator('#preset-toggle');
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+    await expect(page.locator('.preset-row')).toHaveCount(1);
+    await expect(rowByName(page, '原有方案')).toHaveClass(/current/);
+  });
+}

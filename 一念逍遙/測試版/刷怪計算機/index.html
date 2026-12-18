@@ -321,10 +321,10 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 .tabs.stuck{background:rgba(20,26,48,.55)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
 </style>
-<link rel="stylesheet" href="../shared/common.css?v=20261219c">
-<script src="../shared/theme-init.js?v=20261219c"></script>
-<script src="../shared/preset-compare.js?v=20261219c"></script>
-<script src="../shared/preset-notice.js?v=20261219c"></script>
+<link rel="stylesheet" href="../shared/common.css?v=20261219d">
+<script src="../shared/theme-init.js?v=20261219d"></script>
+<script src="../shared/preset-compare.js?v=20261219d"></script>
+<script src="../shared/preset-notice.js?v=20261219d"></script><script src="../shared/preset-tx.js?v=20261219d"></script>
 <link rel="stylesheet" href="../../bg.css"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('test:currentUid')||'guest';}catch(e){}
@@ -525,7 +525,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="../shared/announcement.js?v=20261219c"></script>
+  </div><script src="../shared/announcement.js?v=20261219d"></script>
 
   <div class="tabs" role="tablist" aria-label="計算機分頁">
     <button type="button" class="tab" id="tab-panel" role="tab" aria-selected="true">整合面板</button>
@@ -1222,20 +1222,29 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
   function normalizedStateJSON(s) {
     return JSON.stringify(sanitizeState(clone(s)));
   }
+  /* v13：方案相關儲存鍵統一交易，任一寫入失敗還原全部原始鍵值 */
+  var presetTx = window.__makePresetTx(window.__store, [PRESETS_KEY, PRESETS_BACKUP_KEY,
+    DELETED_PRESETS_KEY, ACTIVE_PRESET_KEY, BASELINE_KEY, AUTOSAVE_KEY]);
   function setBaseline(s, presetId) {
+    var own = presetTx.begin();
+    var prevBase = baselineState, prevActive = activePresetId;
     baselineState = sanitizeState(clone(s));
     var ok = storeSet(BASELINE_KEY, JSON.stringify(baselineState));
-    if (presetId !== undefined) {
+    if (ok && presetId !== undefined) {
       activePresetId = presetId;
       if (presetId === null) {
         try { window.__store.removeItem(ACTIVE_PRESET_KEY); } catch (e) { ok = false; }
       } else {
-        ok = storeSet(ACTIVE_PRESET_KEY, String(presetId)) && ok;
+        ok = storeSet(ACTIVE_PRESET_KEY, String(presetId));
       }
     }
+    if (!ok) { baselineState = prevBase; activePresetId = prevActive; presetTx.rollback(); }
+    else if (own) presetTx.commit();
     return ok;
   }
-  var SAVE_FAIL_MSG = "本機儲存失敗（儲存空間可能已滿），資料未保存，原有方案與草稿已保留，請清理瀏覽器儲存空間後再試。";
+  var SAVE_FAIL_MSG = "本機儲存失敗，資料未保存，原有方案與草稿已保留。請保留目前頁面，不要清除本站資料；可先釋放其他網站或裝置的可用空間後再試。";
+  var RESTORE_FAIL_MSG = "本機儲存失敗，且無法完整還原原有資料。請保留目前頁面，不要清除本站資料；可先釋放其他可用空間，再重新整理確認方案內容。";
+  function presetFailMsg() { return presetTx.restoreFailed() ? RESTORE_FAIL_MSG : SAVE_FAIL_MSG; }
   function hasUnsavedChanges() {
     var active = activePresetId !== null ? findPreset(activePresetId) : null;
     var base = active ? active.state : baselineState;
@@ -1274,17 +1283,13 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
   }
   function persistPresets() {
     if (!storageOk) { storageUnavailableNote(); return false; }
-    /* v12：方案/備份/刪除紀錄任一寫入失敗即還原原值，避免部分更新 */
-    var keys = [PRESETS_KEY, PRESETS_BACKUP_KEY, DELETED_PRESETS_KEY];
-    var oldRaw = keys.map(function (k) { try { return window.__store.getItem(k); } catch (e) { return null; } });
+    /* v13：與 setBaseline 共用同一交易快照，失敗還原全部相關鍵（含備份/目前方案/基準） */
+    var own = presetTx.begin();
     var ok = storeSet(PRESETS_KEY, JSON.stringify(presets));
     if (ok && presets.length > 0) ok = storeSet(PRESETS_BACKUP_KEY, JSON.stringify(presets));
     if (ok) ok = storeSet(DELETED_PRESETS_KEY, JSON.stringify(deletedPresets));
-    if (!ok) {
-      keys.forEach(function (k, i) {
-        try { if (oldRaw[i] == null) window.__store.removeItem(k); else window.__store.setItem(k, oldRaw[i]); } catch (e) {}
-      });
-    }
+    if (!ok) presetTx.rollback();
+    else if (own) presetTx.commit();
     return ok;
   }
 
@@ -1603,11 +1608,12 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
         active.state = clone(state);
         active.updated_at = Date.now();
         presets.sort(function (a, b) { return (b.updated_at - a.updated_at) || (String(a.id) < String(b.id) ? -1 : (String(a.id) > String(b.id) ? 1 : 0)); });
-        if (persistPresets() && setBaseline(state, active.id)) { markLocalChange();
+        presetTx.begin();
+        if (persistPresets() && setBaseline(state, active.id)) { presetTx.commit(); markLocalChange();
           showNotice("已先儲存到目前方案。再按一次「確認" + actionWord + "」繼續。", "warning");
         } else {
-          presets = __snap; baselineState = __snapBase; activePresetId = __snapActive; persistPresets();
-          showNotice(""); showPresetError(SAVE_FAIL_MSG); renderPresets(); return;
+          presets = __snap; baselineState = __snapBase; activePresetId = __snapActive;
+          showNotice(""); showPresetError(presetFailMsg()); renderPresets(); return;
         }
       } else {
         showNotice("再按一次「確認" + actionWord + "」繼續。", "warning");
@@ -1675,7 +1681,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
       showNotice("已改名為「" + newName + "」。", "success"); showPresetError(""); markLocalChange(); renderPresets();
     } else {
       presets = __snapR; /* 草稿與輸入框保留，不顯示成功 */
-      showNotice(""); showPresetError(SAVE_FAIL_MSG);
+      showNotice(""); showPresetError(presetFailMsg());
     }
   }
   function renderPresets() {
@@ -1720,11 +1726,13 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
         addBtn("確認載入", "確認載入方案 " + p.name, true, function () {
           confirmAction = null;
           var __prev = state, __prevBase = baselineState, __prevActive = activePresetId;
+          presetTx.begin();
           state = sanitizeState(clone(p.state));
           if (!setBaseline(state, p.id)) {
             state = __prev; baselineState = __prevBase; activePresetId = __prevActive;
-            syncInputs(); render(); showNotice(""); showPresetError(SAVE_FAIL_MSG); renderPresets(); return;
+            syncInputs(); render(); showNotice(""); showPresetError(presetFailMsg()); renderPresets(); return;
           }
+          presetTx.commit();
           syncInputs();
           render();
           autosaveNow();
@@ -1745,8 +1753,9 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
           p.state = clone(state);
           p.updated_at = Date.now();
           presets.sort(function (a, b) { return (b.updated_at - a.updated_at) || (String(a.id) < String(b.id) ? -1 : (String(a.id) > String(b.id) ? 1 : 0)); });
-          if (persistPresets() && setBaseline(state, p.id)) { showNotice("已儲存方案「" + p.name + "」。", "success"); showPresetError(""); markLocalChange(); }
-          else { presets = __snapO; baselineState = __snapBaseO; activePresetId = __snapActiveO; persistPresets(); showNotice(""); showPresetError(SAVE_FAIL_MSG); }
+          presetTx.begin();
+          if (persistPresets() && setBaseline(state, p.id)) { presetTx.commit(); showNotice("已儲存方案「" + p.name + "」。", "success"); showPresetError(""); markLocalChange(); }
+          else { presets = __snapO; baselineState = __snapBaseO; activePresetId = __snapActiveO; showNotice(""); showPresetError(presetFailMsg()); }
           renderPresets();
         });
       } else {
@@ -1795,10 +1804,11 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
           deletedPresets = sanitizeDeletedPresets(deletedPresets.concat([{ id: p.id, at: Date.now() }]));
           confirmDeleteId = null;
           if (pendingUnsaved && pendingUnsaved.id === p.id) pendingUnsaved = null;
+          presetTx.begin();
           var __okD = persistPresets();
           if (__okD && activePresetId === p.id) __okD = setBaseline(baselineState || state, null);
-          if (__okD) { showNotice("已刪除方案「" + p.name + "」。", "success"); showPresetError(""); markLocalChange(); }
-          else { presets = __snapD; deletedPresets = __snapDel; baselineState = __snapBaseD; activePresetId = __snapActiveD; persistPresets(); showNotice(""); showPresetError(SAVE_FAIL_MSG); }
+          if (__okD) { presetTx.commit(); showNotice("已刪除方案「" + p.name + "」。", "success"); showPresetError(""); markLocalChange(); }
+          else { presets = __snapD; deletedPresets = __snapDel; baselineState = __snapBaseD; activePresetId = __snapActiveD; showNotice(""); showPresetError(presetFailMsg()); }
           renderPresets();
         });
       } else {
@@ -1839,15 +1849,17 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
       presets.push(saved);
     }
     presets.sort(function (a, b) { return (b.updated_at - a.updated_at) || (String(a.id) < String(b.id) ? -1 : (String(a.id) > String(b.id) ? 1 : 0)); });
+    presetTx.begin();
     if (persistPresets() && setBaseline(state, saved.id)) {
+      presetTx.commit();
       pendingUnsaved = null;
       showNotice(existing ? "已儲存方案「" + name + "」。" : "已儲存方案「" + name + "」。", "success");
       showPresetError("");
       $("preset-name").value = "";
       markLocalChange();
     } else {
-      presets = __snapS; baselineState = __snapBaseS; activePresetId = __snapActiveS; persistPresets();
-      showNotice(""); showPresetError(SAVE_FAIL_MSG); /* 名稱輸入保留 */
+      presets = __snapS; baselineState = __snapBaseS; activePresetId = __snapActiveS;
+      showNotice(""); showPresetError(presetFailMsg()); /* 名稱輸入保留 */
     }
     renderPresets();
   }
@@ -2363,7 +2375,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
 })();
 </script>
 
-<script src="../shared/sidebar.js?v=20261219c"></script>
+<script src="../shared/sidebar.js?v=20261219d"></script>
 
 
 
