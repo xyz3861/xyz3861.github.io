@@ -1748,11 +1748,7 @@ html[data-theme="dark"] .sidebar{background:#101736}
           /* 分享模式：保留連結裡的設定，只合併方案，不覆蓋也不推回雲端。 */
         } else if (data && data.testSettings) {
           var remoteState = sanitizeState(clone(data.testSettings));
-          if (false) {
-            needPushBack = true;
-          } else {
-            state = remoteState;
-          }
+          state = remoteState;
         }
         /* 方案不直接覆寫，改與本機合併：雲端若是空列表而本機有方案，
            保留本機的並推回雲端，避免方案被某台裝置的空列表蓋掉。

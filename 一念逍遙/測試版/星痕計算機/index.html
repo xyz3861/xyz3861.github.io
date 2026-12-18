@@ -567,7 +567,7 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
     if (!s) return;
     FIELDS.forEach(function (id) { if (s[id] != null) $(id).value = s[id]; });
     lsSet("xinghen.state.v1", getState());
-    $(FIELDS[0]).dispatchEvent(new Event("input", { bubbles: true }));
+    window.__applyingRemote=true;try{$(FIELDS[0]).dispatchEvent(new Event("input", { bubbles: true }));}finally{window.__applyingRemote=false;}
   }
   function isBlank(s) {
     if (!s) return true;
@@ -588,7 +588,7 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
   document.addEventListener('test-auth-changed',function(e){if(e.detail&&e.detail.session===window.__authSessionVersion)window.__onAuthSwitch(e.detail.uid);});
   function setStatus(t) { if (currentUser) $("auth-status").textContent = currentUser.email; if(window.__syncStatus)window.__syncStatus(t); }
   function markLocalChange() {
-    if (window.__authSwitching) return;
+    if (window.__authSwitching || window.__applyingRemote) return;
     localUpdatedAt = Date.now();
     lsSet("xinghen.updatedAt.v1", localUpdatedAt);
     queueWrite();
@@ -626,10 +626,10 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
     if (pdata.presets.length) data.testXinghenPresetsBackup = pdata.presets;
     db.collection("users-test").doc(currentUser.uid).set(data, { merge: true }).then(function () { if(__wsess!==window.__authSessionVersion||!currentUser||currentUser.uid!==__wuid)return;__retryCount=0;
       setStatus("已同步（" + currentUser.email + "），設定會自動同步到其他裝置。");
-    }).catch(function (e) { window.__saveError&&window.__saveError("雲端同步失敗，本機資料已保留，將自動重試");setStatus("同步失敗，離線使用本機設定。");__scheduleRetry(e,__wuid,__wsess); });
+    }).catch(function (e) { var __perm=/permission-denied|unauthenticated|invalid-argument|not-found|already-exists|failed-precondition|out-of-range|unimplemented|data-loss/.test((e&&e.code)||"");window.__saveError&&window.__saveError(__perm?"同步失敗，請確認登入狀態或權限。":"網路連線異常，將自動重試。");setStatus(__perm?"同步失敗，請確認登入狀態或權限。":"網路連線異常，將自動重試。");__scheduleRetry(e,__wuid,__wsess); });
   }
   window.__xhQueueWrite = function () {
-    if (window.__authSwitching) return;
+    if (window.__authSwitching || window.__applyingRemote) return;
     localUpdatedAt = Date.now();
     lsSet("xinghen.updatedAt.v1", localUpdatedAt);
     queueWrite();
@@ -643,12 +643,9 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
     }
     if (d && d.testXinghenSettings && d.testXinghenDeviceId !== deviceId
         && (d.testXinghenUpdatedAt || 0) > localUpdatedAt) {
-      if (false) {
-      } else {
-        applyState(d.testXinghenSettings);
+              applyState(d.testXinghenSettings);
         localUpdatedAt = d.testXinghenUpdatedAt || 0;
         lsSet("xinghen.updatedAt.v1", localUpdatedAt);
-      }
     }
     setStatus("已同步（" + currentUser.email + "），設定會自動同步到其他裝置。");
     if (writeQueued) { writeQueued = false; queueWrite(); }
@@ -721,7 +718,7 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
     if (!s) return;
     FIELDS.forEach(function (id) { if (s[id] != null) $(id).value = s[id]; });
     lsSet("xinghen.state.v1", getState());
-    $(FIELDS[0]).dispatchEvent(new Event("input", { bubbles: true }));
+    window.__applyingRemote=true;try{$(FIELDS[0]).dispatchEvent(new Event("input", { bubbles: true }));}finally{window.__applyingRemote=false;}
   }
   var presets = lsGet("xinghen.presets.v1", []);
   var deleted = lsGet("xinghen.deletedPresets.v1", []);
@@ -747,7 +744,7 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
   }
   function notice(t) { var n = $("preset-notice"); n.textContent = t; n.hidden = false; }
   function markChange() {
-    if (window.__authSwitching) return;
+    if (window.__authSwitching || window.__applyingRemote) return;
     lsSet("xinghen.updatedAt.v1", Date.now());
     if (window.__xhQueueWrite) window.__xhQueueWrite();
   }
