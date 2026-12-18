@@ -172,8 +172,8 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 /* sync status icon */
 </style>
-<link rel="stylesheet" href="../../shared/common.css?v=20261218d">
-<script src="../../shared/theme-init.js?v=20261218d"></script>
+<link rel="stylesheet" href="../../shared/common.css?v=20261218e">
+<script src="../../shared/theme-init.js?v=20261218e"></script>
 <link rel="stylesheet" href="../../../bg.css"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('test:currentUid')||'guest';}catch(e){}
@@ -185,6 +185,15 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     d.textContent=msg;d.hidden=false;clearTimeout(d._t);d._t=setTimeout(function(){d.hidden=true;},5000);}catch(e){}};
   var __syncState='hidden',__syncText='',__syncLast=0,__syncTipTimer=0,__syncManual=false;
   function __syncLoggedIn(){try{var st=document.getElementById('auth-status'),auth=document.querySelector('.head-auth'),out=auth?auth.querySelector('[id$="-logout"]'):null;return !!((window.__authUid&&window.__authUid!=='guest')||(st&&/@/.test(st.textContent||''))||(out&&!out.hidden));}catch(e){return false;}}
+  /* v09 同步時間隔離：測試版專屬命名空間，依計算機+UID 分開保存。
+     首頁/管理員用 home，不讀計算機的紀錄，避免誤導為全部已同步。 */
+  function __syncCalcId(){var p=decodeURIComponent(location.pathname);
+    if(p.indexOf('刷怪計算機')>=0)return 'shuaguai';
+    if(p.indexOf('萬妖果計算機')>=0)return 'wanyaoguo';
+    if(p.indexOf('星痕計算機')>=0)return 'xinghen';
+    if(p.indexOf('寵物計算機')>=0)return 'chongwu';
+    return 'home';}
+  function __syncKey(uid){return 'test:shuaguai.lastSyncAt.'+__syncCalcId()+'.'+(uid||'guest');}
   function __syncLabel(){return {syncing:'同步中',synced:'已同步',failed:'同步失敗',offline:'離線使用',unknown:'尚無同步紀錄'}[__syncState]||'同步狀態';}
   function __syncSvg(){var cloud='<path d="M7 18h9.5a4 4 0 0 0 .7-7.9A6 6 0 0 0 5.8 8.7 4.6 4.6 0 0 0 7 18Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',mark='';
     if(__syncState==='syncing')mark='<g class="sync-spin" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15.8 10.2A4.2 4.2 0 0 0 8.7 8.5"/><path d="M8.4 5.8v3h3"/><path d="M8.2 13.8a4.2 4.2 0 0 0 7.1 1.7"/><path d="M15.6 18.2v-3h-3"/></g>';
@@ -229,13 +238,13 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     else if(/同步中|登入中|載入|偵測到其他裝置|轉址登入/.test(text))next='syncing';
     else if(!__syncLoggedIn())next='hidden';
     __syncState=next;__syncText=text;
-    if(next==='synced'){__syncLast=Date.now();try{localStorage.setItem('shuaguai.lastSyncAt.'+(window.__authUid||'guest'),String(__syncLast));}catch(e){}}
+    if(next==='synced'){__syncLast=Date.now();try{localStorage.setItem(__syncKey(window.__authUid),String(__syncLast));}catch(e){}}
     __renderSyncIcon();
     if(next==='failed'&&(prev!=='failed'||prevText!==text))__showSyncTip();
     else if(next!=='failed'&&!__syncManual){var pop=document.getElementById('sync-popover');if(pop)pop.hidden=true;clearTimeout(__syncTipTimer);}
   }catch(e){}};
   function __initSyncIcon(){try{__ensureSyncIcon();
-    try{__syncLast=Number(localStorage.getItem('shuaguai.lastSyncAt.'+(window.__authUid||'guest')))||0;}catch(e){}
+    try{__syncLast=Number(localStorage.getItem(__syncKey(window.__authUid)))||0;}catch(e){}
     if(__syncState==='hidden'&&__syncLoggedIn()){__syncState=/計算機/.test(location.pathname)?'syncing':(__syncLast?'synced':'unknown');__syncText=__syncState==='syncing'?'同步中…':(__syncState==='synced'?'已同步':'尚無同步紀錄');}
     var st=document.getElementById('auth-status'),auth=document.querySelector('.head-auth'),out=auth?auth.querySelector('[id$="-logout"]'):null;
     function authChanged(){if(!__syncLoggedIn()){__syncState='hidden';__syncText='';}
@@ -244,7 +253,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     if(window.MutationObserver){var mo=new MutationObserver(authChanged);if(st)mo.observe(st,{childList:true,characterData:true,subtree:true});if(out)mo.observe(out,{attributes:true,attributeFilter:['hidden']});}
     document.addEventListener('auth-changed',function(e){var next=e&&e.detail?e.detail.uid:'guest';
       if(!next||next==='guest'){__syncState='hidden';__syncText='';}
-      else{try{__syncLast=Number(localStorage.getItem('shuaguai.lastSyncAt.'+next))||0;}catch(err){}
+      else{try{__syncLast=Number(localStorage.getItem(__syncKey(next)))||0;}catch(err){}
         __syncState=/計算機/.test(location.pathname)?'syncing':(__syncLast?'synced':'unknown');__syncText=__syncState==='syncing'?'同步中…':(__syncState==='synced'?'已同步':'尚無同步紀錄');}
       setTimeout(__renderSyncIcon,0);});
     __renderSyncIcon();}catch(e){}}
@@ -293,7 +302,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="../../shared/announcement.js?v=20261218d"></script>
+  </div><script src="../../shared/announcement.js?v=20261218e"></script>
 
 
   <nav class="list">
@@ -329,7 +338,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 })();
 </script>
 
-<script src="../../shared/sidebar.js?v=20261218d"></script>
+<script src="../../shared/sidebar.js?v=20261218e"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>

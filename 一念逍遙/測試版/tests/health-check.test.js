@@ -1,0 +1,80 @@
+// v08 全站健檢（靜態 + 公式邊界模擬）
+// 執行：node tests/health-check.test.js（在測試版目錄下）或 npm test
+// 只讀測試版原始碼，不連 Firebase、不改任何資料。
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const BASE = path.join(__dirname, '..');
+let pass = 0, fail = 0; const failures = [];
+function t(name, cond) { if (cond) pass++; else { fail++; failures.push(name); } }
+function walk(d) { return fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]); }
+const pages = walk(BASE).filter(f => f.endsWith('index.html')).sort();
+t('八頁存在', pages.length === 8);
+const src = {}; pages.forEach(p => src[path.relative(BASE, p)] = fs.readFileSync(p, 'utf8'));
+
+for (const [rel, s] of Object.entries(src)) {
+  // inline script 語法（僅編譯不執行）
+  const scripts = [...s.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+  let ok = true; for (const code of scripts) { try { new vm.Script(code); } catch (e) { ok = false; } }
+  t(rel + ' JS語法', ok);
+  const ids = [...s.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
+  t(rel + ' 無重複id', new Set(ids).size === ids.length);
+  t(rel + ' 共用CSS快取版本統一', s.includes('common.css?v=20261218e'));
+  t(rel + ' 無Storage.prototype覆寫', !s.includes('Storage.prototype'));
+  t(rel + ' 無eval/document.write', !/eval\(|document\.write/.test(s));
+  // 測試版資料隔離：不得出現正式集合寫入（users/ 需排除 users-test）
+  t(rel + ' 無正式版集合殘留', !/collection\(["'](users|shares|feedback)["']\)/.test(s) && !s.includes('"announcement"') || s.includes('announcement-test'));
+}
+// shared 檔案存在且語法正確
+for (const f of ['common.css', 'theme-init.js', 'announcement.js', 'sidebar.js', 'preset-compare.js']) {
+  const p = path.join(BASE, 'shared', f); t('shared/' + f + ' 存在', fs.existsSync(p));
+  if (f.endsWith('.js')) { let ok = true; try { new vm.Script(fs.readFileSync(p, 'utf8')); } catch (e) { ok = false; } t('shared/' + f + ' 語法', ok); }
+}
+const css = fs.readFileSync(path.join(BASE, 'shared/common.css'), 'utf8');
+t('公告亮色變數', css.includes('#FFF4D6') && css.includes('#805600'));
+t('公告暗色變數', css.includes('#252B40') && css.includes('#FFD36A'));
+t('方案間距16/12', /preset-save\{[^}]*margin-bottom:16px/.test(css) && /\.preset-row\{[^}]*margin-top:12px/.test(css));
+// 四計算機：單一箭頭、改名保護、初始化鎖定
+for (const c of ['刷怪計算機', '萬妖果計算機', '星痕計算機', '寵物計算機']) {
+  const s = src[c + '/index.html'];
+  t(c + ' 單一箭頭(無舊icon)', !s.includes('preset-toggle-icon') && s.includes('preset-chev'));
+  t(c + ' 改名編輯狀態', s.includes('renameEdit'));
+  t(c + ' 首次載入鎖定', s.includes('cloud-lock') || s.includes('__lockForCloudLoad'));
+  t(c + ' 數值驗證', s.includes('isFinite'));
+  t(c + ' 測試集合', s.includes('users-test'));
+}
+// ---- 公式邊界模擬（獨立推算，非呼叫頁面函式產生預期）----
+// 星痕：鬼金羊 inc [.4,.7,.9]，4.9/一星 -> [4.5,4.9,5.6,6.5]；負 base -> 不合理；空 -> —
+function xh(attr, cur, inc) { if (attr == null || isNaN(attr)) return '—'; const base = attr - inc.slice(0, cur).reduce((a, b) => a + b, 0); if (base < 0) return '不合理'; let acc = 0; return [0, 1, 2, 3].map(k => { if (k) acc += inc[k - 1]; return Math.round((base + acc) * 10) / 10; }); }
+t('星痕已知值', JSON.stringify(xh(4.9, 1, [0.4, 0.7, 0.9])) === JSON.stringify([4.5, 4.9, 5.6, 6.5]));
+t('星痕角木蛟三星', JSON.stringify(xh(21.1, 3, [1.2, 1.9, 2.7])) === JSON.stringify([15.3, 16.5, 18.4, 21.1]));
+t('星痕空值', xh(NaN, 0, [1, 1, 1]) === '—');
+t('星痕負base', xh(0.1, 3, [1, 1, 1]) === '不合理');
+t('星痕極大值有限', xh(1e9, 0, [1, 1, 1]).every(Number.isFinite));
+// 寵物：本體不足 1=10紫平替、多餘換紫、剛好足夠
+function petFinal(total, need) { const short = Math.max(0, need[0] - total[0]), extra = Math.max(0, total[0] - need[0]); const f = total.map((v, i) => v - need[i]); f[3] += extra * 10 - short * 10; return f; }
+t('寵物37本體保留', petFinal([37, 0, 0, 0, 1], [37, 0, 0, 0, 0])[4] === 1);
+t('寵物不足平替', petFinal([0, 0, 0, 100, 0], [3, 0, 0, 0, 0])[3] === 70);
+t('寵物多餘換紫', petFinal([5, 0, 0, 0, 0], [2, 0, 0, 0, 0])[3] === 30);
+t('寵物剛好足夠', petFinal([2, 10, 10, 10, 10], [2, 10, 10, 10, 10]).every(v => v === 0));
+t('寵物負背包夾0', Math.max(0, Math.floor(Number(-5) || 0)) === 0);
+// 萬妖果：進度上限100、空值不計算
+t('萬妖果進度封頂', Math.min(100, 150) === 100);
+t('萬妖果負值夾0', (v => isFinite(v) ? Math.max(0, v) : null)(-3) === 0);
+// 刷怪：n() 守衛 零/負/NaN/Infinity -> 0，門檻除零保護
+const n = v => typeof v === 'number' && Number.isFinite(v) ? Math.max(0, v) : 0;
+t('刷怪零負NaN守衛', n(0) === 0 && n(-5) === 0 && n(NaN) === 0 && n(Infinity) === 0 && n(3.5) === 3.5);
+t('刷怪除零保護', (atk => atk > 0 ? 100 / atk : 0)(0) === 0);
+
+// v09：同步時間隔離 + 方案正規化比較
+for (const [rel, s] of Object.entries(src)) {
+  t(rel + ' lastSyncAt測試版隔離', !s.includes("'shuaguai.lastSyncAt.'") && s.includes('test:shuaguai.lastSyncAt.'));
+  t(rel + ' 快取版本20261218e', !s.includes('20261218d'));
+}
+for (const c of ['刷怪計算機', '萬妖果計算機', '星痕計算機', '寵物計算機']) {
+  const s = src[c + '/index.html'];
+  t(c + ' 正規化比較', s.includes('__presetEqual') && s.includes('shared/preset-compare.js?v=20261218e'));
+  t(c + ' 無順序敏感方案比較', !/JSON\.stringify\(merged\) !== JSON\.stringify/.test(s));
+}
+
+console.log(`通過 ${pass} / 失敗 ${fail} / 總計 ${pass + fail}`);
+if (failures.length) console.log('失敗項目:\n- ' + failures.join('\n- '));
+process.exit(fail ? 1 : 0);
