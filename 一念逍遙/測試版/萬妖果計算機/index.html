@@ -272,15 +272,21 @@ html[data-theme="dark"] .sidebar{background:#101736}
     setItem:function(k,v){try{localStorage.setItem(key(k),v);}catch(e){window.__saveError('本機儲存失敗，資料可能未保存');throw e;}},
     removeItem:function(k){try{localStorage.removeItem(key(k));}catch(e){}}
   };
+  /* 統一帳號生命週期入口：所有登入監聽器都走這裡，
+     不論註冊/執行順序，session 只遞增一次，
+     新監聽器不會被誤判過期。 */
+  window.__setAuthUid=function(next){
+    if(next===uid)return false;
+    uid=next;window.__authUid=next;window.__authSessionVersion++;
+    try{localStorage.setItem('test:currentUid',next);}catch(e){}
+    if(window.__clearWriteTimer)window.__clearWriteTimer();
+    document.dispatchEvent(new CustomEvent('test-auth-changed',{detail:{uid:next,session:window.__authSessionVersion}}));
+    return true;
+  };
   function watchAuth(){
     if(!window.firebase||!firebase.apps||!firebase.apps.length){setTimeout(watchAuth,500);return;}
     firebase.auth().onAuthStateChanged(function(user){
-      var next=user?user.uid:'guest';
-      if(next!==uid){uid=next;window.__authUid=next;window.__authSessionVersion++;
-        try{localStorage.setItem('test:currentUid',next);}catch(e){}
-        if(window.__clearWriteTimer)window.__clearWriteTimer();
-        document.dispatchEvent(new CustomEvent('test-auth-changed',{detail:{uid:next,session:window.__authSessionVersion}}));
-      }
+      window.__setAuthUid(user?user.uid:'guest');
     });
   }
   watchAuth();
@@ -688,7 +694,7 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
       testWanyaoguoDeviceId: deviceId
     }, { merge: true }).then(function () { if(__wsess!==window.__authSessionVersion||!currentUser||currentUser.uid!==__wuid)return;
       setStatus("已同步（" + currentUser.email + "），設定會自動同步到其他裝置。");
-    }).catch(function () { window.__saveError&&window.__saveError("雲端同步失敗，本機資料已保留");setStatus("同步失敗，離線使用本機設定。"); });
+    }).catch(function () { window.__saveError&&window.__saveError("雲端同步失敗，本機資料已保留，將自動重試");setStatus("同步失敗，離線使用本機設定。");var __rs=__wsess;setTimeout(function(){if(__rs===window.__authSessionVersion&&currentUser&&currentUser.uid===__wuid)queueWrite();},5000); });
   }
   function applyRemote(d) {
     initialSnapshotSeen = true;
@@ -715,7 +721,9 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
       appId: "1:266394189917:web:0436170325e2030c7c4db4"
     }); } catch (e2) { return; } }
   auth = firebase.auth(); db = firebase.firestore();
+  window.addEventListener("online",function(){if(currentUser)queueWrite();});
   auth.getRedirectResult().catch(function(){}); auth.onAuthStateChanged(function (user) {
+    if(window.__setAuthUid)window.__setAuthUid(user?user.uid:'guest');
     try{if(user)__store.setItem("shuaguai.authEmail.v1",user.email);else __store.removeItem("shuaguai.authEmail.v1");}catch(e){}
     currentUser = user; window.__syncUid = user ? user.uid : 'guest';
     if (typeof writeTimer !== "undefined" && writeTimer) { clearTimeout(writeTimer); writeTimer = null; }
