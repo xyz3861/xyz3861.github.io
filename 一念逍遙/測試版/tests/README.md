@@ -84,3 +84,17 @@ BASE_URL=https://xyz3861.github.io/一念逍遙/測試版/ npm run test:ui
   `ui-playwright.spec.js` 新增假 Firebase 瀏覽器案例：排序期間切換帳號與登出、
   空白快取與伺服器排序、本機儲存失敗、雲端寫入失敗重試、遠端衝突。
   假 Firebase 只攔截 CDN 腳本並使用 example.test 假帳號，不碰真實資料。
+
+## v17 新增
+
+- 首頁目錄排序雲端圖示串接：等待伺服器/寫入中顯示同步中，伺服器確認
+  一致、採用雲端或寫入成功才顯示已同步並更新首頁最後成功同步時間；
+  快取快照、儲存/同步失敗、離線、衝突不標已同步。
+- 同步時間維持首頁（home）與四計算機分開、依 UID 與測試版命名空間隔離；
+  回報核對 UID/session/generation，舊帳號延遲回傳不污染新帳號。
+- 修正測試版同步圖示帳號事件名稱（test-auth-changed），切換帳號重置
+  狀態與該帳號的同步時間。
+- `menu-order.test.js` 新增 syncMarkForSnapshot 與八頁串接靜態檢查；
+  `ui-playwright.spec.js` 新增假 Firebase 圖示案例：同步中→已同步與時間、
+  快取不標已同步、排序寫入成功更新時間、寫入失敗不更新時間、
+  帳號切換時間隔離與舊快照不污染、衝突狀態。

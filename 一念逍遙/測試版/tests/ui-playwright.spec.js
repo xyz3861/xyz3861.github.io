@@ -321,11 +321,16 @@ async function installMenuFake(page, seed) {
           var ref = {
             set: function (data) {
               if (collection === 'users-test') state.writes.push({ uid: id, data: JSON.parse(JSON.stringify(data)) });
-              if (state.writeFailures > 0) {
-                state.writeFailures--;
-                var err = new Error('unavailable'); err.code = 'unavailable';
-                return Promise.reject(err);
-              }
+              var fail = state.writeFailures > 0;
+              if (fail) state.writeFailures--;
+              var delay = state.writeDelayMs || 0;
+              var settle = function () {
+                if (fail) { var err = new Error('unavailable'); err.code = 'unavailable'; throw err; }
+              };
+              if (delay) return new Promise(function (res, rej) {
+                setTimeout(function () { try { settle(); res(); } catch (e) { rej(e); } }, delay);
+              });
+              try { settle(); } catch (e) { return Promise.reject(e); }
               return Promise.resolve();
             },
             update: function () { return Promise.resolve(); },
@@ -528,4 +533,143 @@ test('v16 編輯中遠端排序更新保留草稿，取消後套用雲端', asyn
   await expect.poll(() => cardOrder(page)).toEqual(reverse);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('test:uidA:shuaguai.menuOrder.v1')).order)).toEqual(reverse);
   expect(await page.evaluate(() => window.__fakeFirebase.writes.length)).toBe(0);
+});
+
+
+// ---- v17 新增：首頁雲端同步圖示（假 Firebase，驗圖示/提示/時間/帳號切換）----
+async function syncIconState(page) {
+  return page.evaluate(() => {
+    const btn = document.getElementById('sync-status');
+    const wrap = document.getElementById('sync-status-wrap');
+    return {
+      state: btn ? btn.dataset.state : null,
+      label: btn ? btn.getAttribute('aria-label') : null,
+      hidden: wrap ? wrap.hidden : null
+    };
+  });
+}
+async function lastSyncAt(page, uid) {
+  return page.evaluate(u => Number(localStorage.getItem('test:shuaguai.lastSyncAt.home.' + u)) || 0, uid);
+}
+async function seedLastSync(page, uid, at) {
+  await page.addInitScript(({ uid, at }) => {
+    try { localStorage.setItem('test:shuaguai.lastSyncAt.home.' + uid, String(at)); } catch (e) {}
+  }, { uid, at });
+}
+
+test('v17 首頁圖示：等待伺服器同步中、快取不標已同步、確認一致後已同步並更新時間', async ({ page }) => {
+  const oldAt = Date.now() - 86400000;
+  await installMenuFake(page, { uid: 'uidA', orders: {
+    uidA: [['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100]
+  }});
+  await seedLastSync(page, 'uidA', oldAt);
+  await page.goto(BASE);
+  await waitMenuSub(page, 'uidA');
+  await expect.poll(async () => (await syncIconState(page)).state).toBe('syncing');
+  expect((await syncIconState(page)).label).toContain('同步中');
+  // 快取快照：仍同步中，時間不更新
+  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100, true);
+  await page.waitForTimeout(150);
+  expect((await syncIconState(page)).state).toBe('syncing');
+  expect(await lastSyncAt(page, 'uidA')).toBe(oldAt);
+  // 伺服器確認一致：已同步，時間更新，提示顯示已同步與今天時間
+  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100, false);
+  await expect.poll(async () => (await syncIconState(page)).state).toBe('synced');
+  expect((await syncIconState(page)).label).toContain('已同步');
+  expect(await lastSyncAt(page, 'uidA')).toBeGreaterThan(oldAt);
+  await page.click('#sync-status');
+  await expect(page.locator('#sync-popover')).toBeVisible();
+  await expect(page.locator('#sync-popover')).toContainText('已同步');
+  await expect(page.locator('#sync-popover')).toContainText('今天');
+  // 離線顯示離線，重新連線先同步中、伺服器再確認後已同步
+  await page.context().setOffline(true);
+  await expect.poll(async () => (await syncIconState(page)).state).toBe('offline');
+  await page.context().setOffline(false);
+  await expect.poll(async () => (await syncIconState(page)).state).toBe('syncing');
+  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100, false);
+  await expect.poll(async () => (await syncIconState(page)).state).toBe('synced');
+});
+
+test('v17 排序寫入失敗不更新時間、重試成功後已同步並更新時間', async ({ page }) => {
+  await installMenuFake(page, { uid: 'uidA', orders: {
+    uidA: [['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100]
+  }});
+  await page.goto(BASE);
+  await waitMenuSub(page, 'uidA');
+  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100, false);
+  await expect.poll(async () => (await syncIconState(page)).state).toBe('synced');
+  const syncedAt = await lastSyncAt(page, 'uidA');
+  expect(syncedAt).toBeGreaterThan(0);
+  await page.evaluate(() => { window.__fakeFirebase.writeFailures = 1; });
+  await page.click('#menu-order-start');
+  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.click('#menu-order-done');
+  await expect.poll(async () => (await syncIconState(page)).state).toBe('failed');
+  expect(await lastSyncAt(page, 'uidA')).toBe(syncedAt);
+  await expect.poll(async () => (await syncIconState(page)).state, { timeout: 5000 }).toBe('synced');
+  expect(await lastSyncAt(page, 'uidA')).toBeGreaterThan(syncedAt);
+});
+
+test('v17 帳號切換時間隔離、舊帳號延遲寫入不污染、登出隱藏圖示', async ({ page }) => {
+  const reverse = ['chongwu', 'xinghen', 'wanyaoguo', 'shuaguai'];
+  const oldB = Date.now() - 86400000;
+  await installMenuFake(page, { uid: 'uidA', orders: {
+    uidA: [['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100],
+    uidB: [reverse, 100]
+  }});
+  await seedLastSync(page, 'uidB', oldB);
+  await page.goto(BASE);
+  await waitMenuSub(page, 'uidA');
+  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100, false);
+  await expect.poll(async () => (await syncIconState(page)).state).toBe('synced');
+  const atA = await lastSyncAt(page, 'uidA');
+  // A 的排序寫入延遲中切換到 B：A 寫入完成不得標 B 已同步或更新 B 時間
+  await page.evaluate(() => { window.__fakeFirebase.writeDelayMs = 800; });
+  await page.click('#menu-order-start');
+  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.click('#menu-order-done');
+  await expect.poll(async () => (await syncIconState(page)).state).toBe('syncing');
+  await page.evaluate(() => window.__fakeEmitAuth('uidB'));
+  await waitMenuSub(page, 'uidB');
+  await expect.poll(async () => (await syncIconState(page)).state).toBe('syncing');
+  await page.waitForTimeout(1100);
+  expect((await syncIconState(page)).state).toBe('syncing');
+  expect(await lastSyncAt(page, 'uidB')).toBe(oldB);
+  // 舊帳號快照也不污染
+  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100, false);
+  await page.waitForTimeout(150);
+  expect((await syncIconState(page)).state).toBe('syncing');
+  expect(await lastSyncAt(page, 'uidB')).toBe(oldB);
+  // B 伺服器確認一致：B 已同步並更新 B 時間，A 時間不變
+  await page.evaluate(() => { window.__fakeFirebase.writeDelayMs = 0; });
+  await emitMenuSnapshot(page, 'uidB', reverse, 100, false);
+  await expect.poll(async () => (await syncIconState(page)).state).toBe('synced');
+  expect(await lastSyncAt(page, 'uidB')).toBeGreaterThan(oldB);
+  expect(await lastSyncAt(page, 'uidA')).toBe(atA);
+  // 登出：圖示隱藏
+  await page.evaluate(() => window.__fakeEmitAuth('guest'));
+  await expect.poll(async () => (await syncIconState(page)).hidden).toBe(true);
+});
+
+test('v17 編輯衝突圖示不標已同步、取消套用雲端後已同步', async ({ page }) => {
+  const reverse = ['chongwu', 'xinghen', 'wanyaoguo', 'shuaguai'];
+  await installMenuFake(page, { uid: 'uidA', orders: {
+    uidA: [['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100]
+  }});
+  await page.goto(BASE);
+  await waitMenuSub(page, 'uidA');
+  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100, false);
+  await expect.poll(async () => (await syncIconState(page)).state).toBe('synced');
+  const syncedAt = await lastSyncAt(page, 'uidA');
+  await page.click('#menu-order-start');
+  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await emitMenuSnapshot(page, 'uidA', reverse, 200, false);
+  await expect(page.locator('#menu-order-status')).toContainText('草稿已保留');
+  expect((await syncIconState(page)).state).toBe('syncing');
+  expect(await lastSyncAt(page, 'uidA')).toBe(syncedAt);
+  await page.click('#sync-status');
+  await expect(page.locator('#sync-popover')).toContainText('同步衝突');
+  await page.click('#menu-order-cancel');
+  await expect.poll(() => cardOrder(page)).toEqual(reverse);
+  await expect.poll(async () => (await syncIconState(page)).state).toBe('synced');
 });

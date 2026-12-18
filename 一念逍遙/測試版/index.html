@@ -172,8 +172,8 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 /* sync status icon */
 </style>
-<link rel="stylesheet" href="shared/common.css?v=20261219g">
-<script src="shared/theme-init.js?v=20261219g"></script>
+<link rel="stylesheet" href="shared/common.css?v=20261219h">
+<script src="shared/theme-init.js?v=20261219h"></script>
 <link rel="stylesheet" href="../bg.css"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('test:currentUid')||'guest';}catch(e){}
@@ -228,7 +228,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   function __showSyncTip(){var wrap=__ensureSyncIcon();if(!wrap)return;var pop=document.getElementById('sync-popover');if(!pop)return;
     __syncManual=false;pop.textContent=__syncDetail();pop.hidden=false;clearTimeout(__syncTipTimer);
     __syncTipTimer=setTimeout(function(){if(!__syncManual)pop.hidden=true;},3000);}
-  window.__syncStatus=function(t){try{var old=document.querySelector('body > #sync-status');if(old)old.remove();
+  window.__syncStatus=function(t,state,uid){try{if(uid&&uid!==window.__authUid)return;var old=document.querySelector('body > #sync-status');if(old)old.remove();
     var text=String(t||'').trim();if(!text)return;var prev=__syncState,prevText=__syncText,next='syncing';
     if(/未登入/.test(text))next='hidden';
     else if(/離線使用中|目前離線|網路中斷|尚未同步/.test(text))next='offline';
@@ -237,24 +237,26 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     else if(/已同步|同步完成/.test(text))next='synced';
     else if(/同步中|登入中|載入|偵測到其他裝置|轉址登入/.test(text))next='syncing';
     else if(!__syncLoggedIn())next='hidden';
+    if(state)next=state;
     __syncState=next;__syncText=text;
     if(next==='synced'){__syncLast=Date.now();try{localStorage.setItem(__syncKey(window.__authUid),String(__syncLast));}catch(e){}}
     __renderSyncIcon();
     if(next==='failed'&&(prev!=='failed'||prevText!==text))__showSyncTip();
     else if(next!=='failed'&&!__syncManual){var pop=document.getElementById('sync-popover');if(pop)pop.hidden=true;clearTimeout(__syncTipTimer);}
   }catch(e){}};
+  function __syncAwaiting(){return !/管理員/.test(decodeURIComponent(location.pathname));}
   function __initSyncIcon(){try{__ensureSyncIcon();
     try{__syncLast=Number(localStorage.getItem(__syncKey(window.__authUid)))||0;}catch(e){}
-    if(__syncState==='hidden'&&__syncLoggedIn()){__syncState=/計算機/.test(location.pathname)?'syncing':(__syncLast?'synced':'unknown');__syncText=__syncState==='syncing'?'同步中…':(__syncState==='synced'?'已同步':'尚無同步紀錄');}
+    if(__syncState==='hidden'&&__syncLoggedIn()){__syncState=__syncAwaiting()?'syncing':(__syncLast?'synced':'unknown');__syncText=__syncState==='syncing'?'同步中…':(__syncState==='synced'?'已同步':'尚無同步紀錄');}
     var st=document.getElementById('auth-status'),auth=document.querySelector('.head-auth'),out=auth?auth.querySelector('[id$="-logout"]'):null;
     function authChanged(){if(!__syncLoggedIn()){__syncState='hidden';__syncText='';}
-      else if(__syncState==='hidden'){__syncState=/計算機/.test(location.pathname)?'syncing':(__syncLast?'synced':'unknown');__syncText=__syncState==='syncing'?'同步中…':(__syncState==='synced'?'已同步':'尚無同步紀錄');}
+      else if(__syncState==='hidden'){try{__syncLast=Number(localStorage.getItem(__syncKey(window.__authUid)))||0;}catch(e){}__syncState=__syncAwaiting()?'syncing':(__syncLast?'synced':'unknown');__syncText=__syncState==='syncing'?'同步中…':(__syncState==='synced'?'已同步':'尚無同步紀錄');}
       __renderSyncIcon();}
     if(window.MutationObserver){var mo=new MutationObserver(authChanged);if(st)mo.observe(st,{childList:true,characterData:true,subtree:true});if(out)mo.observe(out,{attributes:true,attributeFilter:['hidden']});}
-    document.addEventListener('auth-changed',function(e){var next=e&&e.detail?e.detail.uid:'guest';
-      if(!next||next==='guest'){__syncState='hidden';__syncText='';}
-      else{try{__syncLast=Number(localStorage.getItem(__syncKey(next)))||0;}catch(err){}
-        __syncState=/計算機/.test(location.pathname)?'syncing':(__syncLast?'synced':'unknown');__syncText=__syncState==='syncing'?'同步中…':(__syncState==='synced'?'已同步':'尚無同步紀錄');}
+    document.addEventListener('test-auth-changed',function(e){var next=e&&e.detail?e.detail.uid:'guest';
+      if(!next||next==='guest'){__syncState='hidden';__syncText='';__syncLast=0;}
+      else{try{__syncLast=Number(localStorage.getItem(__syncKey(next)))||0;}catch(err){__syncLast=0;}
+        __syncState=__syncAwaiting()?'syncing':(__syncLast?'synced':'unknown');__syncText=__syncState==='syncing'?'同步中…':(__syncState==='synced'?'已同步':'尚無同步紀錄');}
       setTimeout(__renderSyncIcon,0);});
     __renderSyncIcon();}catch(e){}}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',__initSyncIcon);else __initSyncIcon();
@@ -291,7 +293,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
 <nav class="sidebar" id="sidebar"><div class="brand">一念逍遙</div><button type="button" class="btn-collapse" id="btn-collapse" aria-label="收合側欄">◀</button><a href="" class="active">目錄</a><a href="刷怪計算機/" class="sub">刷怪計算機</a><a href="萬妖果計算機/" class="sub">萬妖果計算機</a><a href="星痕計算機/" class="sub">星痕計算機</a><a href="寵物計算機/" class="sub">寵物計算機</a><a href="管理員/" class="admin-only" hidden>管理員</a><a href="管理員/公告設定/" class="sub admin-only" hidden>公告設定</a><a href="管理員/接收的回饋/" class="sub admin-only" hidden>接收的回饋</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
-<script src="shared/menu-order.js?v=20261219g"></script>
+<script src="shared/menu-order.js?v=20261219h"></script>
 
 
 <div class="wrap">
@@ -303,7 +305,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="shared/announcement.js?v=20261219g"></script>
+  </div><script src="shared/announcement.js?v=20261219h"></script>
 
 
   <nav class="list">
@@ -351,7 +353,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 })();
 </script>
 
-<script src="shared/sidebar.js?v=20261219g"></script>
+<script src="shared/sidebar.js?v=20261219h"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>

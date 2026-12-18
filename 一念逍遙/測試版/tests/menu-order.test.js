@@ -1,4 +1,4 @@
-/* v15/v16 首頁目錄自訂排序測試：直接載入 shared/menu-order.js 純函式 +
+/* v15/v16/v17 首頁目錄自訂排序測試：直接載入 shared/menu-order.js 純函式 +
    八頁靜態接入檢查（不連 Firebase、無憑證）。 */
 "use strict";
 const fs = require("fs");
@@ -89,7 +89,7 @@ const pages = [
 pages.forEach(function (rel) {
   const s = fs.readFileSync(path.join(root, rel), "utf8");
   const depth = rel.split("/").length - 1;
-  const expectSrc = "../".repeat(depth) + "shared/menu-order.js?v=20261219g";
+  const expectSrc = "../".repeat(depth) + "shared/menu-order.js?v=20261219h";
   t(rel + " 載入 menu-order", s.includes('src="' + expectSrc + '"'));
   t(rel + " menuOrder 列入私有鍵（UID 隔離）", s.includes("presetOpen|authEmail|menuOrder"));
   t(rel + " 管理員入口仍在", s.includes("admin-only"));
@@ -110,6 +110,32 @@ t("v16 寫入核對 UID/session/generation", js.includes("authMatches(captured.u
 t("v16 同步失敗非空 catch", !js.includes('.catch(function () {})') && js.includes("schedulePushRetry"));
 t("v16 本機失敗保留草稿文案", js.includes("草稿已保留") && js.includes("不要清除本站資料"));
 t("v16 排序狀態提示樣式", css.includes(".menu-order-status.kind-error") && css.includes(".menu-order-status.kind-warning"));
+
+/* v17：首頁同步圖示串接 */
+t("v17 一致可標已同步", api.syncMarkForSnapshot("none", false) === "synced");
+t("v17 採用遠端可標已同步", api.syncMarkForSnapshot("adopt-remote", false) === "synced");
+t("v17 快取快照只同步中", api.syncMarkForSnapshot("wait-server", false) === "syncing");
+t("v17 回寫中只同步中", api.syncMarkForSnapshot("push-local", false) === "syncing");
+t("v17 衝突不標已同步", api.syncMarkForSnapshot("conflict", true) === null);
+t("v17 編輯中一致不標已同步", api.syncMarkForSnapshot("none", true) === null);
+t("v17 編輯中採用不標已同步", api.syncMarkForSnapshot("adopt-remote", true) === null);
+t("v17 回報核對 captured 與 uid", js.includes("authMatches(captured.uid, captured.generation, captured.session)") &&
+  js.includes("window.__syncStatus(text, state, activeUid)"));
+t("v17 只首頁驅動圖示", js.includes("isHomePage()") && js.includes('path.indexOf("計算機") < 0'));
+t("v17 寫入成功才已同步", js.includes("if (isLatest && !sorting) reportSynced(captured)"));
+t("v17 離線狀態", js.includes('reportSync("offline"') && js.includes('addEventListener("offline"'));
+t("v17 衝突狀態文案", js.includes("目錄排序同步衝突"));
+pages.forEach(function (rel) {
+  const s2 = fs.readFileSync(path.join(root, rel), "utf8");
+  t(rel + " v17 圖示事件名正確", s2.includes("addEventListener('test-auth-changed'") &&
+    !s2.includes("addEventListener('auth-changed'"));
+  t(rel + " v17 __syncStatus 明確狀態+uid 防污染",
+    s2.includes("window.__syncStatus=function(t,state,uid)") &&
+    s2.includes("if(uid&&uid!==window.__authUid)return;") && s2.includes("if(state)next=state;"));
+  t(rel + " v17 同步時間測試版+頁面+UID 隔離",
+    s2.includes("'test:shuaguai.lastSyncAt.'+__syncCalcId()+'.'+(uid||'guest')"));
+});
+t("首頁 v17 等待伺服器先同步中", home.includes("__syncAwaiting()?'syncing'"));
 
 console.log("通過 " + pass + " / 失敗 " + fail + " / 總計 " + (pass + fail));
 process.exit(fail ? 1 : 0);
