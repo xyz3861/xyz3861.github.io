@@ -150,3 +150,5 @@ body.menu-sorting .list a.tool.menu-dragging{opacity:.55}
 html[data-theme="dark"] .menu-order-status.kind-error{color:#ff9a8f}
 html[data-theme="dark"] .menu-order-status.kind-warning{color:#ffc65c}
 @media (prefers-color-scheme:dark){html:not([data-theme]) .menu-order-status.kind-error{color:#ff9a8f}html:not([data-theme]) .menu-order-status.kind-warning{color:#ffc65c}}
+
+.test-badge{font-size:.65rem;vertical-align:middle;padding:2px 8px;border:1px solid var(--gold);border-radius:999px;color:var(--gold)}

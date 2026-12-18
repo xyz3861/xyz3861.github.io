@@ -17,7 +17,7 @@ for (const [rel, s] of Object.entries(src)) {
   t(rel + ' JS語法', ok);
   const ids = [...s.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
   t(rel + ' 無重複id', new Set(ids).size === ids.length);
-  t(rel + ' 共用CSS快取版本統一', s.includes('common.css?v=20261219j'));
+  t(rel + ' 共用CSS快取版本統一', s.includes('common.css?v=20261219k'));
   t(rel + ' 無Storage.prototype覆寫', !s.includes('Storage.prototype'));
   t(rel + ' 無eval/document.write', !/eval\(|document\.write/.test(s));
   // 測試版資料隔離：不得出現正式集合寫入（users/ 需排除 users-test）
@@ -67,11 +67,11 @@ t('刷怪除零保護', (atk => atk > 0 ? 100 / atk : 0)(0) === 0);
 // v09：同步時間隔離 + 方案正規化比較
 for (const [rel, s] of Object.entries(src)) {
   t(rel + ' lastSyncAt測試版隔離', !s.includes("'shuaguai.lastSyncAt.'") && s.includes('test:shuaguai.lastSyncAt.'));
-  t(rel + ' 快取版本20261219j', !s.includes('20261218e'));
+  t(rel + ' 快取版本20261219k', !s.includes('20261218e'));
 }
 for (const c of ['刷怪計算機', '萬妖果計算機', '星痕計算機', '寵物計算機']) {
   const s = src[c + '/index.html'];
-  t(c + ' 正規化比較', s.includes('__presetEqual') && s.includes('shared/preset-compare.js?v=20261219j'));
+  t(c + ' 正規化比較', s.includes('__presetEqual') && s.includes('shared/preset-compare.js?v=20261219k'));
   t(c + ' 無順序敏感方案比較', !/JSON\.stringify\(merged\) !== JSON\.stringify/.test(s));
 }
 
@@ -82,6 +82,16 @@ for (const c of ['刷怪計算機', '萬妖果計算機', '星痕計算機', '�
   t(c + ' 無合併後先已同步再回寫', !/setStatus\("已同步[^"]*"\);\s*if \(writeQueued\)/.test(s)
     && !/syncedStatus\(\);\s*queueWrite\(\);/.test(s));
 }
+
+// 管理員雙向切換（測試版側）：返回正式版僅管理員、新分頁、版本識別
+const formalHref={'index.html':'../','刷怪計算機/index.html':'../../','萬妖果計算機/index.html':'../../','星痕計算機/index.html':'../../','寵物計算機/index.html':'../../','管理員/index.html':'../../','管理員/公告設定/index.html':'../../../','管理員/接收的回饋/index.html':'../../../'};
+for(const [rel,href] of Object.entries(formalHref)){
+  const s=src[rel];
+  t(rel+' 返回正式版連結正確',s.includes('href="'+href+'" class="sub admin-only" target="_blank" rel="noopener" hidden>返回正式版'));
+  t(rel+' 測試版識別',s.includes('<span class="test-badge">測試版</span>'));
+}
+t('admin-only依管理員顯示',fs.readFileSync(path.join(BASE,'shared/sidebar.js'),'utf8').includes("querySelectorAll('.admin-only')"));
+t('test-badge樣式',css.includes('.test-badge'));
 
 console.log(`通過 ${pass} / 失敗 ${fail} / 總計 ${pass + fail}`);
 if (failures.length) console.log('失敗項目:\n- ' + failures.join('\n- '));
