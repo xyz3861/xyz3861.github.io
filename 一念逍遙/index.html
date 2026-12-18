@@ -407,6 +407,7 @@ upd();if(st&&window.MutationObserver)new MutationObserver(upd).observe(st,{child
     var v=text.value.trim();if(!v){note.textContent='先寫一點內容再送出。';return;}
     if(!window.firebase||!firebase.apps.length){note.textContent='送出失敗，請稍後再試。';return;}
     var user=firebase.auth().currentUser;
+    if(!user){note.textContent='請先登入才能送出回饋。';return;}
     firebase.firestore().collection('feedback').add({text:v,createdAt:Date.now(),email:user?user.email:''}).then(function(){
       text.value='';note.textContent='已送出，謝謝回饋！';
     }).catch(function(){note.textContent='送出失敗，請稍後再試。';});
