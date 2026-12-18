@@ -697,6 +697,7 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
   }
   function writeCloud() {
     if (!currentUser || !db) return;
+    if (!initialSnapshotSeen) { writeQueued = true; return; }
     var __wuid=currentUser.uid, __wsess=window.__authSessionVersion;
     setStatus("同步中…");
     db.collection("users-test").doc(currentUser.uid).set({
@@ -707,7 +708,12 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
       setStatus("已同步（" + currentUser.email + "），設定會自動同步到其他裝置。");
     }).catch(function (e) { var __perm=/permission-denied|unauthenticated|invalid-argument|not-found|already-exists|failed-precondition|out-of-range|unimplemented|data-loss/.test((e&&e.code)||"");window.__saveError&&window.__saveError(__perm?"同步失敗，請確認登入狀態或權限。":"網路連線異常，將自動重試。");setStatus(__perm?"同步失敗，請確認登入狀態或權限。":"網路連線異常，將自動重試。");__scheduleRetry(e,__wuid,__wsess); });
   }
-  function applyRemote(d) {
+  function applyRemote(d, fromCache) {
+    /* 首次快照來自本機快取時不算初始化完成：快取顯示不存在不代表
+       伺服器沒有資料，不得送出排隊寫入覆蓋雲端；等伺服器確認快照
+       （includeMetadataChanges 會在 metadata 變化時再觸發）。
+       期間手動修改保留在 writeQueued，確認後才送出。 */
+    if (!initialSnapshotSeen && fromCache) { setStatus("同步中…"); return; }
     initialSnapshotSeen = true;
     if (d && d.testWanyaoguoSettings && d.testWanyaoguoDeviceId !== deviceId
         && (d.testWanyaoguoUpdatedAt || 0) > localUpdatedAt) {
@@ -740,8 +746,8 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
     $("btn-head-logout").hidden = !user;
     if (!user) { $("auth-status").textContent = "未登入"; setStatus("未登入，使用本機設定。"); return; }
     setStatus("同步中…");
-    var __uid=user.uid, __sess=window.__authSessionVersion; unsubscribe = db.collection("users-test").doc(user.uid).onSnapshot(function (snap) { if(__sess!==window.__authSessionVersion||!currentUser||currentUser.uid!==__uid)return;
-      applyRemote(snap.exists ? snap.data() : null);
+    var __uid=user.uid, __sess=window.__authSessionVersion; unsubscribe = db.collection("users-test").doc(user.uid).onSnapshot({ includeMetadataChanges: true }, function (snap) { if(__sess!==window.__authSessionVersion||!currentUser||currentUser.uid!==__uid)return;
+      applyRemote(snap.exists ? snap.data() : null, !!(snap.metadata && snap.metadata.fromCache));
     }, function () {
       initialSnapshotSeen = true;
       window.__saveError&&window.__saveError("雲端同步失敗，本機資料已保留");setStatus("同步失敗，離線使用本機設定。");

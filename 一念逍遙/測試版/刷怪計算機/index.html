@@ -1982,6 +1982,7 @@ html[data-theme="dark"] .sidebar{background:#101736}
 
   function writeNow() {
     if (!currentUser) return;
+    if (!initialSnapshotSeen) { writeQueuedBeforeSync = true; return; }
     var __wuid=currentUser.uid, __wsess=window.__authSessionVersion;
     var data = bridge.getData();
     var updatedAt = Math.max(Date.now(), bridge.getLocalUpdatedAt());
@@ -2044,9 +2045,20 @@ html[data-theme="dark"] .sidebar{background:#101736}
   }
   function onSnapshot(snap) {
     if (!currentUser) return;
+    var fromCache = !!(snap.metadata && snap.metadata.fromCache);
+    /* 首次快照若來自本機快取：文件不存在不代表伺服器沒有資料，
+       不得初始化或寫入空白資料；等伺服器確認的快照（metadata 變化會再觸發）。
+       期間手動修改由 queueWrite 排隊保留，確認後才送出。 */
+    if (!initialSnapshotSeen && fromCache) { setStatus("同步中…", false); return; }
     var firstSnapshot = !initialSnapshotSeen;
     initialSnapshotSeen = true;
-    if (!snap.exists) { writeNow(); return; }
+    if (!snap.exists) {
+      /* 伺服器已確認無文件：只有本機已有資料或有待同步手動修改才初始化寫入，
+         純空白不建立空白雲端資料。 */
+      if (writeQueuedBeforeSync || bridge.hasLocalDataAtLoad()) { writeQueuedBeforeSync = false; writeNow(); }
+      else syncedStatus();
+      return;
+    }
     var data = snap.data() || {};
     var remoteUpdatedAt = typeof data.testUpdatedAt === "number" ? data.testUpdatedAt : 0;
     if (data.testDeviceId === bridge.deviceId) { syncedStatus(); if (firstSnapshot) flushQueuedWrite(); return; }
@@ -2093,7 +2105,7 @@ html[data-theme="dark"] .sidebar{background:#101736}
     loginBtn.hidden = true;
     logoutBtn.hidden = false;
     setStatus("同步中…" + (userLabel() ? "（" + userLabel() + "）" : ""), false);
-    var __uid=user.uid, __sess=window.__authSessionVersion; unsubscribe = docRef().onSnapshot(function(snap){if(__sess!==window.__authSessionVersion||!currentUser||currentUser.uid!==__uid)return; onSnapshot(snap);}, function (e) {
+    var __uid=user.uid, __sess=window.__authSessionVersion; unsubscribe = docRef().onSnapshot({ includeMetadataChanges: true }, function(snap){if(__sess!==window.__authSessionVersion||!currentUser||currentUser.uid!==__uid)return; onSnapshot(snap);}, function (e) {
       initialSnapshotSeen = true;
       if (currentUser) setStatus(friendlyError(e), true);
     });
