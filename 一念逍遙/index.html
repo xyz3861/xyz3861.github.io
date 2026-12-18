@@ -405,11 +405,46 @@ upd();if(st&&window.MutationObserver)new MutationObserver(upd).observe(st,{child
   document.getElementById('feedback-cancel').addEventListener('click',function(){panel.hidden=true;});
   document.getElementById('feedback-send').addEventListener('click',function(){
     var v=text.value.trim();if(!v){note.textContent='先寫一點內容再送出。';return;}
-    var subject=encodeURIComponent('一念逍遙計算機回饋');
-    var body=encodeURIComponent(v+'\n\n（來自目錄頁回饋）');
-    window.location.href='mailto:jerry10655156@gmail.com?subject='+subject+'&body='+body;
-    note.textContent='已開啟郵件，送出就完成了，謝謝回饋！';
+    if(!window.firebase||!firebase.apps.length){note.textContent='送出失敗，請稍後再試。';return;}
+    var user=firebase.auth().currentUser;
+    firebase.firestore().collection('feedback').add({text:v,createdAt:Date.now(),email:user?user.email:''}).then(function(){
+      text.value='';note.textContent='已送出，謝謝回饋！';
+    }).catch(function(){note.textContent='送出失敗，請稍後再試。';});
   });
+})();
+</script>
+
+<section class="card" id="feedback-inbox" hidden>
+  <h2>收到的回饋</h2>
+  <div id="feedback-list"></div>
+</section>
+<script>
+(function(){
+  function init(){
+    if(!window.firebase||!firebase.apps.length){setTimeout(init,500);return;}
+    var box=document.getElementById('feedback-inbox'),list=document.getElementById('feedback-list');
+    firebase.auth().onAuthStateChanged(function(user){
+      var isOwner=!!(user&&user.email==='jerry10655156@gmail.com');
+      box.hidden=!isOwner;
+      if(!isOwner)return;
+      firebase.firestore().collection('feedback').orderBy('createdAt','desc').limit(50).onSnapshot(function(snap){
+        list.innerHTML='';
+        if(snap.empty){list.textContent='目前沒有回饋。';return;}
+        snap.forEach(function(doc){
+          var d=doc.data(),row=document.createElement('div');
+          row.style.cssText='border-top:1px solid var(--line);padding:10px 0';
+          var meta=document.createElement('div');meta.className='hint';
+          meta.textContent=new Date(d.createdAt).toLocaleString('zh-TW')+(d.email?'・'+d.email:'・未登入');
+          var body=document.createElement('div');body.textContent=d.text||'';
+          var del=document.createElement('button');del.type='button';del.textContent='刪除';
+          del.style.cssText='margin-top:6px;color:var(--bad);border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:4px 10px;cursor:pointer';
+          del.addEventListener('click',function(){doc.ref.delete();});
+          row.appendChild(meta);row.appendChild(body);row.appendChild(del);list.appendChild(row);
+        });
+      },function(){list.textContent='讀取回饋失敗。';});
+    });
+  }
+  init();
 })();
 </script>
 </body>
