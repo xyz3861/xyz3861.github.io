@@ -217,7 +217,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 <body>
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
-<nav class="sidebar" id="sidebar"><div class="brand">一念逍遙</div><button type="button" class="btn-collapse" id="btn-collapse" aria-label="收合側欄">◀</button><a href="../../">目錄</a><a href="../../刷怪計算機/" class="sub">刷怪計算機</a><a href="../../萬妖果計算機/" class="sub">萬妖果計算機</a><a href="../../星痕計算機/" class="sub">星痕計算機</a><a href="../">管理員</a><a href="" class="sub active">公告設定</a><a href="../接收的回饋/" class="sub">接收的回饋</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
+<nav class="sidebar" id="sidebar"><div class="brand">一念逍遙</div><button type="button" class="btn-collapse" id="btn-collapse" aria-label="收合側欄">◀</button><a href="../../">目錄</a><a href="../../刷怪計算機/" class="sub">刷怪計算機</a><a href="../../萬妖果計算機/" class="sub">萬妖果計算機</a><a href="../../星痕計算機/" class="sub">星痕計算機</a><a href="../" class="admin-only" hidden>管理員</a><a href="" class="sub active admin-only" hidden>公告設定</a><a href="../接收的回饋/" class="sub admin-only" hidden>接收的回饋</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
 
 
 <div class="wrap">
@@ -451,6 +451,24 @@ upd();if(st&&window.MutationObserver)new MutationObserver(upd).observe(st,{child
     });
   }
   init();
+})();
+</script>
+
+<script>
+(function(){
+  function apply(user){
+    var isOwner=!!(user&&user.email==='jerry10655156@gmail.com');
+    document.querySelectorAll('.admin-only').forEach(function(el){el.hidden=!isOwner;});
+    var gate=document.getElementById('admin-gate');
+    if(gate)gate.hidden=isOwner;
+    var main=document.getElementById('admin-main');
+    if(main)main.hidden=!isOwner;
+  }
+  function init(){
+    if(!window.firebase||!firebase.apps.length){setTimeout(init,400);return;}
+    firebase.auth().onAuthStateChanged(apply);
+  }
+  apply(null);init();
 })();
 </script>
 </body>
