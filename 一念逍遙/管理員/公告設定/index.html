@@ -395,7 +395,7 @@ upd();if(st&&window.MutationObserver)new MutationObserver(upd).observe(st,{child
     if(!window.firebase||!firebase.apps.length){setTimeout(init,500);return;}
     var box=document.getElementById('feedback-inbox'),list=document.getElementById('feedback-list');
     firebase.auth().onAuthStateChanged(function(user){
-      var isOwner=!!(user&&user.email==='jerry10655156@gmail.com');
+      var cached='';try{cached=localStorage.getItem('shuaguai.authEmail.v1')||'';}catch(e){} var isOwner=!!((user&&user.email==='jerry10655156@gmail.com')||(!user&&cached==='jerry10655156@gmail.com'));
       box.hidden=!isOwner;
       if(!isOwner)return;
       firebase.firestore().collection('feedback').orderBy('createdAt','desc').limit(50).onSnapshot(function(snap){
@@ -457,7 +457,7 @@ upd();if(st&&window.MutationObserver)new MutationObserver(upd).observe(st,{child
 <script>
 (function(){
   function apply(user){
-    var isOwner=!!(user&&user.email==='jerry10655156@gmail.com');
+    var cached='';try{cached=localStorage.getItem('shuaguai.authEmail.v1')||'';}catch(e){} var isOwner=!!((user&&user.email==='jerry10655156@gmail.com')||(!user&&cached==='jerry10655156@gmail.com'));
     document.querySelectorAll('.admin-only').forEach(function(el){el.hidden=!isOwner;});
     var gate=document.getElementById('admin-gate');
     if(gate)gate.hidden=isOwner;
