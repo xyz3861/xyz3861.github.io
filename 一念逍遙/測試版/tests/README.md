@@ -115,3 +115,17 @@ demo-yinian-test 並注入 useEmulator，SDK 由 node_modules 本機提供，
 
 執行：`npm run test:cross`（run.sh 以 emulators:exec 啟動後跑 Playwright）。
 `test:all` = Node + Playwright UI + Emulator + 跨瀏覽器整合。
+
+## 下一階段（v21）
+
+- 修正四計算機離線重連合併後回寫未確認就顯示已同步：回寫送出期間顯示
+  同步中、不更新最後成功同步時間，伺服器確認（寫入成功）後才已同步。
+- `emulator/cross-browser.spec.js` 新增 4 項：刷怪/萬妖果離線重連回寫未確認、
+  離線編輯後重新整理資料保留、關閉頁面後重新登入（同裝置＋新裝置）資料保留。
+- ESLint：`npm run lint`（設定在測試版根目錄 `eslint.config.js`，檢查 shared 與 tests）。
+- fast-check：`property.test.js` 9 項性質測試（每項 200 組隨機輸入），已納入 `npm test`。
+- 失敗紀錄保存：Playwright Trace/截圖/影片僅失敗保留 + HTML 報告
+  （`tests/playwright.config.js`、`tests/emulator/playwright.config.js`）；
+  `run.sh` 失敗時也把紀錄帶回 tests/。CI 上傳設定見 `emulator/github-actions.yml`
+  範例（需手動更新根目錄 workflow，Artifacts 保存 14 天）。
+- `test:all` = ESLint + Node（含 fast-check）+ Playwright UI + Emulator + 跨裝置。

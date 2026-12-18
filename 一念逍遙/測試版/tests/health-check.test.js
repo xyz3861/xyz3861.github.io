@@ -5,7 +5,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const BASE = path.join(__dirname, '..');
 let pass = 0, fail = 0; const failures = [];
 function t(name, cond) { if (cond) pass++; else { fail++; failures.push(name); } }
-function walk(d) { return fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? (e.name==='node_modules'?[]:walk(path.join(d, e.name))) : [path.join(d, e.name)]); }
+function walk(d) { return fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? (['node_modules','test-results','playwright-report'].includes(e.name)?[]:walk(path.join(d, e.name))) : [path.join(d, e.name)]); }
 const pages = walk(BASE).filter(f => f.endsWith('index.html')).sort();
 t('八頁存在', pages.length === 8);
 const src = {}; pages.forEach(p => src[path.relative(BASE, p)] = fs.readFileSync(p, 'utf8'));
@@ -73,6 +73,14 @@ for (const c of ['刷怪計算機', '萬妖果計算機', '星痕計算機', '�
   const s = src[c + '/index.html'];
   t(c + ' 正規化比較', s.includes('__presetEqual') && s.includes('shared/preset-compare.js?v=20261219j'));
   t(c + ' 無順序敏感方案比較', !/JSON\.stringify\(merged\) !== JSON\.stringify/.test(s));
+}
+
+// 下一階段：離線重連回寫未確認不得標已同步（四計算機）
+for (const c of ['刷怪計算機', '萬妖果計算機', '星痕計算機', '寵物計算機']) {
+  const s = src[c + '/index.html'];
+  t(c + ' 回寫未確認不標已同步', s.includes('回寫未確認前不標已同步'));
+  t(c + ' 無合併後先已同步再回寫', !/setStatus\("已同步[^"]*"\);\s*if \(writeQueued\)/.test(s)
+    && !/syncedStatus\(\);\s*queueWrite\(\);/.test(s));
 }
 
 console.log(`通過 ${pass} / 失敗 ${fail} / 總計 ${pass + fail}`);

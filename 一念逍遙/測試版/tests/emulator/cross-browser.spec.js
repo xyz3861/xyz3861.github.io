@@ -448,3 +448,101 @@ test('首頁目錄排序與同步狀態：雙裝置畫面/本機/Emulator 一致
   await expectSyncState(b.page, 'synced');
   await a.context.close(); await b.context.close();
 });
+
+// ---- 下一階段補測：離線重連回寫未確認 / 離線重新整理 / 關閉重登 ----
+async function lastSyncAtCalc(page, uid, calc) {
+  return page.evaluate(([u, p]) =>
+    Number(localStorage.getItem(`test:shuaguai.lastSyncAt.${p}.${u}`)) || 0, [uid, calc.prefix]);
+}
+
+for (const calc of [CALCS[0], CALCS[1]]) {
+  test(`${calc.name} 離線重連回寫未確認：不顯示已同步、不更新同步時間，確認後才已同步`, async ({ browser }) => {
+    const user = await makeUser('alice@example.test');
+    const a = await newDevice(browser);
+    const b = await newDevice(browser);
+    await openCalc(a.page, calc); await signIn(a.page, user);
+    await openCalc(b.page, calc); await signIn(b.page, user);
+    await setProbe(a.page, calc, calc.probe.v1);
+    await createPreset(a.page, '基準方案');
+    await expectThreeWay(b.page, user.uid, calc, [{ name: '基準方案', probe: calc.probe.v1 }]);
+    await expectSyncState(a.page, 'synced');
+    const syncedAt = await lastSyncAtCalc(a.page, user.uid, calc);
+    expect(syncedAt).toBeGreaterThan(0);
+    // 攔截回寫並延遲，模擬重連後伺服器尚未確認
+    let delayWrite = false;
+    await a.context.route('**/google.firestore.v1.Firestore/Write**', async route => {
+      if (delayWrite) await new Promise(r => setTimeout(r, 6000));
+      return route.continue();
+    });
+    await a.context.setOffline(true);
+    await setProbe(a.page, calc, calc.probe.v2);
+    await createPreset(a.page, '離線回寫方案');
+    await a.page.waitForTimeout(2000);
+    delayWrite = true;
+    await a.context.setOffline(false);
+    // 合併完成、回寫送出但未確認期間：不得已同步、時間不得更新、雲端尚無新方案
+    await a.page.waitForTimeout(3000);
+    expect(await syncState(a.page), '回寫未確認不得顯示已同步').not.toBe('synced');
+    expect(await lastSyncAtCalc(a.page, user.uid, calc)).toBe(syncedAt);
+    const docDuring = await emuDoc(user.uid);
+    expect((docDuring[calc.field] || []).map(p => p.name)).toEqual(['基準方案']);
+    // 伺服器確認後才已同步並更新時間，雙裝置三處一致
+    const expected = [{ name: '基準方案', probe: calc.probe.v1 }, { name: '離線回寫方案', probe: calc.probe.v2 }];
+    await expectThreeWay(b.page, user.uid, calc, expected);
+    await expectThreeWay(a.page, user.uid, calc, expected);
+    await expectSyncState(a.page, 'synced');
+    await expect.poll(() => lastSyncAtCalc(a.page, user.uid, calc), { timeout: 20000 })
+      .toBeGreaterThan(syncedAt);
+    await a.context.close(); await b.context.close();
+  });
+}
+
+test('離線編輯後重新整理：本機資料保留，重連後同步至另一裝置', async ({ browser }) => {
+  const user = await makeUser('alice@example.test');
+  const calc = CALCS[2];
+  const a = await newDevice(browser);
+  const b = await newDevice(browser);
+  await openCalc(a.page, calc); await signIn(a.page, user);
+  await openCalc(b.page, calc); await signIn(b.page, user);
+  await setProbe(a.page, calc, calc.probe.v1);
+  await createPreset(a.page, '整理前方案');
+  await expectThreeWay(b.page, user.uid, calc, [{ name: '整理前方案', probe: calc.probe.v1 }]);
+  await a.context.setOffline(true);
+  await setProbe(a.page, calc, calc.probe.v2);
+  await createPreset(a.page, '離線整理方案');
+  await a.page.waitForTimeout(2000);
+  const localBefore = await localPresets(a.page, user.uid, calc);
+  expect((localBefore || []).map(p => p.name).sort()).toEqual(['整理前方案', '離線整理方案']);
+  // 離線重新整理（頁面可能由快取載入或載入失敗，皆不得遺失本機資料）
+  await a.page.reload({ waitUntil: 'commit', timeout: 15000 }).catch(() => {});
+  await a.page.waitForTimeout(2000);
+  await a.context.setOffline(false);
+  await openCalc(a.page, calc);
+  await signIn(a.page, user);
+  const expected = [{ name: '整理前方案', probe: calc.probe.v1 }, { name: '離線整理方案', probe: calc.probe.v2 }];
+  await expectThreeWay(a.page, user.uid, calc, expected);
+  await expectThreeWay(b.page, user.uid, calc, expected);
+  await a.context.close(); await b.context.close();
+});
+
+test('關閉頁面後重新登入：同裝置與新裝置資料皆保留', async ({ browser }) => {
+  const user = await makeUser('alice@example.test');
+  const calc = CALCS[3];
+  const a = await newDevice(browser);
+  const b = await newDevice(browser);
+  await openCalc(a.page, calc); await signIn(a.page, user);
+  await setProbe(a.page, calc, calc.probe.v1);
+  await createPreset(a.page, '關閉保留方案');
+  await expectThreeWay(a.page, user.uid, calc, [{ name: '關閉保留方案', probe: calc.probe.v1 }]);
+  // 關閉頁面 → 同 context 重開 → 登出再登入
+  await a.page.close();
+  a.page = await a.context.newPage();
+  await openCalc(a.page, calc);
+  await a.page.evaluate(async () => { await firebase.auth().signOut(); });
+  await signIn(a.page, user);
+  await expectThreeWay(a.page, user.uid, calc, [{ name: '關閉保留方案', probe: calc.probe.v1 }]);
+  // 全新裝置（無本機資料）登入，雲端資料保留
+  await openCalc(b.page, calc); await signIn(b.page, user);
+  await expectThreeWay(b.page, user.uid, calc, [{ name: '關閉保留方案', probe: calc.probe.v1 }]);
+  await a.context.close(); await b.context.close();
+});

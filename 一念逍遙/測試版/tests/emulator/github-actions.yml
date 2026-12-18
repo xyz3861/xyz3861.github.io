@@ -13,5 +13,30 @@ jobs:
         working-directory: 一念逍遙/測試版/tests
       - run: npx playwright install --with-deps chromium
         working-directory: 一念逍遙/測試版/tests
-      - run: npm run test:all
+      - name: ESLint
+        run: npm run lint
         working-directory: 一念逍遙/測試版/tests
+      - name: Node 自動化測試（含 fast-check）
+        run: npm test
+        working-directory: 一念逍遙/測試版/tests
+      - name: Playwright 瀏覽器測試
+        run: npm run test:ui
+        working-directory: 一念逍遙/測試版/tests
+      - name: Firebase Emulator 測試
+        run: npm run test:emulator
+        working-directory: 一念逍遙/測試版/tests
+      - name: Firebase 跨裝置整合測試
+        run: npm run test:cross
+        working-directory: 一念逍遙/測試版/tests
+      - name: 保存失敗紀錄（Trace/截圖/報告）
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-failure-records
+          retention-days: 14
+          if-no-files-found: ignore
+          path: |
+            一念逍遙/測試版/tests/test-results
+            一念逍遙/測試版/tests/playwright-report
+            一念逍遙/測試版/tests/emulator/test-results
+            一念逍遙/測試版/tests/emulator/playwright-report

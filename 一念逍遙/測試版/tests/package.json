@@ -1,19 +1,23 @@
 {
   "name": "yinian-test-version-tests",
   "private": true,
-  "version": "0.20.0",
+  "version": "0.21.0",
   "description": "一念逍遙測試版自動化測試（靜態健檢 + 方案同步回歸），不連 Firebase、無任何憑證",
   "scripts": {
-    "test": "node health-check.test.js && node preset-sync.test.js && node ui-regression.test.js && node storage-failure.test.js && node menu-order.test.js",
+    "test": "node health-check.test.js && node preset-sync.test.js && node ui-regression.test.js && node storage-failure.test.js && node menu-order.test.js && node property.test.js",
     "test:ui": "playwright test ui-playwright.spec.js",
     "test:emulator": "bash emulator/run.sh",
-    "test:all": "npm test && npm run test:ui && npm run test:emulator && npm run test:cross",
-    "test:cross": "bash emulator/run.sh cross"
+    "test:all": "npm run lint && npm test && npm run test:ui && npm run test:emulator && npm run test:cross",
+    "test:cross": "bash emulator/run.sh cross",
+    "lint": "cd .. && tests/node_modules/.bin/eslint shared/*.js tests/*.js tests/emulator/*.js",
+    "test:property": "node property.test.js"
   },
   "devDependencies": {
-    "@playwright/test": "^1.49.0",
-    "firebase-tools": "^13.0.0",
     "@firebase/rules-unit-testing": "^3.0.0",
-    "firebase": "^10.14.1"
+    "@playwright/test": "^1.49.0",
+    "eslint": "^9.39.5",
+    "fast-check": "^3.23.2",
+    "firebase": "^10.14.1",
+    "firebase-tools": "^13.0.0"
   }
 }

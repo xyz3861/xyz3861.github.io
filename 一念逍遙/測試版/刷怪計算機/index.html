@@ -2014,6 +2014,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
         storeSet(UPDATED_KEY, String(localUpdatedAt));
         if (cloudQueueHandler) { try { cloudQueueHandler(); } catch (e) { /* sync errors stay in sync bar */ } }
       }
+      return needPushBack;
     }
   };
 
@@ -2252,8 +2253,8 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
     if (isEditing()) { retryTimer = setTimeout(applyPendingRemote, 1200); return; }
     var remote = pendingRemote;
     pendingRemote = null;
-    bridge.applyRemote(remote.data, remote.updatedAt);
-    syncedStatus();
+    if (!bridge.applyRemote(remote.data, remote.updatedAt)) syncedStatus();
+    else setStatus("同步中…", false); /* 回寫未確認前不標已同步 */
   }
 
   function flushQueuedWrite() {
@@ -2283,11 +2284,11 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
          避免 Firestore 離線佇列重連時以舊方案蓋掉雲端刪除。 */
       offlineWritePending = false;
       bridge.applyRemote(data, remoteUpdatedAt);
-      syncedStatus();
+      setStatus("同步中…", false); /* 離線重連回寫未確認前不標已同步 */
       queueWrite();
       return;
     }
-    if (data.testDeviceId === bridge.deviceId) { syncedStatus(); if (firstSnapshot) flushQueuedWrite(); return; }
+    if (data.testDeviceId === bridge.deviceId) { if (firstSnapshot && writeQueuedBeforeSync) { setStatus("同步中…", false); flushQueuedWrite(); } else syncedStatus(); return; }
     if (!bridge.hasLocalDataAtLoad() && (data.testSettings || data.testPresets)) {
       /* 全新裝置第一次登入：雲端已有資料就直接載入，
          不讓本機空白預設（或登入前誤觸的變更）蓋掉雲端設定與方案。 */

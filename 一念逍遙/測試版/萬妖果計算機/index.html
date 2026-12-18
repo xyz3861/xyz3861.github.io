@@ -834,7 +834,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       var merged = window.__wyPresets.merge(d.testWanyaoguoPresets, d.testWanyaoguoPresetsBackup, d.testWanyaoguoDeletedPresets);
       var __pdata = window.__wyPresets.get();
       if (!window.__presetEqual(merged, d.testWanyaoguoPresets || [])
-          || !window.__presetEqual(__pdata.deleted, d.testWanyaoguoDeletedPresets || [])) queueWrite(); /* v12 方案與刪除紀錄皆正規化比較 */
+          || !window.__presetEqual(__pdata.deleted, d.testWanyaoguoDeletedPresets || [])) writeQueued = true; /* v12 方案與刪除紀錄皆正規化比較；回寫未確認前不標已同步 */
     }
     var __offIds=window.__offlineEditedFields?Object.keys(window.__offlineEditedFields):[];
     if (__offIds.length && d && d.testWanyaoguoSettings) {
@@ -851,8 +851,8 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
         lsSet("wanyaoguo.updatedAt.v1", localUpdatedAt);
     }
     offlineWritePending = false;
-    setStatus("已同步（" + currentUser.email + "），設定會自動同步到其他裝置。");
-    if (writeQueued) { writeQueued = false; queueWrite(); }
+    if (writeQueued) { writeQueued = false; setStatus("同步中…"); queueWrite(); }
+    else setStatus("已同步（" + currentUser.email + "），設定會自動同步到其他裝置。");
   }
   if (!window.firebase) return;
   try { firebase.app(); } catch (e) { try { firebase.initializeApp({
