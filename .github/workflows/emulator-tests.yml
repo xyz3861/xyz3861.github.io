@@ -58,3 +58,5 @@ jobs:
 
       - name: Firebase Emulator 測試
         run: npm run test:emulator
+      - name: Firebase 跨裝置整合測試
+        run: npm run test:cross
