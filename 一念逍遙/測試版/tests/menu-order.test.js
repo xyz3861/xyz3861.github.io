@@ -89,7 +89,7 @@ const pages = [
 pages.forEach(function (rel) {
   const s = fs.readFileSync(path.join(root, rel), "utf8");
   const depth = rel.split("/").length - 1;
-  const expectSrc = "../".repeat(depth) + "shared/menu-order.js?v=20261219h";
+  const expectSrc = "../".repeat(depth) + "shared/menu-order.js?v=20261219i";
   t(rel + " 載入 menu-order", s.includes('src="' + expectSrc + '"'));
   t(rel + " menuOrder 列入私有鍵（UID 隔離）", s.includes("presetOpen|authEmail|menuOrder"));
   t(rel + " 管理員入口仍在", s.includes("admin-only"));
@@ -137,6 +137,14 @@ pages.forEach(function (rel) {
 });
 t("首頁 v17 等待伺服器先同步中", home.includes("__syncAwaiting()?'syncing'"));
 
+
+/* v18：hasPendingWrites 未確認快照 */
+t("v18 pending 一致也不標已同步", api.decideSnapshot({ fromCache: false, hasPendingWrites: true, localUpdatedAt: 100, remoteUpdatedAt: 100, sameOrder: true }) === "wait-server");
+t("v18 pending 較新遠端不採用", api.decideSnapshot({ fromCache: false, hasPendingWrites: true, localUpdatedAt: 100, remoteUpdatedAt: 200, sameOrder: false }) === "wait-server");
+t("v18 pending 編輯中不覆草稿", api.decideSnapshot({ fromCache: false, hasPendingWrites: true, sorting: true, localUpdatedAt: 100, remoteUpdatedAt: 200, sameOrder: false }) === "wait-server");
+t("v18 無 pending 確認一致", api.decideSnapshot({ fromCache: false, hasPendingWrites: false, localUpdatedAt: 100, remoteUpdatedAt: 100, sameOrder: true }) === "none");
+t("v18 handleSnapshot 讀 hasPendingWrites", js.includes("snap.metadata.hasPendingWrites") && js.includes("hasPendingWrites: hasPendingWrites"));
 console.log("通過 " + pass + " / 失敗 " + fail + " / 總計 " + (pass + fail));
 process.exit(fail ? 1 : 0);
+
 

@@ -374,13 +374,13 @@ async function installMenuFake(page, seed) {
           state.currentUser = uid === 'guest' ? null : { uid: uid, email: uid + '@example.test' };
           state.authCbs.slice().forEach(function (cb) { cb(state.currentUser); });
         };
-        window.__fakeEmitDoc = function (collection, id, data, fromCache) {
+        window.__fakeEmitDoc = function (collection, id, data, fromCache, hasPendingWrites) {
           var key = collection + '/' + id;
           (state.subs[key] || []).slice().forEach(function (entry) {
             entry.cb({
               exists: !!data,
               data: function () { return data; },
-              metadata: { fromCache: !!fromCache, hasPendingWrites: false }
+              metadata: { fromCache: !!fromCache, hasPendingWrites: !!hasPendingWrites }
             });
           });
         };
@@ -402,11 +402,11 @@ async function sidebarOrder(page) {
 async function waitMenuSub(page, uid) {
   await page.waitForFunction(u => window.__fakeSubCount && window.__fakeSubCount('users-test', u) > 0, uid);
 }
-async function emitMenuSnapshot(page, uid, order, updatedAt, fromCache) {
-  await page.evaluate(({ uid, order, updatedAt, fromCache }) => {
+async function emitMenuSnapshot(page, uid, order, updatedAt, fromCache, hasPendingWrites) {
+  await page.evaluate(({ uid, order, updatedAt, fromCache, hasPendingWrites }) => {
     window.__fakeEmitDoc('users-test', uid,
-      order ? { testMenuOrder: order, testMenuOrderUpdatedAt: updatedAt } : null, fromCache);
-  }, { uid, order, updatedAt, fromCache });
+      order ? { testMenuOrder: order, testMenuOrderUpdatedAt: updatedAt } : null, fromCache, hasPendingWrites);
+  }, { uid, order, updatedAt, fromCache, hasPendingWrites });
 }
 
 test('v16 目錄排序期間切換帳號與登出：取消草稿並載入新帳號順序', async ({ page }) => {
@@ -672,4 +672,49 @@ test('v17 編輯衝突圖示不標已同步、取消套用雲端後已同步', a
   await page.click('#menu-order-cancel');
   await expect.poll(() => cardOrder(page)).toEqual(reverse);
   await expect.poll(async () => (await syncIconState(page)).state).toBe('synced');
+});
+
+// ---- v18 新增：hasPendingWrites 未確認快照 ----
+test('v18 未確認快照不標已同步，寫入拒絕保留舊時間', async ({ page }) => {
+  const order = ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'];
+  const draft = ['wanyaoguo', 'shuaguai', 'xinghen', 'chongwu'];
+  await installMenuFake(page, { uid: 'uidA', orders: { uidA: [order, 100] } });
+  await page.goto(BASE);
+  await waitMenuSub(page, 'uidA');
+  await emitMenuSnapshot(page, 'uidA', order, 100, false, false);
+  await expect.poll(async () => (await syncIconState(page)).state).toBe('synced');
+  const syncedAt = await lastSyncAt(page, 'uidA');
+  await page.evaluate(() => { window.__fakeFirebase.writeFailures = 1; window.__fakeFirebase.writeDelayMs = 600; });
+  await page.click('#menu-order-start');
+  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.click('#menu-order-done');
+  const local = await page.evaluate(() => JSON.parse(localStorage.getItem('test:uidA:shuaguai.menuOrder.v1')));
+  await emitMenuSnapshot(page, 'uidA', draft, local.updatedAt, false, true);
+  await page.waitForTimeout(150);
+  expect((await syncIconState(page)).state).toBe('syncing');
+  expect(await lastSyncAt(page, 'uidA')).toBe(syncedAt);
+  await expect.poll(async () => (await syncIconState(page)).state, { timeout: 5000 }).toBe('failed');
+  expect(await lastSyncAt(page, 'uidA')).toBe(syncedAt);
+});
+
+test('v18 未確認快照後寫入成功才標已同步並更新時間', async ({ page }) => {
+  const order = ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'];
+  const draft = ['wanyaoguo', 'shuaguai', 'xinghen', 'chongwu'];
+  await installMenuFake(page, { uid: 'uidA', orders: { uidA: [order, 100] } });
+  await page.goto(BASE);
+  await waitMenuSub(page, 'uidA');
+  await emitMenuSnapshot(page, 'uidA', order, 100, false, false);
+  await expect.poll(async () => (await syncIconState(page)).state).toBe('synced');
+  const syncedAt = await lastSyncAt(page, 'uidA');
+  await page.evaluate(() => { window.__fakeFirebase.writeDelayMs = 600; });
+  await page.click('#menu-order-start');
+  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.click('#menu-order-done');
+  const local = await page.evaluate(() => JSON.parse(localStorage.getItem('test:uidA:shuaguai.menuOrder.v1')));
+  await emitMenuSnapshot(page, 'uidA', draft, local.updatedAt, false, true);
+  await page.waitForTimeout(150);
+  expect((await syncIconState(page)).state).toBe('syncing');
+  expect(await lastSyncAt(page, 'uidA')).toBe(syncedAt);
+  await expect.poll(async () => (await syncIconState(page)).state, { timeout: 5000 }).toBe('synced');
+  expect(await lastSyncAt(page, 'uidA')).toBeGreaterThan(syncedAt);
 });

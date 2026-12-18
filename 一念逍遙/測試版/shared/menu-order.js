@@ -1,6 +1,7 @@
 /* v15 首頁目錄自訂排序：卡片與側欄順序一致。
    v16：帳號切換取消編輯、伺服器快照確認後才回寫、編輯衝突保留草稿、
    同步失敗明確狀態與有限重試、本機儲存失敗保留草稿。
+   v18：hasPendingWrites 未確認快照不標已同步。
    v17：首頁雲端圖示串接——等待伺服器/寫入中顯示同步中，伺服器確認一致、
    採用雲端或寫入成功才顯示已同步並更新首頁（home）最後成功同步時間；
    快取快照、失敗、離線、衝突不標已同步；回報核對 UID/session/generation，
@@ -51,7 +52,7 @@
      先保留草稿並記為衝突；其餘依 updatedAt 判定採用或回寫。 */
   function decideSnapshot(input) {
     input = input || {};
-    if (input.fromCache) return "wait-server";
+    if (input.fromCache || input.hasPendingWrites) return "wait-server";
     var localAt = Number(input.localUpdatedAt) || 0;
     var remoteAt = Number(input.remoteUpdatedAt) || 0;
     var same = !!input.sameOrder;
@@ -362,11 +363,13 @@
   function handleSnapshot(uid, generation, session, snap) {
     if (!authMatches(uid, generation, session)) return;
     var fromCache = !!(snap && snap.metadata && snap.metadata.fromCache);
+    var hasPendingWrites = !!(snap && snap.metadata && snap.metadata.hasPendingWrites);
     var d = snap && snap.exists ? snap.data() : null;
     var remoteOrder = d && Array.isArray(d.testMenuOrder) ? normalize(d.testMenuOrder) : null;
     var remoteAt = d && typeof d.testMenuOrderUpdatedAt === "number" ? d.testMenuOrderUpdatedAt : 0;
     var action = decideSnapshot({
       fromCache: fromCache,
+      hasPendingWrites: hasPendingWrites,
       sorting: sorting,
       localUpdatedAt: localUpdatedAt,
       remoteUpdatedAt: remoteAt,
