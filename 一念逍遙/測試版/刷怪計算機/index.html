@@ -401,9 +401,75 @@ html[data-theme="dark"] .sidebar{background:#101736}
     uid=next;window.__authUid=next;window.__authSessionVersion++;
     try{localStorage.setItem('test:currentUid',next);}catch(e){}
     if(window.__clearWriteTimer)window.__clearWriteTimer();
-    document.dispatchEvent(new CustomEvent('test-auth-changed',{detail:{uid:next,session:window.__authSessionVersion}}));
+    if(window.__lockForCloudLoad)window.__lockForCloudLoad(next);document.dispatchEvent(new CustomEvent('test-auth-changed',{detail:{uid:next,session:window.__authSessionVersion}}));
     return true;
   };
+
+  /* 首次雲端載入鎖定：已登入且首次伺服器快照未完成前，
+     停用會觸發儲存的欄位與方案，避免本機空白/舊值搶先產生
+     新修改時間、覆蓋雲端既有資料。訪客不受影響。 */
+  window.__cloudLocked=false; window.__offlineMode=false;
+  window.__offlineEditedFields={};
+  var __lockTimer=null, __lockUid=null, __prevDisabled=[], __lockObs=null;
+  function __lockEls(){
+    return Array.prototype.slice.call(document.querySelectorAll('input,select,textarea,button')).filter(function(el){
+      if(el.id==='btn-head-login'||el.id==='btn-head-logout'||el.id==='btn-menu'||el.id==='btn-collapse'||el.id==='btn-theme'||el.id==='announce-close')return false;
+      if(el.closest&&el.closest('.sidebar'))return false;
+      if(el.id==='cloud-lock-retry'||el.id==='cloud-lock-offline')return false;
+      return true;
+    });
+  }
+  function __lockBanner(show,timeout){
+    var d=document.getElementById('cloud-lock-banner');
+    if(!d){d=document.createElement('div');d.id='cloud-lock-banner';
+      d.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:10000;background:rgba(20,26,48,.96);color:#f2e7c9;border:1px solid #d9b45b;padding:10px 16px;border-radius:12px;font-size:.9rem;text-align:center;max-width:92vw;box-shadow:0 4px 18px rgba(0,0,0,.4)';
+      d.innerHTML='<div id="cloud-lock-text"></div><div id="cloud-lock-actions" hidden style="margin-top:8px"><button type="button" id="cloud-lock-retry">重試載入</button> <button type="button" id="cloud-lock-offline">離線使用</button></div>';
+      document.body.appendChild(d);
+      document.getElementById('cloud-lock-retry').addEventListener('click',function(){location.reload();});
+      document.getElementById('cloud-lock-offline').addEventListener('click',function(){window.__cloudOfflineUnlock();});
+    }
+    d.hidden=!show;
+    if(show){document.getElementById('cloud-lock-text').textContent=timeout?'雲端資料載入逾時或失敗，可重試，或先離線使用（重新連線會先載入雲端再合併）。':'正在載入您的雲端資料，請稍候……';
+      document.getElementById('cloud-lock-actions').hidden=!timeout;}
+  }
+  function __applyLock(){
+    __prevDisabled=[];
+    __lockEls().forEach(function(el){if(!el.disabled){__prevDisabled.push(el);el.disabled=true;}});
+    __lockBanner(true,false);
+    /* 鎖定期間動態產生的方案按鈕等也要停用 */
+    if(window.MutationObserver&&!__lockObs){__lockObs=new MutationObserver(function(){if(!window.__cloudLocked)return;__lockEls().forEach(function(el){if(!el.disabled){__prevDisabled.push(el);el.disabled=true;}});});__lockObs.observe(document.body,{childList:true,subtree:true});}
+  }
+  function __releaseLock(){
+    if(__lockObs){__lockObs.disconnect();__lockObs=null;}
+    __prevDisabled.forEach(function(el){el.disabled=false;});__prevDisabled=[];
+    __lockBanner(false,false);
+  }
+  window.__lockForCloudLoad=function(u){
+    if(!u||u==='guest'){clearTimeout(__lockTimer);window.__cloudLocked=false;window.__offlineMode=false;if(document.body)__releaseLock();return;}
+    __lockUid=u;window.__cloudLocked=true;window.__offlineMode=false;window.__offlineEditedFields={};
+    if(document.body)__applyLock();else document.addEventListener('DOMContentLoaded',function(){if(window.__cloudLocked)__applyLock();});
+    clearTimeout(__lockTimer);
+    __lockTimer=setTimeout(function(){
+      if(window.__cloudLocked&&__lockUid===window.__authUid)__lockBanner(true,true);
+    },10000);
+  };
+  window.__cloudInitDone=function(){
+    clearTimeout(__lockTimer);
+    var was=window.__cloudLocked;
+    window.__cloudLocked=false;
+    if(was||document.getElementById('cloud-lock-banner'))__releaseLock();
+  };
+  window.__cloudLoadFailed=function(){if(window.__cloudLocked)__lockBanner(true,true);};
+  window.__cloudOfflineUnlock=function(){
+    clearTimeout(__lockTimer);
+    window.__cloudLocked=false;window.__offlineMode=true;
+    try{if(window.__shuaguaiSyncBridge&&window.__shuaguaiSyncBridge.getState)window.__offlineBaseState=window.__shuaguaiSyncBridge.getState();}catch(e){}
+    __releaseLock();
+    if(window.__syncStatus)window.__syncStatus('離線使用中，尚未同步；重新連線會先載入雲端再合併。');
+  };
+  document.addEventListener('input',function(e){
+    if(window.__offlineMode&&e.target&&e.target.id)window.__offlineEditedFields[e.target.id]=true;
+  },true);
   function watchAuth(){
     if(!window.firebase||!firebase.apps||!firebase.apps.length){setTimeout(watchAuth,500);return;}
     firebase.auth().onAuthStateChanged(function(user){
@@ -411,6 +477,7 @@ html[data-theme="dark"] .sidebar{background:#101736}
     });
   }
   watchAuth();
+  if(uid!=='guest')window.__lockForCloudLoad(uid);
   document.addEventListener('change',function(e){
     var t=e.target;if(!t||t.type!=='number'||t.value==='')return;
     var v=Number(t.value);if(!isFinite(v)){t.value='';return;}
@@ -1742,12 +1809,13 @@ html[data-theme="dark"] .sidebar{background:#101736}
     applyRemote: function (data, remoteUpdatedAt) {
       hadLocalDataAtLoad = true;
       applyingRemote = true;
-      var needPushBack = false;
+      var needPushBack = false; var __offlineMerged = false;
       try {
         if (shareMode) {
           /* 分享模式：保留連結裡的設定，只合併方案，不覆蓋也不推回雲端。 */
         } else if (data && data.testSettings) {
           var remoteState = sanitizeState(clone(data.testSettings));
+          if (window.__offlineBaseState) { var __cur = clone(state); Object.keys(__cur).forEach(function(k){ if (JSON.stringify(__cur[k]) !== JSON.stringify(window.__offlineBaseState[k])) remoteState[k] = __cur[k]; }); window.__offlineBaseState = null; window.__offlineMode = false; window.__offlineEditedFields = {}; __offlineMerged = true; }
           state = remoteState;
         }
         /* 方案不直接覆寫，改與本機合併：雲端若是空列表而本機有方案，
@@ -1765,8 +1833,8 @@ html[data-theme="dark"] .sidebar{background:#101736}
         deletedPresets = merged.deletedPresets;
         if (presets.length > 0) storeSet(PRESETS_BACKUP_KEY, JSON.stringify(presets));
         storeSet(DELETED_PRESETS_KEY, JSON.stringify(deletedPresets));
-        needPushBack = !shareMode && (JSON.stringify(presets) !== JSON.stringify(remotePresets) ||
-          JSON.stringify(deletedPresets) !== JSON.stringify(remoteDeleted));
+        needPushBack = __offlineMerged || (!shareMode && (JSON.stringify(presets) !== JSON.stringify(remotePresets) ||
+          JSON.stringify(deletedPresets) !== JSON.stringify(remoteDeleted)));
         /* 遠端設定是已同步的狀態，不算未儲存：以它為基準，
            若與某方案完全相同就認那個方案為目前方案。 */
         pendingUnsaved = null;
@@ -2028,7 +2096,7 @@ html[data-theme="dark"] .sidebar{background:#101736}
   function applyPendingRemote() {
     retryTimer = null;
     if (!pendingRemote || !currentUser) { pendingRemote = null; return; }
-    if (bridge.hasLocalDataAtLoad() && pendingRemote.updatedAt <= bridge.getLocalUpdatedAt()) {
+    if (bridge.hasLocalDataAtLoad() && pendingRemote.updatedAt <= bridge.getLocalUpdatedAt() && !(window.__offlineEditedFields && Object.keys(window.__offlineEditedFields).length)) {
       pendingRemote = null;
       queueWrite();
       return;
@@ -2051,7 +2119,7 @@ html[data-theme="dark"] .sidebar{background:#101736}
        期間手動修改由 queueWrite 排隊保留，確認後才送出。 */
     if (!initialSnapshotSeen && fromCache) { setStatus("同步中…", false); return; }
     var firstSnapshot = !initialSnapshotSeen;
-    initialSnapshotSeen = true;
+    initialSnapshotSeen = true; if(window.__cloudInitDone)window.__cloudInitDone();
     if (!snap.exists) {
       /* 伺服器已確認無文件：只有本機已有資料或有待同步手動修改才初始化寫入，
          純空白不建立空白雲端資料。 */
@@ -2067,7 +2135,7 @@ html[data-theme="dark"] .sidebar{background:#101736}
          不讓本機空白預設（或登入前誤觸的變更）蓋掉雲端設定與方案。 */
       pendingRemote = { data: data, updatedAt: remoteUpdatedAt };
       applyPendingRemote();
-    } else if (remoteUpdatedAt > bridge.getLocalUpdatedAt()) {
+    } else if (remoteUpdatedAt > bridge.getLocalUpdatedAt() || (window.__offlineEditedFields && Object.keys(window.__offlineEditedFields).length)) {
       pendingRemote = { data: data, updatedAt: remoteUpdatedAt };
       if (isEditing()) {
         setStatus("偵測到其他裝置的更新，輸入完成後會自動套用。", false);
@@ -2106,7 +2174,7 @@ html[data-theme="dark"] .sidebar{background:#101736}
     logoutBtn.hidden = false;
     setStatus("同步中…" + (userLabel() ? "（" + userLabel() + "）" : ""), false);
     var __uid=user.uid, __sess=window.__authSessionVersion; unsubscribe = docRef().onSnapshot({ includeMetadataChanges: true }, function(snap){if(__sess!==window.__authSessionVersion||!currentUser||currentUser.uid!==__uid)return; onSnapshot(snap);}, function (e) {
-      initialSnapshotSeen = true;
+      initialSnapshotSeen = true; if(window.__cloudLoadFailed)window.__cloudLoadFailed();
       if (currentUser) setStatus(friendlyError(e), true);
     });
   });
