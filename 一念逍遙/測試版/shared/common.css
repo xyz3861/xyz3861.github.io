@@ -112,3 +112,6 @@ html[data-theme="dark"] .sidebar{background:#101736}
 /* v06 */
 .preset-notice,#preset-notice{margin-top:12px}
 #preset-chev{font-size:.85rem}
+
+/* v07 */
+.preset-notice:not(:empty),#preset-notice:not(:empty){margin-bottom:14px}
