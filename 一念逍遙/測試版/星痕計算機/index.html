@@ -314,7 +314,51 @@ html[data-theme="light"] .sidebar{background:#f4f7fc}
 html[data-theme="dark"] .sidebar{background:#101736}
 </style>
 <script>(function(){try{var t=localStorage.getItem("shuaguai.theme.v1");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
-<link rel="stylesheet" href="../../bg.css"></head>
+<link rel="stylesheet" href="../../bg.css"><script>/* A01/A03/A04/C03/W01 test-version hardening */
+(function(){
+  var rawGet=Storage.prototype.getItem, rawSet=Storage.prototype.setItem, rawRemove=Storage.prototype.removeItem;
+  var uid='guest'; try{uid=rawGet.call(localStorage,'shuaguai.currentUid.v1')||'guest';}catch(e){}
+  window.__authUid=uid; window.__authSessionVersion=0;
+  var PRIV=/^(shuaguai\.(autosave|presets|deviceId|updatedAt|activePresetId|baselineState|deletedPresets|presetsBackup|presetOpen)|wanyaoguo\.|xinghen\.|chongwu\.)/;
+  function isPriv(k){return typeof k==='string'&&PRIV.test(k);}
+  window.__saveError=function(msg){try{console.error(msg);}catch(e){}
+    try{var d=document.getElementById('save-error-tip');if(!d){d=document.createElement('div');d.id='save-error-tip';d.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9999;background:#5a1f1f;color:#fff;padding:8px 12px;border-radius:8px;font-size:.85rem;max-width:80vw';document.body.appendChild(d);}
+    d.textContent=msg;d.hidden=false;clearTimeout(d._t);d._t=setTimeout(function(){d.hidden=true;},5000);}catch(e){}};
+  Storage.prototype.getItem=function(k){
+    if(!isPriv(k))return rawGet.call(this,k);
+    var pk=uid+':'+k, v=rawGet.call(this,pk);
+    if(v!=null)return v;
+    var legacy=rawGet.call(this,k);
+    if(legacy!=null){
+      if(uid!=='guest'){try{if(rawGet.call(this,k+'.legacyBackup.v1')==null)rawSet.call(this,k+'.legacyBackup.v1',legacy);rawSet.call(this,pk,legacy);}catch(e){window.__saveError('舊資料遷移失敗');}}
+      return legacy;
+    }
+    return null;
+  };
+  Storage.prototype.setItem=function(k,v){
+    try{return rawSet.call(this,isPriv(k)?uid+':'+k:k,v);}
+    catch(e){window.__saveError('本機儲存失敗，資料可能未保存');throw e;}
+  };
+  Storage.prototype.removeItem=function(k){return rawRemove.call(this,isPriv(k)?uid+':'+k:k);};
+  function watchAuth(){
+    if(!window.firebase||!firebase.apps||!firebase.apps.length){setTimeout(watchAuth,500);return;}
+    firebase.auth().onAuthStateChanged(function(user){
+      var next=user?user.uid:'guest';
+      if(next!==uid){window.__authSessionVersion++;try{rawSet.call(localStorage,'shuaguai.currentUid.v1',next);}catch(e){}location.reload();}
+    });
+  }
+  watchAuth();
+  document.addEventListener('change',function(e){
+    var t=e.target;if(!t||t.type!=='number'||t.value==='')return;
+    var v=Number(t.value);if(!isFinite(v)){t.value='';return;}
+    if(t.min!==''&&v<Number(t.min))v=Number(t.min);
+    if(t.max!==''&&v>Number(t.max))v=Number(t.max);
+    if(t.step==='1')v=Math.floor(v);
+    if(String(v)!==t.value){t.value=v;t.dispatchEvent(new Event('input',{bubbles:true}));}
+  },true);
+})();
+</script>
+</head>
 <body>
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
@@ -562,7 +606,7 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
     if (pdata.presets.length) data.xinghenPresetsBackup = pdata.presets;
     db.collection("users").doc(currentUser.uid).set(data, { merge: true }).then(function () {
       setStatus("已同步（" + currentUser.email + "），設定會自動同步到其他裝置。");
-    }).catch(function () { setStatus("同步失敗，離線使用本機設定。"); });
+    }).catch(function () { window.__saveError&&window.__saveError("雲端同步失敗，本機資料已保留");setStatus("同步失敗，離線使用本機設定。"); });
   }
   window.__xhQueueWrite = function () {
     localUpdatedAt = Date.now();
@@ -613,7 +657,7 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
       applyRemote(snap.exists ? snap.data() : null);
     }, function () {
       initialSnapshotSeen = true;
-      setStatus("同步失敗，離線使用本機設定。");
+      window.__saveError&&window.__saveError("雲端同步失敗，本機資料已保留");setStatus("同步失敗，離線使用本機設定。");
     });
   });
   $("btn-head-login").addEventListener("click", function () {

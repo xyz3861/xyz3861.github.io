@@ -216,7 +216,51 @@ html[data-theme="light"] .sidebar{background:#f4f7fc}
 html[data-theme="dark"] .sidebar{background:#101736}
 </style>
 <script>(function(){try{var t=localStorage.getItem("shuaguai.theme.v1");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
-<link rel="stylesheet" href="../../../bg.css"></head>
+<link rel="stylesheet" href="../../../bg.css"><script>/* A01/A03/A04/C03/W01 test-version hardening */
+(function(){
+  var rawGet=Storage.prototype.getItem, rawSet=Storage.prototype.setItem, rawRemove=Storage.prototype.removeItem;
+  var uid='guest'; try{uid=rawGet.call(localStorage,'shuaguai.currentUid.v1')||'guest';}catch(e){}
+  window.__authUid=uid; window.__authSessionVersion=0;
+  var PRIV=/^(shuaguai\.(autosave|presets|deviceId|updatedAt|activePresetId|baselineState|deletedPresets|presetsBackup|presetOpen)|wanyaoguo\.|xinghen\.|chongwu\.)/;
+  function isPriv(k){return typeof k==='string'&&PRIV.test(k);}
+  window.__saveError=function(msg){try{console.error(msg);}catch(e){}
+    try{var d=document.getElementById('save-error-tip');if(!d){d=document.createElement('div');d.id='save-error-tip';d.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9999;background:#5a1f1f;color:#fff;padding:8px 12px;border-radius:8px;font-size:.85rem;max-width:80vw';document.body.appendChild(d);}
+    d.textContent=msg;d.hidden=false;clearTimeout(d._t);d._t=setTimeout(function(){d.hidden=true;},5000);}catch(e){}};
+  Storage.prototype.getItem=function(k){
+    if(!isPriv(k))return rawGet.call(this,k);
+    var pk=uid+':'+k, v=rawGet.call(this,pk);
+    if(v!=null)return v;
+    var legacy=rawGet.call(this,k);
+    if(legacy!=null){
+      if(uid!=='guest'){try{if(rawGet.call(this,k+'.legacyBackup.v1')==null)rawSet.call(this,k+'.legacyBackup.v1',legacy);rawSet.call(this,pk,legacy);}catch(e){window.__saveError('舊資料遷移失敗');}}
+      return legacy;
+    }
+    return null;
+  };
+  Storage.prototype.setItem=function(k,v){
+    try{return rawSet.call(this,isPriv(k)?uid+':'+k:k,v);}
+    catch(e){window.__saveError('本機儲存失敗，資料可能未保存');throw e;}
+  };
+  Storage.prototype.removeItem=function(k){return rawRemove.call(this,isPriv(k)?uid+':'+k:k);};
+  function watchAuth(){
+    if(!window.firebase||!firebase.apps||!firebase.apps.length){setTimeout(watchAuth,500);return;}
+    firebase.auth().onAuthStateChanged(function(user){
+      var next=user?user.uid:'guest';
+      if(next!==uid){window.__authSessionVersion++;try{rawSet.call(localStorage,'shuaguai.currentUid.v1',next);}catch(e){}location.reload();}
+    });
+  }
+  watchAuth();
+  document.addEventListener('change',function(e){
+    var t=e.target;if(!t||t.type!=='number'||t.value==='')return;
+    var v=Number(t.value);if(!isFinite(v)){t.value='';return;}
+    if(t.min!==''&&v<Number(t.min))v=Number(t.min);
+    if(t.max!==''&&v>Number(t.max))v=Number(t.max);
+    if(t.step==='1')v=Math.floor(v);
+    if(String(v)!==t.value){t.value=v;t.dispatchEvent(new Event('input',{bubbles:true}));}
+  },true);
+})();
+</script>
+</head>
 <body>
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
@@ -382,11 +426,11 @@ upd();if(st&&window.MutationObserver)new MutationObserver(upd).observe(st,{child
   function init(){
     if(!window.firebase||!firebase.apps.length){setTimeout(init,500);return;}
     var box=document.getElementById('feedback-inbox'),list=document.getElementById('feedback-list');
-    firebase.auth().onAuthStateChanged(function(user){
+    var __fbUnsub=null;firebase.auth().onAuthStateChanged(function(user){if(__fbUnsub){__fbUnsub();__fbUnsub=null;}
       var cached='';try{cached=localStorage.getItem('shuaguai.authEmail.v1')||'';}catch(e){} var isOwner=!!((user&&user.email==='jerry10655156@gmail.com')||(!user&&cached==='jerry10655156@gmail.com'));
       if(box)box.hidden=!isOwner; if(!box||!list)return;
       if(!isOwner)return;
-      firebase.firestore().collection('feedback').orderBy('createdAt','desc').limit(50).onSnapshot(function(snap){
+      __fbUnsub=firebase.firestore().collection('feedback').orderBy('createdAt','desc').limit(50).onSnapshot(function(snap){
         list.innerHTML='';
         if(snap.empty){list.textContent='目前沒有回饋。';return;}
         snap.forEach(function(doc){
@@ -397,14 +441,14 @@ upd();if(st&&window.MutationObserver)new MutationObserver(upd).observe(st,{child
           var body=document.createElement('div');body.textContent=d.text||'';
           var del=document.createElement('button');del.type='button';del.textContent='刪除';
           del.style.cssText='margin-top:6px;color:var(--bad);border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:4px 10px;cursor:pointer';
-          del.addEventListener('click',function(){doc.ref.delete();});
+          del.addEventListener('click',function(){doc.ref.delete().catch(function(){window.__saveError&&window.__saveError('刪除回饋失敗');});});
           row.appendChild(meta);row.appendChild(body);
           if(d.reply){var rp=document.createElement('div');rp.style.cssText='margin-top:6px;padding:8px;border-left:3px solid var(--accent);background:var(--surface-2)';rp.textContent='你的回覆：'+d.reply;row.appendChild(rp);}
           var ta=document.createElement('textarea');ta.rows=2;ta.maxLength=1000;ta.placeholder='回覆這則回饋…';ta.value=d.reply||'';
           ta.style.cssText='width:100%;box-sizing:border-box;margin-top:8px;background:var(--input-bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px';
           var send=document.createElement('button');send.type='button';send.textContent='送出回覆';
           send.style.cssText='margin-top:6px;margin-right:8px;color:var(--accent);border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:700';
-          send.addEventListener('click',function(){doc.ref.update({reply:ta.value.trim(),replyAt:Date.now()});});
+          send.addEventListener('click',function(){doc.ref.update({reply:ta.value.trim(),replyAt:Date.now()}).catch(function(){window.__saveError&&window.__saveError('回覆送出失敗');});});
           row.appendChild(ta);row.appendChild(send);row.appendChild(del);list.appendChild(row);
         });
       },function(){list.textContent='讀取回饋失敗。';});
@@ -419,9 +463,9 @@ upd();if(st&&window.MutationObserver)new MutationObserver(upd).observe(st,{child
   function init(){
     if(!window.firebase||!firebase.apps.length){setTimeout(init,500);return;}
     var box=document.getElementById('feedback-my-replies');
-    firebase.auth().onAuthStateChanged(function(user){
+    var __fbUnsub2=null;firebase.auth().onAuthStateChanged(function(user){if(__fbUnsub2){__fbUnsub2();__fbUnsub2=null;}
       if(!user||!user.email){box.innerHTML='';return;}
-      firebase.firestore().collection('feedback').where('email','==',user.email).onSnapshot(function(snap){
+      __fbUnsub2=firebase.firestore().collection('feedback').where('email','==',user.email).onSnapshot(function(snap){
         var items=[];
         snap.forEach(function(doc){var d=doc.data();if(d.reply)items.push(d);});
         items.sort(function(a,b){return (b.replyAt||0)-(a.replyAt||0);});
