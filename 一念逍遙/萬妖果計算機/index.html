@@ -256,41 +256,107 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 html[data-theme="light"] .sidebar{background:#f4f7fc}
 html[data-theme="dark"] .sidebar{background:#101736}
 </style>
-<script>(function(){try{var t=localStorage.getItem("shuaguai.theme.v1");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
-<link rel="stylesheet" href="../bg.css"><script>/* A01/A03/A04/C03/W01 test-version hardening */
+<script>(function(){try{var t=__store.getItem("shuaguai.theme.v1");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../bg.css"><script>/* storage module: UID isolation, no legacy import */
 (function(){
-  var rawGet=Storage.prototype.getItem, rawSet=Storage.prototype.setItem, rawRemove=Storage.prototype.removeItem;
-  var uid='guest'; try{uid=rawGet.call(localStorage,'shuaguai.currentUid.v1')||'guest';}catch(e){}
+  var uid='guest'; try{uid=localStorage.getItem('currentUid')||'guest';}catch(e){}
   window.__authUid=uid; window.__authSessionVersion=0;
-  var PRIV=/^(shuaguai\.(autosave|presets|deviceId|updatedAt|activePresetId|baselineState|deletedPresets|presetsBackup|presetOpen)|wanyaoguo\.|xinghen\.|chongwu\.)/;
-  function isPriv(k){return typeof k==='string'&&PRIV.test(k);}
+  var PRIV=/^(shuaguai\.(autosave|presets|deviceId|updatedAt|activePresetId|baselineState|deletedPresets|presetsBackup|presetOpen|authEmail)|wanyaoguo\.|xinghen\.|chongwu\.)/;
+  function key(k){return PRIV.test(k)?uid+':'+k:k;}
   window.__saveError=function(msg){try{console.error(msg);}catch(e){}
     try{var d=document.getElementById('save-error-tip');if(!d){d=document.createElement('div');d.id='save-error-tip';d.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9999;background:#5a1f1f;color:#fff;padding:8px 12px;border-radius:8px;font-size:.85rem;max-width:80vw';document.body.appendChild(d);}
     d.textContent=msg;d.hidden=false;clearTimeout(d._t);d._t=setTimeout(function(){d.hidden=true;},5000);}catch(e){}};
-  Storage.prototype.getItem=function(k){
-    if(!isPriv(k))return rawGet.call(this,k);
-    var pk=uid+':'+k, v=rawGet.call(this,pk);
-    if(v!=null)return v;
-    var legacy=rawGet.call(this,k);
-    if(legacy!=null){
-      if(uid!=='guest'){try{if(rawGet.call(this,k+'.legacyBackup.v1')==null)rawSet.call(this,k+'.legacyBackup.v1',legacy);rawSet.call(this,pk,legacy);}catch(e){window.__saveError('舊資料遷移失敗');}}
-      return legacy;
+  window.__syncStatus=function(t){try{var d=document.getElementById('sync-status');if(!d){d=document.createElement('div');d.id='sync-status';d.style.cssText='position:fixed;right:12px;bottom:12px;z-index:9998;font-size:.72rem;opacity:.75';document.body.appendChild(d);}d.textContent=t||'';}catch(e){}};
+  window.__store={
+    getItem:function(k){try{return localStorage.getItem(key(k));}catch(e){return null;}},
+    setItem:function(k,v){try{localStorage.setItem(key(k),v);}catch(e){window.__saveError('本機儲存失敗，資料可能未保存');throw e;}},
+    removeItem:function(k){try{localStorage.removeItem(key(k));}catch(e){}}
+  };
+  /* 統一帳號生命週期入口：所有登入監聽器都走這裡，
+     不論註冊/執行順序，session 只遞增一次，
+     新監聽器不會被誤判過期。 */
+  window.__setAuthUid=function(next){
+    if(next===uid)return false;
+    uid=next;window.__authUid=next;window.__authSessionVersion++;
+    try{localStorage.setItem('currentUid',next);}catch(e){}
+    if(window.__clearWriteTimer)window.__clearWriteTimer();
+    if(window.__lockForCloudLoad)window.__lockForCloudLoad(next);document.dispatchEvent(new CustomEvent('auth-changed',{detail:{uid:next,session:window.__authSessionVersion}}));
+    return true;
+  };
+
+  /* 首次雲端載入鎖定：已登入且首次伺服器快照未完成前，
+     停用會觸發儲存的欄位與方案，避免本機空白/舊值搶先產生
+     新修改時間、覆蓋雲端既有資料。訪客不受影響。 */
+  window.__cloudLocked=false; window.__offlineMode=false;
+  window.__offlineEditedFields={};
+  var __lockTimer=null, __lockUid=null, __prevDisabled=[], __lockObs=null;
+  function __lockEls(){
+    return Array.prototype.slice.call(document.querySelectorAll('input,select,textarea,button')).filter(function(el){
+      if(el.id==='btn-head-login'||el.id==='btn-head-logout'||el.id==='btn-menu'||el.id==='btn-collapse'||el.id==='btn-theme'||el.id==='announce-close')return false;
+      if(el.closest&&el.closest('.sidebar'))return false;
+      if(el.id==='cloud-lock-retry'||el.id==='cloud-lock-offline')return false;
+      return true;
+    });
+  }
+  function __lockBanner(show,timeout){
+    var d=document.getElementById('cloud-lock-banner');
+    if(!d){d=document.createElement('div');d.id='cloud-lock-banner';
+      d.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:10000;background:rgba(20,26,48,.96);color:#f2e7c9;border:1px solid #d9b45b;padding:10px 16px;border-radius:12px;font-size:.9rem;text-align:center;max-width:92vw;box-shadow:0 4px 18px rgba(0,0,0,.4)';
+      d.innerHTML='<div id="cloud-lock-text"></div><div id="cloud-lock-actions" hidden style="margin-top:8px"><button type="button" id="cloud-lock-retry">重試載入</button> <button type="button" id="cloud-lock-offline">離線使用</button></div>';
+      document.body.appendChild(d);
+      document.getElementById('cloud-lock-retry').addEventListener('click',function(){location.reload();});
+      document.getElementById('cloud-lock-offline').addEventListener('click',function(){window.__cloudOfflineUnlock();});
     }
-    return null;
+    d.hidden=!show;
+    if(show){document.getElementById('cloud-lock-text').textContent=timeout?'雲端資料載入逾時或失敗，可重試，或先離線使用（重新連線會先載入雲端再合併）。':'正在載入您的雲端資料，請稍候……';
+      document.getElementById('cloud-lock-actions').hidden=!timeout;}
+  }
+  function __applyLock(){
+    __prevDisabled=[];
+    __lockEls().forEach(function(el){if(!el.disabled){__prevDisabled.push(el);el.disabled=true;}});
+    __lockBanner(true,false);
+    /* 鎖定期間動態產生的方案按鈕等也要停用 */
+    if(window.MutationObserver&&!__lockObs){__lockObs=new MutationObserver(function(){if(!window.__cloudLocked)return;__lockEls().forEach(function(el){if(!el.disabled){__prevDisabled.push(el);el.disabled=true;}});});__lockObs.observe(document.body,{childList:true,subtree:true});}
+  }
+  function __releaseLock(){
+    if(__lockObs){__lockObs.disconnect();__lockObs=null;}
+    __prevDisabled.forEach(function(el){el.disabled=false;});__prevDisabled=[];
+    __lockBanner(false,false);
+  }
+  window.__lockForCloudLoad=function(u){
+    if(!u||u==='guest'){clearTimeout(__lockTimer);window.__cloudLocked=false;window.__offlineMode=false;if(document.body)__releaseLock();return;}
+    __lockUid=u;window.__cloudLocked=true;window.__offlineMode=false;window.__offlineEditedFields={};
+    if(document.body)__applyLock();else document.addEventListener('DOMContentLoaded',function(){if(window.__cloudLocked)__applyLock();});
+    clearTimeout(__lockTimer);
+    __lockTimer=setTimeout(function(){
+      if(window.__cloudLocked&&__lockUid===window.__authUid)__lockBanner(true,true);
+    },10000);
   };
-  Storage.prototype.setItem=function(k,v){
-    try{return rawSet.call(this,isPriv(k)?uid+':'+k:k,v);}
-    catch(e){window.__saveError('本機儲存失敗，資料可能未保存');throw e;}
+  window.__cloudInitDone=function(){
+    clearTimeout(__lockTimer);
+    var was=window.__cloudLocked;
+    window.__cloudLocked=false;
+    if(was||document.getElementById('cloud-lock-banner'))__releaseLock();
   };
-  Storage.prototype.removeItem=function(k){return rawRemove.call(this,isPriv(k)?uid+':'+k:k);};
+  window.__cloudLoadFailed=function(){if(window.__cloudLocked)__lockBanner(true,true);};
+  window.__cloudOfflineUnlock=function(){
+    clearTimeout(__lockTimer);
+    window.__cloudLocked=false;window.__offlineMode=true;
+    try{if(window.__shuaguaiSyncBridge&&window.__shuaguaiSyncBridge.getState)window.__offlineBaseState=window.__shuaguaiSyncBridge.getState();}catch(e){}
+    __releaseLock();
+    if(window.__syncStatus)window.__syncStatus('離線使用中，尚未同步；重新連線會先載入雲端再合併。');
+  };
+  document.addEventListener('input',function(e){
+    if(window.__offlineMode&&e.target&&e.target.id)window.__offlineEditedFields[e.target.id]=true;
+  },true);
   function watchAuth(){
     if(!window.firebase||!firebase.apps||!firebase.apps.length){setTimeout(watchAuth,500);return;}
     firebase.auth().onAuthStateChanged(function(user){
-      var next=user?user.uid:'guest';
-      if(next!==uid){window.__authSessionVersion++;try{rawSet.call(localStorage,'shuaguai.currentUid.v1',next);}catch(e){}location.reload();}
+      window.__setAuthUid(user?user.uid:'guest');
     });
   }
   watchAuth();
+  if(uid!=='guest')window.__lockForCloudLoad(uid);
   document.addEventListener('change',function(e){
     var t=e.target;if(!t||t.type!=='number'||t.value==='')return;
     var v=Number(t.value);if(!isFinite(v)){t.value='';return;}
@@ -311,12 +377,12 @@ html[data-theme="dark"] .sidebar{background:#101736}
   <header class="page-head">
     <h1>萬妖果計算機</h1>
     <p>依主修境界、化靈台等級與萬妖果品質數量，算出獲得修為與吃完達到的境界。</p>
-<div class="head-auth"><span id="auth-status">未登入</span><button type="button" id="btn-head-login">使用 Google 登入</button><button type="button" id="btn-head-logout" hidden>登出</button></div><script>(function(){try{var e=localStorage.getItem("shuaguai.authEmail.v1");if(e){document.getElementById("auth-status").textContent=e;document.getElementById("btn-head-login").hidden=true;document.getElementById("btn-head-logout").hidden=false;}}catch(err){}})();</script>
+<div class="head-auth"><span id="auth-status">未登入</span><button type="button" id="btn-head-login">使用 Google 登入</button><button type="button" id="btn-head-logout" hidden>登出</button></div><script>(function(){try{var e=__store.getItem("shuaguai.authEmail.v1");if(e){document.getElementById("auth-status").textContent=e;document.getElementById("btn-head-login").hidden=true;document.getElementById("btn-head-logout").hidden=false;}}catch(err){}})();</script>
   </header>
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script>(function(){try{var c=JSON.parse(localStorage.getItem("shuaguai.announceCache.v1")||"null");var d=Number(localStorage.getItem("shuaguai.announceDismissed.v1"))||0;if(c&&c.text&&c.updatedAt>d){document.getElementById("announce-text").textContent=c.text;document.getElementById("announce").hidden=false;}}catch(e){}})();</script>
+  </div><script>(function(){try{var c=JSON.parse(__store.getItem("shuaguai.announceCache.v1")||"null");var d=Number(__store.getItem("shuaguai.announceDismissed.v1"))||0;if(c&&c.text&&c.updatedAt>d){document.getElementById("announce-text").textContent=c.text;document.getElementById("announce").hidden=false;}}catch(e){}})();</script>
 
 
 
@@ -472,7 +538,7 @@ html[data-theme="dark"] .sidebar{background:#101736}
                 "in-lv-exp","in-lv-qual","in-lv-surge","in-quality","in-count"];
   var KEY = "wanyaoguo.state.v1";
   try {
-    var saved = JSON.parse(localStorage.getItem(KEY) || "null");
+    var saved = JSON.parse(__store.getItem(KEY) || "null");
     if (saved) FIELDS.forEach(function (id) {
       if (saved[id] != null) $(id).value = saved[id];
     });
@@ -539,7 +605,7 @@ html[data-theme="dark"] .sidebar{background:#101736}
   function save() {
     var data = {};
     FIELDS.forEach(function (id) { data[id] = $(id).value; });
-    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+    try { __store.setItem(KEY, JSON.stringify(data)); } catch (e) {}
   }
   FIELDS.forEach(function (id) {
     $(id).addEventListener("input", function () { save(); render(); });
@@ -555,14 +621,14 @@ html[data-theme="dark"] .sidebar{background:#101736}
   }
   function paintThemeBtn() { themeBtn.textContent = currentTheme() === "dark" ? "☀️" : "🌙"; }
   try {
-    var savedTheme = localStorage.getItem("shuaguai.theme.v1");
+    var savedTheme = __store.getItem("shuaguai.theme.v1");
     if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
   } catch (e) {}
   paintThemeBtn();
   themeBtn.addEventListener("click", function () {
     var next = currentTheme() === "dark" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", next);
-    try { localStorage.setItem("shuaguai.theme.v1", next); } catch (e) {}
+    try { __store.setItem("shuaguai.theme.v1", next); } catch (e) {}
     paintThemeBtn();
   });
 
@@ -573,13 +639,13 @@ html[data-theme="dark"] .sidebar{background:#101736}
 <script>
 (function(){var b=document.getElementById("btn-menu"),s=document.getElementById("sidebar"),d=document.getElementById("side-backdrop");
 function close(){s.classList.remove("open");d.classList.remove("show");}
-try{if(localStorage.getItem("shuaguai.sidebar.v1")==="collapsed")document.body.classList.add("side-collapsed");}catch(e){}
+try{if(__store.getItem("shuaguai.sidebar.v1")==="collapsed")document.body.classList.add("side-collapsed");}catch(e){}
 b.addEventListener("click",function(){
-  if(window.innerWidth>=900){document.body.classList.remove("side-collapsed");try{localStorage.setItem("shuaguai.sidebar.v1","open");}catch(e){}}
+  if(window.innerWidth>=900){document.body.classList.remove("side-collapsed");try{__store.setItem("shuaguai.sidebar.v1","open");}catch(e){}}
   else{s.classList.toggle("open");d.classList.toggle("show",s.classList.contains("open"));}
 });
 var cb=document.getElementById("btn-collapse");
-if(cb)cb.addEventListener("click",function(){document.body.classList.add("side-collapsed");try{localStorage.setItem("shuaguai.sidebar.v1","collapsed");}catch(e){}});
+if(cb)cb.addEventListener("click",function(){document.body.classList.add("side-collapsed");try{__store.setItem("shuaguai.sidebar.v1","collapsed");}catch(e){}});
 d.addEventListener("click",close);
 s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);});})();
 </script>
@@ -606,8 +672,8 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
   var textEl = document.getElementById("announce-text");
   var currentAt = 0, lastText = "";
   try {
-    var cached = JSON.parse(localStorage.getItem("shuaguai.announceCache.v1") || "null");
-    var dismissed0 = Number(localStorage.getItem("shuaguai.announceDismissed.v1")) || 0;
+    var cached = JSON.parse(__store.getItem("shuaguai.announceCache.v1") || "null");
+    var dismissed0 = Number(__store.getItem("shuaguai.announceDismissed.v1")) || 0;
     if (cached && cached.text && cached.updatedAt > dismissed0) {
       textEl.textContent = cached.text; el.hidden = false;
       currentAt = cached.updatedAt; lastText = cached.text;
@@ -619,8 +685,8 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
     lastText = text;
     currentAt = d && typeof d.updatedAt === "number" ? d.updatedAt : 0;
     var dismissed = 0;
-    try { dismissed = Number(localStorage.getItem("shuaguai.announceDismissed.v1")) || 0; } catch (e) {}
-    try { localStorage.setItem("shuaguai.announceCache.v1", JSON.stringify({ text: text, updatedAt: currentAt })); } catch (e) {}
+    try { dismissed = Number(__store.getItem("shuaguai.announceDismissed.v1")) || 0; } catch (e) {}
+    try { __store.setItem("shuaguai.announceCache.v1", JSON.stringify({ text: text, updatedAt: currentAt })); } catch (e) {}
     if (text && currentAt > dismissed) { textEl.textContent = text; el.hidden = false; }
     else { el.hidden = true; }
     var input = document.getElementById("announce-input");
@@ -631,7 +697,7 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
   });
   document.getElementById("announce-close").addEventListener("click", function () {
     el.hidden = true;
-    try { localStorage.setItem("shuaguai.announceDismissed.v1", String(currentAt)); } catch (e) {}
+    try { __store.setItem("shuaguai.announceDismissed.v1", String(currentAt)); } catch (e) {}
   });
 
 })();
@@ -643,16 +709,16 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
   "use strict";
   var FIELDS = ["in-main-realm","in-calc-realm","in-stage","in-progress","in-top",
                 "in-lv-exp","in-lv-qual","in-lv-surge","in-quality","in-count"];
-  var NUMERIC = ["in-progress","in-lv-exp","in-lv-qual","in-lv-surge","in-count"];
+  var NUMERIC = FIELDS.filter(function(id){return /progress|count|lv-/.test(id);});
   var $ = function (id) { return document.getElementById(id); };
-  function lsGet(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
-  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function lsGet(k, d) { try { var v = __store.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function lsSet(k, v) { try { __store.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function getState() { var s = {}; FIELDS.forEach(function (id) { s[id] = $(id).value; }); return s; }
   function applyState(s) {
     if (!s) return;
     FIELDS.forEach(function (id) { if (s[id] != null) $(id).value = s[id]; });
     lsSet("wanyaoguo.state.v1", getState());
-    $(FIELDS[0]).dispatchEvent(new Event("input", { bubbles: true }));
+    window.__applyingRemote=true;try{$(FIELDS[0]).dispatchEvent(new Event("input", { bubbles: true }));}finally{window.__applyingRemote=false;}
   }
   function isBlank(s) {
     if (!s) return true;
@@ -663,41 +729,70 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
   if (!deviceId) { deviceId = Math.random().toString(36).slice(2); lsSet("wanyaoguo.deviceId.v1", deviceId); }
   var auth = null, db = null, currentUser = null, unsubscribe = null;
   var initialSnapshotSeen = false, writeQueued = false, writeTimer = null;
-  function setStatus(t) { if (currentUser) $("auth-status").textContent = currentUser.email; }
+  window.__clearWriteTimer=function(){if(writeTimer){clearTimeout(writeTimer);writeTimer=null;}if(window.__cancelRetry)window.__cancelRetry();};
+  window.__onAuthSwitch=function(newUid){var __oldSub=window.__syncUid!==newUid;window.__authSwitching=true;try{window.__clearWriteTimer();if(__oldSub&&unsubscribe){unsubscribe();unsubscribe=null;}if(__oldSub)initialSnapshotSeen=false;writeQueued=false;if(__oldSub)currentUser=null;
+    localUpdatedAt=lsGet("wanyaoguo.updatedAt.v1",0);deviceId=lsGet("wanyaoguo.deviceId.v1",null);if(!deviceId){deviceId=Math.random().toString(36).slice(2);lsSet("wanyaoguo.deviceId.v1",deviceId);}
+    document.querySelectorAll("input,select,textarea").forEach(function(el){if(el.tagName==="SELECT"){var i=0;for(var j=0;j<el.options.length;j++)if(el.options[j].defaultSelected){i=j;break;}el.selectedIndex=i;}else el.value=el.defaultValue||"";});
+    var saved=lsGet("wanyaoguo.state.v1",null);if(saved)FIELDS.forEach(function(id){if(saved[id]!=null&&$(id))$(id).value=saved[id];});
+    if($(FIELDS[0]))$(FIELDS[0]).dispatchEvent(new Event("input",{bubbles:true}));
+    }finally{window.__authSwitching=false;}};
+  document.addEventListener('auth-changed',function(e){if(e.detail&&e.detail.session===window.__authSessionVersion)window.__onAuthSwitch(e.detail.uid);});
+  function setStatus(t) { if (currentUser) $("auth-status").textContent = currentUser.email; if(window.__syncStatus)window.__syncStatus(t); }
   function markLocalChange() {
+    if (window.__authSwitching || window.__applyingRemote || window.__cloudLocked) return;
     localUpdatedAt = Date.now();
     lsSet("wanyaoguo.updatedAt.v1", localUpdatedAt);
     queueWrite();
   }
   FIELDS.forEach(function (id) { $(id).addEventListener("input", markLocalChange); });
+  
+  var __retryCount=0, __retryTimer2=null;
+  window.__cancelRetry=function(){if(__retryTimer2){clearTimeout(__retryTimer2);__retryTimer2=null;}__retryCount=0;};
+  function __scheduleRetry(e,uid,sess){
+    var code=(e&&e.code)||"";
+    if(/permission-denied|unauthenticated|invalid-argument|not-found|already-exists|failed-precondition|out-of-range|unimplemented|data-loss/.test(code)){setStatus("同步失敗（權限或資料錯誤），本機資料已保留，不再自動重試。");return;}
+    if(__retryCount>=5){setStatus("同步失敗，本機資料已保留，請檢查網路後再修改欄位重試。");return;}
+    var delay=Math.min(60000,5000*Math.pow(2,__retryCount));__retryCount++;
+    if(__retryTimer2)clearTimeout(__retryTimer2);
+    __retryTimer2=setTimeout(function(){__retryTimer2=null;if(sess===window.__authSessionVersion&&currentUser&&currentUser.uid===uid)queueWrite();},delay);
+  }
   function queueWrite() {
     if (!currentUser || !db) return;
     if (!initialSnapshotSeen) { writeQueued = true; return; }
     clearTimeout(writeTimer);
-    writeTimer = setTimeout(writeCloud, 800);
+    var __sess=window.__authSessionVersion; writeTimer = setTimeout(function(){if(__sess!==window.__authSessionVersion)return; writeCloud();}, 800);
   }
   function writeCloud() {
     if (!currentUser || !db) return;
+    if (!initialSnapshotSeen) { writeQueued = true; return; }
+    var __wuid=currentUser.uid, __wsess=window.__authSessionVersion;
     setStatus("同步中…");
     db.collection("users").doc(currentUser.uid).set({
       wanyaoguoSettings: getState(),
       wanyaoguoUpdatedAt: localUpdatedAt,
       wanyaoguoDeviceId: deviceId
-    }, { merge: true }).then(function () {
+    }, { merge: true }).then(function () { if(__wsess!==window.__authSessionVersion||!currentUser||currentUser.uid!==__wuid)return;__retryCount=0;
       setStatus("已同步（" + currentUser.email + "），設定會自動同步到其他裝置。");
-    }).catch(function () { window.__saveError&&window.__saveError("雲端同步失敗，本機資料已保留");setStatus("同步失敗，離線使用本機設定。"); });
+    }).catch(function (e) { var __perm=/permission-denied|unauthenticated|invalid-argument|not-found|already-exists|failed-precondition|out-of-range|unimplemented|data-loss/.test((e&&e.code)||"");window.__saveError&&window.__saveError(__perm?"同步失敗，請確認登入狀態或權限。":"網路連線異常，將自動重試。");setStatus(__perm?"同步失敗，請確認登入狀態或權限。":"網路連線異常，將自動重試。");__scheduleRetry(e,__wuid,__wsess); });
   }
-  function applyRemote(d) {
-    initialSnapshotSeen = true;
-    if (d && d.wanyaoguoSettings && d.wanyaoguoDeviceId !== deviceId
+  function applyRemote(d, fromCache) {
+    /* 首次快照來自本機快取時不算初始化完成：快取顯示不存在不代表
+       伺服器沒有資料，不得送出排隊寫入覆蓋雲端；等伺服器確認快照
+       （includeMetadataChanges 會在 metadata 變化時再觸發）。
+       期間手動修改保留在 writeQueued，確認後才送出。 */
+    if (!initialSnapshotSeen && fromCache) { setStatus("同步中…"); return; }
+    initialSnapshotSeen = true; if(window.__cloudInitDone)window.__cloudInitDone();
+    var __offIds=window.__offlineEditedFields?Object.keys(window.__offlineEditedFields):[];
+    if (__offIds.length && d && d.wanyaoguoSettings) {
+      var __merged={}; Object.keys(d.wanyaoguoSettings).forEach(function(k){__merged[k]=d.wanyaoguoSettings[k];});
+      __offIds.forEach(function(id){if($(id))__merged[id]=$(id).value;});
+      applyState(__merged); localUpdatedAt=Date.now(); lsSet("wanyaoguo.updatedAt.v1",localUpdatedAt);
+      window.__offlineEditedFields={}; window.__offlineMode=false; writeQueued=true;
+    } else if (d && d.wanyaoguoSettings && d.wanyaoguoDeviceId !== deviceId
         && (d.wanyaoguoUpdatedAt || 0) > localUpdatedAt) {
-      if (isBlank(d.wanyaoguoSettings) && !isBlank(getState())) {
-        queueWrite(); /* 空白雲端設定不覆蓋本機有數字的設定，推回本機版 */
-      } else {
-        applyState(d.wanyaoguoSettings);
+              applyState(d.wanyaoguoSettings);
         localUpdatedAt = d.wanyaoguoUpdatedAt || 0;
         lsSet("wanyaoguo.updatedAt.v1", localUpdatedAt);
-      }
     }
     setStatus("已同步（" + currentUser.email + "），設定會自動同步到其他裝置。");
     if (writeQueued) { writeQueued = false; queueWrite(); }
@@ -712,9 +807,11 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
       appId: "1:266394189917:web:0436170325e2030c7c4db4"
     }); } catch (e2) { return; } }
   auth = firebase.auth(); db = firebase.firestore();
+  window.addEventListener("online",function(){if(currentUser)queueWrite();});
   auth.getRedirectResult().catch(function(){}); auth.onAuthStateChanged(function (user) {
-    try{if(user)localStorage.setItem("shuaguai.authEmail.v1",user.email);else localStorage.removeItem("shuaguai.authEmail.v1");}catch(e){}
-    currentUser = user;
+    if(window.__setAuthUid)window.__setAuthUid(user?user.uid:'guest');
+    try{if(user)__store.setItem("shuaguai.authEmail.v1",user.email);else __store.removeItem("shuaguai.authEmail.v1");}catch(e){}
+    currentUser = user; window.__syncUid = user ? user.uid : 'guest';
     if (typeof writeTimer !== "undefined" && writeTimer) { clearTimeout(writeTimer); writeTimer = null; }
     if (unsubscribe) { unsubscribe(); unsubscribe = null; }
     initialSnapshotSeen = false; writeQueued = false;
@@ -722,10 +819,10 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
     $("btn-head-logout").hidden = !user;
     if (!user) { $("auth-status").textContent = "未登入"; setStatus("未登入，使用本機設定。"); return; }
     setStatus("同步中…");
-    unsubscribe = db.collection("users").doc(user.uid).onSnapshot(function (snap) {
-      applyRemote(snap.exists ? snap.data() : null);
+    var __uid=user.uid, __sess=window.__authSessionVersion; unsubscribe = db.collection("users").doc(user.uid).onSnapshot({ includeMetadataChanges: true }, function (snap) { if(__sess!==window.__authSessionVersion||!currentUser||currentUser.uid!==__uid)return;
+      applyRemote(snap.exists ? snap.data() : null, !!(snap.metadata && snap.metadata.fromCache));
     }, function () {
-      initialSnapshotSeen = true;
+      initialSnapshotSeen = true; if(window.__cloudLoadFailed)window.__cloudLoadFailed();
       window.__saveError&&window.__saveError("雲端同步失敗，本機資料已保留");setStatus("同步失敗，離線使用本機設定。");
     });
   });
@@ -746,7 +843,7 @@ upd();if(st&&window.MutationObserver)new MutationObserver(upd).observe(st,{child
 <script>
 (function(){
   function apply(user){
-    var cached='';try{cached=localStorage.getItem('shuaguai.authEmail.v1')||'';}catch(e){} var isOwner=!!((user&&user.email==='jerry10655156@gmail.com')||(!user&&cached==='jerry10655156@gmail.com'));
+    var cached='';try{cached=__store.getItem('shuaguai.authEmail.v1')||'';}catch(e){} var isOwner=!!((user&&user.email==='jerry10655156@gmail.com')||(!user&&cached==='jerry10655156@gmail.com'));
     document.querySelectorAll('.admin-only').forEach(function(el){el.hidden=!isOwner;});
     var gate=document.getElementById('admin-gate');
     if(gate)gate.hidden=isOwner;
