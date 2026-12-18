@@ -17,14 +17,14 @@ for (const [rel, s] of Object.entries(src)) {
   t(rel + ' JS語法', ok);
   const ids = [...s.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
   t(rel + ' 無重複id', new Set(ids).size === ids.length);
-  t(rel + ' 共用CSS快取版本統一', s.includes('common.css?v=20261218e'));
+  t(rel + ' 共用CSS快取版本統一', s.includes('common.css?v=20261219a'));
   t(rel + ' 無Storage.prototype覆寫', !s.includes('Storage.prototype'));
   t(rel + ' 無eval/document.write', !/eval\(|document\.write/.test(s));
   // 測試版資料隔離：不得出現正式集合寫入（users/ 需排除 users-test）
   t(rel + ' 無正式版集合殘留', !/collection\(["'](users|shares|feedback)["']\)/.test(s) && !s.includes('"announcement"') || s.includes('announcement-test'));
 }
 // shared 檔案存在且語法正確
-for (const f of ['common.css', 'theme-init.js', 'announcement.js', 'sidebar.js', 'preset-compare.js']) {
+for (const f of ['common.css', 'theme-init.js', 'announcement.js', 'sidebar.js', 'preset-compare.js', 'preset-notice.js']) {
   const p = path.join(BASE, 'shared', f); t('shared/' + f + ' 存在', fs.existsSync(p));
   if (f.endsWith('.js')) { let ok = true; try { new vm.Script(fs.readFileSync(p, 'utf8')); } catch (e) { ok = false; } t('shared/' + f + ' 語法', ok); }
 }
@@ -67,11 +67,11 @@ t('刷怪除零保護', (atk => atk > 0 ? 100 / atk : 0)(0) === 0);
 // v09：同步時間隔離 + 方案正規化比較
 for (const [rel, s] of Object.entries(src)) {
   t(rel + ' lastSyncAt測試版隔離', !s.includes("'shuaguai.lastSyncAt.'") && s.includes('test:shuaguai.lastSyncAt.'));
-  t(rel + ' 快取版本20261218e', !s.includes('20261218d'));
+  t(rel + ' 快取版本20261219a', !s.includes('20261218e'));
 }
 for (const c of ['刷怪計算機', '萬妖果計算機', '星痕計算機', '寵物計算機']) {
   const s = src[c + '/index.html'];
-  t(c + ' 正規化比較', s.includes('__presetEqual') && s.includes('shared/preset-compare.js?v=20261218e'));
+  t(c + ' 正規化比較', s.includes('__presetEqual') && s.includes('shared/preset-compare.js?v=20261219a'));
   t(c + ' 無順序敏感方案比較', !/JSON\.stringify\(merged\) !== JSON\.stringify/.test(s));
 }
 

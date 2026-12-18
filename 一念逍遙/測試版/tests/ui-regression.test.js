@@ -1,0 +1,102 @@
+// v10 UI 回歸測試（DOM 模擬，非 Playwright）
+// 本環境無 Playwright/瀏覽器 binary，無法做真實渲染與 computed style 量測；
+// 本檔實際執行 shared/preset-notice.js 驗證提示分類，並以假 DOM 驗證
+// current 類別切換邏輯與 common.css 顏色定義。真實瀏覽器驗收仍須另行執行。
+// 執行：node tests/ui-regression.test.js（在測試版目錄下）或 npm test
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const BASE = path.join(__dirname, '..');
+let pass = 0, fail = 0; const failures = [];
+function t(name, cond) { if (cond) pass++; else { fail++; failures.push(name); } }
+
+// ---- 實際載入共用提示模組 ----
+const sandbox = { window: {} };
+vm.runInNewContext(fs.readFileSync(path.join(BASE, 'shared/preset-notice.js'), 'utf8'), sandbox);
+const kind = sandbox.window.__presetNoticeKind;
+const apply = sandbox.window.__applyPresetNotice;
+t('preset-notice 模組載入', typeof kind === 'function' && typeof apply === 'function');
+
+// 成功=綠
+for (const m of ['已儲存方案「A」。', '已載入方案「A」。', '已刪除方案「A」。', '已改名為「B」。', '已清空設定，所有欄位回到空白。'])
+  t('success: ' + m, kind(m) === 'success');
+// 警告=橘黃（確認/未儲存/衝突/同名取代）
+for (const m of ['再按一次「確認刪除」，方案「A」將被刪除。', '再按一次「確認儲存」，方案「A」會被目前欄位取代。',
+  '目前設定已更動，還未儲存到方案「A」。再按一次「載入」會先儲存到「A」再繼續；按其他按鈕取消。',
+  '已先儲存到目前方案。再按一次「確認載入」繼續。', '已有同名方案，再按一次「儲存目前設定」確認取代。',
+  '此方案已在雲端被刪除，你的改名草稿已保留。確認改名時會再提醒你。',
+  '此方案已在雲端被修改。再按一次「確認改名」將以你的名稱為準，或按取消保留雲端名稱。'])
+  t('warning: ' + m.slice(0, 18), kind(m) === 'warning');
+// 錯誤=紅（空白/重複改名/失敗/不存在/不一致）
+for (const m of ['請輸入方案名稱。', '方案名稱不能空白。', '已有同名方案「A」，請換一個名稱。',
+  '儲存方案失敗：此瀏覽環境無法使用 localStorage。', '此方案已不存在，請取消改名後重新整理清單。',
+  '改名編輯狀態不一致，已取消改名，請重新操作。'])
+  t('error: ' + m.slice(0, 18), kind(m) === 'error');
+// 一般=灰、空=info
+t('info 一般說明', kind('欄位變更會自動儲存。') === 'info');
+t('info 空字串', kind('') === 'info');
+
+// ---- apply：過期提示清除與狀態切換（假 DOM）----
+function fakeEl() {
+  const cls = new Set(['notice']);
+  return { textContent: '', hidden: true, dataset: {},
+    classList: { add: c => cls.add(c), remove: (...cs) => cs.forEach(c => cls.delete(c)), contains: c => cls.has(c) } };
+}
+const el = fakeEl();
+apply(el, '已儲存方案「A」。');
+t('apply 成功顯示綠', !el.hidden && el.classList.contains('kind-success') && el.dataset.noticeKind === 'success');
+// 儲存成功後按刪除：警告取代成功，不殘留綠色
+apply(el, '再按一次「確認刪除」，方案「A」將被刪除。');
+t('apply 刪除警告取代成功', el.classList.contains('kind-warning') && !el.classList.contains('kind-success'));
+// 取消後清除
+apply(el, '');
+t('apply 清除後隱藏', el.hidden && el.textContent === '' && el.classList.contains('kind-info'));
+// 空白名稱紅色；修正後成功綠色、舊錯誤清除
+apply(el, '請輸入方案名稱。');
+t('apply 空白名稱紅色', el.classList.contains('kind-error'));
+apply(el, '已儲存方案「A」。');
+t('apply 修正後綠色無紅殘留', el.classList.contains('kind-success') && !el.classList.contains('kind-error'));
+// preset-error fallback：未知文字預設 error，衝突警告不被蓋成紅
+const errEl = fakeEl();
+apply(errEl, '某種未分類問題', 'error');
+t('apply fallback error', errEl.classList.contains('kind-error'));
+apply(errEl, '再按一次「確認改名」將以你的名稱為準，或按取消保留雲端名稱。', 'error');
+t('apply 衝突維持 warning', errEl.classList.contains('kind-warning'));
+
+// ---- current 類別：兩方案切換/無目前方案（假 DOM + 各頁原始碼確認）----
+function fakeRow() { const cls = new Set(['preset-row']);
+  return { classList: { toggle: (c, on) => on ? cls.add(c) : cls.delete(c), contains: c => cls.has(c) } }; }
+function renderRows(presets, activePresetId) {
+  return presets.map(p => { const row = fakeRow();
+    row.classList.toggle('current', p.id === activePresetId); return row; });
+}
+const two = [{ id: 1, name: 'C' }, { id: 2, name: 'D' }];
+let rows = renderRows(two, 2);
+t('current 恰一張且為 D', rows.filter(r => r.classList.contains('current')).length === 1 && rows[1].classList.contains('current'));
+rows = renderRows(two, 1); // 載入 C 後切換
+t('current 跟著載入切換到 C', rows[0].classList.contains('current') && !rows[1].classList.contains('current'));
+rows = renderRows(two, null);
+t('無目前方案零張 current', rows.every(r => !r.classList.contains('current')));
+rows = renderRows(two, 999); // active 已被刪除
+t('失效 active 零張 current', rows.every(r => !r.classList.contains('current')));
+
+for (const c of ['刷怪計算機', '萬妖果計算機', '星痕計算機', '寵物計算機']) {
+  const s = fs.readFileSync(path.join(BASE, c, 'index.html'), 'utf8');
+  t(c + ' current toggle', s.includes('row.classList.toggle("current", p.id === activePresetId)'));
+  t(c + ' 載入 preset-notice', s.includes('shared/preset-notice.js?v=20261219a'));
+  t(c + ' 刪除警告提示', s.includes('將被刪除'));
+  t(c + ' 快取版本20261219a', !s.includes('20261218e'));
+}
+
+// ---- common.css 顏色定義（亮/暗/系統暗；非 computed style 量測）----
+const css = fs.readFileSync(path.join(BASE, 'shared/common.css'), 'utf8');
+t('CSS success 亮/暗', css.includes('.kind-success') && css.includes('#14713F') && css.includes('#5FD598'));
+t('CSS warning 亮/暗', css.includes('.kind-warning') && css.includes('#9A6200') && css.includes('#FFC65C'));
+t('CSS error 亮/暗', css.includes('.kind-error') && css.includes('#B42318') && css.includes('#FF9A8F'));
+t('CSS info 灰', css.includes('.kind-info') && css.includes('var(--muted'));
+t('CSS 系統暗色 media', /prefers-color-scheme:dark\)\{html:not\(\[data-theme\]\)[^{]*kind-success/.test(css));
+t('CSS current 綠框淡綠底', /\.preset-row\.current\{border-color:#14713F;background:rgba\(20,113,63/.test(css));
+t('CSS current 名稱綠', css.includes('.preset-row.current .pname{color:#14713F}'));
+t('CSS 無固定全綠提示', !/\.preset-notice,#preset-notice\{color:#14713F\}/.test(css));
+
+console.log(`通過 ${pass} / 失敗 ${fail} / 總計 ${pass + fail}`);
+if (failures.length) console.log('失敗項目:\n- ' + failures.join('\n- '));
+process.exit(fail ? 1 : 0);

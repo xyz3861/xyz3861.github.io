@@ -116,10 +116,19 @@ html[data-theme="dark"] .sidebar{background:#101736}
 /* v07 */
 .preset-notice:not(:empty),#preset-notice:not(:empty){margin-bottom:14px}
 
-/* v09 preset notice */
-.preset-notice,#preset-notice{color:#14713F}
-html[data-theme="dark"] .preset-notice,html[data-theme="dark"] #preset-notice{color:#5FD598}
+/* v10 preset notice kinds + current row（success綠/warning橘黃/error紅/info灰） */
+.preset-notice.kind-success,#preset-notice.kind-success,#notice.kind-success,#preset-error.kind-success{color:#14713F}
+.preset-notice.kind-warning,#preset-notice.kind-warning,#notice.kind-warning,#preset-error.kind-warning{color:#9A6200}
+.preset-notice.kind-error,#preset-notice.kind-error,#notice.kind-error,#preset-error.kind-error{color:#B42318}
+.preset-notice.kind-info,#preset-notice.kind-info,#notice.kind-info,#preset-error.kind-info{color:var(--muted,#667085)}
+html[data-theme="dark"] .preset-notice.kind-success,html[data-theme="dark"] #preset-notice.kind-success,html[data-theme="dark"] #notice.kind-success,html[data-theme="dark"] #preset-error.kind-success{color:#5FD598}
+html[data-theme="dark"] .preset-notice.kind-warning,html[data-theme="dark"] #preset-notice.kind-warning,html[data-theme="dark"] #notice.kind-warning,html[data-theme="dark"] #preset-error.kind-warning{color:#FFC65C}
+html[data-theme="dark"] .preset-notice.kind-error,html[data-theme="dark"] #preset-notice.kind-error,html[data-theme="dark"] #notice.kind-error,html[data-theme="dark"] #preset-error.kind-error{color:#FF9A8F}
+html[data-theme="dark"] .preset-notice.kind-info,html[data-theme="dark"] #preset-notice.kind-info,html[data-theme="dark"] #notice.kind-info,html[data-theme="dark"] #preset-error.kind-info{color:#A8B0C2}
+@media (prefers-color-scheme:dark){html:not([data-theme]) .preset-notice.kind-success,html:not([data-theme]) #preset-notice.kind-success,html:not([data-theme]) #notice.kind-success,html:not([data-theme]) #preset-error.kind-success{color:#5FD598}html:not([data-theme]) .preset-notice.kind-warning,html:not([data-theme]) #preset-notice.kind-warning,html:not([data-theme]) #notice.kind-warning,html:not([data-theme]) #preset-error.kind-warning{color:#FFC65C}html:not([data-theme]) .preset-notice.kind-error,html:not([data-theme]) #preset-notice.kind-error,html:not([data-theme]) #notice.kind-error,html:not([data-theme]) #preset-error.kind-error{color:#FF9A8F}html:not([data-theme]) .preset-notice.kind-info,html:not([data-theme]) #preset-notice.kind-info,html:not([data-theme]) #notice.kind-info,html:not([data-theme]) #preset-error.kind-info{color:#A8B0C2}}
 .preset-row.current{border-color:#14713F;background:rgba(20,113,63,.08)}
 html[data-theme="dark"] .preset-row.current{border-color:#5FD598;background:rgba(95,213,152,.1)}
+@media (prefers-color-scheme:dark){html:not([data-theme]) .preset-row.current{border-color:#5FD598;background:rgba(95,213,152,.1)}}
 .preset-row.current .pname{color:#14713F}
 html[data-theme="dark"] .preset-row.current .pname{color:#5FD598}
+@media (prefers-color-scheme:dark){html:not([data-theme]) .preset-row.current .pname{color:#5FD598}}

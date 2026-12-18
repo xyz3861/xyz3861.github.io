@@ -12,6 +12,7 @@
 
     node tests/health-check.test.js
     node tests/preset-sync.test.js
+    node tests/ui-regression.test.js
 
 需要 Node.js（無第三方依賴，不必 npm install）。
 
@@ -24,6 +25,10 @@
 - `preset-sync.test.js`：v09 方案合併正規化比較與雙裝置/三裝置交替同步 100 輪模擬，
   含順序相反、同時間戳不同內容、同時新增/修改/刪除、離線恢復、空裝置防清空。
   直接載入 `shared/preset-compare.js` 驗證正式共用模組。
+
+- `ui-regression.test.js`：v10 方案提示分類（success/warning/error/info，實際載入
+  `shared/preset-notice.js`）、過期提示清除、目前方案 current 類別切換的 DOM 模擬。
+  本環境無 Playwright，未做真實瀏覽器渲染/computed style 量測。
 
 ## 未涵蓋
 

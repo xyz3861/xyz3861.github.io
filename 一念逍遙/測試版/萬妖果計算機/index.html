@@ -210,9 +210,10 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 @media (max-width:719px){
 }
 </style>
-<link rel="stylesheet" href="../shared/common.css?v=20261218e">
-<script src="../shared/theme-init.js?v=20261218e"></script>
-<script src="../shared/preset-compare.js?v=20261218e"></script>
+<link rel="stylesheet" href="../shared/common.css?v=20261219a">
+<script src="../shared/theme-init.js?v=20261219a"></script>
+<script src="../shared/preset-compare.js?v=20261219a"></script>
+<script src="../shared/preset-notice.js?v=20261219a"></script>
 <link rel="stylesheet" href="../../bg.css"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('test:currentUid')||'guest';}catch(e){}
@@ -412,7 +413,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="../shared/announcement.js?v=20261218e"></script>
+  </div><script src="../shared/announcement.js?v=20261219a"></script>
 
 
 
@@ -677,7 +678,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 })();
 </script>
 
-<script src="../shared/sidebar.js?v=20261218e"></script>
+<script src="../shared/sidebar.js?v=20261219a"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -916,7 +917,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     if (presets.length) lsSet("wanyaoguo.presetsBackup.v1", presets);
     lsSet("wanyaoguo.deletedPresets.v1", deleted);
   }
-  function notice(t) { var n = $("preset-notice"); n.textContent = t; n.hidden = false; }
+  function notice(t) { window.__applyPresetNotice($("preset-notice"), t || ""); }
   function markChange() {
     if (window.__authSwitching || window.__applyingRemote) return;
     lsSet("wanyaoguo.updatedAt.v1", Date.now());
@@ -936,7 +937,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       try { renameEdit.selStart = i.selectionStart; renameEdit.selEnd = i.selectionEnd; } catch (e) {}
     }
   }
-  function cancelRename() { renameEdit = null; presetRenderDeferred = false; lastPresetSig = null; renderPresets(); }
+  function cancelRename() { renameEdit = null; presetRenderDeferred = false; lastPresetSig = null; notice(""); renderPresets(); }
   function doRename() {
     if (!renameEdit) return;
     var __ri = document.querySelector("#preset-list input.rename");
@@ -1001,7 +1002,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       return;
     }
     presets.slice().sort(function (a, b) { return b.updated_at - a.updated_at; }).forEach(function (p) {
-      var row = document.createElement("div"); row.className = "preset-row";
+      var row = document.createElement("div"); row.className = "preset-row"; row.classList.toggle("current", p.id === activePresetId);
       var name = document.createElement("span"); name.className = "pname"; name.textContent = p.name + (p.id === activePresetId ? "（目前方案）" : "");
       var time = document.createElement("span"); time.className = "ptime";
       time.textContent = new Date(p.updated_at).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) + " 更新";
@@ -1041,7 +1042,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     if (renameEdit) return;
     if (action === "rename") {
       if (renameEdit && renameEdit.id === p.id) return;
-      pendingConfirm = null;
+      pendingConfirm = null; notice("");
       renameEdit = { id: p.id, draft: p.name, selStart: 0, selEnd: p.name.length,
         baseName: p.name, baseUpdatedAt: p.updated_at || 0, composing: false,
         conflict: null, conflictAck: false, snapshot: JSON.parse(JSON.stringify(p)) };
@@ -1079,7 +1080,8 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     if (!pendingConfirm || pendingConfirm.id !== p.id || pendingConfirm.action !== action) {
       pendingConfirm = { id: p.id, action: action };
       renderPresets();
-      if (action !== "delete") notice("再按一次「確認" + (action === "load" ? "載入" : "儲存") + "」，方案「" + p.name + "」" + (action === "load" ? "會取代目前欄位。" : "會被目前欄位取代。"));
+      if (action === "delete") notice("再按一次「確認刪除」，方案「" + p.name + "」將被刪除。");
+      else notice("再按一次「確認" + (action === "load" ? "載入" : "儲存") + "」，方案「" + p.name + "」" + (action === "load" ? "會取代目前欄位。" : "會被目前欄位取代。"));
       return;
     }
     pendingConfirm = null;

@@ -1,9 +1,9 @@
 {
   "name": "yinian-test-version-tests",
   "private": true,
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "一念逍遙測試版自動化測試（靜態健檢 + 方案同步回歸），不連 Firebase、無任何憑證",
   "scripts": {
-    "test": "node health-check.test.js && node preset-sync.test.js"
+    "test": "node health-check.test.js && node preset-sync.test.js && node ui-regression.test.js"
   }
 }
