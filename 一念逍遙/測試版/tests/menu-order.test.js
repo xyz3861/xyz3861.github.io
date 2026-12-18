@@ -1,4 +1,4 @@
-/* v15 首頁目錄自訂排序測試：直接載入 shared/menu-order.js 純函式 +
+/* v15/v16 首頁目錄自訂排序測試：直接載入 shared/menu-order.js 純函式 +
    八頁靜態接入檢查（不連 Firebase、無憑證）。 */
 "use strict";
 const fs = require("fs");
@@ -58,6 +58,28 @@ t("href 目錄非計算機", api.idOfHref("../") === null);
   t("雲端較舊不採用", !(50 > localAt));
 })();
 
+
+/* v16：快照決策、帳號切換分類、同步錯誤與重試（實際共用純函式） */
+t("空白快取快照等待伺服器", api.decideSnapshot({ fromCache: true, localUpdatedAt: 100, remoteUpdatedAt: 0, sameOrder: false }) === "wait-server");
+t("快取較新遠端也不先採用", api.decideSnapshot({ fromCache: true, localUpdatedAt: 100, remoteUpdatedAt: 200, sameOrder: false }) === "wait-server");
+t("伺服器較新採用遠端", api.decideSnapshot({ fromCache: false, localUpdatedAt: 100, remoteUpdatedAt: 200, sameOrder: false }) === "adopt-remote");
+t("伺服器確認後本機較新才回寫", api.decideSnapshot({ fromCache: false, localUpdatedAt: 300, remoteUpdatedAt: 200, sameOrder: false }) === "push-local");
+t("編輯中遠端較新保留草稿衝突", api.decideSnapshot({ fromCache: false, sorting: true, localUpdatedAt: 100, remoteUpdatedAt: 200, sameOrder: false }) === "conflict");
+t("編輯中遠端同順序較新也不打斷草稿", api.decideSnapshot({ fromCache: false, sorting: true, localUpdatedAt: 100, remoteUpdatedAt: 200, sameOrder: true }) === "conflict");
+t("編輯中同時間不同順序衝突", api.decideSnapshot({ fromCache: false, sorting: true, localUpdatedAt: 100, remoteUpdatedAt: 100, sameOrder: false }) === "conflict");
+t("同時間同順序無動作", api.decideSnapshot({ fromCache: false, localUpdatedAt: 100, remoteUpdatedAt: 100, sameOrder: true }) === "none");
+t("同時間不同順序且待同步回寫", api.decideSnapshot({ fromCache: false, localUpdatedAt: 100, remoteUpdatedAt: 100, sameOrder: false, pendingPush: true }) === "push-local");
+t("同時間不同順序無待同步採用伺服器", api.decideSnapshot({ fromCache: false, localUpdatedAt: 100, remoteUpdatedAt: 100, sameOrder: false, pendingPush: false }) === "adopt-remote");
+t("帳號切換分類 switch", api.classifyAuthChange("uidA", 1, "uidB", 2) === "switch");
+t("登出分類 switch", api.classifyAuthChange("uidA", 1, "guest", 2) === "switch");
+t("同帳號 session 更新不誤判切換", api.classifyAuthChange("uidA", 1, "uidA", 2) === "session-only");
+t("同帳號同 session", api.classifyAuthChange("uidA", 1, "uidA", 1) === "same");
+t("權限錯誤不自動重試", api.isPermanentSyncError({ code: "permission-denied" }) === true);
+t("網路錯誤可重試", api.isPermanentSyncError({ code: "unavailable" }) === false);
+t("重試延遲遞增且有上限", api.retryDelayMs(1) === 1000 && api.retryDelayMs(2) === 2000 &&
+  api.retryDelayMs(5) === 16000 && api.retryDelayMs(99) === 16000 && api.MAX_SYNC_RETRIES === 5);
+t("sameOrder 正規化比較", api.sameOrder(["chongwu"], ["chongwu", "shuaguai", "wanyaoguo", "xinghen"]));
+
 /* 八頁靜態接入 */
 const pages = [
   "index.html", "刷怪計算機/index.html", "萬妖果計算機/index.html",
@@ -67,7 +89,7 @@ const pages = [
 pages.forEach(function (rel) {
   const s = fs.readFileSync(path.join(root, rel), "utf8");
   const depth = rel.split("/").length - 1;
-  const expectSrc = "../".repeat(depth) + "shared/menu-order.js?v=20261219f";
+  const expectSrc = "../".repeat(depth) + "shared/menu-order.js?v=20261219g";
   t(rel + " 載入 menu-order", s.includes('src="' + expectSrc + '"'));
   t(rel + " menuOrder 列入私有鍵（UID 隔離）", s.includes("presetOpen|authEmail|menuOrder"));
   t(rel + " 管理員入口仍在", s.includes("admin-only"));
@@ -82,5 +104,13 @@ t("上下移動按鈕", js.includes("上移") && js.includes("下移"));
 const css = fs.readFileSync(path.join(root, "shared", "common.css"), "utf8");
 t("排序樣式在 common.css", css.includes(".menu-order-bar") && css.includes(".menu-order-move"));
 
+t("v16 快照含 metadata 監聽", js.includes("includeMetadataChanges: true") && js.includes("snap.metadata.fromCache"));
+t("v16 帳號事件不因 sorting 略過", !js.includes('if (sorting) return;\n      loadLocal();') && js.includes("cancelSorting(false)"));
+t("v16 寫入核對 UID/session/generation", js.includes("authMatches(captured.uid, captured.generation, captured.session)"));
+t("v16 同步失敗非空 catch", !js.includes('.catch(function () {})') && js.includes("schedulePushRetry"));
+t("v16 本機失敗保留草稿文案", js.includes("草稿已保留") && js.includes("不要清除本站資料"));
+t("v16 排序狀態提示樣式", css.includes(".menu-order-status.kind-error") && css.includes(".menu-order-status.kind-warning"));
+
 console.log("通過 " + pass + " / 失敗 " + fail + " / 總計 " + (pass + fail));
 process.exit(fail ? 1 : 0);
+

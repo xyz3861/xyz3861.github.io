@@ -279,3 +279,253 @@ for (const calc of CALCS) {
     await expect(rowByName(page, '原有方案')).toHaveClass(/current/);
   });
 }
+
+// ---- v16 新增：目錄排序帳號隔離/雲端確認/失敗保護（假 Firebase，不碰真實資料）----
+const MENU_IDS = { '刷怪計算機': 'shuaguai', '萬妖果計算機': 'wanyaoguo', '星痕計算機': 'xinghen', '寵物計算機': 'chongwu' };
+async function installMenuFake(page, seed) {
+  await page.addInitScript(s => {
+    try {
+      localStorage.setItem('test:currentUid', s.uid);
+      Object.keys(s.orders || {}).forEach(uid => {
+        const key = 'test:' + uid + ':shuaguai.menuOrder.v1';
+        if (!localStorage.getItem(key)) {
+          localStorage.setItem(key, JSON.stringify({ order: s.orders[uid][0], updatedAt: s.orders[uid][1] }));
+        }
+      });
+    } catch (e) {}
+  }, seed);
+  await page.route(/gstatic\.com\/firebasejs\/.*\.js/, route => route.fulfill({
+    contentType: 'application/javascript',
+    body: `
+      if (!window.__fakeFirebaseInstalled) {
+        window.__fakeFirebaseInstalled = true;
+        var initialUid = 'guest';
+        try { initialUid = localStorage.getItem('test:currentUid') || 'guest'; } catch (e) {}
+        var state = window.__fakeFirebase = {
+          authCbs: [], subs: {}, writes: [], writeFailures: 0,
+          currentUser: initialUid === 'guest' ? null : { uid: initialUid, email: initialUid + '@example.test' }
+        };
+        var authObj = {
+          get currentUser() { return state.currentUser; },
+          onAuthStateChanged: function (cb) {
+            state.authCbs.push(cb);
+            queueMicrotask(function () { cb(state.currentUser); });
+            return function () { state.authCbs = state.authCbs.filter(function (x) { return x !== cb; }); };
+          },
+          getRedirectResult: function () { return Promise.resolve(null); },
+          signOut: function () { window.__fakeEmitAuth('guest'); return Promise.resolve(); },
+          signInWithPopup: function () { return Promise.resolve(); },
+          signInWithRedirect: function () { return Promise.resolve(); }
+        };
+        function makeDoc(collection, id) {
+          var ref = {
+            set: function (data) {
+              if (collection === 'users-test') state.writes.push({ uid: id, data: JSON.parse(JSON.stringify(data)) });
+              if (state.writeFailures > 0) {
+                state.writeFailures--;
+                var err = new Error('unavailable'); err.code = 'unavailable';
+                return Promise.reject(err);
+              }
+              return Promise.resolve();
+            },
+            update: function () { return Promise.resolve(); },
+            delete: function () { return Promise.resolve(); },
+            onSnapshot: function () {
+              var args = Array.prototype.slice.call(arguments);
+              var cb = args.filter(function (x) { return typeof x === 'function'; })[0];
+              var errCb = args.filter(function (x) { return typeof x === 'function'; })[1];
+              var key = collection + '/' + id;
+              var entry = { cb: cb, errCb: errCb };
+              (state.subs[key] = state.subs[key] || []).push(entry);
+              return function () { state.subs[key] = (state.subs[key] || []).filter(function (x) { return x !== entry; }); };
+            }
+          };
+          ref.ref = ref;
+          return ref;
+        }
+        function makeCollection(name) {
+          var q = {
+            doc: function (id) { return makeDoc(name, id); },
+            orderBy: function () { return q; },
+            where: function () { return q; },
+            limit: function () { return q; },
+            add: function () { return Promise.resolve({ id: 'fake' }); },
+            onSnapshot: function (cb) {
+              cb({ empty: true, forEach: function () {} });
+              return function () {};
+            }
+          };
+          return q;
+        }
+        var firestoreObj = { collection: function (name) { return makeCollection(name); } };
+        window.firebase = {
+          apps: [],
+          initializeApp: function () { this.apps = [{}]; return {}; },
+          auth: function () { return authObj; },
+          firestore: function () { return firestoreObj; }
+        };
+        window.firebase.auth.GoogleAuthProvider = function () {};
+        window.__fakeEmitAuth = function (uid) {
+          state.currentUser = uid === 'guest' ? null : { uid: uid, email: uid + '@example.test' };
+          state.authCbs.slice().forEach(function (cb) { cb(state.currentUser); });
+        };
+        window.__fakeEmitDoc = function (collection, id, data, fromCache) {
+          var key = collection + '/' + id;
+          (state.subs[key] || []).slice().forEach(function (entry) {
+            entry.cb({
+              exists: !!data,
+              data: function () { return data; },
+              metadata: { fromCache: !!fromCache, hasPendingWrites: false }
+            });
+          });
+        };
+        window.__fakeSubCount = function (collection, id) {
+          return (state.subs[collection + '/' + id] || []).length;
+        };
+      }
+    `
+  }));
+}
+async function cardOrder(page) {
+  const hrefs = await page.locator('.list a.tool').evaluateAll(els => els.map(a => decodeURIComponent(a.getAttribute('href') || '')));
+  return hrefs.map(h => Object.keys(MENU_IDS).find(name => h.includes(name))).map(name => MENU_IDS[name]);
+}
+async function sidebarOrder(page) {
+  const hrefs = await page.locator('#sidebar a.sub:not(.admin-only)').evaluateAll(els => els.map(a => decodeURIComponent(a.getAttribute('href') || '')));
+  return hrefs.map(h => Object.keys(MENU_IDS).find(name => h.includes(name))).filter(Boolean).map(name => MENU_IDS[name]);
+}
+async function waitMenuSub(page, uid) {
+  await page.waitForFunction(u => window.__fakeSubCount && window.__fakeSubCount('users-test', u) > 0, uid);
+}
+async function emitMenuSnapshot(page, uid, order, updatedAt, fromCache) {
+  await page.evaluate(({ uid, order, updatedAt, fromCache }) => {
+    window.__fakeEmitDoc('users-test', uid,
+      order ? { testMenuOrder: order, testMenuOrderUpdatedAt: updatedAt } : null, fromCache);
+  }, { uid, order, updatedAt, fromCache });
+}
+
+test('v16 目錄排序期間切換帳號與登出：取消草稿並載入新帳號順序', async ({ page }) => {
+  const reverse = ['chongwu', 'xinghen', 'wanyaoguo', 'shuaguai'];
+  const guestOrder = ['xinghen', 'shuaguai', 'wanyaoguo', 'chongwu'];
+  await installMenuFake(page, { uid: 'uidA', orders: {
+    uidA: [['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100],
+    uidB: [reverse, 100],
+    guest: [guestOrder, 100]
+  }});
+  await page.goto(BASE);
+  await waitMenuSub(page, 'uidA');
+  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100, false);
+  await page.click('#menu-order-start');
+  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  expect(await cardOrder(page)).toEqual(['wanyaoguo', 'shuaguai', 'xinghen', 'chongwu']);
+  await page.evaluate(() => window.__fakeEmitAuth('uidB'));
+  await expect(page.locator('#menu-order-start')).toBeVisible();
+  await expect(page.locator('#menu-order-done')).toBeHidden();
+  await expect.poll(() => cardOrder(page)).toEqual(reverse);
+  expect(await sidebarOrder(page)).toEqual(reverse);
+  expect(await page.evaluate(() => window.__fakeFirebase.writes.filter(w => w.uid === 'uidB').length)).toBe(0);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('test:uidB:shuaguai.menuOrder.v1')).order)).toEqual(reverse);
+
+  await page.click('#menu-order-start');
+  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.evaluate(() => window.__fakeEmitAuth('guest'));
+  await expect(page.locator('#menu-order-start')).toBeVisible();
+  await expect(page.locator('#menu-order-done')).toBeHidden();
+  await expect.poll(() => cardOrder(page)).toEqual(guestOrder);
+});
+
+test('v16 空白快取不回寫，伺服器既有排序確認後採用', async ({ page }) => {
+  const reverse = ['chongwu', 'xinghen', 'wanyaoguo', 'shuaguai'];
+  await installMenuFake(page, { uid: 'uidA', orders: {
+    uidA: [['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100]
+  }});
+  await page.goto(BASE);
+  await waitMenuSub(page, 'uidA');
+  await emitMenuSnapshot(page, 'uidA', null, 0, true);
+  await page.waitForTimeout(100);
+  expect(await page.evaluate(() => window.__fakeFirebase.writes.length)).toBe(0);
+  await emitMenuSnapshot(page, 'uidA', reverse, 200, false);
+  await expect.poll(() => cardOrder(page)).toEqual(reverse);
+  expect(await page.evaluate(() => window.__fakeFirebase.writes.length)).toBe(0);
+});
+
+test('v16 本機較新排序等伺服器確認後才回寫', async ({ page }) => {
+  const reverse = ['chongwu', 'xinghen', 'wanyaoguo', 'shuaguai'];
+  await installMenuFake(page, { uid: 'uidA', orders: { uidA: [reverse, 300] } });
+  await page.goto(BASE);
+  await waitMenuSub(page, 'uidA');
+  await emitMenuSnapshot(page, 'uidA', null, 0, true);
+  await page.waitForTimeout(100);
+  expect(await page.evaluate(() => window.__fakeFirebase.writes.length)).toBe(0);
+  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 200, false);
+  await expect.poll(() => page.evaluate(() => window.__fakeFirebase.writes.length)).toBe(1);
+  expect(await page.evaluate(() => window.__fakeFirebase.writes[0].data.testMenuOrder)).toEqual(reverse);
+});
+
+test('v16 目錄排序本機儲存失敗保留草稿，修正後可完成', async ({ page }) => {
+  await installMenuFake(page, { uid: 'guest', orders: {
+    guest: [['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100]
+  }});
+  await page.addInitScript(() => {
+    const orig = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (window.__failMenuOrder && k.includes('shuaguai.menuOrder.v1')) {
+        const e = new Error('quota'); e.name = 'QuotaExceededError'; throw e;
+      }
+      return orig.call(this, k, v);
+    };
+  });
+  await page.goto(BASE);
+  await page.click('#menu-order-start');
+  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  const draft = ['wanyaoguo', 'shuaguai', 'xinghen', 'chongwu'];
+  expect(await cardOrder(page)).toEqual(draft);
+  await page.evaluate(() => { window.__failMenuOrder = true; });
+  await page.click('#menu-order-done');
+  await expect(page.locator('#menu-order-done')).toBeVisible();
+  await expect(page.locator('#menu-order-status')).toContainText('草稿已保留');
+  expect(await cardOrder(page)).toEqual(draft);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('test:guest:shuaguai.menuOrder.v1')).order))
+    .toEqual(['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu']);
+  await page.evaluate(() => { window.__failMenuOrder = false; });
+  await page.click('#menu-order-done');
+  await expect(page.locator('#menu-order-start')).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('test:guest:shuaguai.menuOrder.v1')).order)).toEqual(draft);
+});
+
+test('v16 目錄排序雲端寫入失敗顯示狀態並自動重試', async ({ page }) => {
+  await installMenuFake(page, { uid: 'uidA', orders: {
+    uidA: [['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100]
+  }});
+  await page.goto(BASE);
+  await waitMenuSub(page, 'uidA');
+  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100, false);
+  await page.evaluate(() => { window.__fakeFirebase.writeFailures = 1; });
+  await page.click('#menu-order-start');
+  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.click('#menu-order-done');
+  await expect(page.locator('#menu-order-status')).toContainText('同步失敗');
+  await expect(page.locator('#menu-order-status')).toContainText('自動重試');
+  await expect.poll(() => page.evaluate(() => window.__fakeFirebase.writes.length), { timeout: 5000 }).toBe(2);
+  await expect(page.locator('#menu-order-status')).toBeHidden();
+});
+
+test('v16 編輯中遠端排序更新保留草稿，取消後套用雲端', async ({ page }) => {
+  const reverse = ['chongwu', 'xinghen', 'wanyaoguo', 'shuaguai'];
+  await installMenuFake(page, { uid: 'uidA', orders: {
+    uidA: [['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100]
+  }});
+  await page.goto(BASE);
+  await waitMenuSub(page, 'uidA');
+  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100, false);
+  await page.click('#menu-order-start');
+  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  const draft = ['wanyaoguo', 'shuaguai', 'xinghen', 'chongwu'];
+  await emitMenuSnapshot(page, 'uidA', reverse, 200, false);
+  expect(await cardOrder(page)).toEqual(draft);
+  await expect(page.locator('#menu-order-status')).toContainText('草稿已保留');
+  await page.click('#menu-order-cancel');
+  await expect.poll(() => cardOrder(page)).toEqual(reverse);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('test:uidA:shuaguai.menuOrder.v1')).order)).toEqual(reverse);
+  expect(await page.evaluate(() => window.__fakeFirebase.writes.length)).toBe(0);
+});

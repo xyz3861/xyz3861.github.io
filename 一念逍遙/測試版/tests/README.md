@@ -71,3 +71,16 @@ BASE_URL=https://xyz3861.github.io/一念逍遙/測試版/ npm run test:ui
   完成/取消/恢復預設；側欄順序同步；本機依訪客/UID 隔離保存，
   登入者以 `users-test` 文件新欄位 `testMenuOrder` 同步（向下相容）。
 - `menu-order.test.js`：排序正規化/移動/href 對應/帳號隔離模擬 + 八頁接入檢查，已納入 `npm test`。
+
+## v16 新增
+
+- 目錄排序帳號切換隔離：登入/登出/切換帳號取消原帳號排序模式並清除
+  draft/dragId/同步狀態；快照與寫入核對 UID、authSessionVersion 與工作階段。
+- 雲端快照以 `includeMetadataChanges` 等待伺服器確認，快取快照不採用也不回寫；
+  編輯中遠端更新保留草稿，取消套用雲端、完成以草稿為準。
+- 同步失敗顯示明確狀態並有限次數自動重試；本機儲存失敗保留排序草稿，
+  不結束排序、不推送雲端。
+- `menu-order.test.js` 新增快照決策/帳號分類/重試純函式測試；
+  `ui-playwright.spec.js` 新增假 Firebase 瀏覽器案例：排序期間切換帳號與登出、
+  空白快取與伺服器排序、本機儲存失敗、雲端寫入失敗重試、遠端衝突。
+  假 Firebase 只攔截 CDN 腳本並使用 example.test 假帳號，不碰真實資料。
