@@ -624,8 +624,10 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     var total = seg.start + (seg.end - seg.start) * (progress / 100) + added;
     var maxEnd = SEGMENTS[SEGMENTS.length - 1].end;
     if (total > maxEnd) {
-      $("out-reach").textContent = "超出目前資料範圍";
-      $("out-reach-pct").textContent = "—";
+      var last = SEGMENTS[SEGMENTS.length - 1];
+      var pct2 = (total - last.start) / (last.end - last.start);
+      $("out-reach").textContent = last.realm + last.stage + " " + subStage(last.realm, last.stage, Math.min(pct2, 0.999999));
+      $("out-reach-pct").textContent = fmtPct(pct2);
       return;
     }
     var hit = null;
