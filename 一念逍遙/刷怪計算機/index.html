@@ -168,7 +168,6 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .yx-row:first-child{margin-top:0}
 .yx-row .c{font-weight:700}
 .yx-row .need{font-size:1.35rem;font-weight:900;color:var(--gold)}
-.sync-btn{border:1px solid var(--line);background:var(--surface-2);color:var(--accent);border-radius:10px;font-weight:700;font-size:.85rem;cursor:pointer;padding:8px 12px;min-height:2.5rem}
 .bottombar{
   position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);
   border-top:1px solid var(--line);box-shadow:0 -6px 24px rgba(12,15,38,.14);
@@ -184,20 +183,9 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .foot{color:var(--muted);font-size:.8rem;text-align:center;margin-top:18px;line-height:1.6}
 .save-status{font-size:.8rem;color:var(--muted);margin-top:10px}
 .save-status.err{color:var(--bad)}
-.sync-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);padding:8px 10px;margin:0 0 12px}
-.sync-bar .sync-status{font-size:.85rem;color:var(--muted);flex:1;min-width:140px;line-height:1.45}
-.sync-bar .sync-status.err{color:var(--bad)}
-.sync-bar .sync-email{font-weight:700;color:var(--ink);overflow-wrap:anywhere}
 .btn-sync{border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:9px;font-weight:700;font-size:.85rem;cursor:pointer;padding:7px 12px;min-height:2.5rem}
 .btn-sync:disabled{opacity:.5;cursor:default}
-.preset-save{display:flex;gap:8px;flex-wrap:wrap}
-.preset-save input[type="text"]{flex:1;min-width:160px;border:1px solid var(--line);border-radius:10px;background:var(--input-bg);padding:9px 10px;font-size:1rem}
 .btn-primary{border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);border-radius:10px;font-weight:700;cursor:pointer;padding:9px 16px}
-.preset-row{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);margin-top:8px;flex-wrap:wrap}
-.preset-row:first-child{margin-top:0}
-.preset-row .pname{font-weight:900;flex:1;min-width:120px;overflow-wrap:anywhere}
-.preset-row .pmeta{font-size:.78rem;color:var(--muted)}
-.preset-row .spacer{flex:1}
 .btn-small{border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:9px;font-weight:700;font-size:.85rem;cursor:pointer;padding:7px 12px;min-height:2.5rem}
 .btn-small.danger{color:var(--bad)}
 .unsaved-reminder{border:1px solid var(--warn);background:var(--warn-soft);border-radius:12px;padding:12px;margin-top:10px}
@@ -207,12 +195,6 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .field-error{color:var(--bad);font-size:.85rem;margin-top:8px}
 .notice{color:var(--good);font-size:.85rem;margin-top:8px}
 
-.announce{border:1px solid var(--warn);background:var(--warn-soft);border-radius:12px;padding:12px 14px;margin:0 0 14px;display:flex;gap:10px;align-items:flex-start}
-.announce{cursor:pointer;padding:8px 14px}
-.announce .a-text{flex:1;min-width:0;font-size:.95rem;line-height:1.6;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.announce.open .a-text{white-space:pre-wrap;overflow-wrap:anywhere}
-.announce .a-tag{font-weight:900;color:var(--warn);margin-right:6px}
-.announce button{border:none;background:none;color:var(--muted);font-size:1rem;cursor:pointer;padding:2px 6px}
 .share-banner{border:1px solid var(--accent);background:var(--surface-2);border-radius:12px;padding:10px 14px;margin:0 0 14px;display:flex;gap:10px;align-items:flex-start;font-size:.9rem;line-height:1.5}
 .share-banner button{border:none;background:none;color:var(--muted);font-size:1rem;cursor:pointer;padding:2px 6px;margin-left:auto}
 .announce-edit{margin-top:10px}
@@ -233,62 +215,29 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 }
 
 /* 全站左側欄 */
-.sidebar{position:fixed;top:0;left:0;bottom:0;width:220px;z-index:60;background:var(--surface);border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:4px;transform:translateX(-100%);transition:transform .22s ease}
-.sidebar.open{transform:none;box-shadow:8px 0 32px rgba(0,0,0,.28)}
-.sidebar .brand{font-family:"Songti TC","PMingLiU","Noto Serif TC",serif;font-size:1.15rem;font-weight:900;letter-spacing:.04em;padding:2px 10px 14px}
-.sidebar a{display:block;padding:11px 12px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:700;font-size:.95rem}
-.sidebar a:hover{background:var(--surface-2)}
-.sidebar a.active{background:var(--surface-2);color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
-.side-backdrop{position:fixed;inset:0;background:rgba(8,10,28,.45);z-index:55;display:none}
-.side-backdrop.show{display:block}
-.btn-menu{position:fixed;top:12px;left:12px;z-index:50;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;width:44px;height:44px;font-size:1.25rem;cursor:pointer;line-height:1;box-shadow:var(--shadow)}
 @media (max-width:899px){.page-head{padding-left:56px}}
 @media (min-width:900px){
   body{padding-left:220px}
-  .sidebar{transform:none}
-  .btn-menu{display:none}
   .bottombar{left:220px}
 }
-.sidebar .btn-theme{position:static;margin-top:auto;align-self:center;width:48px;height:48px;border-radius:999px;background:var(--surface-2);font-size:1.3rem}
 @media (min-width:900px){.wrap{max-width:880px;padding:0 28px 28px}.bottombar .inner{max-width:880px}}
 
 .btn-collapse{position:absolute;top:14px;right:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--muted);border-radius:8px;width:32px;height:32px;cursor:pointer;line-height:1;font-size:.9rem}
 @media (min-width:900px){
-  body.side-collapsed{padding-left:0}
-  body.side-collapsed .sidebar{transform:translateX(-100%)}
-  body.side-collapsed .btn-menu{display:block}
-  body.side-collapsed .bottombar{left:0}
-  body.side-collapsed{padding-left:72px}
 }
 @media (max-width:899px){.btn-collapse{display:none}}
 @media (min-width:600px) and (max-width:899px){body{padding-left:72px}}
-.head-auth{position:absolute;top:16px;right:2px;display:flex;align-items:center;gap:8px;font-size:.82rem;color:var(--muted)}
-.head-auth button{border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:10px;font-weight:700;cursor:pointer;padding:8px 12px;min-height:2.5rem}
-@media (max-width:719px){.head-auth #auth-status{display:none}}
-.announce{align-items:center}.announce button{min-height:0;line-height:1}
 @media (min-width:900px){.wrap{max-width:880px;padding:0 28px 28px}}
 
 @media (max-width:719px){
-  .preset-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-  .preset-row .pname{grid-column:span 2;min-width:0}
-  .preset-row .pmeta,.preset-row .ptime{grid-column:span 2;text-align:right;align-self:center}
-  .preset-row .spacer{display:none}
-  .preset-row .btn-small{width:100%;padding:8px 2px}
-  .preset-row input.rename{grid-column:span 4}
 }
 
-.preset-row .pmeta,.preset-row .ptime{margin-left:auto;text-align:right;white-space:nowrap}
-.preset-row .spacer{display:none}
 
 @media (max-width:719px){
   
 }
 
-.side-email{display:none}
 @media (max-width:899px){
-  .head-auth #auth-status{display:none}
-  .side-email{display:block;margin-top:auto;text-align:center;color:var(--muted);font-size:.82rem;padding:10px 4px 2px;overflow-wrap:anywhere}
-  .sidebar .btn-theme{margin-top:8px}
 }
 
 @media (max-width:719px){
@@ -299,8 +248,6 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
   .tabs button{white-space:nowrap;font-size:.85rem;padding:10px 8px}
 }
 
-.sidebar a.sub{margin-left:18px;padding-left:14px;border-left:2px solid var(--line);border-radius:0 10px 10px 0;font-size:.9rem}
-.sidebar a.sub.active{border-left-color:var(--accent)}
 
 @media (max-width:719px){
   header h1{white-space:nowrap}
@@ -311,7 +258,6 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 :root[data-theme="light"]{--bg:#dfe7f2;--surface:rgba(255,255,255,.86);--surface-2:rgba(238,243,250,.85);--ink:#1c2440;--muted:#55618a;--line:#9aa8cc;--accent:#8a6a1c;--accent-ink:#ffffff;--gold:#9a7414;--gold-soft:#f6ecd2;--input-bg:rgba(255,255,255,.92)}
 body{background:radial-gradient(1200px 600px at 80% -10%,rgba(217,180,91,.20),transparent 60%),radial-gradient(900px 500px at 10% 110%,rgba(64,160,150,.18),transparent 60%),linear-gradient(180deg,#0a1024,#101a3e 55%,#0a1024);background-attachment:fixed}
 :root[data-theme="light"] body{background:radial-gradient(1200px 600px at 80% -10%,rgba(217,180,91,.25),transparent 60%),linear-gradient(180deg,#e8eef7,#d5e0ef)}
-header h1,.sidebar .brand{font-family:"Ma Shan Zheng","Songti TC","PMingLiU",serif;letter-spacing:.06em;color:var(--gold)}
 .card,.preset-row,.tool-card{backdrop-filter:blur(6px)}
 
 h2{font-family:"Ma Shan Zheng","Songti TC","PMingLiU",serif;letter-spacing:.05em}
@@ -323,7 +269,6 @@ a{color:var(--accent)}
 
 @media (max-width:719px){
   header h1{font-size:1.15rem;padding-right:126px}
-  .head-auth button{padding:6px 8px;font-size:.8rem}
 }
 
 @media (max-width:719px){
@@ -336,17 +281,12 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 @media (max-width:899px){
   header{position:relative}
   header h1{font-size:clamp(1.05rem,6.2vw,1.6rem);padding-right:0;max-width:calc(100% - 150px);white-space:normal;line-height:1.25}
-  .head-auth{top:0;right:0;max-width:142px}
-  .head-auth button{white-space:nowrap;font-size:.78rem;padding:6px 8px}
 }
 
 @media (max-width:899px){
-  .head-auth{right:10px;max-width:none}
 }
 
 @media (max-width:899px){
-  .head-auth{top:14px;right:10px;max-width:none}
-  .head-auth button{min-height:44px;display:flex;align-items:center}
 }
 
 [hidden]{display:none!important}
@@ -357,7 +297,6 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 @media (max-width:899px){
   .page-head{padding-left:0;padding-top:58px}
-  .head-auth{top:14px}
 }
 
 @media (max-width:899px){
@@ -367,40 +306,23 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 @media (max-width:899px){
   .page-head{padding-left:56px;padding-top:0;min-height:44px;display:flex;flex-direction:column;justify-content:center}
   header h1{line-height:44px}
-  .head-auth{top:14px;height:44px}
 }
 
 @media (max-width:899px){
   .page-head .sub,.page-head p{padding-right:150px}
 }
 
-html[data-theme="light"] .sidebar{background:#f4f7fc}
-html[data-theme="dark"] .sidebar{background:#101736}
 
-.announce{background:#FFF4D6!important;color:#1C2440!important}
-.announce .a-tag{color:#805600!important}
-.announce .a-text{color:#1C2440!important}
-.announce button{color:#555555!important}
-html[data-theme="dark"] .announce{background:#252B40!important;color:#FFF3D6!important}
-html[data-theme="dark"] .announce .a-tag{color:#FFD36A!important}
-html[data-theme="dark"] .announce .a-text{color:#FFF3D6!important}
-html[data-theme="dark"] .announce button{color:#D1D5DB!important}
-@media (prefers-color-scheme:dark){html:not([data-theme]) .announce{background:#252B40!important;color:#FFF3D6!important}html:not([data-theme]) .announce .a-tag{color:#FFD36A!important}html:not([data-theme]) .announce .a-text{color:#FFF3D6!important}html:not([data-theme]) .announce button{color:#D1D5DB!important}}
 
 /* sync status icon */
-.sync-icon-wrap{position:relative;display:inline-flex;flex:0 0 auto;align-items:center}
-.head-auth button.sync-icon-btn{width:28px;height:28px;min-height:28px;padding:4px;border:0;border-radius:999px;background:transparent;color:var(--gold,#d9b45b);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
-.head-auth button.sync-icon-btn:hover{background:rgba(217,180,91,.14)}
-.head-auth button.sync-icon-btn:focus-visible{outline:2px solid var(--gold,#d9b45b);outline-offset:2px}
-.sync-icon-btn svg{width:20px;height:20px;display:block;overflow:visible}
-.sync-icon-btn .sync-spin{transform-origin:12px 12px;animation:sync-icon-spin 1.1s linear infinite}
-.sync-icon-btn .sync-fail-mark{stroke:#e5484d}
-.sync-icon-btn .sync-offline-mark{stroke:var(--muted,#a9b4d4)}
-@keyframes sync-icon-spin{to{transform:rotate(360deg)}}
-.sync-popover{position:absolute;top:calc(100% + 6px);right:0;z-index:10000;width:max-content;max-width:min(160px,70vw);padding:6px 8px;border:1px solid var(--line,#4a5a94);border-radius:10px;background:var(--surface,#101736);color:var(--ink,#f0ead6);box-shadow:0 8px 24px rgba(0,0,0,.28);font-size:.78rem;line-height:1.4;white-space:pre-line;pointer-events:none;text-align:center}
+
+.tabs{background:transparent!important;border-radius:16px}
+.tabs.stuck{background:rgba(20,26,48,.55)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
 </style>
-<script>(function(){try{var t=__store.getItem("shuaguai.theme.v1");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
-<link rel="stylesheet" href="../bg.css"><script>/* storage module: UID isolation, no legacy import */
+<link rel="stylesheet" href="../shared/common.css?v=20261218b">
+<script src="../shared/theme-init.js?v=20261218b"></script>
+<link rel="stylesheet" href="../bg.css"><script>/* storage module: formal namespace, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('currentUid')||'guest';}catch(e){}
   window.__authUid=uid; window.__authSessionVersion=0;
@@ -591,7 +513,7 @@ html[data-theme="dark"] .announce button{color:#D1D5DB!important}
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script>(function(){try{var c=JSON.parse(__store.getItem("shuaguai.announceCache.v1")||"null");var d=Number(__store.getItem("shuaguai.announceDismissed.v1"))||0;if(c&&c.text&&c.updatedAt>d){document.getElementById("announce-text").textContent=c.text;document.getElementById("announce").hidden=false;}}catch(e){}})();</script>
+  </div><script src="../shared/announcement.js?v=20261218b"></script>
 
   <div class="tabs" role="tablist" aria-label="計算機分頁">
     <button type="button" class="tab" id="tab-panel" role="tab" aria-selected="true">整合面板</button>
@@ -1255,7 +1177,7 @@ html[data-theme="dark"] .announce button{color:#D1D5DB!important}
     if (cloudQueueHandler) { try { cloudQueueHandler(); } catch (e) { /* sync errors stay in sync bar */ } }
   }
   var confirmDeleteId = null;
-  var renamingId = null;
+  var renameEdit = null, lastPresetSig = null, presetRenderDeferred = false;
   var confirmAction = null; /* { id, type: "load" | "overwrite" } */
   var pendingUnsaved = null; /* { id, type } 等待未儲存提醒選擇的目標動作 */
   var saveTimer = null;
@@ -1649,6 +1571,7 @@ html[data-theme="dark"] .announce button{color:#D1D5DB!important}
   /* 按下載入／儲存：有未儲存更動先提醒，否則直接進二次確認。
      按目前方案自己的儲存本身就是儲存，不跳提醒。 */
   function startPresetAction(p, type) {
+    if (renameEdit) return;
     confirmDeleteId = null;
     var actionWord = type === "load" ? "載入" : "儲存";
     var dirty = !(type === "overwrite" && activePresetId === p.id) && hasUnsavedChanges();
@@ -1681,7 +1604,59 @@ html[data-theme="dark"] .announce button{color:#D1D5DB!important}
     renderPresets();
   }
 
+  /* v03 改名編輯狀態：與雲端合併/畫面重渲染分離，同步不中斷編輯 */
+  function presetSig() {
+    return JSON.stringify([presets.map(function (p) { return [p.id, p.name, p.updated_at]; }),
+      activePresetId, confirmAction, confirmDeleteId, pendingUnsaved,
+      renameEdit ? renameEdit.id : null]);
+  }
+  function captureRename() {
+    var i = document.querySelector("#preset-list input.rename-input");
+    if (i && renameEdit && i.dataset.presetId === String(renameEdit.id)) {
+      renameEdit.draft = i.value;
+      try { renameEdit.selStart = i.selectionStart; renameEdit.selEnd = i.selectionEnd; } catch (e) {}
+    }
+  }
+  function cancelRename() { renameEdit = null; presetRenderDeferred = false; lastPresetSig = null; renderPresets(); }
+  function doRename(p) {
+    if (!renameEdit) return;
+    if (p && p.id !== renameEdit.id) { showPresetError("改名編輯狀態不一致，已取消改名，請重新操作。"); cancelRename(); return; }
+    var __ri = document.querySelector("#preset-list input.rename-input");
+    if (__ri && __ri.dataset.presetId !== String(renameEdit.id)) { showPresetError("改名編輯狀態不一致，已取消改名，請重新操作。"); cancelRename(); return; }
+    captureRename();
+    var newName = renameEdit.draft.trim();
+    if (!newName) { showPresetError("方案名稱不能空白。"); return; }
+    if (presets.some(function (x) { return x.id !== renameEdit.id && x.name === newName; })) {
+      showPresetError("已有同名方案「" + newName + "」，請換一個名稱。"); return;
+    }
+    if (renameEdit.conflict && !renameEdit.conflictAck) {
+      renameEdit.conflictAck = true;
+      showPresetError(renameEdit.conflict === "deleted"
+        ? "此方案已在雲端被刪除。再按一次「確認改名」將以新名稱重新建立，或按取消放棄。"
+        : "此方案已在雲端被修改。再按一次「確認改名」將以你的名稱為準，或按取消保留雲端名稱。");
+      return;
+    }
+    var target = findPreset(renameEdit.id);
+    if (!target) {
+      if (renameEdit.conflict === "deleted" && renameEdit.snapshot) {
+        target = clone(renameEdit.snapshot); presets.push(target);
+      } else { showPresetError("此方案已不存在，請取消改名後重新整理清單。"); return; }
+    }
+    target.name = newName; target.updated_at = Date.now();
+    presets.sort(function (a, b) { return b.updated_at - a.updated_at; });
+    renameEdit = null; presetRenderDeferred = false; lastPresetSig = null;
+    if (persistPresets()) { showNotice("已改名為「" + newName + "」。"); showPresetError(""); markLocalChange(); }
+    else showPresetError("改名失敗：此瀏覽環境無法使用 localStorage。");
+    renderPresets();
+  }
   function renderPresets() {
+    if (renameEdit && document.querySelector("#preset-list input.rename-input")) {
+      captureRename(); presetRenderDeferred = true; return;
+    }
+    var sig = presetSig();
+    if (sig === lastPresetSig && $("preset-list").children.length) return;
+    lastPresetSig = sig; presetRenderDeferred = false;
+    $("preset-name").disabled = !!renameEdit; $("btn-save-preset").disabled = !!renameEdit;
     var wrap = $("preset-list");
     wrap.innerHTML = "";
     presets.forEach(function (p) {
@@ -1706,6 +1681,7 @@ html[data-theme="dark"] .announce button{color:#D1D5DB!important}
         b.className = "btn-small" + (danger ? " danger" : "");
         b.textContent = label;
         b.setAttribute("aria-label", aria);
+        if (renameEdit && label !== "確認改名" && label !== "取消") b.disabled = true;
         b.addEventListener("click", fn);
         row.appendChild(b);
         return b;
@@ -1743,34 +1719,36 @@ html[data-theme="dark"] .announce button{color:#D1D5DB!important}
           startPresetAction(p, "overwrite");
         });
       }
-      if (renamingId === p.id) {
+      if (renameEdit && renameEdit.id === p.id) {
         var input = document.createElement("input");
         input.type = "text"; input.className = "rename-input";
-        input.value = p.name; input.maxLength = 60;
+        input.value = renameEdit.draft; input.maxLength = 60; input.dataset.presetId = String(p.id);
         input.setAttribute("aria-label", "新方案名稱");
         row.insertBefore(input, spacer);
-        setTimeout(function () { input.focus(); input.select(); }, 0);
-        function doRename() {
-          var newName = input.value.trim();
-          if (!newName) { showPresetError("方案名稱不能空白。"); return; }
-          if (presets.some(function (x) { return x.id !== p.id && x.name === newName; })) {
-            showPresetError("已有同名方案「" + newName + "」，請換一個名稱。"); return;
-          }
-          p.name = newName;
-          renamingId = null;
-          if (persistPresets()) { showNotice("已改名為「" + newName + "」。"); showPresetError(""); markLocalChange(); }
-          else showPresetError("改名失敗：此瀏覽環境無法使用 localStorage。");
-          renderPresets();
-        }
+        setTimeout(function () {
+          input.focus();
+          try { input.setSelectionRange(renameEdit.selStart, renameEdit.selEnd); } catch (e) {}
+        }, 0);
+        input.addEventListener("input", captureRename);
+        input.addEventListener("keyup", captureRename);
+        input.addEventListener("click", captureRename);
+        input.addEventListener("select", captureRename);
+        input.addEventListener("compositionstart", function () { if (renameEdit) renameEdit.composing = true; });
+        input.addEventListener("compositionend", function () { if (renameEdit) renameEdit.composing = false; captureRename(); });
         input.addEventListener("keydown", function (e) {
-          if (e.key === "Enter") doRename();
-          if (e.key === "Escape") { renamingId = null; renderPresets(); }
+          if (e.isComposing || (renameEdit && renameEdit.composing) || e.keyCode === 229) return;
+          if (e.key === "Enter") doRename(p);
+          if (e.key === "Escape") cancelRename();
         });
-        addBtn("確認改名", "確認改名方案 " + p.name, false, doRename);
-        addBtn("取消", "取消改名", false, function () { renamingId = null; renderPresets(); });
+        addBtn("確認改名", "確認改名方案 " + p.name, false, function () { doRename(p); });
+        addBtn("取消", "取消改名", false, cancelRename);
       } else {
         addBtn("改名", "改名方案 " + p.name, false, function () {
-          renamingId = p.id; confirmAction = null; confirmDeleteId = null; pendingUnsaved = null;
+          if (renameEdit) return;
+          renameEdit = { id: p.id, draft: p.name, selStart: 0, selEnd: p.name.length,
+            baseName: p.name, baseUpdatedAt: p.updated_at || 0, composing: false,
+            conflict: null, conflictAck: false, snapshot: clone(p) };
+          confirmAction = null; confirmDeleteId = null; pendingUnsaved = null;
           renderPresets();
         });
       }
@@ -1788,6 +1766,7 @@ html[data-theme="dark"] .announce button{color:#D1D5DB!important}
         });
       } else {
         addBtn("刪除", "刪除方案 " + p.name, true, function () {
+          if (renameEdit) return;
           confirmDeleteId = p.id;
           confirmAction = null;
           pendingUnsaved = null;
@@ -1800,6 +1779,7 @@ html[data-theme="dark"] .announce button{color:#D1D5DB!important}
   }
 
   function submitPreset() {
+    if (renameEdit) return;
     var name = $("preset-name").value.trim();
     if (!name) { showPresetError("請輸入方案名稱。"); return; }
     var existing = null;
@@ -1833,6 +1813,7 @@ html[data-theme="dark"] .announce button{color:#D1D5DB!important}
   }
   $("btn-save-preset").addEventListener("click", submitPreset);
   $("preset-name").addEventListener("keydown", function (e) {
+    if (e.isComposing || e.keyCode === 229) return;
     if (e.key === "Enter") submitPreset();
   });
 
@@ -1871,7 +1852,7 @@ html[data-theme="dark"] .announce button{color:#D1D5DB!important}
         activePresetId = parseInt(storeGet(ACTIVE_PRESET_KEY) || "", 10); if (!Number.isFinite(activePresetId) || !findPreset(activePresetId)) activePresetId = null;
         baselineState = null; try { var rb = storeGet(BASELINE_KEY); if (rb) baselineState = sanitizeState(JSON.parse(rb)); } catch (e) {}
         if (!baselineState) baselineState = sanitizeState(clone(state));
-        confirmDeleteId = null; renamingId = null; confirmAction = null; pendingUnsaved = null;
+        confirmDeleteId = null; renameEdit = null; lastPresetSig = null; presetRenderDeferred = false; confirmAction = null; pendingUnsaved = null;
         var sb = $("share-banner"); if (sb) sb.hidden = true;
         syncInputs(); render(); renderPresets();
       } finally { window.__authSwitching = false; }
@@ -1883,6 +1864,7 @@ html[data-theme="dark"] .announce button{color:#D1D5DB!important}
       pendingUnsaved = null;
       confirmAction = null;
       confirmDeleteId = null;
+      renameEdit = null; lastPresetSig = null; presetRenderDeferred = false;
       setBaseline(state, null);
       syncInputs();
       render();
@@ -1911,6 +1893,16 @@ html[data-theme="dark"] .announce button{color:#D1D5DB!important}
         var remotePresets = data && data.presets ? sanitizePresets(clone(data.presets)) : [];
         var remoteBackup = data && data.presetsBackup ? sanitizePresets(clone(data.presetsBackup)) : [];
         var remoteDeleted = data && data.deletedPresets ? sanitizeDeletedPresets(clone(data.deletedPresets)) : [];
+        if (renameEdit) {
+          var __remoteEdit = null, __remoteDelAt = null;
+          remotePresets.concat(remoteBackup).forEach(function (p) {
+            if (p.id === renameEdit.id && (!__remoteEdit || p.updated_at > __remoteEdit.updated_at)) __remoteEdit = p;
+          });
+          remoteDeleted.forEach(function (t) {
+            if (t.id === renameEdit.id) __remoteDelAt = Math.max(__remoteDelAt || 0, t.at || 0);
+          });
+          renameEdit.__remoteEdit = __remoteEdit; renameEdit.__remoteDelAt = __remoteDelAt;
+        }
         if (presets.length > 0) storeSet(PRESETS_BACKUP_KEY, JSON.stringify(presets));
         var merged = mergePresets(
           presets.concat(loadPresetsBackup()),
@@ -1924,9 +1916,26 @@ html[data-theme="dark"] .announce button{color:#D1D5DB!important}
           JSON.stringify(deletedPresets) !== JSON.stringify(remoteDeleted)));
         /* 遠端設定是已同步的狀態，不算未儲存：以它為基準，
            若與某方案完全相同就認那個方案為目前方案。 */
-        pendingUnsaved = null;
-        confirmAction = null;
-        confirmDeleteId = null;
+        /* v03：雲端快照不重置載入/儲存/刪除確認狀態，目標已消失才清除 */
+        if (pendingUnsaved && !findPreset(pendingUnsaved.id)) pendingUnsaved = null;
+        if (confirmAction && !findPreset(confirmAction.id)) confirmAction = null;
+        if (confirmDeleteId !== null && !findPreset(confirmDeleteId)) confirmDeleteId = null;
+        if (renameEdit) {
+          if (renameEdit.__remoteDelAt != null && renameEdit.__remoteDelAt >= (renameEdit.baseUpdatedAt || 0)
+              && !findPreset(renameEdit.id)) {
+            if (renameEdit.conflict !== "deleted") {
+              renameEdit.conflict = "deleted"; renameEdit.conflictAck = false;
+              showPresetError("此方案已在雲端被刪除，你的改名草稿已保留。確認改名時會再提醒你。");
+            }
+          } else if (renameEdit.__remoteEdit && renameEdit.__remoteEdit.updated_at > (renameEdit.baseUpdatedAt || 0)
+              && renameEdit.__remoteEdit.name !== renameEdit.baseName) {
+            if (renameEdit.conflict !== "renamed") {
+              renameEdit.conflict = "renamed"; renameEdit.conflictAck = false;
+              showPresetError("此方案名稱已在雲端改為「" + renameEdit.__remoteEdit.name + "」，你的改名草稿已保留。確認改名時會再提醒你。");
+            }
+          }
+          delete renameEdit.__remoteEdit; delete renameEdit.__remoteDelAt;
+        }
         var matched = null;
         presets.forEach(function (x) {
           if (normalizedStateJSON(x.state) === normalizedStateJSON(state)) {
@@ -2305,9 +2314,7 @@ html[data-theme="dark"] .announce button{color:#D1D5DB!important}
     btn.textContent = t === "dark" ? "☀️" : "🌙";
     btn.setAttribute("aria-label", t === "dark" ? "切換成亮版" : "切換成暗版");
   }
-  var saved = null;
-  try { saved = __store.getItem(KEY); } catch (e) {}
-  apply(saved === "dark" || saved === "light" ? saved : current());
+  apply(current());
   btn.addEventListener("click", function () {
     var next = current() === "dark" ? "light" : "dark";
     apply(next);
@@ -2316,42 +2323,10 @@ html[data-theme="dark"] .announce button{color:#D1D5DB!important}
 })();
 </script>
 
-<script>
-(function(){var b=document.getElementById("btn-menu"),s=document.getElementById("sidebar"),d=document.getElementById("side-backdrop");
-function close(){s.classList.remove("open");d.classList.remove("show");}
-try{if(__store.getItem("shuaguai.sidebar.v1")==="collapsed")document.body.classList.add("side-collapsed");}catch(e){}
-b.addEventListener("click",function(){
-  if(window.innerWidth>=900){document.body.classList.remove("side-collapsed");try{__store.setItem("shuaguai.sidebar.v1","open");}catch(e){}}
-  else{s.classList.toggle("open");d.classList.toggle("show",s.classList.contains("open"));}
-});
-var cb=document.getElementById("btn-collapse");
-if(cb)cb.addEventListener("click",function(){document.body.classList.add("side-collapsed");try{__store.setItem("shuaguai.sidebar.v1","collapsed");}catch(e){}});
-d.addEventListener("click",close);
-s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);});})();
-</script>
+<script src="../shared/sidebar.js?v=20261218b"></script>
 
-<script>
-(function(){var el=document.getElementById("side-email"),st=document.getElementById("auth-status");
-function upd(){var t=st?st.textContent:"";el.textContent=t&&t!=="未登入"?t:"";}
-upd();if(st&&window.MutationObserver)new MutationObserver(upd).observe(st,{childList:true,characterData:true,subtree:true});})();
-</script>
 
-<script>
-(function(){
-  function apply(user){
-    var cached='';try{cached=__store.getItem('shuaguai.authEmail.v1')||'';}catch(e){} var isOwner=!!((user&&user.email==='jerry10655156@gmail.com')||(!user&&cached==='jerry10655156@gmail.com'));
-    document.querySelectorAll('.admin-only').forEach(function(el){el.hidden=!isOwner;});
-    var gate=document.getElementById('admin-gate');
-    if(gate)gate.hidden=isOwner;
-    var main=document.getElementById('admin-main');
-    if(main)main.hidden=!isOwner;
-  }
-  function init(){
-    if(!window.firebase||!firebase.apps.length){setTimeout(init,400);return;}
-    firebase.auth().onAuthStateChanged(apply);
-  }
-  apply(null);init();
-})();
-</script>
-</body>
+
+
+<script>(function(){var t=document.querySelector('.tabs');if(!t)return;var s=document.createElement('div');s.style.height='1px';t.parentNode.insertBefore(s,t);new IntersectionObserver(function(e){t.classList.toggle('stuck',!e[0].isIntersecting)}).observe(s);})();</script></body>
 </html>
