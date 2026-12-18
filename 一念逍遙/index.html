@@ -493,5 +493,10 @@ upd();if(st&&window.MutationObserver)new MutationObserver(upd).observe(st,{child
   apply(null);init();
 })();
 </script>
+
+<script>
+(function(){function apply(u){var c='';try{c=localStorage.getItem('shuaguai.authEmail.v1')||'';}catch(e){}var owner=!!((u&&u.email==='jerry10655156@gmail.com')||(!u&&c==='jerry10655156@gmail.com'));var b=document.getElementById('feedback-btn');if(b)b.hidden=owner;}
+function init(){if(!window.firebase||!firebase.apps.length){setTimeout(init,400);return;}firebase.auth().onAuthStateChanged(apply);}apply(null);init();})();
+</script>
 </body>
 </html>
