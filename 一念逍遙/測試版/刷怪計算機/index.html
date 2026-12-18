@@ -1567,6 +1567,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   /* 按下載入／儲存：有未儲存更動先提醒，否則直接進二次確認。
      按目前方案自己的儲存本身就是儲存，不跳提醒。 */
   function startPresetAction(p, type) {
+    if (renameEdit) return;
     confirmDeleteId = null;
     var actionWord = type === "load" ? "載入" : "儲存";
     var dirty = !(type === "overwrite" && activePresetId === p.id) && hasUnsavedChanges();
@@ -1607,7 +1608,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   }
   function captureRename() {
     var i = document.querySelector("#preset-list input.rename-input");
-    if (i && renameEdit) {
+    if (i && renameEdit && i.dataset.presetId === String(renameEdit.id)) {
       renameEdit.draft = i.value;
       try { renameEdit.selStart = i.selectionStart; renameEdit.selEnd = i.selectionEnd; } catch (e) {}
     }
@@ -1615,6 +1616,9 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   function cancelRename() { renameEdit = null; presetRenderDeferred = false; lastPresetSig = null; renderPresets(); }
   function doRename(p) {
     if (!renameEdit) return;
+    if (p && p.id !== renameEdit.id) { showPresetError("改名編輯狀態不一致，已取消改名，請重新操作。"); cancelRename(); return; }
+    var __ri = document.querySelector("#preset-list input.rename-input");
+    if (__ri && __ri.dataset.presetId !== String(renameEdit.id)) { showPresetError("改名編輯狀態不一致，已取消改名，請重新操作。"); cancelRename(); return; }
     captureRename();
     var newName = renameEdit.draft.trim();
     if (!newName) { showPresetError("方案名稱不能空白。"); return; }
@@ -1648,6 +1652,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     var sig = presetSig();
     if (sig === lastPresetSig && $("preset-list").children.length) return;
     lastPresetSig = sig; presetRenderDeferred = false;
+    $("preset-name").disabled = !!renameEdit; $("btn-save-preset").disabled = !!renameEdit;
     var wrap = $("preset-list");
     wrap.innerHTML = "";
     presets.forEach(function (p) {
@@ -1672,6 +1677,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
         b.className = "btn-small" + (danger ? " danger" : "");
         b.textContent = label;
         b.setAttribute("aria-label", aria);
+        if (renameEdit && label !== "確認改名" && label !== "取消") b.disabled = true;
         b.addEventListener("click", fn);
         row.appendChild(b);
         return b;
@@ -1712,7 +1718,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       if (renameEdit && renameEdit.id === p.id) {
         var input = document.createElement("input");
         input.type = "text"; input.className = "rename-input";
-        input.value = renameEdit.draft; input.maxLength = 60;
+        input.value = renameEdit.draft; input.maxLength = 60; input.dataset.presetId = String(p.id);
         input.setAttribute("aria-label", "新方案名稱");
         row.insertBefore(input, spacer);
         setTimeout(function () {
@@ -1734,6 +1740,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
         addBtn("取消", "取消改名", false, cancelRename);
       } else {
         addBtn("改名", "改名方案 " + p.name, false, function () {
+          if (renameEdit) return;
           renameEdit = { id: p.id, draft: p.name, selStart: 0, selEnd: p.name.length,
             baseName: p.name, baseUpdatedAt: p.updated_at || 0, composing: false,
             conflict: null, conflictAck: false, snapshot: clone(p) };
@@ -1755,6 +1762,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
         });
       } else {
         addBtn("刪除", "刪除方案 " + p.name, true, function () {
+          if (renameEdit) return;
           confirmDeleteId = p.id;
           confirmAction = null;
           pendingUnsaved = null;
@@ -1767,6 +1775,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   }
 
   function submitPreset() {
+    if (renameEdit) return;
     var name = $("preset-name").value.trim();
     if (!name) { showPresetError("請輸入方案名稱。"); return; }
     var existing = null;

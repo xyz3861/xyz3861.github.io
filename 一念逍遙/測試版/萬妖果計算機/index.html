@@ -921,7 +921,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   }
   function captureRename() {
     var i = document.querySelector("#preset-list input.rename");
-    if (i && renameEdit) {
+    if (i && renameEdit && i.dataset.presetId === String(renameEdit.id)) {
       renameEdit.draft = i.value;
       try { renameEdit.selStart = i.selectionStart; renameEdit.selEnd = i.selectionEnd; } catch (e) {}
     }
@@ -929,6 +929,8 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   function cancelRename() { renameEdit = null; presetRenderDeferred = false; lastPresetSig = null; renderPresets(); }
   function doRename() {
     if (!renameEdit) return;
+    var __ri = document.querySelector("#preset-list input.rename");
+    if (__ri && __ri.dataset.presetId !== String(renameEdit.id)) { notice("改名編輯狀態不一致，已取消改名，請重新操作。"); cancelRename(); return; }
     captureRename();
     var n = renameEdit.draft.trim();
     if (!n) { notice("方案名稱不能空白。"); return; }
@@ -982,6 +984,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     var sig = presetSig();
     if (sig === lastPresetSig && $("preset-list").children.length) return;
     lastPresetSig = sig; presetRenderDeferred = false;
+    $("preset-name").disabled = !!renameEdit; $("btn-save-preset").disabled = !!renameEdit;
     var list = $("preset-list");
     list.innerHTML = "";
     if (!presets.length) {
@@ -1002,12 +1005,13 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
           : pair[1] === "save" ? (isConfirm ? "確認以目前設定儲存方案 " : "以目前設定儲存方案 ")
           : pair[1] === "rename" ? "改名方案 "
           : (isConfirm ? "確認刪除方案 " : "刪除方案 ")) + p.name);
+        if (renameEdit) b.disabled = true;
         b.addEventListener("click", function () { presetAction(p, pair[1], row, name); });
         row.appendChild(b);
       });
       if (renameEdit && renameEdit.id === p.id) {
         var rInput = document.createElement("input");
-        rInput.className = "rename"; rInput.value = renameEdit.draft; rInput.maxLength = 60;
+        rInput.className = "rename"; rInput.value = renameEdit.draft; rInput.maxLength = 60; rInput.dataset.presetId = String(p.id);
         rInput.setAttribute("aria-label", "新方案名稱");
         var rOk = document.createElement("button"); rOk.type = "button"; rOk.className = "btn-small"; rOk.textContent = "確認改名";
         var rCancel = document.createElement("button"); rCancel.type = "button"; rCancel.className = "btn-small"; rCancel.textContent = "取消";
@@ -1024,6 +1028,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     });
   }
   function presetAction(p, action, row, nameEl) {
+    if (renameEdit) return;
     if (action === "rename") {
       if (renameEdit && renameEdit.id === p.id) return;
       pendingConfirm = null;
@@ -1079,6 +1084,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     renderPresets();
   }
   $("btn-save-preset").addEventListener("click", function () {
+    if (renameEdit) return;
     var name = $("preset-name").value.trim();
     if (!name) { notice("請輸入方案名稱。"); $("preset-name").focus(); return; }
     var existing = presets.filter(function (x) { return x.name === name; })[0];
