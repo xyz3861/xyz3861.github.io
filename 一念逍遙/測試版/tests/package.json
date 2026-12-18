@@ -1,13 +1,14 @@
 {
   "name": "yinian-test-version-tests",
   "private": true,
-  "version": "0.19.0",
+  "version": "0.20.0",
   "description": "一念逍遙測試版自動化測試（靜態健檢 + 方案同步回歸），不連 Firebase、無任何憑證",
   "scripts": {
     "test": "node health-check.test.js && node preset-sync.test.js && node ui-regression.test.js && node storage-failure.test.js && node menu-order.test.js",
     "test:ui": "playwright test ui-playwright.spec.js",
     "test:emulator": "bash emulator/run.sh",
-    "test:all": "npm test && npm run test:ui && npm run test:emulator"
+    "test:all": "npm test && npm run test:ui && npm run test:emulator && npm run test:cross",
+    "test:cross": "bash emulator/run.sh cross"
   },
   "devDependencies": {
     "@playwright/test": "^1.49.0",

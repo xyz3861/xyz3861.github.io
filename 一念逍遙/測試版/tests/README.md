@@ -103,3 +103,15 @@ BASE_URL=https://xyz3861.github.io/一念逍遙/測試版/ npm run test:ui
 一鍵：`npm install && npm run test:emulator`（需 Java 11+；本機 demo 專案 demo-yinian-test，不連正式 Firebase）。
 全部（Node＋Playwright＋Emulator）：`npm run test:all`。CI 工作流程在 repo 根目錄 `.github/workflows/emulator-tests.yml`。v19：離線取消排序不標已同步、不更新同步時間；斷線清除伺服器確認，重連重新確認。設定在 `emulator/`（firebase.json、firestore.rules 測試副本、emulator.test.js、run.sh）。
 若本機環境無法跑 Emulator，`emulator/github-actions.yml` 可放至 repo `.github/workflows/` 在 CI 執行。
+
+## v20 跨瀏覽器整合測試
+
+`emulator/cross-browser.spec.js`：真實測試版網站程式 + Firebase SDK(compat) +
+Auth/Firestore Emulator + Playwright 雙 Browser Context。攔截 HTML 改寫為
+demo-yinian-test 並注入 useEmulator，SDK 由 node_modules 本機提供，
+不連正式 Firebase。涵蓋四計算機方案新增/改名/刪除雙裝置同步、不同帳號隔離、
+同時修改合併、離線重連、快速帳號切換 A→B→A、延遲/失敗寫入、首頁目錄排序
+與同步狀態；每項比對畫面、localStorage 與 Emulator 文件三處一致。
+
+執行：`npm run test:cross`（run.sh 以 emulators:exec 啟動後跑 Playwright）。
+`test:all` = Node + Playwright UI + Emulator + 跨瀏覽器整合。

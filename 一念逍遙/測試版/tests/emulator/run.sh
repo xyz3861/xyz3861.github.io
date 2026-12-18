@@ -19,7 +19,13 @@ export NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost
 unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy NODE_USE_ENV_PROXY
 TMP="$(mktemp -d /tmp/yinian-emu-XXXXXX)"
 trap 'rm -rf "$TMP"' EXIT
+export SITE_ROOT="$(cd .. && pwd)"
 cp -r emulator "$TMP/"
 ln -s "$PWD/node_modules" "$TMP/node_modules"
 cd "$TMP"
-"$OLDPWD/node_modules/.bin/firebase" emulators:exec --config emulator/firebase.json --project demo-yinian-test --only firestore,auth "node emulator/emulator.test.js"
+if [ "${1:-}" = "cross" ]; then
+  CMD="$OLDPWD/node_modules/.bin/playwright test emulator/cross-browser.spec.js --reporter=list"
+else
+  CMD="node emulator/emulator.test.js"
+fi
+"$OLDPWD/node_modules/.bin/firebase" emulators:exec --config emulator/firebase.json --project demo-yinian-test --only firestore,auth "$CMD"
