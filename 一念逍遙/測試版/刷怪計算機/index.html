@@ -2247,11 +2247,6 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
   function applyPendingRemote() {
     retryTimer = null;
     if (!pendingRemote || !currentUser) { pendingRemote = null; return; }
-    if (bridge.hasLocalDataAtLoad() && pendingRemote.updatedAt <= bridge.getLocalUpdatedAt() && !(window.__offlineEditedFields && Object.keys(window.__offlineEditedFields).length)) {
-      pendingRemote = null;
-      queueWrite();
-      return;
-    }
     if (isEditing()) { retryTimer = setTimeout(applyPendingRemote, 1200); return; }
     var remote = pendingRemote;
     pendingRemote = null;
@@ -2280,6 +2275,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
     }
     var data = snap.data() || {};
     var remoteUpdatedAt = typeof data.testUpdatedAt === "number" ? data.testUpdatedAt : 0;
+    if (snap.metadata && (snap.metadata.hasPendingWrites || fromCache)) { setStatus("同步中…", false); return; }
     if (data.testDeviceId === bridge.deviceId) { syncedStatus(); if (firstSnapshot) flushQueuedWrite(); return; }
     if (!bridge.hasLocalDataAtLoad() && (data.testSettings || data.testPresets)) {
       /* 全新裝置第一次登入：雲端已有資料就直接載入，
@@ -2295,7 +2291,8 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
         applyPendingRemote();
       }
     } else if (remoteUpdatedAt < bridge.getLocalUpdatedAt()) {
-      queueWrite();
+      pendingRemote = { data: data, updatedAt: remoteUpdatedAt };
+      applyPendingRemote();
     } else {
       syncedStatus();
     }
