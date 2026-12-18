@@ -1085,7 +1085,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       var __ex = presets.filter(function (x) { return x.name === name; })[0];
       __ex.state = getState(); __ex.updated_at = Date.now();
     } else {
-      presets.push({ id: Date.now(), name: name, state: getState(), updated_at: Date.now() });
+      presets.push({ id: Date.now() * 1000 + Math.floor(Math.random() * 1000), name: name, state: getState(), updated_at: Date.now() }); /* 雙裝置同毫秒新增不得撞 id，否則合併會吞掉一方案 */
     }
     var savedP = presets.filter(function (x) { return x.name === name; })[0];
     presetTx.begin();

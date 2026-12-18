@@ -1844,7 +1844,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
       saved = existing;
     } else {
       saved = {
-        id: Date.now(),
+        id: Date.now() * 1000 + Math.floor(Math.random() * 1000), /* 雙裝置同毫秒新增不得撞 id，否則合併會吞掉一方案 */
         name: name,
         state: clone(state),
         updated_at: Date.now()
