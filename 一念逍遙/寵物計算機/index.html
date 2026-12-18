@@ -273,6 +273,20 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 
 
+  <section class="card" id="sec-presets">
+    <button type="button" class="collapse-head" id="preset-toggle" aria-expanded="false">
+      <h2>儲存方案</h2><span id="preset-toggle-icon">▸</span>
+    </button>
+    <div id="preset-body" hidden>
+      <p class="hint" style="margin-top:8px">欄位變更會自動儲存；登入後同步到其他裝置，也可以存成方案切換。</p>
+      <div class="preset-save">
+        <input type="text" id="preset-name" aria-label="方案名稱" placeholder="方案名稱" maxlength="60">
+        <button type="button" class="btn-primary" id="btn-save-preset">儲存目前設定</button>
+      </div>
+      <p class="notice" id="preset-notice" role="status" hidden></p>
+      <div id="preset-list"></div>
+    </div>
+  </section>
   <section class="card">
     <h2>靈獸一</h2>
     <p class="hint" id="hint-pet1">化形：目前未化形 → 目標未化形</p>
@@ -525,16 +539,30 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
   function writeCloud() {
     if (!currentUser || !db) return;
     setStatus("同步中…");
-    db.collection("users").doc(currentUser.uid).set({
+    var pdata = window.__cwPresets ? window.__cwPresets.get() : { presets: [], deleted: [] };
+    var data = {
       chongwuSettings: getState(),
+      chongwuPresets: pdata.presets,
+      chongwuDeletedPresets: pdata.deleted,
       chongwuUpdatedAt: localUpdatedAt,
       chongwuDeviceId: deviceId
-    }, { merge: true }).then(function () {
+    };
+    if (pdata.presets.length) data.chongwuPresetsBackup = pdata.presets;
+    db.collection("users").doc(currentUser.uid).set(data, { merge: true }).then(function () {
       setStatus("已同步（" + currentUser.email + "），設定會自動同步到其他裝置。");
     }).catch(function () { setStatus("同步失敗，離線使用本機設定。"); });
   }
+  window.__cwQueueWrite = function () {
+    localUpdatedAt = Date.now();
+    lsSet("chongwu.updatedAt.v1", localUpdatedAt);
+    queueWrite();
+  };
   function applyRemote(d) {
     initialSnapshotSeen = true;
+    if (d && window.__cwPresets) {
+      var merged = window.__cwPresets.merge(d.chongwuPresets, d.chongwuPresetsBackup, d.chongwuDeletedPresets);
+      if (JSON.stringify(merged) !== JSON.stringify(d.chongwuPresets || [])) queueWrite();
+    }
     if (d && d.chongwuSettings && d.chongwuDeviceId !== deviceId
         && (d.chongwuUpdatedAt || 0) > localUpdatedAt) {
       if (isBlank(d.chongwuSettings) && !isBlank(getState())) {
@@ -582,6 +610,198 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
 })();
 </script>
 
+<script>
+(function () {
+  "use strict";
+  var FIELDS = ["pet1-cur-grade", "pet1-cur-lv0", "pet1-cur-lv1", "pet1-cur-lv2", "pet1-tgt-grade", "pet1-tgt-lv0", "pet1-tgt-lv1", "pet1-tgt-lv2", "pet2-cur-grade", "pet2-cur-lv0", "pet2-cur-lv1", "pet2-cur-lv2", "pet2-tgt-grade", "pet2-tgt-lv0", "pet2-tgt-lv1", "pet2-tgt-lv2", "pet3-cur-grade", "pet3-cur-lv0", "pet3-cur-lv1", "pet3-cur-lv2", "pet3-tgt-grade", "pet3-tgt-lv0", "pet3-tgt-lv1", "pet3-tgt-lv2", "bag-body", "bag-green", "bag-blue", "bag-purple", "bag-di"];
+  var $ = function (id) { return document.getElementById(id); };
+  function lsGet(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function getState() { var s = {}; FIELDS.forEach(function (id) { s[id] = $(id).value; }); return s; }
+  function applyState(s) {
+    if (!s) return;
+    FIELDS.forEach(function (id) { if (s[id] != null) $(id).value = s[id]; });
+    lsSet("chongwu.state.v1", getState());
+    $(FIELDS[0]).dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  var presets = lsGet("chongwu.presets.v1", []);
+  var deleted = lsGet("chongwu.deletedPresets.v1", []);
+  var pendingConfirm = null;
+  var activePresetId = lsGet("chongwu.activePresetId.v1", null);
+  var baseline = lsGet("chongwu.baselineState.v1", null);
+  if (!baseline) { baseline = getState(); lsSet("chongwu.baselineState.v1", baseline); }
+  function setBaseline(state, presetId) {
+    baseline = state; activePresetId = presetId;
+    lsSet("chongwu.baselineState.v1", baseline);
+    lsSet("chongwu.activePresetId.v1", activePresetId);
+  }
+  function isDirty() {
+    var cur = getState();
+    return FIELDS.some(function (id) { return String(cur[id] == null ? "" : cur[id]) !== String(baseline[id] == null ? "" : baseline[id]); });
+  }
+  function activePreset() { return presets.filter(function (x) { return x.id === activePresetId; })[0] || null; }
+  function persistPresets() {
+    lsSet("chongwu.presets.v1", presets);
+    if (presets.length) lsSet("chongwu.presetsBackup.v1", presets);
+    lsSet("chongwu.deletedPresets.v1", deleted);
+  }
+  function notice(t) { var n = $("preset-notice"); n.textContent = t; n.hidden = false; }
+  function markChange() {
+    lsSet("chongwu.updatedAt.v1", Date.now());
+    if (window.__cwQueueWrite) window.__cwQueueWrite();
+  }
+  function renderPresets() {
+    if (!activePreset() && presets.length) {
+      var cur = getState();
+      var match = presets.filter(function (p) {
+        return p.state && FIELDS.every(function (id) {
+          return String(cur[id] == null ? "" : cur[id]) === String(p.state[id] == null ? "" : p.state[id]);
+        });
+      })[0];
+      if (match) setBaseline(cur, match.id);
+    }
+    var list = $("preset-list");
+    list.innerHTML = "";
+    if (!presets.length) {
+      list.innerHTML = '<p class="notice">還沒有方案，輸入名稱按「儲存目前設定」。</p>';
+      return;
+    }
+    presets.slice().sort(function (a, b) { return b.updated_at - a.updated_at; }).forEach(function (p) {
+      var row = document.createElement("div"); row.className = "preset-row";
+      var name = document.createElement("span"); name.className = "pname"; name.textContent = p.name + (p.id === activePresetId ? "（目前方案）" : "");
+      var time = document.createElement("span"); time.className = "ptime";
+      time.textContent = new Date(p.updated_at).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) + " 更新";
+      row.appendChild(name); row.appendChild(time);
+      [["載入", "load"], ["儲存", "save"], ["改名", "rename"], ["刪除", "delete"]].forEach(function (pair) {
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "btn-small" + (pair[1] === "delete" ? " danger" : "");
+        b.textContent = (pendingConfirm && pendingConfirm.id === p.id && pendingConfirm.action === pair[1])
+          ? "確認" + pair[0] : pair[0];
+        b.addEventListener("click", function () { presetAction(p, pair[1], row, name); });
+        row.appendChild(b);
+      });
+      list.appendChild(row);
+    });
+  }
+  function presetAction(p, action, row, nameEl) {
+    if (action === "rename") {
+      if (row.querySelector("input.rename")) return;
+      var input = document.createElement("input");
+      input.className = "rename"; input.value = p.name; input.maxLength = 60;
+      var ok = document.createElement("button"); ok.type = "button"; ok.className = "btn-small"; ok.textContent = "確認改名";
+      var cancel = document.createElement("button"); cancel.type = "button"; cancel.className = "btn-small"; cancel.textContent = "取消";
+      nameEl.replaceWith(input); row.appendChild(ok); row.appendChild(cancel); input.focus();
+      cancel.addEventListener("click", renderPresets);
+      function doRename() {
+        var n = input.value.trim();
+        if (!n) { notice("方案名稱不能空白。"); return; }
+        if (presets.some(function (x) { return x.id !== p.id && x.name === n; })) { notice("已有同名方案。"); return; }
+        p.name = n; persistPresets(); markChange(); renderPresets(); notice("已改名為「" + n + "」。");
+      }
+      ok.addEventListener("click", doRename);
+      input.addEventListener("keydown", function (e) { if (e.key === "Enter") doRename(); if (e.key === "Escape") renderPresets(); });
+      return;
+    }
+    if ((action === "load" || action === "save") && p.id !== activePresetId && isDirty()
+        && !(pendingConfirm && pendingConfirm.id === p.id && pendingConfirm.action === action + "-dirty-ok")) {
+      var ap = activePreset();
+      if (ap) {
+        pendingConfirm = { id: p.id, action: action + "-dirty-save" };
+        renderPresets();
+        notice("目前設定已更動，還未儲存到方案「" + ap.name + "」。再按一次「" + (action === "load" ? "載入" : "儲存") + "」會先儲存到「" + ap.name + "」再繼續；按其他按鈕取消。");
+        return;
+      }
+      pendingConfirm = { id: p.id, action: action + "-dirty-ok" };
+      renderPresets();
+      notice("目前設定已更動，還未儲存成方案。再按一次「" + (action === "load" ? "載入" : "儲存") + "」直接繼續，或先在上方輸入名稱儲存。");
+      return;
+    }
+    if (pendingConfirm && pendingConfirm.id === p.id && pendingConfirm.action === action + "-dirty-save") {
+      var ap2 = activePreset();
+      if (ap2) { ap2.state = getState(); ap2.updated_at = Date.now(); persistPresets(); }
+      pendingConfirm = { id: p.id, action: action };
+      renderPresets();
+      notice("已先儲存到目前方案。再按一次「確認" + (action === "load" ? "載入" : "儲存") + "」繼續。");
+      return;
+    }
+    if (pendingConfirm && pendingConfirm.id === p.id && pendingConfirm.action === action + "-dirty-ok") {
+      pendingConfirm = { id: p.id, action: action };
+      renderPresets();
+      notice("再按一次「確認" + (action === "load" ? "載入" : "儲存") + "」繼續。");
+      return;
+    }
+    if (!pendingConfirm || pendingConfirm.id !== p.id || pendingConfirm.action !== action) {
+      pendingConfirm = { id: p.id, action: action };
+      renderPresets();
+      notice(action === "load" ? "再按一次「確認載入」，目前欄位會被方案「" + p.name + "」取代。"
+        : action === "save" ? "再按一次「確認儲存」，方案「" + p.name + "」會被目前欄位取代。"
+        : "再按一次「確認刪除」，方案「" + p.name + "」會被刪除。");
+      return;
+    }
+    pendingConfirm = null;
+    if (action === "load") { applyState(p.state); setBaseline(getState(), p.id); markChange(); notice("已載入方案「" + p.name + "」。"); }
+    if (action === "save") { p.state = getState(); p.updated_at = Date.now(); persistPresets(); setBaseline(getState(), p.id); markChange(); notice("已儲存到方案「" + p.name + "」。"); }
+    if (action === "delete") {
+      presets = presets.filter(function (x) { return x.id !== p.id; });
+      if (activePresetId === p.id) setBaseline(getState(), null);
+      deleted.push({ id: p.id, at: Date.now() });
+      persistPresets(); markChange(); notice("已刪除方案「" + p.name + "」。");
+    }
+    renderPresets();
+  }
+  $("btn-save-preset").addEventListener("click", function () {
+    var name = $("preset-name").value.trim();
+    if (!name) { notice("先輸入方案名稱。"); $("preset-name").focus(); return; }
+    var existing = presets.filter(function (x) { return x.name === name; })[0];
+    if (existing) {
+      if (!pendingConfirm || pendingConfirm.id !== existing.id || pendingConfirm.action !== "save") {
+        pendingConfirm = { id: existing.id, action: "save" };
+        renderPresets(); notice("已有同名方案，再按一次「儲存目前設定」確認取代。");
+        return;
+      }
+      pendingConfirm = null;
+      existing.state = getState(); existing.updated_at = Date.now();
+    } else {
+      presets.push({ id: Date.now(), name: name, state: getState(), updated_at: Date.now() });
+    }
+    $("preset-name").value = "";
+    var savedP = presets.filter(function (x) { return x.name === name; })[0];
+    if (savedP) setBaseline(getState(), savedP.id);
+    persistPresets(); markChange(); renderPresets();
+    notice("已儲存方案「" + name + "」。");
+  });
+  var body = $("preset-body"), toggle = $("preset-toggle");
+  function setOpen(open) {
+    body.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+    $("preset-toggle-icon").textContent = open ? "▾" : "▸";
+    lsSet("chongwu.presetOpen.v1", open);
+  }
+  setOpen(!!lsGet("chongwu.presetOpen.v1", false));
+  toggle.addEventListener("click", function () { setOpen(body.hidden); });
+  /* 供同步程式合併雲端方案 */
+  window.__cwPresets = {
+    get: function () { return { presets: presets, deleted: deleted }; },
+    merge: function (remotePresets, remoteBackup, remoteDeleted) {
+      var byId = {};
+      [presets, remotePresets, remoteBackup, lsGet("chongwu.presetsBackup.v1", [])].forEach(function (list) {
+        (list || []).forEach(function (p) {
+          if (!p || p.id == null) return;
+          if (!byId[p.id] || (p.updated_at || 0) > (byId[p.id].updated_at || 0)) byId[p.id] = p;
+        });
+      });
+      deleted = deleted.concat(remoteDeleted || []);
+      var dead = {};
+      deleted.forEach(function (t) { if (t && t.id != null) dead[t.id] = Math.max(dead[t.id] || 0, t.at || 0); });
+      presets = Object.keys(byId).map(function (k) { return byId[k]; })
+        .filter(function (p) { return !(dead[p.id] >= (p.updated_at || 0)); });
+      persistPresets(); renderPresets();
+      return presets;
+    }
+  };
+  renderPresets();
+})();
+</script>
 <script>
 (function(){var el=document.getElementById("side-email"),st=document.getElementById("auth-status");
 function upd(){var t=st?st.textContent:"";el.textContent=t&&t!=="未登入"?t:"";}
