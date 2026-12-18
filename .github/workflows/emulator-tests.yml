@@ -1,4 +1,3 @@
-
 name: 一念逍遙自動化驗收
 
 on:
@@ -37,7 +36,10 @@ jobs:
       - name: 安裝測試套件
         run: npm ci
 
-      - name: Node 自動化測試
+      - name: ESLint 程式碼檢測
+        run: npm run lint
+
+      - name: Node 自動化測試（含 fast-check）
         run: npm test
 
       - name: 安裝 Chromium
@@ -58,5 +60,20 @@ jobs:
 
       - name: Firebase Emulator 測試
         run: npm run test:emulator
+
       - name: Firebase 跨裝置整合測試
         run: npm run test:cross
+
+      - name: 保存測試失敗紀錄
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-failure-records
+          retention-days: 14
+          if-no-files-found: ignore
+          path: |
+            一念逍遙/測試版/tests/test-results
+            一念逍遙/測試版/tests/playwright-report
+            一念逍遙/測試版/tests/emulator/test-results
+            一念逍遙/測試版/tests/emulator/playwright-report
+            /tmp/yinian-server.log
