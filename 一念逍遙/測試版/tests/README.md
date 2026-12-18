@@ -64,3 +64,10 @@ BASE_URL=https://xyz3861.github.io/一念逍遙/測試版/ npm run test:ui
   失敗 × 新增/覆蓋/改名/刪除/載入，完整原始值比對 + Ghost 復活情境 + 還原失敗旗標。
 - `ui-playwright.spec.js`：取消改名選擇器修正（刷怪 aria-label「取消改名」）；
   四頁逐鍵故障瀏覽器案例（全鍵快照比對、重新整理無 Ghost）。
+
+## v15 新增
+
+- 首頁目錄自訂排序（`shared/menu-order.js`）：拖曳卡片、上下移動按鈕、
+  完成/取消/恢復預設；側欄順序同步；本機依訪客/UID 隔離保存，
+  登入者以 `users-test` 文件新欄位 `testMenuOrder` 同步（向下相容）。
+- `menu-order.test.js`：排序正規化/移動/href 對應/帳號隔離模擬 + 八頁接入檢查，已納入 `npm test`。
