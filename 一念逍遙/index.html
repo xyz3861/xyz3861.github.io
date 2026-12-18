@@ -358,13 +358,13 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
     var provider = new firebase.auth.GoogleAuthProvider();
     auth.signInWithPopup(provider).catch(function () { auth.signInWithRedirect(provider); });
   });
-  document.getElementById("btn-announce-publish").addEventListener("click", function () {
+  var _pub=document.getElementById("btn-announce-publish"); if(_pub)_pub.addEventListener("click", function () {
     var text = input.value.trim();
     ref.set({ text: text, updatedAt: Date.now() }).then(function () {
       showNotice(text ? "公告已發布。" : "公告已清除。");
     }).catch(function (e) { showNotice("發布失敗（" + ((e && e.code) || "未知錯誤") + "）。"); });
   });
-  document.getElementById("btn-announce-clear").addEventListener("click", function () {
+  var _clr=document.getElementById("btn-announce-clear"); if(_clr)_clr.addEventListener("click", function () {
     input.value = "";
     ref.set({ text: "", updatedAt: Date.now() }).then(function () {
       showNotice("公告已清除。");
@@ -418,7 +418,7 @@ upd();if(st&&window.MutationObserver)new MutationObserver(upd).observe(st,{child
     var box=document.getElementById('feedback-inbox'),list=document.getElementById('feedback-list');
     firebase.auth().onAuthStateChanged(function(user){
       var cached='';try{cached=localStorage.getItem('shuaguai.authEmail.v1')||'';}catch(e){} var isOwner=!!((user&&user.email==='jerry10655156@gmail.com')||(!user&&cached==='jerry10655156@gmail.com'));
-      box.hidden=!isOwner;
+      if(box)box.hidden=!isOwner; if(!box||!list)return;
       if(!isOwner)return;
       firebase.firestore().collection('feedback').orderBy('createdAt','desc').limit(50).onSnapshot(function(snap){
         list.innerHTML='';
