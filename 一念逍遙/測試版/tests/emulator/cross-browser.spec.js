@@ -455,7 +455,7 @@ async function lastSyncAtCalc(page, uid, calc) {
     Number(localStorage.getItem(`test:shuaguai.lastSyncAt.${p}.${u}`)) || 0, [uid, calc.prefix]);
 }
 
-for (const calc of [CALCS[0], CALCS[1]]) {
+for (const calc of CALCS) {
   test(`${calc.name} 離線重連回寫未確認：不顯示已同步、不更新同步時間，確認後才已同步`, async ({ browser }) => {
     const user = await makeUser('alice@example.test');
     const a = await newDevice(browser);
@@ -497,9 +497,9 @@ for (const calc of [CALCS[0], CALCS[1]]) {
   });
 }
 
-test('離線編輯後重新整理：本機資料保留，重連後同步至另一裝置', async ({ browser }) => {
+for (const calc of CALCS) {
+test(`${calc.name} 離線編輯後重新整理：本機資料保留，重連後同步至另一裝置`, async ({ browser }) => {
   const user = await makeUser('alice@example.test');
-  const calc = CALCS[2];
   const a = await newDevice(browser);
   const b = await newDevice(browser);
   await openCalc(a.page, calc); await signIn(a.page, user);
@@ -524,10 +524,11 @@ test('離線編輯後重新整理：本機資料保留，重連後同步至另�
   await expectThreeWay(b.page, user.uid, calc, expected);
   await a.context.close(); await b.context.close();
 });
+}
 
-test('關閉頁面後重新登入：同裝置與新裝置資料皆保留', async ({ browser }) => {
+for (const calc of CALCS) {
+test(`${calc.name} 關閉頁面後重新登入：同裝置與新裝置資料皆保留`, async ({ browser }) => {
   const user = await makeUser('alice@example.test');
-  const calc = CALCS[3];
   const a = await newDevice(browser);
   const b = await newDevice(browser);
   await openCalc(a.page, calc); await signIn(a.page, user);
@@ -546,3 +547,4 @@ test('關閉頁面後重新登入：同裝置與新裝置資料皆保留', async
   await expectThreeWay(b.page, user.uid, calc, [{ name: '關閉保留方案', probe: calc.probe.v1 }]);
   await a.context.close(); await b.context.close();
 });
+}

@@ -11,6 +11,8 @@ const menu = require(path.join(root, "shared", "menu-order.js"));
 const sandbox = { window: {} };
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, "shared", "preset-compare.js"), "utf8"), sandbox);
+vm.runInContext(fs.readFileSync(path.join(root, "shared", "preset-tx.js"), "utf8"), sandbox);
+vm.runInContext(fs.readFileSync(path.join(root, "shared", "preset-notice.js"), "utf8"), sandbox);
 const { __presetCanon: canon, __presetEqual: equal, __presetSortById: sortById } = sandbox.window;
 
 let pass = 0, fail = 0;
@@ -75,12 +77,28 @@ check("canon 對欄位順序不敏感", fc.property(presetArb, p => {
   const flipped = { updated_at: p.updated_at, state: p.state, name: p.name, id: p.id };
   return canon(p) === canon(flipped);
 }));
-// 數值邊界：任意有限數經守衛後非負有限（比照刷怪 n() 規格獨立推算）
-check("數值守衛非負有限", fc.property(fc.double({ noNaN: true }), v => {
-  const n = x => typeof x === "number" && Number.isFinite(x) ? Math.max(0, x) : 0;
-  const out = n(v);
-  return out >= 0 && Number.isFinite(out) && (v <= 0 ? out === 0 : out === v);
-}));
+// 產品 preset-tx：任意寫入後 rollback 必還原原始鍵值（含不存在）
+check("preset-tx rollback 還原原始狀態", fc.property(
+  fc.dictionary(fc.constantFrom("k1", "k2", "k3"), fc.string({ maxLength: 6 })),
+  fc.dictionary(fc.constantFrom("k1", "k2", "k3"), fc.string({ maxLength: 6 })),
+  (orig, next) => {
+    const data = { ...orig };
+    const store = { getItem: k => (k in data ? data[k] : null),
+      setItem: (k, v) => { data[k] = String(v); }, removeItem: k => { delete data[k]; } };
+    const tx = sandbox.window.__makePresetTx(store, ["k1", "k2", "k3"]);
+    if (!tx.begin() || tx.begin()) return false;
+    for (const k of ["k1", "k2", "k3"]) { if (k in next) store.setItem(k, next[k]); else store.removeItem(k); }
+    return tx.rollback() && ["k1","k2","k3"].every(k => (k in data) === (k in orig) && data[k] === orig[k]) && !tx.restoreFailed();
+  }));
+// 產品 preset-notice：明確 kind 永遠優先於文字內容
+check("preset-notice 明確 kind 優先", fc.property(
+  fc.string({ minLength: 1, maxLength: 12 }), fc.constantFrom("success", "warning", "error", "info"),
+  (text, kind) => {
+    const el = { textContent: "", hidden: false, dataset: {},
+      classList: { remove() {}, add() {} } };
+    sandbox.window.__applyPresetNotice(el, text, kind);
+    return el.dataset.noticeKind === kind && el.textContent === text;
+  }));
 
 console.log(`通過 ${pass} / 失敗 ${fail} / 總計 ${pass + fail}（fast-check 每項 200 組隨機輸入）`);
 process.exit(fail ? 1 : 0);
