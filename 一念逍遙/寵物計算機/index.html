@@ -261,6 +261,10 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 .field.bag-purple label{color:#c39bd8}.field.bag-purple input{border-color:rgba(195,155,216,.6)}
 .field.bag-blue label{color:#7fb4d8}.field.bag-blue input{border-color:rgba(127,180,216,.6)}
 .field.bag-green label{color:#8fd18a}.field.bag-green input{border-color:rgba(143,209,138,.6)}
+
+.stat.c-purple .k{color:#c39bd8}.stat.c-purple{border-color:rgba(195,155,216,.6)}
+.stat.c-blue .k{color:#7fb4d8}.stat.c-blue{border-color:rgba(127,180,216,.6)}
+.stat.c-green .k{color:#8fd18a}.stat.c-green{border-color:rgba(143,209,138,.6)}
 </style>
 <script>(function(){try{var t=localStorage.getItem("shuaguai.theme.v1");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
 <link rel="stylesheet" href="../bg.css"></head>
@@ -342,7 +346,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   </section>
 
   <section class="card">
-    <h2>共用背包</h2>
+    <h2>背包</h2>
     <p class="hint">寵物本體只填額外的寵物；精魄填背包現有數量。</p>
     <div class="grid">
       <div class="field"><label for="bag-body">寵物本體</label><div class="input-wrap"><input id="bag-body" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">隻</span></div></div>
@@ -412,7 +416,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   function fmt(n){return n.toLocaleString("zh-TW");}
   function stats(id,items){
     $(id).innerHTML = items.map(function(x){
-      return '<div class="stat'+(x[2]?' gold':'')+'"><div class="k">'+x[0]+'</div><div class="v">'+x[1]+'</div></div>';
+      var c=x[0].indexOf('紫')>=0?' c-purple':x[0].indexOf('藍')>=0?' c-blue':x[0].indexOf('綠')>=0?' c-green':''; return '<div class="stat'+(x[2]?' gold':'')+c+'"><div class="k">'+x[0]+'</div><div class="v">'+x[1]+'</div></div>';
     }).join("");
   }
   function stageName(g,l){ if(g==="無寵物") return "無寵物"; var st=stage(g,l);
