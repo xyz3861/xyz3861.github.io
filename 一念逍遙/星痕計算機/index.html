@@ -264,9 +264,12 @@ a{color:var(--accent)}
 @media (max-width:719px){
   header h1{font-size:1.05rem;padding-right:150px}
 }
+
+body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;background-size:cover;background-position:center;background-attachment:fixed}
+:root[data-theme="light"] body{background-image:linear-gradient(rgba(232,238,247,.82),rgba(213,224,239,.88)),none;background-size:cover;background-position:center;background-attachment:fixed}
 </style>
 <script>(function(){try{var t=localStorage.getItem("shuaguai.theme.v1");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
-</head>
+<link rel="stylesheet" href="../bg.css"></head>
 <body>
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
