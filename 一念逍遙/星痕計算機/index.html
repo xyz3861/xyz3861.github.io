@@ -267,6 +267,13 @@ a{color:var(--accent)}
 
 body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;background-size:cover;background-position:center;background-attachment:fixed}
 :root[data-theme="light"] body{background-image:linear-gradient(rgba(232,238,247,.82),rgba(213,224,239,.88)),none;background-size:cover;background-position:center;background-attachment:fixed}
+
+@media (max-width:899px){
+  header{position:relative}
+  header h1{font-size:clamp(1.05rem,6.2vw,1.6rem);padding-right:0;max-width:calc(100% - 150px);white-space:normal;line-height:1.25}
+  .head-auth{top:0;right:0;max-width:142px}
+  .head-auth button{white-space:nowrap;font-size:.78rem;padding:6px 8px}
+}
 </style>
 <script>(function(){try{var t=localStorage.getItem("shuaguai.theme.v1");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
 <link rel="stylesheet" href="../bg.css"></head>
