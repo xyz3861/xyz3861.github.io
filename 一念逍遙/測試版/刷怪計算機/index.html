@@ -1173,7 +1173,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     if (cloudQueueHandler) { try { cloudQueueHandler(); } catch (e) { /* sync errors stay in sync bar */ } }
   }
   var confirmDeleteId = null;
-  var renamingId = null;
+  var renameEdit = null, lastPresetSig = null, presetRenderDeferred = false;
   var confirmAction = null; /* { id, type: "load" | "overwrite" } */
   var pendingUnsaved = null; /* { id, type } 等待未儲存提醒選擇的目標動作 */
   var saveTimer = null;
@@ -1599,7 +1599,55 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     renderPresets();
   }
 
+  /* v03 改名編輯狀態：與雲端合併/畫面重渲染分離，同步不中斷編輯 */
+  function presetSig() {
+    return JSON.stringify([presets.map(function (p) { return [p.id, p.name, p.updated_at]; }),
+      activePresetId, confirmAction, confirmDeleteId, pendingUnsaved,
+      renameEdit ? renameEdit.id : null]);
+  }
+  function captureRename() {
+    var i = document.querySelector("#preset-list input.rename-input");
+    if (i && renameEdit) {
+      renameEdit.draft = i.value;
+      try { renameEdit.selStart = i.selectionStart; renameEdit.selEnd = i.selectionEnd; } catch (e) {}
+    }
+  }
+  function cancelRename() { renameEdit = null; presetRenderDeferred = false; lastPresetSig = null; renderPresets(); }
+  function doRename(p) {
+    if (!renameEdit) return;
+    captureRename();
+    var newName = renameEdit.draft.trim();
+    if (!newName) { showPresetError("方案名稱不能空白。"); return; }
+    if (presets.some(function (x) { return x.id !== renameEdit.id && x.name === newName; })) {
+      showPresetError("已有同名方案「" + newName + "」，請換一個名稱。"); return;
+    }
+    if (renameEdit.conflict && !renameEdit.conflictAck) {
+      renameEdit.conflictAck = true;
+      showPresetError(renameEdit.conflict === "deleted"
+        ? "此方案已在雲端被刪除。再按一次「確認改名」將以新名稱重新建立，或按取消放棄。"
+        : "此方案已在雲端被修改。再按一次「確認改名」將以你的名稱為準，或按取消保留雲端名稱。");
+      return;
+    }
+    var target = findPreset(renameEdit.id);
+    if (!target) {
+      if (renameEdit.conflict === "deleted" && renameEdit.snapshot) {
+        target = clone(renameEdit.snapshot); presets.push(target);
+      } else { showPresetError("此方案已不存在，請取消改名後重新整理清單。"); return; }
+    }
+    target.name = newName; target.updated_at = Date.now();
+    presets.sort(function (a, b) { return b.updated_at - a.updated_at; });
+    renameEdit = null; presetRenderDeferred = false; lastPresetSig = null;
+    if (persistPresets()) { showNotice("已改名為「" + newName + "」。"); showPresetError(""); markLocalChange(); }
+    else showPresetError("改名失敗：此瀏覽環境無法使用 localStorage。");
+    renderPresets();
+  }
   function renderPresets() {
+    if (renameEdit && document.querySelector("#preset-list input.rename-input")) {
+      captureRename(); presetRenderDeferred = true; return;
+    }
+    var sig = presetSig();
+    if (sig === lastPresetSig && $("preset-list").children.length) return;
+    lastPresetSig = sig; presetRenderDeferred = false;
     var wrap = $("preset-list");
     wrap.innerHTML = "";
     presets.forEach(function (p) {
@@ -1661,34 +1709,35 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
           startPresetAction(p, "overwrite");
         });
       }
-      if (renamingId === p.id) {
+      if (renameEdit && renameEdit.id === p.id) {
         var input = document.createElement("input");
         input.type = "text"; input.className = "rename-input";
-        input.value = p.name; input.maxLength = 60;
+        input.value = renameEdit.draft; input.maxLength = 60;
         input.setAttribute("aria-label", "新方案名稱");
         row.insertBefore(input, spacer);
-        setTimeout(function () { input.focus(); input.select(); }, 0);
-        function doRename() {
-          var newName = input.value.trim();
-          if (!newName) { showPresetError("方案名稱不能空白。"); return; }
-          if (presets.some(function (x) { return x.id !== p.id && x.name === newName; })) {
-            showPresetError("已有同名方案「" + newName + "」，請換一個名稱。"); return;
-          }
-          p.name = newName;
-          renamingId = null;
-          if (persistPresets()) { showNotice("已改名為「" + newName + "」。"); showPresetError(""); markLocalChange(); }
-          else showPresetError("改名失敗：此瀏覽環境無法使用 localStorage。");
-          renderPresets();
-        }
+        setTimeout(function () {
+          input.focus();
+          try { input.setSelectionRange(renameEdit.selStart, renameEdit.selEnd); } catch (e) {}
+        }, 0);
+        input.addEventListener("input", captureRename);
+        input.addEventListener("keyup", captureRename);
+        input.addEventListener("click", captureRename);
+        input.addEventListener("select", captureRename);
+        input.addEventListener("compositionstart", function () { if (renameEdit) renameEdit.composing = true; });
+        input.addEventListener("compositionend", function () { if (renameEdit) renameEdit.composing = false; captureRename(); });
         input.addEventListener("keydown", function (e) {
-          if (e.key === "Enter") doRename();
-          if (e.key === "Escape") { renamingId = null; renderPresets(); }
+          if (e.isComposing || (renameEdit && renameEdit.composing) || e.keyCode === 229) return;
+          if (e.key === "Enter") doRename(p);
+          if (e.key === "Escape") cancelRename();
         });
-        addBtn("確認改名", "確認改名方案 " + p.name, false, doRename);
-        addBtn("取消", "取消改名", false, function () { renamingId = null; renderPresets(); });
+        addBtn("確認改名", "確認改名方案 " + p.name, false, function () { doRename(p); });
+        addBtn("取消", "取消改名", false, cancelRename);
       } else {
         addBtn("改名", "改名方案 " + p.name, false, function () {
-          renamingId = p.id; confirmAction = null; confirmDeleteId = null; pendingUnsaved = null;
+          renameEdit = { id: p.id, draft: p.name, selStart: 0, selEnd: p.name.length,
+            baseName: p.name, baseUpdatedAt: p.updated_at || 0, composing: false,
+            conflict: null, conflictAck: false, snapshot: clone(p) };
+          confirmAction = null; confirmDeleteId = null; pendingUnsaved = null;
           renderPresets();
         });
       }
@@ -1751,6 +1800,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   }
   $("btn-save-preset").addEventListener("click", submitPreset);
   $("preset-name").addEventListener("keydown", function (e) {
+    if (e.isComposing || e.keyCode === 229) return;
     if (e.key === "Enter") submitPreset();
   });
 
@@ -1789,7 +1839,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
         activePresetId = parseInt(storeGet(ACTIVE_PRESET_KEY) || "", 10); if (!Number.isFinite(activePresetId) || !findPreset(activePresetId)) activePresetId = null;
         baselineState = null; try { var rb = storeGet(BASELINE_KEY); if (rb) baselineState = sanitizeState(JSON.parse(rb)); } catch (e) {}
         if (!baselineState) baselineState = sanitizeState(clone(state));
-        confirmDeleteId = null; renamingId = null; confirmAction = null; pendingUnsaved = null;
+        confirmDeleteId = null; renameEdit = null; lastPresetSig = null; presetRenderDeferred = false; confirmAction = null; pendingUnsaved = null;
         var sb = $("share-banner"); if (sb) sb.hidden = true;
         syncInputs(); render(); renderPresets();
       } finally { window.__authSwitching = false; }
@@ -1801,6 +1851,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       pendingUnsaved = null;
       confirmAction = null;
       confirmDeleteId = null;
+      renameEdit = null; lastPresetSig = null; presetRenderDeferred = false;
       setBaseline(state, null);
       syncInputs();
       render();
@@ -1829,6 +1880,16 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
         var remotePresets = data && data.testPresets ? sanitizePresets(clone(data.testPresets)) : [];
         var remoteBackup = data && data.testPresetsBackup ? sanitizePresets(clone(data.testPresetsBackup)) : [];
         var remoteDeleted = data && data.testDeletedPresets ? sanitizeDeletedPresets(clone(data.testDeletedPresets)) : [];
+        if (renameEdit) {
+          var __remoteEdit = null, __remoteDelAt = null;
+          remotePresets.concat(remoteBackup).forEach(function (p) {
+            if (p.id === renameEdit.id && (!__remoteEdit || p.updated_at > __remoteEdit.updated_at)) __remoteEdit = p;
+          });
+          remoteDeleted.forEach(function (t) {
+            if (t.id === renameEdit.id) __remoteDelAt = Math.max(__remoteDelAt || 0, t.at || 0);
+          });
+          renameEdit.__remoteEdit = __remoteEdit; renameEdit.__remoteDelAt = __remoteDelAt;
+        }
         if (presets.length > 0) storeSet(PRESETS_BACKUP_KEY, JSON.stringify(presets));
         var merged = mergePresets(
           presets.concat(loadPresetsBackup()),
@@ -1842,9 +1903,26 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
           JSON.stringify(deletedPresets) !== JSON.stringify(remoteDeleted)));
         /* 遠端設定是已同步的狀態，不算未儲存：以它為基準，
            若與某方案完全相同就認那個方案為目前方案。 */
-        pendingUnsaved = null;
-        confirmAction = null;
-        confirmDeleteId = null;
+        /* v03：雲端快照不重置載入/儲存/刪除確認狀態，目標已消失才清除 */
+        if (pendingUnsaved && !findPreset(pendingUnsaved.id)) pendingUnsaved = null;
+        if (confirmAction && !findPreset(confirmAction.id)) confirmAction = null;
+        if (confirmDeleteId !== null && !findPreset(confirmDeleteId)) confirmDeleteId = null;
+        if (renameEdit) {
+          if (renameEdit.__remoteDelAt != null && renameEdit.__remoteDelAt >= (renameEdit.baseUpdatedAt || 0)
+              && !findPreset(renameEdit.id)) {
+            if (renameEdit.conflict !== "deleted") {
+              renameEdit.conflict = "deleted"; renameEdit.conflictAck = false;
+              showPresetError("此方案已在雲端被刪除，你的改名草稿已保留。確認改名時會再提醒你。");
+            }
+          } else if (renameEdit.__remoteEdit && renameEdit.__remoteEdit.updated_at > (renameEdit.baseUpdatedAt || 0)
+              && renameEdit.__remoteEdit.name !== renameEdit.baseName) {
+            if (renameEdit.conflict !== "renamed") {
+              renameEdit.conflict = "renamed"; renameEdit.conflictAck = false;
+              showPresetError("此方案名稱已在雲端改為「" + renameEdit.__remoteEdit.name + "」，你的改名草稿已保留。確認改名時會再提醒你。");
+            }
+          }
+          delete renameEdit.__remoteEdit; delete renameEdit.__remoteDelAt;
+        }
         var matched = null;
         presets.forEach(function (x) {
           if (normalizedStateJSON(x.state) === normalizedStateJSON(state)) {

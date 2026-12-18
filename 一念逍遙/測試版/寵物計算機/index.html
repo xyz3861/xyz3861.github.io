@@ -808,7 +808,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   var presets = lsGet("chongwu.presets.v1", []);
   var deleted = lsGet("chongwu.deletedPresets.v1", []);
   var pendingConfirm = null;
-  document.addEventListener('test-auth-changed',function(e){if(!e.detail||e.detail.session!==window.__authSessionVersion)return;presets=lsGet("chongwu.presets.v1",[]);deleted=lsGet("chongwu.deletedPresets.v1",[]);activePresetId=lsGet("chongwu.activePresetId.v1",null);baseline=lsGet("chongwu.baselineState.v1",null);pendingConfirm=null;renderPresets();});
+  document.addEventListener('test-auth-changed',function(e){if(!e.detail||e.detail.session!==window.__authSessionVersion)return;presets=lsGet("chongwu.presets.v1",[]);deleted=lsGet("chongwu.deletedPresets.v1",[]);activePresetId=lsGet("chongwu.activePresetId.v1",null);baseline=lsGet("chongwu.baselineState.v1",null);pendingConfirm=null;renameEdit=null;lastPresetSig=null;presetRenderDeferred=false;renderPresets();});
   var activePresetId = lsGet("chongwu.activePresetId.v1", null);
   var baseline = lsGet("chongwu.baselineState.v1", null);
   if (!baseline) { baseline = getState(); lsSet("chongwu.baselineState.v1", baseline); }
@@ -833,7 +833,64 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     lsSet("chongwu.updatedAt.v1", Date.now());
     if (window.__cwQueueWrite) window.__cwQueueWrite();
   }
+  /* v03 改名編輯狀態：與雲端合併/畫面重渲染分離，同步不中斷編輯 */
+  var renameEdit = null, lastPresetSig = null, presetRenderDeferred = false;
+  function presetSig() {
+    return JSON.stringify([presets.slice().sort(function (a, b) { return b.updated_at - a.updated_at; })
+      .map(function (p) { return [p.id, p.name, p.updated_at]; }),
+      activePresetId, pendingConfirm, renameEdit ? renameEdit.id : null]);
+  }
+  function captureRename() {
+    var i = document.querySelector("#preset-list input.rename");
+    if (i && renameEdit) {
+      renameEdit.draft = i.value;
+      try { renameEdit.selStart = i.selectionStart; renameEdit.selEnd = i.selectionEnd; } catch (e) {}
+    }
+  }
+  function cancelRename() { renameEdit = null; presetRenderDeferred = false; lastPresetSig = null; renderPresets(); }
+  function doRename() {
+    if (!renameEdit) return;
+    captureRename();
+    var n = renameEdit.draft.trim();
+    if (!n) { notice("方案名稱不能空白。"); return; }
+    if (presets.some(function (x) { return x.id !== renameEdit.id && x.name === n; })) {
+      notice("已有同名方案「" + n + "」，請換一個名稱。"); return;
+    }
+    if (renameEdit.conflict && !renameEdit.conflictAck) {
+      renameEdit.conflictAck = true;
+      notice(renameEdit.conflict === "deleted"
+        ? "此方案已在雲端被刪除。再按一次「確認改名」將以新名稱重新建立，或按取消放棄。"
+        : "此方案已在雲端被修改。再按一次「確認改名」將以你的名稱為準，或按取消保留雲端名稱。");
+      return;
+    }
+    var target = presets.filter(function (x) { return x.id === renameEdit.id; })[0];
+    if (!target) {
+      if (renameEdit.conflict === "deleted" && renameEdit.snapshot) {
+        target = JSON.parse(JSON.stringify(renameEdit.snapshot));
+        presets.push(target);
+      } else { notice("此方案已不存在，請取消改名後重新整理清單。"); return; }
+    }
+    target.name = n; target.updated_at = Date.now();
+    renameEdit = null; presetRenderDeferred = false; lastPresetSig = null;
+    persistPresets(); markChange(); renderPresets(); notice("已改名為「" + n + "」。");
+  }
+  function wireRenameInput(input) {
+    input.addEventListener("input", captureRename);
+    input.addEventListener("keyup", captureRename);
+    input.addEventListener("click", captureRename);
+    input.addEventListener("select", captureRename);
+    input.addEventListener("compositionstart", function () { if (renameEdit) renameEdit.composing = true; });
+    input.addEventListener("compositionend", function () { if (renameEdit) renameEdit.composing = false; captureRename(); });
+    input.addEventListener("keydown", function (e) {
+      if (e.isComposing || (renameEdit && renameEdit.composing) || e.keyCode === 229) return;
+      if (e.key === "Enter") doRename();
+      if (e.key === "Escape") cancelRename();
+    });
+  }
   function renderPresets() {
+    if (renameEdit && document.querySelector("#preset-list input.rename")) {
+      captureRename(); presetRenderDeferred = true; return;
+    }
     if (!activePreset() && presets.length) {
       var cur = getState();
       var match = presets.filter(function (p) {
@@ -843,6 +900,9 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       })[0];
       if (match) setBaseline(cur, match.id);
     }
+    var sig = presetSig();
+    if (sig === lastPresetSig && $("preset-list").children.length) return;
+    lastPresetSig = sig; presetRenderDeferred = false;
     var list = $("preset-list");
     list.innerHTML = "";
     if (!presets.length) {
@@ -866,26 +926,32 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
         b.addEventListener("click", function () { presetAction(p, pair[1], row, name); });
         row.appendChild(b);
       });
+      if (renameEdit && renameEdit.id === p.id) {
+        var rInput = document.createElement("input");
+        rInput.className = "rename"; rInput.value = renameEdit.draft; rInput.maxLength = 60;
+        rInput.setAttribute("aria-label", "新方案名稱");
+        var rOk = document.createElement("button"); rOk.type = "button"; rOk.className = "btn-small"; rOk.textContent = "確認改名";
+        var rCancel = document.createElement("button"); rCancel.type = "button"; rCancel.className = "btn-small"; rCancel.textContent = "取消";
+        name.replaceWith(rInput); row.appendChild(rOk); row.appendChild(rCancel);
+        rOk.addEventListener("click", doRename);
+        rCancel.addEventListener("click", cancelRename);
+        wireRenameInput(rInput);
+        setTimeout(function () {
+          rInput.focus();
+          try { rInput.setSelectionRange(renameEdit.selStart, renameEdit.selEnd); } catch (e) {}
+        }, 0);
+      }
       list.appendChild(row);
     });
   }
   function presetAction(p, action, row, nameEl) {
     if (action === "rename") {
-      if (row.querySelector("input.rename")) return;
-      var input = document.createElement("input");
-      input.className = "rename"; input.value = p.name; input.maxLength = 60; input.setAttribute("aria-label", "新方案名稱");
-      var ok = document.createElement("button"); ok.type = "button"; ok.className = "btn-small"; ok.textContent = "確認改名";
-      var cancel = document.createElement("button"); cancel.type = "button"; cancel.className = "btn-small"; cancel.textContent = "取消";
-      nameEl.replaceWith(input); row.appendChild(ok); row.appendChild(cancel); input.focus(); input.select();
-      cancel.addEventListener("click", renderPresets);
-      function doRename() {
-        var n = input.value.trim();
-        if (!n) { notice("方案名稱不能空白。"); return; }
-        if (presets.some(function (x) { return x.id !== p.id && x.name === n; })) { notice("已有同名方案「" + n + "」，請換一個名稱。"); return; }
-        p.name = n; persistPresets(); markChange(); renderPresets(); notice("已改名為「" + n + "」。");
-      }
-      ok.addEventListener("click", doRename);
-      input.addEventListener("keydown", function (e) { if (e.key === "Enter") doRename(); if (e.key === "Escape") renderPresets(); });
+      if (renameEdit && renameEdit.id === p.id) return;
+      pendingConfirm = null;
+      renameEdit = { id: p.id, draft: p.name, selStart: 0, selEnd: p.name.length,
+        baseName: p.name, baseUpdatedAt: p.updated_at || 0, composing: false,
+        conflict: null, conflictAck: false, snapshot: JSON.parse(JSON.stringify(p)) };
+      renderPresets();
       return;
     }
     if ((action === "load" || action === "save") && p.id !== activePresetId && isDirty()
@@ -955,6 +1021,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     notice("已儲存方案「" + name + "」。");
   });
   $("preset-name").addEventListener("keydown", function (e) {
+    if (e.isComposing || e.keyCode === 229) return;
     if (e.key === "Enter") $("btn-save-preset").click();
   });
   var body = $("preset-body"), toggle = $("preset-toggle");
@@ -970,6 +1037,18 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   window.__cwPresets = {
     get: function () { return { presets: presets, deleted: deleted }; },
     merge: function (remotePresets, remoteBackup, remoteDeleted) {
+      var __before = JSON.stringify([presets, deleted]);
+      var __remoteEdit = null, __remoteDelAt = null;
+      if (renameEdit) {
+        [remotePresets, remoteBackup].forEach(function (list) {
+          (list || []).forEach(function (p) {
+            if (p && p.id === renameEdit.id && (!__remoteEdit || (p.updated_at || 0) > (__remoteEdit.updated_at || 0))) __remoteEdit = p;
+          });
+        });
+        (remoteDeleted || []).forEach(function (t) {
+          if (t && t.id === renameEdit.id) __remoteDelAt = Math.max(__remoteDelAt || 0, t.at || 0);
+        });
+      }
       var byId = {};
       [presets, remotePresets, remoteBackup, lsGet("chongwu.presetsBackup.v1", [])].forEach(function (list) {
         (list || []).forEach(function (p) {
@@ -978,11 +1057,30 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
         });
       });
       deleted = deleted.concat(remoteDeleted || []);
+      var __deadMap = {};
+      deleted.forEach(function (t) { if (t && t.id != null) __deadMap[t.id] = Math.max(__deadMap[t.id] || 0, t.at || 0); });
+      deleted = Object.keys(__deadMap).map(function (k) { return { id: isNaN(+k) ? k : +k, at: __deadMap[k] }; });
       var dead = {};
       deleted.forEach(function (t) { if (t && t.id != null) dead[t.id] = Math.max(dead[t.id] || 0, t.at || 0); });
       presets = Object.keys(byId).map(function (k) { return byId[k]; })
         .filter(function (p) { return !(dead[p.id] >= (p.updated_at || 0)); });
-      persistPresets(); renderPresets();
+      if (renameEdit) {
+        if (__remoteDelAt != null && __remoteDelAt >= (renameEdit.baseUpdatedAt || 0)
+            && !presets.some(function (x) { return x.id === renameEdit.id; })) {
+          if (renameEdit.conflict !== "deleted") {
+            renameEdit.conflict = "deleted"; renameEdit.conflictAck = false;
+            notice("此方案已在雲端被刪除，你的改名草稿已保留。確認改名時會再提醒你。");
+          }
+        } else if (__remoteEdit && (__remoteEdit.updated_at || 0) > (renameEdit.baseUpdatedAt || 0)
+            && __remoteEdit.name !== renameEdit.baseName) {
+          if (renameEdit.conflict !== "renamed") {
+            renameEdit.conflict = "renamed"; renameEdit.conflictAck = false;
+            notice("此方案名稱已在雲端改為「" + __remoteEdit.name + "」，你的改名草稿已保留。確認改名時會再提醒你。");
+          }
+        }
+      }
+      if (pendingConfirm && !presets.some(function (x) { return x.id === pendingConfirm.id; })) pendingConfirm = null;
+      if (JSON.stringify([presets, deleted]) !== __before) { persistPresets(); renderPresets(); }
       return presets;
     }
   };
