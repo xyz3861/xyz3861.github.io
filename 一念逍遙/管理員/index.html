@@ -330,15 +330,15 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
   var editEl = document.getElementById("announce-edit");
   var input = document.getElementById("announce-input");
   var notice = document.getElementById("announce-notice");
-  function showNotice(t) { notice.textContent = t; notice.hidden = false; }
+  function showNotice(t) { if(!notice)return; notice.textContent = t; notice.hidden = false; }
   auth.onAuthStateChanged(function (user) {
     try{if(user)localStorage.setItem("shuaguai.authEmail.v1",user.email);else localStorage.removeItem("shuaguai.authEmail.v1");}catch(e){}
     var cachedEmail="";try{cachedEmail=localStorage.getItem("shuaguai.authEmail.v1")||"";}catch(e){} var isOwner = !!((user && user.email === "jerry10655156@gmail.com") || (!user && cachedEmail === "jerry10655156@gmail.com"));
-    editEl.hidden = !isOwner;
+    if(editEl)editEl.hidden = !isOwner;
     document.getElementById("auth-status").textContent = user ? user.email : "未登入";
     document.getElementById("btn-side-login").hidden = !!user;
     document.getElementById("btn-side-logout").hidden = !user;
-    if (isOwner && document.activeElement !== input) input.value = lastText;
+    if (isOwner && input && document.activeElement !== input) input.value = lastText;
   });
     document.getElementById("btn-side-logout").addEventListener("click", function () { try{localStorage.removeItem("shuaguai.authEmail.v1");}catch(e){} auth.signOut().finally(function(){location.reload();}); setTimeout(function(){location.reload();},800); });
   document.getElementById("btn-side-login").addEventListener("click", function () {
