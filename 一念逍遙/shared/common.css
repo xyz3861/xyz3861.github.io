@@ -1,4 +1,4 @@
-/* 一念逍遙共用元件樣式 v20261218b
+/* 正式版 v20261218d */
    公告欄 / 側邊導覽 / 登入與同步圖示 / 儲存方案
    修改共用介面只需改本檔；各頁引用 shared/common.css?v=20261218b */
 
@@ -102,3 +102,16 @@ html[data-theme="dark"] .sidebar{background:#101736}
 }
 .preset-row .pmeta,.preset-row .ptime{margin-left:auto;text-align:right;white-space:nowrap}
 .preset-row .spacer{display:none}
+
+/* v05 preset spacing */
+.preset-save{margin-top:14px;margin-bottom:16px}
+.preset-row{padding:12px 16px;margin-top:12px;gap:8px}
+.preset-row:first-child{margin-top:0}
+.preset-row .pmeta,.preset-row .ptime{margin-right:16px}
+
+/* v06 */
+.preset-notice,#preset-notice{margin-top:12px}
+#preset-chev{font-size:.85rem}
+
+/* v07 */
+.preset-notice:not(:empty),#preset-notice:not(:empty){margin-bottom:14px}

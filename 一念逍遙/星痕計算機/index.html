@@ -249,8 +249,8 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 /* sync status icon */
 </style>
-<link rel="stylesheet" href="../shared/common.css?v=20261218b">
-<script src="../shared/theme-init.js?v=20261218b"></script>
+<link rel="stylesheet" href="../shared/common.css?v=20261218d">
+<script src="../shared/theme-init.js?v=20261218d"></script>
 <link rel="stylesheet" href="../bg.css"><script>/* storage module: formal namespace, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('currentUid')||'guest';}catch(e){}
@@ -441,13 +441,13 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="../shared/announcement.js?v=20261218b"></script>
+  </div><script src="../shared/announcement.js?v=20261218d"></script>
 
 
 
   <section class="card" id="sec-presets" aria-label="儲存方案">
     <button type="button" class="collapse-head" id="preset-toggle" aria-expanded="false">
-      <h2>儲存方案</h2><span id="preset-toggle-icon">▸</span>
+      <h2>儲存方案</h2><span id="preset-chev">▼</span>
     </button>
     <div id="preset-body" hidden>
       <p class="hint" style="margin-top:8px">欄位變更會自動儲存；登入後同步到其他裝置，也可以存成方案切換。</p>
@@ -554,7 +554,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 })();
 </script>
 
-<script src="../shared/sidebar.js?v=20261218b"></script>
+<script src="../shared/sidebar.js?v=20261218d"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -1020,7 +1020,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   function setOpen(open) {
     body.hidden = !open;
     toggle.setAttribute("aria-expanded", String(open));
-    $("preset-toggle-icon").textContent = open ? "▾" : "▸";
+    var _c=document.getElementById("preset-chev");if(_c)_c.textContent=open?"▲":"▼";
     lsSet("xinghen.presetOpen.v1", open);
   }
   setOpen(!!lsGet("xinghen.presetOpen.v1", false));
