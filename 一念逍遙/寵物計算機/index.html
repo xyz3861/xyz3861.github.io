@@ -257,6 +257,10 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 .field.cur select{border-color:rgba(127,180,216,.55)}
 .field.tgt label{color:var(--accent)}
 .field.tgt select{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+
+.field.bag-purple label{color:#c39bd8}.field.bag-purple input{border-color:rgba(195,155,216,.6)}
+.field.bag-blue label{color:#7fb4d8}.field.bag-blue input{border-color:rgba(127,180,216,.6)}
+.field.bag-green label{color:#8fd18a}.field.bag-green input{border-color:rgba(143,209,138,.6)}
 </style>
 <script>(function(){try{var t=localStorage.getItem("shuaguai.theme.v1");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
 <link rel="stylesheet" href="../bg.css"></head>
@@ -343,21 +347,21 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     <div class="grid">
       <div class="field"><label for="bag-body">寵物本體</label><div class="input-wrap"><input id="bag-body" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">隻</span></div></div>
       <div class="field"><label for="bag-di">滌靈精魄</label><div class="input-wrap"><input id="bag-di" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
-<div class="field"><label for="bag-purple-jin">紫色金</label><div class="input-wrap"><input id="bag-purple-jin" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
-<div class="field"><label for="bag-purple-mu">紫色木</label><div class="input-wrap"><input id="bag-purple-mu" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
-<div class="field"><label for="bag-purple-shui">紫色水</label><div class="input-wrap"><input id="bag-purple-shui" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
-<div class="field"><label for="bag-purple-huo">紫色火</label><div class="input-wrap"><input id="bag-purple-huo" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
-<div class="field"><label for="bag-purple-tu">紫色土</label><div class="input-wrap"><input id="bag-purple-tu" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
-<div class="field"><label for="bag-blue-jin">藍色金</label><div class="input-wrap"><input id="bag-blue-jin" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
-<div class="field"><label for="bag-blue-mu">藍色木</label><div class="input-wrap"><input id="bag-blue-mu" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
-<div class="field"><label for="bag-blue-shui">藍色水</label><div class="input-wrap"><input id="bag-blue-shui" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
-<div class="field"><label for="bag-blue-huo">藍色火</label><div class="input-wrap"><input id="bag-blue-huo" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
-<div class="field"><label for="bag-blue-tu">藍色土</label><div class="input-wrap"><input id="bag-blue-tu" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
-<div class="field"><label for="bag-green-jin">綠色金</label><div class="input-wrap"><input id="bag-green-jin" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
-<div class="field"><label for="bag-green-mu">綠色木</label><div class="input-wrap"><input id="bag-green-mu" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
-<div class="field"><label for="bag-green-shui">綠色水</label><div class="input-wrap"><input id="bag-green-shui" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
-<div class="field"><label for="bag-green-huo">綠色火</label><div class="input-wrap"><input id="bag-green-huo" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
-<div class="field"><label for="bag-green-tu">綠色土</label><div class="input-wrap"><input id="bag-green-tu" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
+<div class="field bag-purple"><label for="bag-purple-jin">紫色金</label><div class="input-wrap"><input id="bag-purple-jin" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
+<div class="field bag-purple"><label for="bag-purple-mu">紫色木</label><div class="input-wrap"><input id="bag-purple-mu" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
+<div class="field bag-purple"><label for="bag-purple-shui">紫色水</label><div class="input-wrap"><input id="bag-purple-shui" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
+<div class="field bag-purple"><label for="bag-purple-huo">紫色火</label><div class="input-wrap"><input id="bag-purple-huo" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
+<div class="field bag-purple"><label for="bag-purple-tu">紫色土</label><div class="input-wrap"><input id="bag-purple-tu" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
+<div class="field bag-blue"><label for="bag-blue-jin">藍色金</label><div class="input-wrap"><input id="bag-blue-jin" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
+<div class="field bag-blue"><label for="bag-blue-mu">藍色木</label><div class="input-wrap"><input id="bag-blue-mu" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
+<div class="field bag-blue"><label for="bag-blue-shui">藍色水</label><div class="input-wrap"><input id="bag-blue-shui" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
+<div class="field bag-blue"><label for="bag-blue-huo">藍色火</label><div class="input-wrap"><input id="bag-blue-huo" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
+<div class="field bag-blue"><label for="bag-blue-tu">藍色土</label><div class="input-wrap"><input id="bag-blue-tu" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
+<div class="field bag-green"><label for="bag-green-jin">綠色金</label><div class="input-wrap"><input id="bag-green-jin" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
+<div class="field bag-green"><label for="bag-green-mu">綠色木</label><div class="input-wrap"><input id="bag-green-mu" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
+<div class="field bag-green"><label for="bag-green-shui">綠色水</label><div class="input-wrap"><input id="bag-green-shui" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
+<div class="field bag-green"><label for="bag-green-huo">綠色火</label><div class="input-wrap"><input id="bag-green-huo" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
+<div class="field bag-green"><label for="bag-green-tu">綠色土</label><div class="input-wrap"><input id="bag-green-tu" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
     </div>
   </section>
 
