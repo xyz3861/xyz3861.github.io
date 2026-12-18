@@ -233,6 +233,9 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 
   <nav class="list">
+<a class="tool" href="公告設定/"><h2>公告設定</h2><p>發布或清除全站公告。</p><span class="open">開啟 →</span></a>
+<a class="tool" href="接收的回饋/"><h2>接收的回饋</h2><p>看與回覆收到的回饋。</p><span class="open">開啟 →</span></a>
+
               </nav>
   </div>
 
@@ -330,7 +333,7 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
   function showNotice(t) { notice.textContent = t; notice.hidden = false; }
   auth.onAuthStateChanged(function (user) {
     try{if(user)localStorage.setItem("shuaguai.authEmail.v1",user.email);else localStorage.removeItem("shuaguai.authEmail.v1");}catch(e){}
-    var isOwner = !!(user && user.email === "jerry10655156@gmail.com");
+    var cachedEmail="";try{cachedEmail=localStorage.getItem("shuaguai.authEmail.v1")||"";}catch(e){} var isOwner = !!((user && user.email === "jerry10655156@gmail.com") || (!user && cachedEmail === "jerry10655156@gmail.com"));
     editEl.hidden = !isOwner;
     document.getElementById("auth-status").textContent = user ? user.email : "未登入";
     document.getElementById("btn-side-login").hidden = !!user;
@@ -429,8 +432,6 @@ upd();if(st&&window.MutationObserver)new MutationObserver(upd).observe(st,{child
   init();
 })();
 </script>
-<a class="tool" href="公告設定/"><h2>公告設定</h2><p>發布或清除全站公告。</p><span class="open">開啟 →</span></a>
-<a class="tool" href="接收的回饋/"><h2>接收的回饋</h2><p>看與回覆收到的回饋。</p><span class="open">開啟 →</span></a>
 
 <script>
 (function(){
