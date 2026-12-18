@@ -657,6 +657,9 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
   if (!deviceId) { deviceId = Math.random().toString(36).slice(2); lsSet("wanyaoguo.deviceId.v1", deviceId); }
   var auth = null, db = null, currentUser = null, unsubscribe = null;
   var initialSnapshotSeen = false, writeQueued = false, writeTimer = null;
+  window.__clearWriteTimer=function(){if(writeTimer){clearTimeout(writeTimer);writeTimer=null;}};
+  window.__onAuthSwitch=function(){window.__clearWriteTimer();if(unsubscribe){unsubscribe();unsubscribe=null;}initialSnapshotSeen=false;writeQueued=false;};
+  document.addEventListener('test-auth-changed',function(e){if(e.detail&&e.detail.session===window.__authSessionVersion)window.__onAuthSwitch();});
   function setStatus(t) { if (currentUser) $("auth-status").textContent = currentUser.email; if(window.__syncStatus)window.__syncStatus(t); }
   function markLocalChange() {
     localUpdatedAt = Date.now();
@@ -672,12 +675,13 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
   }
   function writeCloud() {
     if (!currentUser || !db) return;
+    var __wuid=currentUser.uid, __wsess=window.__authSessionVersion;
     setStatus("同步中…");
-    db.collection("users").doc(currentUser.uid).set({
+    db.collection("users-test").doc(currentUser.uid).set({
       testWanyaoguoSettings: getState(),
       testWanyaoguoUpdatedAt: localUpdatedAt,
       testWanyaoguoDeviceId: deviceId
-    }, { merge: true }).then(function () {
+    }, { merge: true }).then(function () { if(__wsess!==window.__authSessionVersion||!currentUser||currentUser.uid!==__wuid)return;
       setStatus("已同步（" + currentUser.email + "），設定會自動同步到其他裝置。");
     }).catch(function () { window.__saveError&&window.__saveError("雲端同步失敗，本機資料已保留");setStatus("同步失敗，離線使用本機設定。"); });
   }
@@ -716,7 +720,7 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
     $("btn-head-logout").hidden = !user;
     if (!user) { $("auth-status").textContent = "未登入"; setStatus("未登入，使用本機設定。"); return; }
     setStatus("同步中…");
-    unsubscribe = db.collection("users").doc(user.uid).onSnapshot(function (snap) {
+    var __uid=user.uid, __sess=window.__authSessionVersion; unsubscribe = db.collection("users-test").doc(user.uid).onSnapshot(function (snap) { if(__sess!==window.__authSessionVersion||!currentUser||currentUser.uid!==__uid)return;
       applyRemote(snap.exists ? snap.data() : null);
     }, function () {
       initialSnapshotSeen = true;

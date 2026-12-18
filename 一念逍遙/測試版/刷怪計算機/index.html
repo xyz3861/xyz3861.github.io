@@ -1957,13 +1957,17 @@ html[data-theme="dark"] .sidebar{background:#101736}
      就把空方案列表推上去，蓋掉雲端既有的方案。 */
   var initialSnapshotSeen = false;
   var writeQueuedBeforeSync = false;
+  window.__clearWriteTimer=function(){if(writeTimer){clearTimeout(writeTimer);writeTimer=null;}};
+  window.__onAuthSwitch=function(){window.__clearWriteTimer();if(unsubscribe){unsubscribe();unsubscribe=null;}initialSnapshotSeen=false;writeQueuedBeforeSync=false;pendingRemote=null;};
+  document.addEventListener('test-auth-changed',function(e){if(e.detail&&e.detail.session===window.__authSessionVersion)window.__onAuthSwitch();});
 
   function userLabel() { return currentUser && currentUser.email ? currentUser.email : ""; }
   function syncedStatus() { setStatus("已同步" + (userLabel() ? "（" + userLabel() + "）" : "") + "，設定會自動同步到其他裝置。", false); }
-  function docRef() { return db.collection("users").doc(currentUser.uid); }
+  function docRef() { return db.collection("users-test").doc(currentUser.uid); }
 
   function writeNow() {
     if (!currentUser) return;
+    var __wuid=currentUser.uid, __wsess=window.__authSessionVersion;
     var data = bridge.getData();
     var updatedAt = Math.max(Date.now(), bridge.getLocalUpdatedAt());
     setStatus("同步中…" + (userLabel() ? "（" + userLabel() + "）" : ""), false);
@@ -1974,7 +1978,7 @@ html[data-theme="dark"] .sidebar{background:#101736}
       testDeletedPresets: data.deletedPresets || [],
       testUpdatedAt: updatedAt,
       testDeviceId: bridge.deviceId
-    }, { merge: true }).then(function () {
+    }, { merge: true }).then(function () { if(__wsess!==window.__authSessionVersion||!currentUser||currentUser.uid!==__wuid)return;
       if (currentUser) syncedStatus();
     }).catch(function (e) {
       if (currentUser) setStatus(friendlyError(e), true);
@@ -2061,7 +2065,7 @@ html[data-theme="dark"] .sidebar{background:#101736}
     loginBtn.hidden = true;
     logoutBtn.hidden = false;
     setStatus("同步中…" + (userLabel() ? "（" + userLabel() + "）" : ""), false);
-    unsubscribe = docRef().onSnapshot(onSnapshot, function (e) {
+    var __uid=user.uid, __sess=window.__authSessionVersion; unsubscribe = docRef().onSnapshot(function(snap){if(__sess!==window.__authSessionVersion||!currentUser||currentUser.uid!==__uid)return; onSnapshot(snap);}, function (e) {
       initialSnapshotSeen = true;
       if (currentUser) setStatus(friendlyError(e), true);
     });
