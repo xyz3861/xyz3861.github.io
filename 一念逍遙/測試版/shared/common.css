@@ -1,6 +1,6 @@
-/* 一念逍遙測試版共用元件樣式 v20261218a
+/* 一念逍遙測試版共用元件樣式 v20261218b
    公告欄 / 側邊導覽 / 登入與同步圖示 / 儲存方案
-   修改共用介面只需改本檔；各頁引用 shared/common.css?v=20261218a */
+   修改共用介面只需改本檔；各頁引用 shared/common.css?v=20261218b */
 
 /* ===== 公告欄 ===== */
 /* 公告專用變數（亮/暗，不受各頁主題變數影響） */
@@ -8,7 +8,7 @@
 :root[data-theme="light"]{--ann-bg:#FFF4D6;--ann-tag:#805600;--ann-ink:#1C2440;--ann-close:#555555;--ann-border:#9a7414}
 :root[data-theme="dark"]{--ann-bg:#252B40;--ann-tag:#FFD36A;--ann-ink:#FFF3D6;--ann-close:#D1D5DB;--ann-border:#e3c878}
 @media (prefers-color-scheme:dark){:root:not([data-theme]){--ann-bg:#252B40;--ann-tag:#FFD36A;--ann-ink:#FFF3D6;--ann-close:#D1D5DB;--ann-border:#e3c878}}
-.announce{border:1px solid var(--ann-border);background:var(--ann-bg);color:var(--ann-ink);border-radius:12px;padding:8px 14px;margin:14px 0 0;display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.announce{font-family:system-ui,-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;font-size:16px;box-sizing:border-box;border:1px solid var(--ann-border);background:var(--ann-bg);color:var(--ann-ink);border-radius:12px;padding:8px 14px;margin:14px 0 0;display:flex;gap:10px;align-items:flex-start;cursor:pointer}
 .announce[hidden]{display:none}
 .announce .a-text{flex:1;min-width:0;font-size:.95rem;line-height:1.6;color:var(--ann-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .announce.open .a-text{white-space:pre-wrap;overflow-wrap:anywhere}
