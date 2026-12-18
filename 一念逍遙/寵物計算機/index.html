@@ -679,7 +679,7 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
     if (!activePreset() && presets.length) {
       var cur = getState();
       var match = presets.filter(function (p) {
-        return p.state && FIELDS.every(function (id) {
+        return p.state && FIELDS.filter(function(id){return id.indexOf("bag-")!==0||id==="bag-body"||id==="bag-di";}).every(function (id) {
           return String(cur[id] == null ? "" : cur[id]) === String(p.state[id] == null ? "" : p.state[id]);
         });
       })[0];
