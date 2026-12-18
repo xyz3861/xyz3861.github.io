@@ -613,7 +613,7 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
   });
   $("btn-head-login").addEventListener("click", function () {
     var provider = new firebase.auth.GoogleAuthProvider();
-    if(window.innerWidth<900){auth.signInWithRedirect(provider);}else{auth.signInWithPopup(provider).catch(function () { auth.signInWithRedirect(provider); });}
+    auth.signInWithPopup(provider).catch(function () { auth.signInWithRedirect(provider); });
   });
   $("btn-head-logout").addEventListener("click", function () { auth.signOut(); });
 })();

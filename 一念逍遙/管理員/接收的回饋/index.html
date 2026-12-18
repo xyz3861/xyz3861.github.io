@@ -344,7 +344,7 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
     document.getElementById("btn-side-logout").addEventListener("click", function () { try{localStorage.removeItem("shuaguai.authEmail.v1");}catch(e){} auth.signOut().finally(function(){location.reload();}); setTimeout(function(){location.reload();},800); });
   document.getElementById("btn-side-login").addEventListener("click", function () {
     var provider = new firebase.auth.GoogleAuthProvider();
-    if(window.innerWidth<900){auth.signInWithRedirect(provider);}else{auth.signInWithPopup(provider).catch(function () { auth.signInWithRedirect(provider); });}
+    auth.signInWithPopup(provider).catch(function () { auth.signInWithRedirect(provider); });
   });
   document.getElementById("btn-announce-publish").addEventListener("click", function () {
     var text = input.value.trim();
