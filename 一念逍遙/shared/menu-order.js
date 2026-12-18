@@ -1,6 +1,13 @@
 /* v15 首頁目錄自訂排序：卡片與側欄順序一致。
    v16：帳號切換取消編輯、伺服器快照確認後才回寫、編輯衝突保留草稿、
    同步失敗明確狀態與有限重試、本機儲存失敗保留草稿。
+   v18：hasPendingWrites 未確認快照不標已同步。
+   v19：取消排序不標已同步、不更新同步時間；斷線清除伺服器確認狀態，
+   重連必須重新取得伺服器確認才可標已同步。
+   v17：首頁雲端圖示串接——等待伺服器/寫入中顯示同步中，伺服器確認一致、
+   採用雲端或寫入成功才顯示已同步並更新首頁（home）最後成功同步時間；
+   快取快照、失敗、離線、衝突不標已同步；回報核對 UID/session/generation，
+   舊帳號延遲回傳不污染新帳號；非首頁不驅動計算機自己的同步圖示。
    本機：__store 鍵 shuaguai.menuOrder.v1（已列入私有鍵，訪客 guest、登入依 UID 隔離）。
    雲端：users 文件欄位 menuOrder / menuOrderUpdatedAt（向下相容新欄位，
    不影響既有設定、方案與分享連結）。管理員入口位置不變；未知/新增計算機排尾端。 */
@@ -47,7 +54,7 @@
      先保留草稿並記為衝突；其餘依 updatedAt 判定採用或回寫。 */
   function decideSnapshot(input) {
     input = input || {};
-    if (input.fromCache) return "wait-server";
+    if (input.fromCache || input.hasPendingWrites) return "wait-server";
     var localAt = Number(input.localUpdatedAt) || 0;
     var remoteAt = Number(input.remoteUpdatedAt) || 0;
     var same = !!input.sameOrder;
@@ -56,6 +63,22 @@
     if (localAt > remoteAt) return "push-local";
     if (!same) return input.pendingPush ? "push-local" : "adopt-remote";
     return "none";
+  }
+  /* v17：只有伺服器確認後「一致」或成功採用遠端可標已同步；
+     快取、回寫中、編輯衝突、編輯中一律不可。寫入成功另行標記。 */
+  function syncMarkForSnapshot(action, sorting) {
+    if (sorting) return null;
+    if (action === "none" || action === "adopt-remote") return "synced";
+    if (action === "wait-server" || action === "push-local" || action === "conflict") return "syncing";
+    return null;
+  }
+  /* v19：取消排序本身不是同步成功，永遠不回報 synced、不更新同步時間。
+     離線→offline；有待推送或尚未伺服器確認→syncing；已確認且無待推送→null（不更動圖示）。 */
+  function cancelSyncMark(input) {
+    input = input || {};
+    if (input.offline) return "offline";
+    if (input.pendingPush || !input.serverConfirmed) return "syncing";
+    return null;
   }
   function classifyAuthChange(currentUid, currentSession, nextUid, nextSession) {
     nextUid = nextUid || "guest";
@@ -79,6 +102,8 @@
     idOfHref: idOfHref,
     sameOrder: sameOrder,
     decideSnapshot: decideSnapshot,
+    syncMarkForSnapshot: syncMarkForSnapshot,
+    cancelSyncMark: cancelSyncMark,
     classifyAuthChange: classifyAuthChange,
     isPermanentSyncError: isPermanentSyncError,
     retryDelayMs: retryDelayMs,
@@ -119,6 +144,31 @@
       pendingAuthUid == null;
   }
 
+  function isHomePage() {
+    try {
+      var path = decodeURIComponent(window.location.pathname || "");
+      return path.indexOf("計算機") < 0 && path.indexOf("管理員") < 0;
+    } catch (e) { return false; }
+  }
+  /* 只在首頁驅動右上角雲端圖示（home 時間與四計算機分開）；
+     傳入 captured 時核對 UID/session/generation 與 pendingAuth，
+     並把 uid 交給 __syncStatus 再核對 window.__authUid，雙重防舊帳號污染。 */
+  function reportSync(state, text, captured) {
+    if (!isHomePage() || !window.__syncStatus) return;
+    if (state === "hidden") { window.__syncStatus(text || "未登入", "hidden", activeUid); return; }
+    if (!isLoggedIn(activeUid) || pendingAuthUid != null) return;
+    if (captured && !authMatches(captured.uid, captured.generation, captured.session)) return;
+    window.__syncStatus(text, state, activeUid);
+  }
+  function reportSyncing(text, captured) {
+    reportSync("syncing", text || "目錄排序同步中…", captured);
+  }
+  function reportSynced(captured) {
+    reportSync("synced", "目錄排序已同步", captured);
+  }
+  function isOffline() {
+    try { return navigator.onLine === false; } catch (e) { return false; }
+  }
   function setStatus(text, kind) {
     if (statusEl) {
       statusEl.textContent = text || "";
@@ -126,9 +176,13 @@
       statusEl.className = "menu-order-status" + (kind ? " kind-" + kind : "");
     }
   }
-  function reportSyncFailure(text) {
+  function reportSyncFailure(text, captured) {
     setStatus(text, "error");
-    if (window.__syncStatus) window.__syncStatus(text);
+    if (isOffline()) {
+      reportSync("offline", "目錄排序離線使用中，尚未同步；重新連線後將同步。", captured);
+    } else {
+      reportSync("failed", text, captured);
+    }
     if (window.__saveError) window.__saveError(text);
   }
 
@@ -227,18 +281,19 @@
   }
   function schedulePushRetry(err, captured) {
     if (isPermanentSyncError(err)) {
-      reportSyncFailure("目錄排序同步失敗，請確認登入狀態或權限；本機排序已保留。");
+      reportSyncFailure("目錄排序同步失敗，請確認登入狀態或權限；本機排序已保留。", captured);
       return;
     }
     if (retryCount >= MAX_SYNC_RETRIES) {
-      reportSyncFailure("目錄排序同步失敗，本機排序已保留；重新連線後將再次嘗試。");
+      reportSyncFailure("目錄排序同步失敗，本機排序已保留；重新連線後將再次嘗試。", captured);
       return;
     }
     retryCount++;
     var delay = retryDelayMs(retryCount);
     var text = "目錄排序同步失敗，將於 " + Math.round(delay / 1000) + " 秒後自動重試。";
     setStatus(text, "error");
-    if (window.__syncStatus) window.__syncStatus(text);
+    if (isOffline()) reportSync("offline", "目錄排序離線使用中，尚未同步；重新連線後將同步。", captured);
+    else reportSync("failed", text, captured);
     if (retryTimer) clearTimeout(retryTimer);
     retryTimer = setTimeout(function () {
       retryTimer = null;
@@ -260,7 +315,13 @@
     pendingPush = captured;
     if (!serverConfirmed) {
       setStatus("正在等待雲端確認，目錄排序將於確認後同步。", "info");
+      reportSyncing("目錄排序同步中，正在等待雲端確認…", captured);
       return false;
+    }
+    if (isOffline()) {
+      reportSync("offline", "目錄排序離線使用中，尚未同步；重新連線後將同步。", captured);
+    } else {
+      reportSyncing("目錄排序同步中…", captured);
     }
     if (!window.firebase || !firebase.apps || !firebase.apps.length) {
       schedulePushRetry(new Error("firebase-not-ready"), captured);
@@ -278,12 +339,14 @@
     }
     Promise.resolve(result).then(function () {
       if (!authMatches(captured.uid, captured.generation, captured.session)) return;
-      if (pendingPush && pendingPush.updatedAt === captured.updatedAt &&
-          sameOrder(pendingPush.order, captured.order)) {
-        pendingPush = null;
-      }
+      var isLatest = !pendingPush || (pendingPush.updatedAt === captured.updatedAt &&
+        sameOrder(pendingPush.order, captured.order));
+      if (isLatest) pendingPush = null;
       retryCount = 0;
       setStatus("");
+      /* 寫入成功才更新最後成功同步時間；若已有更新的待同步修改，維持同步中。 */
+      if (isLatest && !sorting) reportSynced(captured);
+      else reportSyncing("目錄排序同步中…", captured);
     }).catch(function (err) {
       if (!authMatches(captured.uid, captured.generation, captured.session)) return;
       schedulePushRetry(err, captured);
@@ -294,7 +357,7 @@
   function adoptRemote(remote) {
     if (!saveLocal(remote.order, remote.updatedAt)) {
       pendingRemote = remote;
-      reportSyncFailure("目錄排序本機儲存失敗，雲端排序尚未套用；原有排序已保留。");
+      reportSyncFailure("目錄排序本機儲存失敗，雲端排序尚未套用；原有排序已保留。", remote);
       return false;
     }
     current = normalize(remote.order);
@@ -304,17 +367,20 @@
     retryCount = 0;
     setStatus("");
     applyAll(current);
+    if (!sorting) reportSynced(remote);
     return true;
   }
 
   function handleSnapshot(uid, generation, session, snap) {
     if (!authMatches(uid, generation, session)) return;
     var fromCache = !!(snap && snap.metadata && snap.metadata.fromCache);
+    var hasPendingWrites = !!(snap && snap.metadata && snap.metadata.hasPendingWrites);
     var d = snap && snap.exists ? snap.data() : null;
     var remoteOrder = d && Array.isArray(d.menuOrder) ? normalize(d.menuOrder) : null;
     var remoteAt = d && typeof d.menuOrderUpdatedAt === "number" ? d.menuOrderUpdatedAt : 0;
     var action = decideSnapshot({
       fromCache: fromCache,
+      hasPendingWrites: hasPendingWrites,
       sorting: sorting,
       localUpdatedAt: localUpdatedAt,
       remoteUpdatedAt: remoteAt,
@@ -323,6 +389,9 @@
     });
     if (action === "wait-server") {
       if (pendingPush) setStatus("正在等待雲端確認，目錄排序將於確認後同步。", "info");
+      /* 快取快照未經伺服器確認：顯示同步中（離線則離線），不更新同步時間。 */
+      if (isOffline()) reportSync("offline", "目錄排序離線使用中，尚未同步；重新連線後將同步。");
+      else reportSyncing("目錄排序同步中，正在等待雲端確認…");
       return;
     }
     serverConfirmed = true;
@@ -330,6 +399,7 @@
     if (action === "conflict") {
       pendingRemote = { order: remoteOrder || DEFAULT_ORDER.slice(), updatedAt: remoteAt, uid: uid, generation: generation, session: session };
       setStatus("雲端目錄排序已更新；正在編輯的草稿已保留。完成排序將以草稿為準，取消則套用雲端排序。", "warning");
+      reportSync("syncing", "目錄排序同步衝突：雲端已更新，草稿已保留；完成以草稿為準，取消套用雲端。");
       return;
     }
     if (action === "adopt-remote") {
@@ -340,6 +410,7 @@
       pendingRemote = null;
       if (sorting) {
         pendingPush = { uid: uid, generation: generation, session: session, order: current.slice(), updatedAt: localUpdatedAt };
+        reportSyncing("目錄排序同步中…");
         return;
       }
       pushCloud();
@@ -351,6 +422,8 @@
       retryCount = 0;
       setStatus("");
     }
+    /* 伺服器確認雲端與本機一致：已同步並更新最後成功同步時間（編輯中不標）。 */
+    if (syncMarkForSnapshot(action, sorting) === "synced") reportSynced();
   }
   function handleSnapshotError(uid, generation, session, err) {
     if (!authMatches(uid, generation, session)) return;
@@ -359,19 +432,21 @@
     cloudUid = null;
     cloudGeneration = -1;
     cloudSession = null;
+    var captured = { uid: uid, generation: generation, session: session };
     if (isPermanentSyncError(err)) {
-      reportSyncFailure("目錄排序同步失敗，請確認登入狀態或權限；本機排序已保留。");
+      reportSyncFailure("目錄排序同步失敗，請確認登入狀態或權限；本機排序已保留。", captured);
       return;
     }
     if (snapshotRetryCount >= MAX_SYNC_RETRIES) {
-      reportSyncFailure("目錄排序同步失敗，本機排序已保留；重新連線後將再次嘗試。");
+      reportSyncFailure("目錄排序同步失敗，本機排序已保留；重新連線後將再次嘗試。", captured);
       return;
     }
     snapshotRetryCount++;
     var delay = retryDelayMs(snapshotRetryCount);
     var text = "目錄排序同步失敗，將於 " + Math.round(delay / 1000) + " 秒後自動重試。";
     setStatus(text, "error");
-    if (window.__syncStatus) window.__syncStatus(text);
+    if (isOffline()) reportSync("offline", "目錄排序離線使用中，尚未同步；重新連線後將同步。", captured);
+    else reportSync("failed", text, captured);
     if (snapshotRetryTimer) clearTimeout(snapshotRetryTimer);
     snapshotRetryTimer = setTimeout(function () {
       snapshotRetryTimer = null;
@@ -379,13 +454,15 @@
       subscribeCloud();
     }, delay);
   }
-  function subscribeCloud() {
+  function subscribeCloud(force) {
     if (!isLoggedIn(activeUid) || pendingAuthUid != null) return;
     if (!window.firebase || !firebase.apps || !firebase.apps.length) return;
-    if (cloudUnsub && cloudUid === activeUid && cloudGeneration === authGeneration &&
+    if (!force && cloudUnsub && cloudUid === activeUid && cloudGeneration === authGeneration &&
         Number(cloudSession) === Number(activeSession)) return;
     if (cloudUnsub) { try { cloudUnsub(); } catch (e) {} cloudUnsub = null; }
     var uid = activeUid, generation = authGeneration, session = activeSession;
+    if (isOffline()) reportSync("offline", "目錄排序離線使用中，尚未同步；重新連線後將同步。");
+    else reportSyncing("目錄排序同步中，正在等待雲端確認…");
     cloudUid = uid;
     cloudGeneration = generation;
     cloudSession = session;
@@ -447,6 +524,12 @@
     loadLocal();
     applyAll(current);
     setStatus("");
+    if (isLoggedIn(activeUid)) {
+      if (isOffline()) reportSync("offline", "目錄排序離線使用中，尚未同步；重新連線後將同步。");
+      else reportSyncing("目錄排序同步中，正在等待雲端確認…");
+    } else {
+      reportSync("hidden", "未登入");
+    }
     subscribeCloud();
   }
 
@@ -538,7 +621,14 @@
       pendingRemote = null;
       setStatus("");
       applyAll(current);
-      if (pendingPush && isLoggedIn(activeUid)) pushCloud();
+      /* v19：取消不得標已同步或更新同步時間；離線顯示離線，
+         待推送/未確認顯示同步中，已確認且無待推送不更動圖示。 */
+      if (isLoggedIn(activeUid)) {
+        var mark = cancelSyncMark({ offline: isOffline(), pendingPush: !!pendingPush, serverConfirmed: serverConfirmed });
+        if (mark === "offline") reportSync("offline", "目錄排序離線使用中，尚未同步；重新連線後將同步。");
+        else if (pendingPush) pushCloud();
+        else if (mark === "syncing") reportSyncing("目錄排序同步中，正在等待雲端確認…");
+      }
     });
     reset.addEventListener("click", function () {
       if (!sorting) return;
@@ -559,6 +649,7 @@
         /* 保留排序模式與草稿，讓使用者重試或取消；不結束、不推送、不顯示成功。 */
         applyCards(candidate);
         setStatus("目錄排序本機儲存失敗，草稿已保留；請釋放可用空間後再按完成排序，或取消。", "error");
+        reportSync("failed", "目錄排序本機儲存失敗，尚未同步；草稿已保留。");
         if (window.__saveError) {
           window.__saveError("目錄排序本機儲存失敗，資料未保存，草稿已保留。請保留目前頁面，不要清除本站資料。");
         }
@@ -627,13 +718,23 @@
     document.addEventListener("auth-changed", function (e) {
       handleAuthEvent(e && e.detail);
     });
+    window.addEventListener("offline", function () {
+      serverConfirmed = false; /* v19：斷線後先前確認失效，重連須重新確認 */
+      if (!isLoggedIn(activeUid) || pendingAuthUid != null) return;
+      reportSync("offline", "目錄排序離線使用中，尚未同步；重新連線後將同步。");
+    });
     window.addEventListener("online", function () {
-      if (!pendingPush || !isLoggedIn(activeUid) || pendingAuthUid != null) return;
+      if (!isLoggedIn(activeUid) || pendingAuthUid != null) return;
       retryCount = 0;
       snapshotRetryCount = 0;
-      if (serverConfirmed) pushCloud();
-      else subscribeCloud();
+      reportSyncing("目錄排序同步中…");
+      if (pendingPush && serverConfirmed) pushCloud();
+      else subscribeCloud(true); /* 重新連線強制重新訂閱，取得伺服器確認快照後才標已同步 */
     });
+    if (isLoggedIn(activeUid)) {
+      if (isOffline()) reportSync("offline", "目錄排序離線使用中，尚未同步；重新連線後將同步。");
+      else reportSyncing("目錄排序同步中，正在等待雲端確認…");
+    }
     watchCloud();
   }
   init();
