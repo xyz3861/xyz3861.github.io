@@ -426,11 +426,11 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     pets.forEach(function(p){for(var i=0;i<5;i++){total[i]+=p.cur[i];need[i]+=p.tgt[i];}});
     var short=Math.max(0,need[0]-total[0]), sub=short*10, extra=Math.max(0,total[0]-need[0]), conv=extra*10;
     var final=total.map(function(v,i){return v-need[i];}); final[3]+=conv-sub;
-    stats("out-total",LABELS.map(function(l,i){return [l,fmt(total[i])+(i===0?" 隻":" 個")];}));
+    stats("out-total",[0,4,3,2,1].map(function(i){return [LABELS[i],fmt(total[i])+(i===0?" 隻":" 個")];}));
     stats("out-body",[["目標本體",fmt(need[0])+" 隻"],["本體不夠",fmt(short)+" 隻"],["紫色平替",fmt(sub)+" 個",1],["多的本體換紫",fmt(extra)+" 隻 → "+fmt(conv)+" 個"]]);
-    stats("out-need",LABELS.slice(1).map(function(l,i){return [l,fmt(need[i+1])+" 個"];}));
-    stats("out-final",LABELS.slice(1).map(function(l,i){var v=final[i+1];
-      return [l,(v>=0?"剩 ":"缺 ")+fmt(Math.abs(v))+" 個",v<0];}));
+    stats("out-need",[4,3,2,1].map(function(i){return [LABELS[i],fmt(need[i])+" 個"];}));
+    stats("out-final",[4,3,2,1].map(function(i){var v=final[i];
+      return [LABELS[i],(v>=0?"剩 ":"缺 ")+fmt(Math.abs(v))+" 個",v<0];}));
   }
   var KEY="chongwu.state.v1";
   try{var saved=JSON.parse(localStorage.getItem(KEY)||"null");
