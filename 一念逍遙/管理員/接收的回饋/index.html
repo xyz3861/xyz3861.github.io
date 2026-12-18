@@ -332,7 +332,7 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
   var input = document.getElementById("announce-input");
   var notice = document.getElementById("announce-notice");
   function showNotice(t) { if(!notice)return; notice.textContent = t; notice.hidden = false; }
-  auth.onAuthStateChanged(function (user) {
+  auth.getRedirectResult().catch(function(){}); auth.onAuthStateChanged(function (user) {
     try{if(user)localStorage.setItem("shuaguai.authEmail.v1",user.email);else localStorage.removeItem("shuaguai.authEmail.v1");}catch(e){}
     var cachedEmail="";try{cachedEmail=localStorage.getItem("shuaguai.authEmail.v1")||"";}catch(e){} var isOwner = !!((user && user.email === "jerry10655156@gmail.com") || (!user && cachedEmail === "jerry10655156@gmail.com"));
     if(editEl)editEl.hidden = !isOwner;
@@ -344,7 +344,7 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
     document.getElementById("btn-side-logout").addEventListener("click", function () { try{localStorage.removeItem("shuaguai.authEmail.v1");}catch(e){} auth.signOut().finally(function(){location.reload();}); setTimeout(function(){location.reload();},800); });
   document.getElementById("btn-side-login").addEventListener("click", function () {
     var provider = new firebase.auth.GoogleAuthProvider();
-    auth.signInWithPopup(provider).catch(function () { auth.signInWithRedirect(provider); });
+    if(window.innerWidth<900){auth.signInWithRedirect(provider);}else{auth.signInWithPopup(provider).catch(function () { auth.signInWithRedirect(provider); });}
   });
   document.getElementById("btn-announce-publish").addEventListener("click", function () {
     var text = input.value.trim();
