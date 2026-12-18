@@ -607,7 +607,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     var mainRealm = $("in-main-realm").value;
     var calcRealm = $("in-calc-realm").value;
     var stage = $("in-stage").value;
-    var progress = num("in-progress"); if (progress != null) progress = Math.min(100, progress);
+    var progress = num("in-progress");
     var isTop = $("in-top").value === "是";
     var lvExp = num("in-lv-exp"), lvQual = num("in-lv-qual"), lvSurge = num("in-lv-surge");
     var sel = QUALITIES.indexOf($("in-quality").value) + 1;
