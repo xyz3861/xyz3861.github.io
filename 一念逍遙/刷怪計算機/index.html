@@ -317,11 +317,14 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 /* sync status icon */
 
 .tabs{background:transparent!important;border-radius:16px}
+@media (max-width:400px){.tabs{flex-wrap:wrap;gap:6px}.tabs button{flex:1 1 auto;padding:10px 4px;font-size:.8rem}} /* v12 320px 不溢出 */
 .tabs.stuck{background:rgba(20,26,48,.55)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
 </style>
-<link rel="stylesheet" href="../shared/common.css?v=20261218d">
-<script src="../shared/theme-init.js?v=20261218d"></script>
+<link rel="stylesheet" href="../shared/common.css?v=20261219e">
+<script src="../shared/theme-init.js?v=20261219e"></script>
+<script src="../shared/preset-compare.js?v=20261219e"></script>
+<script src="../shared/preset-notice.js?v=20261219e"></script><script src="../shared/preset-tx.js?v=20261219e"></script>
 <link rel="stylesheet" href="../bg.css"><script>/* storage module: formal namespace, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('currentUid')||'guest';}catch(e){}
@@ -333,6 +336,15 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
     d.textContent=msg;d.hidden=false;clearTimeout(d._t);d._t=setTimeout(function(){d.hidden=true;},5000);}catch(e){}};
   var __syncState='hidden',__syncText='',__syncLast=0,__syncTipTimer=0,__syncManual=false;
   function __syncLoggedIn(){try{var st=document.getElementById('auth-status'),auth=document.querySelector('.head-auth'),out=auth?auth.querySelector('[id$="-logout"]'):null;return !!((window.__authUid&&window.__authUid!=='guest')||(st&&/@/.test(st.textContent||''))||(out&&!out.hidden));}catch(e){return false;}}
+  /* v09 同步時間隔離：正式版命名空間，依計算機+UID 分開保存。
+     首頁/管理員用 home，不讀計算機的紀錄，避免誤導為全部已同步。 */
+  function __syncCalcId(){var p=decodeURIComponent(location.pathname);
+    if(p.indexOf('刷怪計算機')>=0)return 'shuaguai';
+    if(p.indexOf('萬妖果計算機')>=0)return 'wanyaoguo';
+    if(p.indexOf('星痕計算機')>=0)return 'xinghen';
+    if(p.indexOf('寵物計算機')>=0)return 'chongwu';
+    return 'home';}
+  function __syncKey(uid){return 'shuaguai.lastSyncAt.'+__syncCalcId()+'.'+(uid||'guest');}
   function __syncLabel(){return {syncing:'同步中',synced:'已同步',failed:'同步失敗',offline:'離線使用',unknown:'尚無同步紀錄'}[__syncState]||'同步狀態';}
   function __syncSvg(){var cloud='<path d="M7 18h9.5a4 4 0 0 0 .7-7.9A6 6 0 0 0 5.8 8.7 4.6 4.6 0 0 0 7 18Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',mark='';
     if(__syncState==='syncing')mark='<g class="sync-spin" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15.8 10.2A4.2 4.2 0 0 0 8.7 8.5"/><path d="M8.4 5.8v3h3"/><path d="M8.2 13.8a4.2 4.2 0 0 0 7.1 1.7"/><path d="M15.6 18.2v-3h-3"/></g>';
@@ -377,13 +389,13 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
     else if(/同步中|登入中|載入|偵測到其他裝置|轉址登入/.test(text))next='syncing';
     else if(!__syncLoggedIn())next='hidden';
     __syncState=next;__syncText=text;
-    if(next==='synced'){__syncLast=Date.now();try{localStorage.setItem('shuaguai.lastSyncAt.'+(window.__authUid||'guest'),String(__syncLast));}catch(e){}}
+    if(next==='synced'){__syncLast=Date.now();try{localStorage.setItem(__syncKey(window.__authUid),String(__syncLast));}catch(e){}}
     __renderSyncIcon();
     if(next==='failed'&&(prev!=='failed'||prevText!==text))__showSyncTip();
     else if(next!=='failed'&&!__syncManual){var pop=document.getElementById('sync-popover');if(pop)pop.hidden=true;clearTimeout(__syncTipTimer);}
   }catch(e){}};
   function __initSyncIcon(){try{__ensureSyncIcon();
-    try{__syncLast=Number(localStorage.getItem('shuaguai.lastSyncAt.'+(window.__authUid||'guest')))||0;}catch(e){}
+    try{__syncLast=Number(localStorage.getItem(__syncKey(window.__authUid)))||0;}catch(e){}
     if(__syncState==='hidden'&&__syncLoggedIn()){__syncState=/計算機/.test(location.pathname)?'syncing':(__syncLast?'synced':'unknown');__syncText=__syncState==='syncing'?'同步中…':(__syncState==='synced'?'已同步':'尚無同步紀錄');}
     var st=document.getElementById('auth-status'),auth=document.querySelector('.head-auth'),out=auth?auth.querySelector('[id$="-logout"]'):null;
     function authChanged(){if(!__syncLoggedIn()){__syncState='hidden';__syncText='';}
@@ -392,7 +404,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
     if(window.MutationObserver){var mo=new MutationObserver(authChanged);if(st)mo.observe(st,{childList:true,characterData:true,subtree:true});if(out)mo.observe(out,{attributes:true,attributeFilter:['hidden']});}
     document.addEventListener('auth-changed',function(e){var next=e&&e.detail?e.detail.uid:'guest';
       if(!next||next==='guest'){__syncState='hidden';__syncText='';}
-      else{try{__syncLast=Number(localStorage.getItem('shuaguai.lastSyncAt.'+next))||0;}catch(err){}
+      else{try{__syncLast=Number(localStorage.getItem(__syncKey(next)))||0;}catch(err){}
         __syncState=/計算機/.test(location.pathname)?'syncing':(__syncLast?'synced':'unknown');__syncText=__syncState==='syncing'?'同步中…':(__syncState==='synced'?'已同步':'尚無同步紀錄');}
       setTimeout(__renderSyncIcon,0);});
     __renderSyncIcon();}catch(e){}}
@@ -513,7 +525,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="../shared/announcement.js?v=20261218d"></script>
+  </div><script src="../shared/announcement.js?v=20261219e"></script>
 
   <div class="tabs" role="tablist" aria-label="計算機分頁">
     <button type="button" class="tab" id="tab-panel" role="tab" aria-selected="true">整合面板</button>
@@ -1101,7 +1113,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
           state: sanitizeState(p.state),
           updated_at: typeof p.updated_at === "number" ? p.updated_at : 0
         };
-      }).sort(function (a, b) { return b.updated_at - a.updated_at; });
+      }).sort(function (a, b) { return (b.updated_at - a.updated_at) || (String(a.id) < String(b.id) ? -1 : (String(a.id) > String(b.id) ? 1 : 0)); });
   }
   function loadPresets() {
     var raw = storeGet(PRESETS_KEY);
@@ -1118,7 +1130,8 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
         if (!byId[d.id] || d.at > byId[d.id].at) byId[d.id] = { id: d.id, at: d.at };
       }
     });
-    return Object.keys(byId).map(function (k) { return byId[k]; });
+    return Object.keys(byId).map(function (k) { return byId[k]; })
+      .sort(function (a, b) { return String(a.id) < String(b.id) ? -1 : (String(a.id) > String(b.id) ? 1 : 0); });
   }
   function loadDeletedPresets() {
     var raw = storeGet(DELETED_PRESETS_KEY);
@@ -1147,11 +1160,13 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
     deleted.forEach(function (d) { deletedAt[d.id] = d.at; });
     var byId = {};
     (remotePresets || []).concat(localPresets || []).forEach(function (p) {
-      if (!byId[p.id] || p.updated_at > byId[p.id].updated_at) byId[p.id] = p;
+      if (!byId[p.id] || p.updated_at > byId[p.id].updated_at
+          || (p.updated_at === byId[p.id].updated_at
+              && window.__presetCanon && window.__presetCanon(p) > window.__presetCanon(byId[p.id]))) byId[p.id] = p;
     });
     var merged = Object.keys(byId).map(function (k) { return byId[k]; })
       .filter(function (p) { return !(deletedAt[p.id] >= p.updated_at); })
-      .sort(function (a, b) { return b.updated_at - a.updated_at; });
+      .sort(function (a, b) { return (b.updated_at - a.updated_at) || (String(a.id) < String(b.id) ? -1 : (String(a.id) > String(b.id) ? 1 : 0)); });
     return { presets: merged, deletedPresets: deleted };
   }
 
@@ -1207,18 +1222,29 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
   function normalizedStateJSON(s) {
     return JSON.stringify(sanitizeState(clone(s)));
   }
+  /* v13：方案相關儲存鍵統一交易，任一寫入失敗還原全部原始鍵值 */
+  var presetTx = window.__makePresetTx(window.__store, [PRESETS_KEY, PRESETS_BACKUP_KEY,
+    DELETED_PRESETS_KEY, ACTIVE_PRESET_KEY, BASELINE_KEY, AUTOSAVE_KEY]);
   function setBaseline(s, presetId) {
+    var own = presetTx.begin();
+    var prevBase = baselineState, prevActive = activePresetId;
     baselineState = sanitizeState(clone(s));
-    storeSet(BASELINE_KEY, JSON.stringify(baselineState));
-    if (presetId !== undefined) {
+    var ok = storeSet(BASELINE_KEY, JSON.stringify(baselineState));
+    if (ok && presetId !== undefined) {
       activePresetId = presetId;
       if (presetId === null) {
-        try { window.__store.removeItem(ACTIVE_PRESET_KEY); } catch (e) {}
+        try { window.__store.removeItem(ACTIVE_PRESET_KEY); } catch (e) { ok = false; }
       } else {
-        storeSet(ACTIVE_PRESET_KEY, String(presetId));
+        ok = storeSet(ACTIVE_PRESET_KEY, String(presetId));
       }
     }
+    if (!ok) { baselineState = prevBase; activePresetId = prevActive; presetTx.rollback(); }
+    else if (own) presetTx.commit();
+    return ok;
   }
+  var SAVE_FAIL_MSG = "本機儲存失敗，資料未保存，原有方案與草稿已保留。請保留目前頁面，不要清除本站資料；可先釋放其他網站或裝置的可用空間後再試。";
+  var RESTORE_FAIL_MSG = "本機儲存失敗，且無法完整還原原有資料。請保留目前頁面，不要清除本站資料；可先釋放其他可用空間，再重新整理確認方案內容。";
+  function presetFailMsg() { return presetTx.restoreFailed() ? RESTORE_FAIL_MSG : SAVE_FAIL_MSG; }
   function hasUnsavedChanges() {
     var active = activePresetId !== null ? findPreset(activePresetId) : null;
     var base = active ? active.state : baselineState;
@@ -1232,16 +1258,8 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
     el.textContent = text;
     el.className = "save-status" + (isErr ? " err" : "");
   }
-  function showNotice(text) {
-    var el = $("notice");
-    el.textContent = text || "";
-    el.hidden = !text;
-  }
-  function showPresetError(text) {
-    var el = $("preset-error");
-    el.textContent = text || "";
-    el.hidden = !text;
-  }
+  function showNotice(text, kind) { window.__applyPresetNotice($("notice"), text || "", kind); }
+  function showPresetError(text, kind) { window.__applyPresetNotice($("preset-error"), text || "", kind || "error"); }
   function storageUnavailableNote() {
     setSaveStatus("此瀏覽環境無法使用 localStorage，設定不會被記住；計算功能不受影響。", true);
   }
@@ -1265,8 +1283,14 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
   }
   function persistPresets() {
     if (!storageOk) { storageUnavailableNote(); return false; }
-    if (presets.length > 0) storeSet(PRESETS_BACKUP_KEY, JSON.stringify(presets));
-    return storeSet(PRESETS_KEY, JSON.stringify(presets));
+    /* v13：與 setBaseline 共用同一交易快照，失敗還原全部相關鍵（含備份/目前方案/基準） */
+    var own = presetTx.begin();
+    var ok = storeSet(PRESETS_KEY, JSON.stringify(presets));
+    if (ok && presets.length > 0) ok = storeSet(PRESETS_BACKUP_KEY, JSON.stringify(presets));
+    if (ok) ok = storeSet(DELETED_PRESETS_KEY, JSON.stringify(deletedPresets));
+    if (!ok) presetTx.rollback();
+    else if (own) presetTx.commit();
+    return ok;
   }
 
   /* ---- form construction ---- */
@@ -1557,7 +1581,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
     render();
     autosaveNow();
     markLocalChange();
-    showNotice("已清空設定，所有欄位回到空白。");
+    showNotice("已清空設定，所有欄位回到空白。", "success");
     renderPresets();
     showPresetError("");
   });
@@ -1572,6 +1596,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
      按目前方案自己的儲存本身就是儲存，不跳提醒。 */
   function startPresetAction(p, type) {
     if (renameEdit) return;
+    showPresetError("");
     confirmDeleteId = null;
     var actionWord = type === "load" ? "載入" : "儲存";
     var dirty = !(type === "overwrite" && activePresetId === p.id) && hasUnsavedChanges();
@@ -1579,13 +1604,19 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
       var active = activePresetId !== null ? findPreset(activePresetId) : null;
       pendingUnsaved = null;
       if (active) {
+        var __snap = clone(presets), __snapBase = baselineState, __snapActive = activePresetId;
         active.state = clone(state);
         active.updated_at = Date.now();
-        presets.sort(function (a, b) { return b.updated_at - a.updated_at; });
-        if (persistPresets()) { setBaseline(state, active.id); markLocalChange(); }
-        showNotice("已先儲存到目前方案。再按一次「確認" + actionWord + "」繼續。");
+        presets.sort(function (a, b) { return (b.updated_at - a.updated_at) || (String(a.id) < String(b.id) ? -1 : (String(a.id) > String(b.id) ? 1 : 0)); });
+        presetTx.begin();
+        if (persistPresets() && setBaseline(state, active.id)) { presetTx.commit(); markLocalChange();
+          showNotice("已先儲存到目前方案。再按一次「確認" + actionWord + "」繼續。", "warning");
+        } else {
+          presets = __snap; baselineState = __snapBase; activePresetId = __snapActive;
+          showNotice(""); showPresetError(presetFailMsg()); renderPresets(); return;
+        }
       } else {
-        showNotice("再按一次「確認" + actionWord + "」繼續。");
+        showNotice("再按一次「確認" + actionWord + "」繼續。", "warning");
       }
       confirmAction = { id: p.id, type: type };
     } else if (dirty) {
@@ -1594,12 +1625,12 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
       var active2 = activePresetId !== null ? findPreset(activePresetId) : null;
       showNotice(active2
         ? "目前設定已更動，還未儲存到方案「" + active2.name + "」。再按一次「" + actionWord + "」會先儲存到「" + active2.name + "」再繼續；按其他按鈕取消。"
-        : "目前設定已更動，還未儲存成方案。再按一次「" + actionWord + "」直接繼續，或先在上方輸入名稱儲存。");
+        : "目前設定已更動，還未儲存成方案。再按一次「" + actionWord + "」直接繼續，或先在上方輸入名稱儲存。", "warning");
     } else {
       pendingUnsaved = null;
       confirmAction = { id: p.id, type: type };
       showNotice("再按一次「確認" + actionWord + "」，方案「" + p.name + "」" +
-        (type === "load" ? "會取代目前欄位。" : "會被目前欄位取代。"));
+        (type === "load" ? "會取代目前欄位。" : "會被目前欄位取代。"), "warning");
     }
     renderPresets();
   }
@@ -1617,7 +1648,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
       try { renameEdit.selStart = i.selectionStart; renameEdit.selEnd = i.selectionEnd; } catch (e) {}
     }
   }
-  function cancelRename() { renameEdit = null; presetRenderDeferred = false; lastPresetSig = null; renderPresets(); }
+  function cancelRename() { renameEdit = null; presetRenderDeferred = false; lastPresetSig = null; showNotice(""); showPresetError(""); renderPresets(); }
   function doRename(p) {
     if (!renameEdit) return;
     if (p && p.id !== renameEdit.id) { showPresetError("改名編輯狀態不一致，已取消改名，請重新操作。"); cancelRename(); return; }
@@ -1633,7 +1664,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
       renameEdit.conflictAck = true;
       showPresetError(renameEdit.conflict === "deleted"
         ? "此方案已在雲端被刪除。再按一次「確認改名」將以新名稱重新建立，或按取消放棄。"
-        : "此方案已在雲端被修改。再按一次「確認改名」將以你的名稱為準，或按取消保留雲端名稱。");
+        : "此方案已在雲端被修改。再按一次「確認改名」將以你的名稱為準，或按取消保留雲端名稱。", "warning");
       return;
     }
     var target = findPreset(renameEdit.id);
@@ -1642,12 +1673,16 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
         target = clone(renameEdit.snapshot); presets.push(target);
       } else { showPresetError("此方案已不存在，請取消改名後重新整理清單。"); return; }
     }
+    var __snapR = clone(presets);
     target.name = newName; target.updated_at = Date.now();
-    presets.sort(function (a, b) { return b.updated_at - a.updated_at; });
-    renameEdit = null; presetRenderDeferred = false; lastPresetSig = null;
-    if (persistPresets()) { showNotice("已改名為「" + newName + "」。"); showPresetError(""); markLocalChange(); }
-    else showPresetError("改名失敗：此瀏覽環境無法使用 localStorage。");
-    renderPresets();
+    presets.sort(function (a, b) { return (b.updated_at - a.updated_at) || (String(a.id) < String(b.id) ? -1 : (String(a.id) > String(b.id) ? 1 : 0)); });
+    if (persistPresets()) {
+      renameEdit = null; presetRenderDeferred = false; lastPresetSig = null;
+      showNotice("已改名為「" + newName + "」。", "success"); showPresetError(""); markLocalChange(); renderPresets();
+    } else {
+      presets = __snapR; /* 草稿與輸入框保留，不顯示成功 */
+      showNotice(""); showPresetError(presetFailMsg());
+    }
   }
   function renderPresets() {
     if (renameEdit && document.querySelector("#preset-list input.rename-input")) {
@@ -1662,6 +1697,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
     presets.forEach(function (p) {
       var row = document.createElement("div");
       row.className = "preset-row";
+      row.classList.toggle("current", p.id === activePresetId);
       var name = document.createElement("span");
       name.className = "pname"; name.textContent = p.name + (activePresetId === p.id ? "（目前方案）" : "");
       var meta = document.createElement("span");
@@ -1689,13 +1725,19 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
       if (confirmAction && confirmAction.id === p.id && confirmAction.type === "load") {
         addBtn("確認載入", "確認載入方案 " + p.name, true, function () {
           confirmAction = null;
+          var __prev = state, __prevBase = baselineState, __prevActive = activePresetId;
+          presetTx.begin();
           state = sanitizeState(clone(p.state));
-          setBaseline(state, p.id);
+          if (!setBaseline(state, p.id)) {
+            state = __prev; baselineState = __prevBase; activePresetId = __prevActive;
+            syncInputs(); render(); showNotice(""); showPresetError(presetFailMsg()); renderPresets(); return;
+          }
+          presetTx.commit();
           syncInputs();
           render();
           autosaveNow();
           markLocalChange();
-          showNotice("已載入方案「" + p.name + "」。");
+          showNotice("已載入方案「" + p.name + "」。", "success");
           showPresetError("");
           renderPresets();
         });
@@ -1707,11 +1749,13 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
       if (confirmAction && confirmAction.id === p.id && confirmAction.type === "overwrite") {
         addBtn("確認儲存", "確認以目前設定儲存方案 " + p.name, true, function () {
           confirmAction = null;
+          var __snapO = clone(presets), __snapBaseO = baselineState, __snapActiveO = activePresetId;
           p.state = clone(state);
           p.updated_at = Date.now();
-          presets.sort(function (a, b) { return b.updated_at - a.updated_at; });
-          if (persistPresets()) { setBaseline(state, p.id); showNotice("已儲存方案「" + p.name + "」。"); markLocalChange(); }
-          else showPresetError("儲存方案失敗：此瀏覽環境無法使用 localStorage。");
+          presets.sort(function (a, b) { return (b.updated_at - a.updated_at) || (String(a.id) < String(b.id) ? -1 : (String(a.id) > String(b.id) ? 1 : 0)); });
+          presetTx.begin();
+          if (persistPresets() && setBaseline(state, p.id)) { presetTx.commit(); showNotice("已儲存方案「" + p.name + "」。", "success"); showPresetError(""); markLocalChange(); }
+          else { presets = __snapO; baselineState = __snapBaseO; activePresetId = __snapActiveO; showNotice(""); showPresetError(presetFailMsg()); }
           renderPresets();
         });
       } else {
@@ -1749,19 +1793,22 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
             baseName: p.name, baseUpdatedAt: p.updated_at || 0, composing: false,
             conflict: null, conflictAck: false, snapshot: clone(p) };
           confirmAction = null; confirmDeleteId = null; pendingUnsaved = null;
+          showNotice(""); showPresetError("");
           renderPresets();
         });
       }
       if (confirmDeleteId === p.id) {
         addBtn("確認刪除", "確認刪除方案 " + p.name, true, function () {
+          var __snapD = presets, __snapDel = deletedPresets, __snapBaseD = baselineState, __snapActiveD = activePresetId;
           presets = presets.filter(function (x) { return x.id !== p.id; });
           deletedPresets = sanitizeDeletedPresets(deletedPresets.concat([{ id: p.id, at: Date.now() }]));
-          storeSet(DELETED_PRESETS_KEY, JSON.stringify(deletedPresets));
           confirmDeleteId = null;
           if (pendingUnsaved && pendingUnsaved.id === p.id) pendingUnsaved = null;
-          if (activePresetId === p.id) setBaseline(baselineState || state, null);
-          if (persistPresets()) { showNotice("已刪除方案「" + p.name + "」。"); markLocalChange(); }
-          else showPresetError("刪除方案失敗：此瀏覽環境無法使用 localStorage。");
+          presetTx.begin();
+          var __okD = persistPresets();
+          if (__okD && activePresetId === p.id) __okD = setBaseline(baselineState || state, null);
+          if (__okD) { presetTx.commit(); showNotice("已刪除方案「" + p.name + "」。", "success"); showPresetError(""); markLocalChange(); }
+          else { presets = __snapD; deletedPresets = __snapDel; baselineState = __snapBaseD; activePresetId = __snapActiveD; showNotice(""); showPresetError(presetFailMsg()); }
           renderPresets();
         });
       } else {
@@ -1770,6 +1817,8 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
           confirmDeleteId = p.id;
           confirmAction = null;
           pendingUnsaved = null;
+          showPresetError("");
+          showNotice("再按一次「確認刪除」，方案「" + p.name + "」將被刪除。", "warning");
           renderPresets();
         });
       }
@@ -1781,10 +1830,11 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
   function submitPreset() {
     if (renameEdit) return;
     var name = $("preset-name").value.trim();
-    if (!name) { showPresetError("請輸入方案名稱。"); return; }
+    if (!name) { showNotice(""); showPresetError("請輸入方案名稱。", "error"); return; }
     var existing = null;
     presets.forEach(function (p) { if (p.name === name) existing = p; });
     var saved;
+    var __snapS = clone(presets), __snapBaseS = baselineState, __snapActiveS = activePresetId;
     if (existing) {
       existing.state = clone(state);
       existing.updated_at = Date.now();
@@ -1798,16 +1848,18 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
       };
       presets.push(saved);
     }
-    presets.sort(function (a, b) { return b.updated_at - a.updated_at; });
-    if (persistPresets()) {
-      setBaseline(state, saved.id);
+    presets.sort(function (a, b) { return (b.updated_at - a.updated_at) || (String(a.id) < String(b.id) ? -1 : (String(a.id) > String(b.id) ? 1 : 0)); });
+    presetTx.begin();
+    if (persistPresets() && setBaseline(state, saved.id)) {
+      presetTx.commit();
       pendingUnsaved = null;
-      showNotice(existing ? "已儲存方案「" + name + "」。" : "已儲存方案「" + name + "」。");
+      showNotice(existing ? "已儲存方案「" + name + "」。" : "已儲存方案「" + name + "」。", "success");
       showPresetError("");
       $("preset-name").value = "";
       markLocalChange();
     } else {
-      showPresetError("儲存方案失敗：此瀏覽環境無法使用 localStorage。");
+      presets = __snapS; baselineState = __snapBaseS; activePresetId = __snapActiveS;
+      showNotice(""); showPresetError(presetFailMsg()); /* 名稱輸入保留 */
     }
     renderPresets();
   }
@@ -1912,8 +1964,8 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
         deletedPresets = merged.deletedPresets;
         if (presets.length > 0) storeSet(PRESETS_BACKUP_KEY, JSON.stringify(presets));
         storeSet(DELETED_PRESETS_KEY, JSON.stringify(deletedPresets));
-        needPushBack = __offlineMerged || (!shareMode && (JSON.stringify(presets) !== JSON.stringify(remotePresets) ||
-          JSON.stringify(deletedPresets) !== JSON.stringify(remoteDeleted)));
+        needPushBack = __offlineMerged || (!shareMode && (!window.__presetEqual(presets, remotePresets) ||
+          !window.__presetEqual(deletedPresets, remoteDeleted))); /* v09 順序正規化比較 */
         /* 遠端設定是已同步的狀態，不算未儲存：以它為基準，
            若與某方案完全相同就認那個方案為目前方案。 */
         /* v03：雲端快照不重置載入/儲存/刪除確認狀態，目標已消失才清除 */
@@ -1925,13 +1977,13 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
               && !findPreset(renameEdit.id)) {
             if (renameEdit.conflict !== "deleted") {
               renameEdit.conflict = "deleted"; renameEdit.conflictAck = false;
-              showPresetError("此方案已在雲端被刪除，你的改名草稿已保留。確認改名時會再提醒你。");
+              showPresetError("此方案已在雲端被刪除，你的改名草稿已保留。確認改名時會再提醒你。", "warning");
             }
           } else if (renameEdit.__remoteEdit && renameEdit.__remoteEdit.updated_at > (renameEdit.baseUpdatedAt || 0)
               && renameEdit.__remoteEdit.name !== renameEdit.baseName) {
             if (renameEdit.conflict !== "renamed") {
               renameEdit.conflict = "renamed"; renameEdit.conflictAck = false;
-              showPresetError("此方案名稱已在雲端改為「" + renameEdit.__remoteEdit.name + "」，你的改名草稿已保留。確認改名時會再提醒你。");
+              showPresetError("此方案名稱已在雲端改為「" + renameEdit.__remoteEdit.name + "」，你的改名草稿已保留。確認改名時會再提醒你。", "warning");
             }
           }
           delete renameEdit.__remoteEdit; delete renameEdit.__remoteDelAt;
@@ -2323,7 +2375,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
 })();
 </script>
 
-<script src="../shared/sidebar.js?v=20261218d"></script>
+<script src="../shared/sidebar.js?v=20261219e"></script>
 
 
 

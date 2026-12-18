@@ -223,8 +223,10 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 /* sync status icon */
 </style>
-<link rel="stylesheet" href="../shared/common.css?v=20261218d">
-<script src="../shared/theme-init.js?v=20261218d"></script>
+<link rel="stylesheet" href="../shared/common.css?v=20261219e">
+<script src="../shared/theme-init.js?v=20261219e"></script>
+<script src="../shared/preset-compare.js?v=20261219e"></script>
+<script src="../shared/preset-notice.js?v=20261219e"></script><script src="../shared/preset-tx.js?v=20261219e"></script>
 <link rel="stylesheet" href="../bg.css"><script>/* storage module: formal namespace, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('currentUid')||'guest';}catch(e){}
@@ -236,6 +238,15 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     d.textContent=msg;d.hidden=false;clearTimeout(d._t);d._t=setTimeout(function(){d.hidden=true;},5000);}catch(e){}};
   var __syncState='hidden',__syncText='',__syncLast=0,__syncTipTimer=0,__syncManual=false;
   function __syncLoggedIn(){try{var st=document.getElementById('auth-status'),auth=document.querySelector('.head-auth'),out=auth?auth.querySelector('[id$="-logout"]'):null;return !!((window.__authUid&&window.__authUid!=='guest')||(st&&/@/.test(st.textContent||''))||(out&&!out.hidden));}catch(e){return false;}}
+  /* v09 同步時間隔離：正式版命名空間，依計算機+UID 分開保存。
+     首頁/管理員用 home，不讀計算機的紀錄，避免誤導為全部已同步。 */
+  function __syncCalcId(){var p=decodeURIComponent(location.pathname);
+    if(p.indexOf('刷怪計算機')>=0)return 'shuaguai';
+    if(p.indexOf('萬妖果計算機')>=0)return 'wanyaoguo';
+    if(p.indexOf('星痕計算機')>=0)return 'xinghen';
+    if(p.indexOf('寵物計算機')>=0)return 'chongwu';
+    return 'home';}
+  function __syncKey(uid){return 'shuaguai.lastSyncAt.'+__syncCalcId()+'.'+(uid||'guest');}
   function __syncLabel(){return {syncing:'同步中',synced:'已同步',failed:'同步失敗',offline:'離線使用',unknown:'尚無同步紀錄'}[__syncState]||'同步狀態';}
   function __syncSvg(){var cloud='<path d="M7 18h9.5a4 4 0 0 0 .7-7.9A6 6 0 0 0 5.8 8.7 4.6 4.6 0 0 0 7 18Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',mark='';
     if(__syncState==='syncing')mark='<g class="sync-spin" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15.8 10.2A4.2 4.2 0 0 0 8.7 8.5"/><path d="M8.4 5.8v3h3"/><path d="M8.2 13.8a4.2 4.2 0 0 0 7.1 1.7"/><path d="M15.6 18.2v-3h-3"/></g>';
@@ -280,13 +291,13 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     else if(/同步中|登入中|載入|偵測到其他裝置|轉址登入/.test(text))next='syncing';
     else if(!__syncLoggedIn())next='hidden';
     __syncState=next;__syncText=text;
-    if(next==='synced'){__syncLast=Date.now();try{localStorage.setItem('shuaguai.lastSyncAt.'+(window.__authUid||'guest'),String(__syncLast));}catch(e){}}
+    if(next==='synced'){__syncLast=Date.now();try{localStorage.setItem(__syncKey(window.__authUid),String(__syncLast));}catch(e){}}
     __renderSyncIcon();
     if(next==='failed'&&(prev!=='failed'||prevText!==text))__showSyncTip();
     else if(next!=='failed'&&!__syncManual){var pop=document.getElementById('sync-popover');if(pop)pop.hidden=true;clearTimeout(__syncTipTimer);}
   }catch(e){}};
   function __initSyncIcon(){try{__ensureSyncIcon();
-    try{__syncLast=Number(localStorage.getItem('shuaguai.lastSyncAt.'+(window.__authUid||'guest')))||0;}catch(e){}
+    try{__syncLast=Number(localStorage.getItem(__syncKey(window.__authUid)))||0;}catch(e){}
     if(__syncState==='hidden'&&__syncLoggedIn()){__syncState=/計算機/.test(location.pathname)?'syncing':(__syncLast?'synced':'unknown');__syncText=__syncState==='syncing'?'同步中…':(__syncState==='synced'?'已同步':'尚無同步紀錄');}
     var st=document.getElementById('auth-status'),auth=document.querySelector('.head-auth'),out=auth?auth.querySelector('[id$="-logout"]'):null;
     function authChanged(){if(!__syncLoggedIn()){__syncState='hidden';__syncText='';}
@@ -295,7 +306,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     if(window.MutationObserver){var mo=new MutationObserver(authChanged);if(st)mo.observe(st,{childList:true,characterData:true,subtree:true});if(out)mo.observe(out,{attributes:true,attributeFilter:['hidden']});}
     document.addEventListener('auth-changed',function(e){var next=e&&e.detail?e.detail.uid:'guest';
       if(!next||next==='guest'){__syncState='hidden';__syncText='';}
-      else{try{__syncLast=Number(localStorage.getItem('shuaguai.lastSyncAt.'+next))||0;}catch(err){}
+      else{try{__syncLast=Number(localStorage.getItem(__syncKey(next)))||0;}catch(err){}
         __syncState=/計算機/.test(location.pathname)?'syncing':(__syncLast?'synced':'unknown');__syncText=__syncState==='syncing'?'同步中…':(__syncState==='synced'?'已同步':'尚無同步紀錄');}
       setTimeout(__renderSyncIcon,0);});
     __renderSyncIcon();}catch(e){}}
@@ -415,7 +426,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="../shared/announcement.js?v=20261218d"></script>
+  </div><script src="../shared/announcement.js?v=20261219e"></script>
 
 
 
@@ -589,7 +600,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 })();
 </script>
 
-<script src="../shared/sidebar.js?v=20261218d"></script>
+<script src="../shared/sidebar.js?v=20261219e"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -652,7 +663,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   var NUMERIC = FIELDS.filter(function(id){return id.indexOf("bag-")===0;});
   var $ = function (id) { return document.getElementById(id); };
   function lsGet(k, d) { try { var v = __store.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
-  function lsSet(k, v) { try { __store.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function lsSet(k, v) { try { __store.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } /* v12 回傳寫入結果 */
   function getState() { var s = {}; FIELDS.forEach(function (id) { s[id] = $(id).value; }); return s; }
   function applyState(s) {
     if (!s) return;
@@ -735,7 +746,9 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     initialSnapshotSeen = true; if(window.__cloudInitDone)window.__cloudInitDone();
     if (d && window.__cwPresets) {
       var merged = window.__cwPresets.merge(d.chongwuPresets, d.chongwuPresetsBackup, d.chongwuDeletedPresets);
-      if (JSON.stringify(merged) !== JSON.stringify(d.chongwuPresets || [])) queueWrite();
+      var __pdata = window.__cwPresets.get();
+      if (!window.__presetEqual(merged, d.chongwuPresets || [])
+          || !window.__presetEqual(__pdata.deleted, d.chongwuDeletedPresets || [])) queueWrite(); /* v12 方案與刪除紀錄皆正規化比較 */
     }
     var __offIds=window.__offlineEditedFields?Object.keys(window.__offlineEditedFields):[];
     if (__offIds.length && d && d.chongwuSettings) {
@@ -797,7 +810,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   var FIELDS = ["pet1-cur-grade", "pet1-cur-lv0", "pet1-cur-lv1", "pet1-cur-lv2", "pet1-tgt-grade", "pet1-tgt-lv0", "pet1-tgt-lv1", "pet1-tgt-lv2", "pet2-cur-grade", "pet2-cur-lv0", "pet2-cur-lv1", "pet2-cur-lv2", "pet2-tgt-grade", "pet2-tgt-lv0", "pet2-tgt-lv1", "pet2-tgt-lv2", "pet3-cur-grade", "pet3-cur-lv0", "pet3-cur-lv1", "pet3-cur-lv2", "pet3-tgt-grade", "pet3-tgt-lv0", "pet3-tgt-lv1", "pet3-tgt-lv2", "bag-body", "bag-green-jin", "bag-green-mu", "bag-green-shui", "bag-green-huo", "bag-green-tu", "bag-blue-jin", "bag-blue-mu", "bag-blue-shui", "bag-blue-huo", "bag-blue-tu", "bag-purple-jin", "bag-purple-mu", "bag-purple-shui", "bag-purple-huo", "bag-purple-tu", "bag-di"];
   var $ = function (id) { return document.getElementById(id); };
   function lsGet(k, d) { try { var v = __store.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
-  function lsSet(k, v) { try { __store.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function lsSet(k, v) { try { __store.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } /* v12 回傳寫入結果 */
   function getState() { var s = {}; FIELDS.forEach(function (id) { s[id] = $(id).value; }); return s; }
   function applyState(s) {
     if (!s) return;
@@ -812,10 +825,18 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   var activePresetId = lsGet("chongwu.activePresetId.v1", null);
   var baseline = lsGet("chongwu.baselineState.v1", null);
   if (!baseline) { baseline = getState(); lsSet("chongwu.baselineState.v1", baseline); }
+  /* v13：方案相關儲存鍵統一交易，任一寫入失敗還原全部原始鍵值 */
+  var presetTx = window.__makePresetTx(__store, ["chongwu.presets.v1", "chongwu.presetsBackup.v1",
+    "chongwu.deletedPresets.v1", "chongwu.activePresetId.v1", "chongwu.baselineState.v1", "chongwu.state.v1"]);
   function setBaseline(state, presetId) {
+    var own = presetTx.begin();
+    var prevBase = baseline, prevActive = activePresetId;
     baseline = state; activePresetId = presetId;
-    lsSet("chongwu.baselineState.v1", baseline);
-    lsSet("chongwu.activePresetId.v1", activePresetId);
+    var ok = lsSet("chongwu.baselineState.v1", baseline);
+    if (ok) ok = lsSet("chongwu.activePresetId.v1", activePresetId);
+    if (!ok) { baseline = prevBase; activePresetId = prevActive; presetTx.rollback(); }
+    else if (own) presetTx.commit();
+    return ok;
   }
   function isDirty() {
     var cur = getState();
@@ -823,11 +844,19 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   }
   function activePreset() { return presets.filter(function (x) { return x.id === activePresetId; })[0] || null; }
   function persistPresets() {
-    lsSet("chongwu.presets.v1", presets);
-    if (presets.length) lsSet("chongwu.presetsBackup.v1", presets);
-    lsSet("chongwu.deletedPresets.v1", deleted);
+    /* v13：與 setBaseline 共用同一交易快照，失敗還原全部相關鍵（含備份/目前方案/基準） */
+    var own = presetTx.begin();
+    var ok = lsSet("chongwu.presets.v1", presets);
+    if (ok && presets.length) ok = lsSet("chongwu.presetsBackup.v1", presets);
+    if (ok) ok = lsSet("chongwu.deletedPresets.v1", deleted);
+    if (!ok) presetTx.rollback();
+    else if (own) presetTx.commit();
+    return ok;
   }
-  function notice(t) { var n = $("preset-notice"); n.textContent = t; n.hidden = false; }
+  var SAVE_FAIL_MSG = "本機儲存失敗，資料未保存，原有方案與草稿已保留。請保留目前頁面，不要清除本站資料；可先釋放其他網站或裝置的可用空間後再試。";
+  var RESTORE_FAIL_MSG = "本機儲存失敗，且無法完整還原原有資料。請保留目前頁面，不要清除本站資料；可先釋放其他可用空間，再重新整理確認方案內容。";
+  function presetFailMsg() { return presetTx.restoreFailed() ? RESTORE_FAIL_MSG : SAVE_FAIL_MSG; }
+  function notice(t, kind) { window.__applyPresetNotice($("preset-notice"), t || "", kind); }
   function markChange() {
     if (window.__authSwitching || window.__applyingRemote) return;
     lsSet("chongwu.updatedAt.v1", Date.now());
@@ -847,22 +876,22 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       try { renameEdit.selStart = i.selectionStart; renameEdit.selEnd = i.selectionEnd; } catch (e) {}
     }
   }
-  function cancelRename() { renameEdit = null; presetRenderDeferred = false; lastPresetSig = null; renderPresets(); }
+  function cancelRename() { renameEdit = null; presetRenderDeferred = false; lastPresetSig = null; notice(""); renderPresets(); }
   function doRename() {
     if (!renameEdit) return;
     var __ri = document.querySelector("#preset-list input.rename");
-    if (__ri && __ri.dataset.presetId !== String(renameEdit.id)) { notice("改名編輯狀態不一致，已取消改名，請重新操作。"); cancelRename(); return; }
+    if (__ri && __ri.dataset.presetId !== String(renameEdit.id)) { notice("改名編輯狀態不一致，已取消改名，請重新操作。", "error"); cancelRename(); return; }
     captureRename();
     var n = renameEdit.draft.trim();
-    if (!n) { notice("方案名稱不能空白。"); return; }
+    if (!n) { notice("方案名稱不能空白。", "error"); return; }
     if (presets.some(function (x) { return x.id !== renameEdit.id && x.name === n; })) {
-      notice("已有同名方案「" + n + "」，請換一個名稱。"); return;
+      notice("已有同名方案「" + n + "」，請換一個名稱。", "error"); return;
     }
     if (renameEdit.conflict && !renameEdit.conflictAck) {
       renameEdit.conflictAck = true;
       notice(renameEdit.conflict === "deleted"
         ? "此方案已在雲端被刪除。再按一次「確認改名」將以新名稱重新建立，或按取消放棄。"
-        : "此方案已在雲端被修改。再按一次「確認改名」將以你的名稱為準，或按取消保留雲端名稱。");
+        : "此方案已在雲端被修改。再按一次「確認改名」將以你的名稱為準，或按取消保留雲端名稱。", "warning");
       return;
     }
     var target = presets.filter(function (x) { return x.id === renameEdit.id; })[0];
@@ -870,11 +899,17 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       if (renameEdit.conflict === "deleted" && renameEdit.snapshot) {
         target = JSON.parse(JSON.stringify(renameEdit.snapshot));
         presets.push(target);
-      } else { notice("此方案已不存在，請取消改名後重新整理清單。"); return; }
+      } else { notice("此方案已不存在，請取消改名後重新整理清單。", "error"); return; }
     }
+    var __snapP = JSON.parse(JSON.stringify(presets));
     target.name = n; target.updated_at = Date.now();
+    if (!persistPresets()) {
+      presets = __snapP; /* 還原原資料；renameEdit 與草稿保留，輸入框不消失 */
+      notice(presetFailMsg(), "error");
+      return;
+    }
     renameEdit = null; presetRenderDeferred = false; lastPresetSig = null;
-    persistPresets(); markChange(); renderPresets(); notice("已改名為「" + n + "」。");
+    markChange(); renderPresets(); notice("已改名為「" + n + "」。", "success");
   }
   function wireRenameInput(input) {
     input.addEventListener("input", captureRename);
@@ -912,7 +947,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       return;
     }
     presets.slice().sort(function (a, b) { return b.updated_at - a.updated_at; }).forEach(function (p) {
-      var row = document.createElement("div"); row.className = "preset-row";
+      var row = document.createElement("div"); row.className = "preset-row"; row.classList.toggle("current", p.id === activePresetId);
       var name = document.createElement("span"); name.className = "pname"; name.textContent = p.name + (p.id === activePresetId ? "（目前方案）" : "");
       var time = document.createElement("span"); time.className = "ptime";
       time.textContent = new Date(p.updated_at).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) + " 更新";
@@ -952,7 +987,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     if (renameEdit) return;
     if (action === "rename") {
       if (renameEdit && renameEdit.id === p.id) return;
-      pendingConfirm = null;
+      pendingConfirm = null; notice("");
       renameEdit = { id: p.id, draft: p.name, selStart: 0, selEnd: p.name.length,
         baseName: p.name, baseUpdatedAt: p.updated_at || 0, composing: false,
         conflict: null, conflictAck: false, snapshot: JSON.parse(JSON.stringify(p)) };
@@ -965,66 +1000,110 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       if (ap) {
         pendingConfirm = { id: p.id, action: action + "-dirty-save" };
         renderPresets();
-        notice("目前設定已更動，還未儲存到方案「" + ap.name + "」。再按一次「" + (action === "load" ? "載入" : "儲存") + "」會先儲存到「" + ap.name + "」再繼續；按其他按鈕取消。");
+        notice("目前設定已更動，還未儲存到方案「" + ap.name + "」。再按一次「" + (action === "load" ? "載入" : "儲存") + "」會先儲存到「" + ap.name + "」再繼續；按其他按鈕取消。", "warning");
         return;
       }
       pendingConfirm = { id: p.id, action: action + "-dirty-ok" };
       renderPresets();
-      notice("目前設定已更動，還未儲存成方案。再按一次「" + (action === "load" ? "載入" : "儲存") + "」直接繼續，或先在上方輸入名稱儲存。");
+      notice("目前設定已更動，還未儲存成方案。再按一次「" + (action === "load" ? "載入" : "儲存") + "」直接繼續，或先在上方輸入名稱儲存。", "warning");
       return;
     }
     if (pendingConfirm && pendingConfirm.id === p.id && pendingConfirm.action === action + "-dirty-save") {
       var ap2 = activePreset();
-      if (ap2) { ap2.state = getState(); ap2.updated_at = Date.now(); persistPresets(); }
+      if (ap2) {
+        var __oldState = ap2.state, __oldAt = ap2.updated_at;
+        ap2.state = getState(); ap2.updated_at = Date.now();
+        if (!persistPresets()) { ap2.state = __oldState; ap2.updated_at = __oldAt; notice(presetFailMsg(), "error"); return; }
+      }
       pendingConfirm = { id: p.id, action: action };
       renderPresets();
-      notice("已先儲存到目前方案。再按一次「確認" + (action === "load" ? "載入" : "儲存") + "」繼續。");
+      notice("已先儲存到目前方案。再按一次「確認" + (action === "load" ? "載入" : "儲存") + "」繼續。", "warning");
       return;
     }
     if (pendingConfirm && pendingConfirm.id === p.id && pendingConfirm.action === action + "-dirty-ok") {
       pendingConfirm = { id: p.id, action: action };
       renderPresets();
-      notice("再按一次「確認" + (action === "load" ? "載入" : "儲存") + "」繼續。");
+      notice("再按一次「確認" + (action === "load" ? "載入" : "儲存") + "」繼續。", "warning");
       return;
     }
     if (!pendingConfirm || pendingConfirm.id !== p.id || pendingConfirm.action !== action) {
       pendingConfirm = { id: p.id, action: action };
       renderPresets();
-      if (action !== "delete") notice("再按一次「確認" + (action === "load" ? "載入" : "儲存") + "」，方案「" + p.name + "」" + (action === "load" ? "會取代目前欄位。" : "會被目前欄位取代。"));
+      if (action === "delete") notice("再按一次「確認刪除」，方案「" + p.name + "」將被刪除。", "warning");
+      else notice("再按一次「確認" + (action === "load" ? "載入" : "儲存") + "」，方案「" + p.name + "」" + (action === "load" ? "會取代目前欄位。" : "會被目前欄位取代。"), "warning");
       return;
     }
     pendingConfirm = null;
-    if (action === "load") { applyState(p.state); setBaseline(getState(), p.id); markChange(); notice("已載入方案「" + p.name + "」。"); }
-    if (action === "save") { p.state = getState(); p.updated_at = Date.now(); persistPresets(); setBaseline(getState(), p.id); markChange(); notice("已儲存方案「" + p.name + "」。"); }
+    if (action === "load") {
+      var __prevState = getState(), __prevBase = baseline, __prevActive = activePresetId;
+      presetTx.begin();
+      applyState(p.state);
+      if (!setBaseline(getState(), p.id)) {
+        baseline = __prevBase; activePresetId = __prevActive; applyState(__prevState);
+        notice(presetFailMsg(), "error"); renderPresets(); return;
+      }
+      presetTx.commit();
+      markChange(); notice("已載入方案「" + p.name + "」。", "success");
+    }
+    if (action === "save") {
+      var __oState = p.state, __oAt = p.updated_at, __oBase = baseline, __oActive = activePresetId;
+      p.state = getState(); p.updated_at = Date.now();
+      presetTx.begin();
+      if (!persistPresets() || !setBaseline(getState(), p.id)) {
+        p.state = __oState; p.updated_at = __oAt; baseline = __oBase; activePresetId = __oActive;
+        notice(presetFailMsg(), "error"); renderPresets(); return;
+      }
+      presetTx.commit();
+      markChange(); notice("已儲存方案「" + p.name + "」。", "success");
+    }
     if (action === "delete") {
+      var __snapPresets = presets, __snapDeleted = deleted.slice(), __snapBase = baseline, __snapActive = activePresetId;
       presets = presets.filter(function (x) { return x.id !== p.id; });
-      if (activePresetId === p.id) setBaseline(getState(), null);
       deleted.push({ id: p.id, at: Date.now() });
-      persistPresets(); markChange(); notice("已刪除方案「" + p.name + "」。");
+      presetTx.begin();
+      var __okDel = persistPresets();
+      if (__okDel && activePresetId === p.id) __okDel = setBaseline(getState(), null);
+      if (!__okDel) {
+        presets = __snapPresets; deleted = __snapDeleted; baseline = __snapBase; activePresetId = __snapActive;
+        notice(presetFailMsg(), "error"); renderPresets(); return;
+      }
+      presetTx.commit();
+      markChange(); notice("已刪除方案「" + p.name + "」。", "success");
     }
     renderPresets();
   }
   $("btn-save-preset").addEventListener("click", function () {
     if (renameEdit) return;
     var name = $("preset-name").value.trim();
-    if (!name) { notice("請輸入方案名稱。"); $("preset-name").focus(); return; }
+    if (!name) { notice("請輸入方案名稱。", "error"); $("preset-name").focus(); return; }
     var existing = presets.filter(function (x) { return x.name === name; })[0];
     if (existing) {
       if (!pendingConfirm || pendingConfirm.id !== existing.id || pendingConfirm.action !== "save") {
         pendingConfirm = { id: existing.id, action: "save" };
-        renderPresets(); notice("已有同名方案，再按一次「儲存目前設定」確認取代。");
+        renderPresets(); notice("已有同名方案，再按一次「儲存目前設定」確認取代。", "warning");
         return;
       }
       pendingConfirm = null;
-      existing.state = getState(); existing.updated_at = Date.now();
+    }
+    var __snapAll = JSON.parse(JSON.stringify(presets));
+    var __snapBase2 = baseline, __snapActive2 = activePresetId;
+    if (existing) {
+      var __ex = presets.filter(function (x) { return x.name === name; })[0];
+      __ex.state = getState(); __ex.updated_at = Date.now();
     } else {
       presets.push({ id: Date.now(), name: name, state: getState(), updated_at: Date.now() });
     }
-    $("preset-name").value = "";
     var savedP = presets.filter(function (x) { return x.name === name; })[0];
-    if (savedP) setBaseline(getState(), savedP.id);
-    persistPresets(); markChange(); renderPresets();
-    notice("已儲存方案「" + name + "」。");
+    presetTx.begin();
+    if (!persistPresets() || (savedP && !setBaseline(getState(), savedP.id))) {
+      presets = __snapAll; baseline = __snapBase2; activePresetId = __snapActive2;
+      notice(presetFailMsg(), "error"); /* 名稱輸入保留，不顯示成功 */
+      renderPresets(); return;
+    }
+    presetTx.commit();
+    $("preset-name").value = "";
+    markChange(); renderPresets();
+    notice("已儲存方案「" + name + "」。", "success");
   });
   $("preset-name").addEventListener("keydown", function (e) {
     if (e.isComposing || e.keyCode === 229) return;
@@ -1033,8 +1112,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   var body = $("preset-body"), toggle = $("preset-toggle");
   function setOpen(open) {
     body.hidden = !open;
-    toggle.setAttribute("aria-expanded", String(open));
-    var _c=document.getElementById("preset-chev");if(_c)_c.textContent=open?"▲":"▼";
+    toggle.setAttribute("aria-expanded", String(open));var _c=document.getElementById("preset-chev");if(_c)_c.textContent=open?"▲":"▼";
     lsSet("chongwu.presetOpen.v1", open);
   }
   setOpen(!!lsGet("chongwu.presetOpen.v1", false));
@@ -1043,7 +1121,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   window.__cwPresets = {
     get: function () { return { presets: presets, deleted: deleted }; },
     merge: function (remotePresets, remoteBackup, remoteDeleted) {
-      var __before = JSON.stringify([presets, deleted]);
+      var __before = window.__presetCanon([presets, deleted]);
       var __remoteEdit = null, __remoteDelAt = null;
       if (renameEdit) {
         [remotePresets, remoteBackup].forEach(function (list) {
@@ -1059,7 +1137,10 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       [presets, remotePresets, remoteBackup, lsGet("chongwu.presetsBackup.v1", [])].forEach(function (list) {
         (list || []).forEach(function (p) {
           if (!p || p.id == null) return;
-          if (!byId[p.id] || (p.updated_at || 0) > (byId[p.id].updated_at || 0)) byId[p.id] = p;
+          /* v09 同時間戳不同內容：以正規化內容大小作確定性決勝，各裝置結果一致不互翻 */
+          if (!byId[p.id] || (p.updated_at || 0) > (byId[p.id].updated_at || 0)
+              || ((p.updated_at || 0) === (byId[p.id].updated_at || 0)
+                  && window.__presetCanon(p) > window.__presetCanon(byId[p.id]))) byId[p.id] = p;
         });
       });
       deleted = deleted.concat(remoteDeleted || []);
@@ -1068,25 +1149,26 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       deleted = Object.keys(__deadMap).map(function (k) { return { id: isNaN(+k) ? k : +k, at: __deadMap[k] }; });
       var dead = {};
       deleted.forEach(function (t) { if (t && t.id != null) dead[t.id] = Math.max(dead[t.id] || 0, t.at || 0); });
-      presets = Object.keys(byId).map(function (k) { return byId[k]; })
-        .filter(function (p) { return !(dead[p.id] >= (p.updated_at || 0)); });
+      presets = window.__presetSortById(Object.keys(byId).map(function (k) { return byId[k]; })
+        .filter(function (p) { return !(dead[p.id] >= (p.updated_at || 0)); }));
+      deleted = window.__presetSortById(deleted);
       if (renameEdit) {
         if (__remoteDelAt != null && __remoteDelAt >= (renameEdit.baseUpdatedAt || 0)
             && !presets.some(function (x) { return x.id === renameEdit.id; })) {
           if (renameEdit.conflict !== "deleted") {
             renameEdit.conflict = "deleted"; renameEdit.conflictAck = false;
-            notice("此方案已在雲端被刪除，你的改名草稿已保留。確認改名時會再提醒你。");
+            notice("此方案已在雲端被刪除，你的改名草稿已保留。確認改名時會再提醒你。", "warning");
           }
         } else if (__remoteEdit && (__remoteEdit.updated_at || 0) > (renameEdit.baseUpdatedAt || 0)
             && __remoteEdit.name !== renameEdit.baseName) {
           if (renameEdit.conflict !== "renamed") {
             renameEdit.conflict = "renamed"; renameEdit.conflictAck = false;
-            notice("此方案名稱已在雲端改為「" + __remoteEdit.name + "」，你的改名草稿已保留。確認改名時會再提醒你。");
+            notice("此方案名稱已在雲端改為「" + __remoteEdit.name + "」，你的改名草稿已保留。確認改名時會再提醒你。", "warning");
           }
         }
       }
       if (pendingConfirm && !presets.some(function (x) { return x.id === pendingConfirm.id; })) pendingConfirm = null;
-      if (JSON.stringify([presets, deleted]) !== __before) { persistPresets(); renderPresets(); }
+      if (window.__presetCanon([presets, deleted]) !== __before) { if (!persistPresets()) notice(presetFailMsg(), "error"); renderPresets(); }
       return presets;
     }
   };
