@@ -265,6 +265,14 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 .stat.c-purple .k{color:#c39bd8}.stat.c-purple{border-color:rgba(195,155,216,.6)}
 .stat.c-blue .k{color:#7fb4d8}.stat.c-blue{border-color:rgba(127,180,216,.6)}
 .stat.c-green .k{color:#8fd18a}.stat.c-green{border-color:rgba(143,209,138,.6)}
+
+@media (max-width:719px){
+  .preset-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .preset-row .pname{grid-column:span 2;min-width:0}
+  .preset-row .ptime{grid-column:span 2;text-align:right;align-self:center}
+  .preset-row button{width:100%}
+  .preset-row input.rename{grid-column:span 4}
+}
 </style>
 <script>(function(){try{var t=localStorage.getItem("shuaguai.theme.v1");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
 <link rel="stylesheet" href="../bg.css"></head>
