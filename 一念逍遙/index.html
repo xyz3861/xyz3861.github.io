@@ -389,7 +389,7 @@ upd();if(st&&window.MutationObserver)new MutationObserver(upd).observe(st,{child
   <h3>提出回饋</h3>
   <textarea id="feedback-text" rows="4" maxlength="1000" placeholder="想說什麼都可以，bug、建議、想要的功能…"></textarea>
   <div class="fb-actions"><button id="feedback-cancel" type="button">取消</button><button id="feedback-send" type="button" class="btn-primary">送出</button></div>
-  <p id="feedback-note" class="hint"></p>
+  <p id="feedback-note" class="hint"></p><div id="feedback-my-replies"></div>
 </div>
 <style>
 #feedback-btn{position:fixed;right:16px;bottom:16px;z-index:60;border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:999px;padding:10px 16px;font-weight:700;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.35)}
@@ -439,9 +439,44 @@ upd();if(st&&window.MutationObserver)new MutationObserver(upd).observe(st,{child
           var del=document.createElement('button');del.type='button';del.textContent='刪除';
           del.style.cssText='margin-top:6px;color:var(--bad);border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:4px 10px;cursor:pointer';
           del.addEventListener('click',function(){doc.ref.delete();});
-          row.appendChild(meta);row.appendChild(body);row.appendChild(del);list.appendChild(row);
+          row.appendChild(meta);row.appendChild(body);
+          if(d.reply){var rp=document.createElement('div');rp.style.cssText='margin-top:6px;padding:8px;border-left:3px solid var(--accent);background:var(--surface-2)';rp.textContent='你的回覆：'+d.reply;row.appendChild(rp);}
+          var ta=document.createElement('textarea');ta.rows=2;ta.maxLength=1000;ta.placeholder='回覆這則回饋…';ta.value=d.reply||'';
+          ta.style.cssText='width:100%;box-sizing:border-box;margin-top:8px;background:var(--input-bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px';
+          var send=document.createElement('button');send.type='button';send.textContent='送出回覆';
+          send.style.cssText='margin-top:6px;margin-right:8px;color:var(--accent);border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:700';
+          send.addEventListener('click',function(){doc.ref.update({reply:ta.value.trim(),replyAt:Date.now()});});
+          row.appendChild(ta);row.appendChild(send);row.appendChild(del);list.appendChild(row);
         });
       },function(){list.textContent='讀取回饋失敗。';});
+    });
+  }
+  init();
+})();
+</script>
+
+<script>
+(function(){
+  function init(){
+    if(!window.firebase||!firebase.apps.length){setTimeout(init,500);return;}
+    var box=document.getElementById('feedback-my-replies');
+    firebase.auth().onAuthStateChanged(function(user){
+      if(!user||!user.email){box.innerHTML='';return;}
+      firebase.firestore().collection('feedback').where('email','==',user.email).onSnapshot(function(snap){
+        var items=[];
+        snap.forEach(function(doc){var d=doc.data();if(d.reply)items.push(d);});
+        items.sort(function(a,b){return (b.replyAt||0)-(a.replyAt||0);});
+        box.innerHTML='';
+        if(!items.length)return;
+        var h=document.createElement('h4');h.textContent='站長回覆';h.style.margin='12px 0 6px';box.appendChild(h);
+        items.slice(0,5).forEach(function(d){
+          var div=document.createElement('div');
+          div.style.cssText='border-top:1px solid var(--line);padding:8px 0;font-size:.9rem';
+          div.textContent='你說：'+d.text+'\n站長：'+d.reply;
+          div.style.whiteSpace='pre-line';
+          box.appendChild(div);
+        });
+      },function(){});
     });
   }
   init();
