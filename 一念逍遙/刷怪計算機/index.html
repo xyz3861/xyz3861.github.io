@@ -397,7 +397,7 @@ html[data-theme="dark"] .announce button{color:#D1D5DB!important}
 .sync-icon-btn .sync-fail-mark{stroke:#e5484d}
 .sync-icon-btn .sync-offline-mark{stroke:var(--muted,#a9b4d4)}
 @keyframes sync-icon-spin{to{transform:rotate(360deg)}}
-.sync-popover{position:absolute;top:calc(100% + 8px);right:0;z-index:10000;width:max-content;max-width:min(240px,78vw);padding:8px 10px;border:1px solid var(--line,#4a5a94);border-radius:10px;background:var(--surface,#101736);color:var(--ink,#f0ead6);box-shadow:0 8px 24px rgba(0,0,0,.28);font-size:.8rem;line-height:1.45;white-space:pre-line;pointer-events:none}
+.sync-popover{position:absolute;top:calc(100% + 6px);right:0;z-index:10000;width:max-content;max-width:min(160px,70vw);padding:6px 8px;border:1px solid var(--line,#4a5a94);border-radius:10px;background:var(--surface,#101736);color:var(--ink,#f0ead6);box-shadow:0 8px 24px rgba(0,0,0,.28);font-size:.78rem;line-height:1.4;white-space:pre-line;pointer-events:none;text-align:center}
 </style>
 <script>(function(){try{var t=__store.getItem("shuaguai.theme.v1");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
 <link rel="stylesheet" href="../bg.css"><script>/* storage module: UID isolation, no legacy import */
@@ -411,26 +411,30 @@ html[data-theme="dark"] .announce button{color:#D1D5DB!important}
     d.textContent=msg;d.hidden=false;clearTimeout(d._t);d._t=setTimeout(function(){d.hidden=true;},5000);}catch(e){}};
   var __syncState='hidden',__syncText='',__syncLast=0,__syncTipTimer=0,__syncManual=false;
   function __syncLoggedIn(){try{var st=document.getElementById('auth-status'),auth=document.querySelector('.head-auth'),out=auth?auth.querySelector('[id$="-logout"]'):null;return !!((window.__authUid&&window.__authUid!=='guest')||(st&&/@/.test(st.textContent||''))||(out&&!out.hidden));}catch(e){return false;}}
-  function __syncLabel(){return {syncing:'同步中',synced:'已同步',failed:'同步失敗',offline:'離線使用'}[__syncState]||'同步狀態';}
+  function __syncLabel(){return {syncing:'同步中',synced:'已同步',failed:'同步失敗',offline:'離線使用',unknown:'尚無同步紀錄'}[__syncState]||'同步狀態';}
   function __syncSvg(){var cloud='<path d="M7 18h9.5a4 4 0 0 0 .7-7.9A6 6 0 0 0 5.8 8.7 4.6 4.6 0 0 0 7 18Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',mark='';
     if(__syncState==='syncing')mark='<g class="sync-spin" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15.8 10.2A4.2 4.2 0 0 0 8.7 8.5"/><path d="M8.4 5.8v3h3"/><path d="M8.2 13.8a4.2 4.2 0 0 0 7.1 1.7"/><path d="M15.6 18.2v-3h-3"/></g>';
     else if(__syncState==='synced')mark='<path d="m8.7 12.4 2.2 2.2 4.6-4.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>';
     else if(__syncState==='failed')mark='<path class="sync-fail-mark" d="M12 8.4v5" fill="none" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="16.2" r="1.15" fill="#e5484d"/>';
     else if(__syncState==='offline')mark='<path class="sync-offline-mark" d="m5 5 14 14" fill="none" stroke-width="1.9" stroke-linecap="round"/>';
     return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+cloud+mark+'</svg>';}
-  function __syncDetail(){var detail=__syncText.replace(/（[^）]*@[^）]*）/g,'');
-    if(__syncState==='synced')detail='雲端資料已同步';else if(__syncState==='syncing')detail='正在同步雲端資料';
-    var lines=[__syncLabel()];if(detail&&detail!==__syncLabel())lines.push(detail);
-    if(__syncLast){var d=new Date(__syncLast);lines.push('最後成功同步：'+d.toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}));}
-    else lines.push('最後成功同步：尚無紀錄');
+  function __syncTimeText(){if(!__syncLast)return '';var d=new Date(__syncLast),now=new Date(),hh=('0'+d.getHours()).slice(-2),mm=('0'+d.getMinutes()).slice(-2);
+    if(d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth()&&d.getDate()===now.getDate())return '今天 '+hh+':'+mm;
+    return (d.getMonth()+1)+'/'+d.getDate()+' '+hh+':'+mm;}
+  function __syncDetail(){
+    if(__syncState==='synced')return __syncLast?('已同步\n'+__syncTimeText()):'尚無同步紀錄';
+    if(__syncState==='unknown')return '尚無同步紀錄';
+    var detail=__syncText.replace(/（[^）]*@[^）]*）/g,'');
+    var lines=[__syncLabel()];if(detail&&detail!==__syncLabel()&&!/同步中/.test(detail)){if(detail.indexOf(__syncLabel())===0)lines=[detail];else lines.push(detail);}
+    else if(__syncLast)lines.push(__syncTimeText());
     return lines.join('\n');}
   function __ensureSyncIcon(){try{var wrap=document.getElementById('sync-status-wrap');if(wrap)return wrap;
     var auth=document.querySelector('.head-auth'),st=document.getElementById('auth-status');if(!auth)return null;
     wrap=document.createElement('span');wrap.id='sync-status-wrap';wrap.className='sync-icon-wrap';wrap.hidden=true;
     var btn=document.createElement('button');btn.type='button';btn.id='sync-status';btn.className='sync-icon-btn';
     var pop=document.createElement('span');pop.id='sync-popover';pop.className='sync-popover';pop.hidden=true;pop.setAttribute('role','status');
-    btn.addEventListener('click',function(e){e.stopPropagation();clearTimeout(__syncTipTimer);__syncManual=!__syncManual;pop.hidden=!__syncManual;if(__syncManual)pop.textContent=__syncDetail();});
-    document.addEventListener('click',function(){if(__syncManual){__syncManual=false;pop.hidden=true;}});
+    btn.addEventListener('click',function(e){e.stopPropagation();clearTimeout(__syncTipTimer);__syncManual=!__syncManual;pop.hidden=!__syncManual;if(__syncManual){pop.textContent=__syncDetail();__syncTipTimer=setTimeout(function(){__syncManual=false;pop.hidden=true;},3000);}});
+    document.addEventListener('click',function(){if(__syncManual){__syncManual=false;pop.hidden=true;clearTimeout(__syncTipTimer);}});
     wrap.appendChild(btn);wrap.appendChild(pop);
     if(st&&st.parentNode===auth)auth.insertBefore(wrap,st.nextSibling);else auth.insertBefore(wrap,auth.firstChild);
     return wrap;}catch(e){return null;}}
@@ -440,7 +444,7 @@ html[data-theme="dark"] .announce button{color:#D1D5DB!important}
     if(pop&&!pop.hidden)pop.textContent=__syncDetail();}
   function __showSyncTip(){var wrap=__ensureSyncIcon();if(!wrap)return;var pop=document.getElementById('sync-popover');if(!pop)return;
     __syncManual=false;pop.textContent=__syncDetail();pop.hidden=false;clearTimeout(__syncTipTimer);
-    __syncTipTimer=setTimeout(function(){if(!__syncManual)pop.hidden=true;},5000);}
+    __syncTipTimer=setTimeout(function(){if(!__syncManual)pop.hidden=true;},3000);}
   window.__syncStatus=function(t){try{var old=document.querySelector('body > #sync-status');if(old)old.remove();
     var text=String(t||'').trim();if(!text)return;var prev=__syncState,prevText=__syncText,next='syncing';
     if(/未登入/.test(text))next='hidden';
@@ -458,16 +462,16 @@ html[data-theme="dark"] .announce button{color:#D1D5DB!important}
   }catch(e){}};
   function __initSyncIcon(){try{__ensureSyncIcon();
     try{__syncLast=Number(localStorage.getItem('shuaguai.lastSyncAt.'+(window.__authUid||'guest')))||0;}catch(e){}
-    if(__syncState==='hidden'&&__syncLoggedIn()){__syncState=/計算機/.test(location.pathname)?'syncing':'synced';__syncText=__syncState==='syncing'?'同步中…':'已同步';}
+    if(__syncState==='hidden'&&__syncLoggedIn()){__syncState=/計算機/.test(location.pathname)?'syncing':(__syncLast?'synced':'unknown');__syncText=__syncState==='syncing'?'同步中…':(__syncState==='synced'?'已同步':'尚無同步紀錄');}
     var st=document.getElementById('auth-status'),auth=document.querySelector('.head-auth'),out=auth?auth.querySelector('[id$="-logout"]'):null;
     function authChanged(){if(!__syncLoggedIn()){__syncState='hidden';__syncText='';}
-      else if(__syncState==='hidden'){__syncState=/計算機/.test(location.pathname)?'syncing':'synced';__syncText=__syncState==='syncing'?'同步中…':'已同步';}
+      else if(__syncState==='hidden'){__syncState=/計算機/.test(location.pathname)?'syncing':(__syncLast?'synced':'unknown');__syncText=__syncState==='syncing'?'同步中…':(__syncState==='synced'?'已同步':'尚無同步紀錄');}
       __renderSyncIcon();}
     if(window.MutationObserver){var mo=new MutationObserver(authChanged);if(st)mo.observe(st,{childList:true,characterData:true,subtree:true});if(out)mo.observe(out,{attributes:true,attributeFilter:['hidden']});}
     document.addEventListener('auth-changed',function(e){var next=e&&e.detail?e.detail.uid:'guest';
       if(!next||next==='guest'){__syncState='hidden';__syncText='';}
       else{try{__syncLast=Number(localStorage.getItem('shuaguai.lastSyncAt.'+next))||0;}catch(err){}
-        __syncState=/計算機/.test(location.pathname)?'syncing':'synced';__syncText=__syncState==='syncing'?'同步中…':'已同步';}
+        __syncState=/計算機/.test(location.pathname)?'syncing':(__syncLast?'synced':'unknown');__syncText=__syncState==='syncing'?'同步中…':(__syncState==='synced'?'已同步':'尚無同步紀錄');}
       setTimeout(__renderSyncIcon,0);});
     __renderSyncIcon();}catch(e){}}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',__initSyncIcon);else __initSyncIcon();
