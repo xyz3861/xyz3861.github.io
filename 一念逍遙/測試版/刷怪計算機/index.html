@@ -320,10 +320,10 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 .tabs.stuck{background:rgba(20,26,48,.55)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
 </style>
-<link rel="stylesheet" href="../shared/common.css?v=20261219a">
-<script src="../shared/theme-init.js?v=20261219a"></script>
-<script src="../shared/preset-compare.js?v=20261219a"></script>
-<script src="../shared/preset-notice.js?v=20261219a"></script>
+<link rel="stylesheet" href="../shared/common.css?v=20261219b">
+<script src="../shared/theme-init.js?v=20261219b"></script>
+<script src="../shared/preset-compare.js?v=20261219b"></script>
+<script src="../shared/preset-notice.js?v=20261219b"></script>
 <link rel="stylesheet" href="../../bg.css"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('test:currentUid')||'guest';}catch(e){}
@@ -524,7 +524,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="../shared/announcement.js?v=20261219a"></script>
+  </div><script src="../shared/announcement.js?v=20261219b"></script>
 
   <div class="tabs" role="tablist" aria-label="計算機分頁">
     <button type="button" class="tab" id="tab-panel" role="tab" aria-selected="true">整合面板</button>
@@ -1246,8 +1246,8 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
     el.textContent = text;
     el.className = "save-status" + (isErr ? " err" : "");
   }
-  function showNotice(text) { window.__applyPresetNotice($("notice"), text || ""); }
-  function showPresetError(text) { window.__applyPresetNotice($("preset-error"), text || "", "error"); }
+  function showNotice(text, kind) { window.__applyPresetNotice($("notice"), text || "", kind); }
+  function showPresetError(text, kind) { window.__applyPresetNotice($("preset-error"), text || "", kind || "error"); }
   function storageUnavailableNote() {
     setSaveStatus("此瀏覽環境無法使用 localStorage，設定不會被記住；計算功能不受影響。", true);
   }
@@ -1563,7 +1563,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
     render();
     autosaveNow();
     markLocalChange();
-    showNotice("已清空設定，所有欄位回到空白。");
+    showNotice("已清空設定，所有欄位回到空白。", "success");
     renderPresets();
     showPresetError("");
   });
@@ -1590,9 +1590,9 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
         active.updated_at = Date.now();
         presets.sort(function (a, b) { return (b.updated_at - a.updated_at) || (String(a.id) < String(b.id) ? -1 : (String(a.id) > String(b.id) ? 1 : 0)); });
         if (persistPresets()) { setBaseline(state, active.id); markLocalChange(); }
-        showNotice("已先儲存到目前方案。再按一次「確認" + actionWord + "」繼續。");
+        showNotice("已先儲存到目前方案。再按一次「確認" + actionWord + "」繼續。", "warning");
       } else {
-        showNotice("再按一次「確認" + actionWord + "」繼續。");
+        showNotice("再按一次「確認" + actionWord + "」繼續。", "warning");
       }
       confirmAction = { id: p.id, type: type };
     } else if (dirty) {
@@ -1601,12 +1601,12 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
       var active2 = activePresetId !== null ? findPreset(activePresetId) : null;
       showNotice(active2
         ? "目前設定已更動，還未儲存到方案「" + active2.name + "」。再按一次「" + actionWord + "」會先儲存到「" + active2.name + "」再繼續；按其他按鈕取消。"
-        : "目前設定已更動，還未儲存成方案。再按一次「" + actionWord + "」直接繼續，或先在上方輸入名稱儲存。");
+        : "目前設定已更動，還未儲存成方案。再按一次「" + actionWord + "」直接繼續，或先在上方輸入名稱儲存。", "warning");
     } else {
       pendingUnsaved = null;
       confirmAction = { id: p.id, type: type };
       showNotice("再按一次「確認" + actionWord + "」，方案「" + p.name + "」" +
-        (type === "load" ? "會取代目前欄位。" : "會被目前欄位取代。"));
+        (type === "load" ? "會取代目前欄位。" : "會被目前欄位取代。"), "warning");
     }
     renderPresets();
   }
@@ -1640,7 +1640,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
       renameEdit.conflictAck = true;
       showPresetError(renameEdit.conflict === "deleted"
         ? "此方案已在雲端被刪除。再按一次「確認改名」將以新名稱重新建立，或按取消放棄。"
-        : "此方案已在雲端被修改。再按一次「確認改名」將以你的名稱為準，或按取消保留雲端名稱。");
+        : "此方案已在雲端被修改。再按一次「確認改名」將以你的名稱為準，或按取消保留雲端名稱。", "warning");
       return;
     }
     var target = findPreset(renameEdit.id);
@@ -1652,7 +1652,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
     target.name = newName; target.updated_at = Date.now();
     presets.sort(function (a, b) { return (b.updated_at - a.updated_at) || (String(a.id) < String(b.id) ? -1 : (String(a.id) > String(b.id) ? 1 : 0)); });
     renameEdit = null; presetRenderDeferred = false; lastPresetSig = null;
-    if (persistPresets()) { showNotice("已改名為「" + newName + "」。"); showPresetError(""); markLocalChange(); }
+    if (persistPresets()) { showNotice("已改名為「" + newName + "」。", "success"); showPresetError(""); markLocalChange(); }
     else showPresetError("改名失敗：此瀏覽環境無法使用 localStorage。");
     renderPresets();
   }
@@ -1703,7 +1703,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
           render();
           autosaveNow();
           markLocalChange();
-          showNotice("已載入方案「" + p.name + "」。");
+          showNotice("已載入方案「" + p.name + "」。", "success");
           showPresetError("");
           renderPresets();
         });
@@ -1718,7 +1718,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
           p.state = clone(state);
           p.updated_at = Date.now();
           presets.sort(function (a, b) { return (b.updated_at - a.updated_at) || (String(a.id) < String(b.id) ? -1 : (String(a.id) > String(b.id) ? 1 : 0)); });
-          if (persistPresets()) { setBaseline(state, p.id); showNotice("已儲存方案「" + p.name + "」。"); markLocalChange(); }
+          if (persistPresets()) { setBaseline(state, p.id); showNotice("已儲存方案「" + p.name + "」。", "success"); markLocalChange(); }
           else showPresetError("儲存方案失敗：此瀏覽環境無法使用 localStorage。");
           renderPresets();
         });
@@ -1769,7 +1769,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
           confirmDeleteId = null;
           if (pendingUnsaved && pendingUnsaved.id === p.id) pendingUnsaved = null;
           if (activePresetId === p.id) setBaseline(baselineState || state, null);
-          if (persistPresets()) { showNotice("已刪除方案「" + p.name + "」。"); showPresetError(""); markLocalChange(); }
+          if (persistPresets()) { showNotice("已刪除方案「" + p.name + "」。", "success"); showPresetError(""); markLocalChange(); }
           else showPresetError("刪除方案失敗：此瀏覽環境無法使用 localStorage。");
           renderPresets();
         });
@@ -1780,7 +1780,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
           confirmAction = null;
           pendingUnsaved = null;
           showPresetError("");
-          showNotice("再按一次「確認刪除」，方案「" + p.name + "」將被刪除。");
+          showNotice("再按一次「確認刪除」，方案「" + p.name + "」將被刪除。", "warning");
           renderPresets();
         });
       }
@@ -1792,7 +1792,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
   function submitPreset() {
     if (renameEdit) return;
     var name = $("preset-name").value.trim();
-    if (!name) { showNotice(""); showPresetError("請輸入方案名稱。"); return; }
+    if (!name) { showNotice(""); showPresetError("請輸入方案名稱。", "error"); return; }
     var existing = null;
     presets.forEach(function (p) { if (p.name === name) existing = p; });
     var saved;
@@ -1813,7 +1813,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
     if (persistPresets()) {
       setBaseline(state, saved.id);
       pendingUnsaved = null;
-      showNotice(existing ? "已儲存方案「" + name + "」。" : "已儲存方案「" + name + "」。");
+      showNotice(existing ? "已儲存方案「" + name + "」。" : "已儲存方案「" + name + "」。", "success");
       showPresetError("");
       $("preset-name").value = "";
       markLocalChange();
@@ -1936,13 +1936,13 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
               && !findPreset(renameEdit.id)) {
             if (renameEdit.conflict !== "deleted") {
               renameEdit.conflict = "deleted"; renameEdit.conflictAck = false;
-              showPresetError("此方案已在雲端被刪除，你的改名草稿已保留。確認改名時會再提醒你。");
+              showPresetError("此方案已在雲端被刪除，你的改名草稿已保留。確認改名時會再提醒你。", "warning");
             }
           } else if (renameEdit.__remoteEdit && renameEdit.__remoteEdit.updated_at > (renameEdit.baseUpdatedAt || 0)
               && renameEdit.__remoteEdit.name !== renameEdit.baseName) {
             if (renameEdit.conflict !== "renamed") {
               renameEdit.conflict = "renamed"; renameEdit.conflictAck = false;
-              showPresetError("此方案名稱已在雲端改為「" + renameEdit.__remoteEdit.name + "」，你的改名草稿已保留。確認改名時會再提醒你。");
+              showPresetError("此方案名稱已在雲端改為「" + renameEdit.__remoteEdit.name + "」，你的改名草稿已保留。確認改名時會再提醒你。", "warning");
             }
           }
           delete renameEdit.__remoteEdit; delete renameEdit.__remoteDelAt;
@@ -2334,7 +2334,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
 })();
 </script>
 
-<script src="../shared/sidebar.js?v=20261219a"></script>
+<script src="../shared/sidebar.js?v=20261219b"></script>
 
 
 

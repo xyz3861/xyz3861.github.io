@@ -54,12 +54,31 @@ apply(el, '請輸入方案名稱。');
 t('apply 空白名稱紅色', el.classList.contains('kind-error'));
 apply(el, '已儲存方案「A」。');
 t('apply 修正後綠色無紅殘留', el.classList.contains('kind-success') && !el.classList.contains('kind-error'));
-// preset-error fallback：未知文字預設 error，衝突警告不被蓋成紅
+// preset-error：明確傳入狀態最高優先（v11），衝突由呼叫處傳 warning
 const errEl = fakeEl();
 apply(errEl, '某種未分類問題', 'error');
-t('apply fallback error', errEl.classList.contains('kind-error'));
-apply(errEl, '再按一次「確認改名」將以你的名稱為準，或按取消保留雲端名稱。', 'error');
-t('apply 衝突維持 warning', errEl.classList.contains('kind-warning'));
+t('apply 明確 error', errEl.classList.contains('kind-error'));
+apply(errEl, '再按一次「確認改名」將以你的名稱為準，或按取消保留雲端名稱。', 'warning');
+t('apply 衝突明確 warning', errEl.classList.contains('kind-warning'));
+// v11 特殊方案名稱不得干擾成功提示顏色（明確 success 最高優先）
+for (const nm of ['錯誤','失敗','無效','請輸入','再按一次','確認取代','一般中文','English','123','😀🎉']) {
+  const e2 = fakeEl();
+  apply(e2, '已儲存方案「' + nm + '」。', 'success');
+  t('特殊名稱成功綠: ' + nm, e2.classList.contains('kind-success') && e2.dataset.noticeKind === 'success');
+  const e3 = fakeEl();
+  apply(e3, '已載入方案「' + nm + '」。', 'success');
+  t('特殊名稱載入綠: ' + nm, e3.classList.contains('kind-success'));
+  const e4 = fakeEl();
+  apply(e4, '再按一次「確認刪除」，方案「' + nm + '」將被刪除。', 'warning');
+  t('特殊名稱刪除警告橘: ' + nm, e4.classList.contains('kind-warning'));
+}
+// 明確狀態覆蓋關鍵字；無效狀態退回關鍵字 fallback；未傳入維持 fallback
+const e5 = fakeEl(); apply(e5, '已儲存方案「錯誤」。', 'error');
+t('明確 error 覆蓋成功文字', e5.classList.contains('kind-error'));
+const e6 = fakeEl(); apply(e6, '請輸入方案名稱。', 'bogus');
+t('無效狀態退回關鍵字', e6.classList.contains('kind-error'));
+const e7 = fakeEl(); apply(e7, '已儲存方案「A」。');
+t('未傳入維持關鍵字 fallback', e7.classList.contains('kind-success'));
 
 // ---- current 類別：兩方案切換/無目前方案（假 DOM + 各頁原始碼確認）----
 function fakeRow() { const cls = new Set(['preset-row']);
@@ -81,9 +100,11 @@ t('失效 active 零張 current', rows.every(r => !r.classList.contains('current
 for (const c of ['刷怪計算機', '萬妖果計算機', '星痕計算機', '寵物計算機']) {
   const s = fs.readFileSync(path.join(BASE, c, 'index.html'), 'utf8');
   t(c + ' current toggle', s.includes('row.classList.toggle("current", p.id === activePresetId)'));
-  t(c + ' 載入 preset-notice', s.includes('shared/preset-notice.js?v=20261219a'));
+  t(c + ' 載入 preset-notice', s.includes('shared/preset-notice.js?v=20261219b'));
   t(c + ' 刪除警告提示', s.includes('將被刪除'));
-  t(c + ' 快取版本20261219a', !s.includes('20261218e'));
+  t(c + ' 成功提示明確 success', /已儲存方案「" \+ (p\.name|name) \+ "」。", "success"\)/.test(s));
+  t(c + ' 空白名稱明確 error', s.includes('請輸入方案名稱。", "error")'));
+  t(c + ' 快取版本20261219b', !s.includes('20261218e'));
 }
 
 // ---- common.css 顏色定義（亮/暗/系統暗；非 computed style 量測）----

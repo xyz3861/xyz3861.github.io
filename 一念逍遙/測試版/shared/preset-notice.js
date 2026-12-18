@@ -1,6 +1,9 @@
-/* 一念逍遙測試版共用：儲存方案提示狀態分類 v20261219a
-   success 綠 / warning 橘黃 / error 紅 / info 灰；樣式在 shared/common.css */
+/* 一念逍遙測試版共用：儲存方案提示狀態分類 v20261219b
+   success 綠 / warning 橘黃 / error 紅 / info 灰；樣式在 shared/common.css
+   v11：操作函式明確傳入的狀態具最高優先權，不受方案名稱或訊息內容干擾；
+   未傳入（或傳入無效值）時才以關鍵字判斷作為 fallback。 */
 (function () {
+  var KINDS = { success: 1, warning: 1, error: 1, info: 1 };
   function kind(text) {
     var t = String(text || "");
     if (!t) return "info";
@@ -10,10 +13,9 @@
     return "info";
   }
   window.__presetNoticeKind = kind;
-  window.__applyPresetNotice = function (el, text, fallbackKind) {
+  window.__applyPresetNotice = function (el, text, explicitKind) {
     if (!el) return;
-    var k = kind(text);
-    if (text && k === "info" && fallbackKind) k = fallbackKind;
+    var k = (explicitKind && KINDS[explicitKind]) ? explicitKind : kind(text);
     el.textContent = text || "";
     el.hidden = !text;
     el.classList.remove("kind-success", "kind-warning", "kind-error", "kind-info");

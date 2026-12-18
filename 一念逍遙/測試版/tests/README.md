@@ -33,3 +33,18 @@
 ## 未涵蓋
 
 瀏覽器實機渲染、Firebase Emulator、雙帳號/跨裝置實機同步，需另行驗收。
+
+## 瀏覽器回歸測試（Playwright，v11 新增）
+
+`ui-playwright.spec.js` 為真實瀏覽器渲染測試（computed style、方案切換、
+特殊名稱提示顏色、深淺色、手機寬度），以訪客身分操作、不碰雲端資料：
+
+```bash
+cd tests
+npm install
+npx playwright install chromium
+BASE_URL=https://xyz3861.github.io/一念逍遙/測試版/ npm run test:ui
+```
+
+`npm test` 仍只跑 Node 模擬測試（health-check / preset-sync / ui-regression），
+不含 Playwright，避免無瀏覽器環境失敗。
