@@ -2191,6 +2191,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
      就把空方案列表推上去，蓋掉雲端既有的方案。 */
   var initialSnapshotSeen = false;
   var writeQueuedBeforeSync = false;
+  var offlineWritePending = false;
   window.__clearWriteTimer=function(){if(writeTimer){clearTimeout(writeTimer);writeTimer=null;}if(window.__cancelRetry)window.__cancelRetry();};
   window.__onAuthSwitch=function(newUid){var __oldSub=window.__syncUid!==newUid;window.__clearWriteTimer();if(retryTimer){clearTimeout(retryTimer);retryTimer=null;}if(__oldSub&&unsubscribe){unsubscribe();unsubscribe=null;}if(__oldSub)initialSnapshotSeen=false;writeQueuedBeforeSync=false;pendingRemote=null;if(__oldSub)currentUser=null;if(bridge&&bridge.resetForAuth)bridge.resetForAuth();};
   document.addEventListener('test-auth-changed',function(e){if(e.detail&&e.detail.session===window.__authSessionVersion)window.__onAuthSwitch(e.detail.uid);});
@@ -2202,6 +2203,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
   function writeNow() {
     if (!currentUser) return;
     if (!initialSnapshotSeen) { writeQueuedBeforeSync = true; return; }
+    if (!navigator.onLine) { offlineWritePending = true; setStatus("離線中，重新連線後先合併雲端再同步。", false); return; }
     var __wuid=currentUser.uid, __wsess=window.__authSessionVersion;
     var data = bridge.getData();
     var updatedAt = Math.max(Date.now(), bridge.getLocalUpdatedAt());
@@ -2276,6 +2278,15 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
     var data = snap.data() || {};
     var remoteUpdatedAt = typeof data.testUpdatedAt === "number" ? data.testUpdatedAt : 0;
     if (snap.metadata && (snap.metadata.hasPendingWrites || fromCache)) { setStatus("同步中…", false); return; }
+    if (offlineWritePending) {
+      /* 離線修改未送出：先與伺服器快照合併（含刪除紀錄）再寫，
+         避免 Firestore 離線佇列重連時以舊方案蓋掉雲端刪除。 */
+      offlineWritePending = false;
+      bridge.applyRemote(data, remoteUpdatedAt);
+      syncedStatus();
+      queueWrite();
+      return;
+    }
     if (data.testDeviceId === bridge.deviceId) { syncedStatus(); if (firstSnapshot) flushQueuedWrite(); return; }
     if (!bridge.hasLocalDataAtLoad() && (data.testSettings || data.testPresets)) {
       /* 全新裝置第一次登入：雲端已有資料就直接載入，
@@ -2348,7 +2359,11 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
   logoutBtn.addEventListener("click", function () {
     auth.signOut().catch(function (e) { setStatus(friendlyError(e), true); });
   });
-  window.addEventListener("online", function () { if (currentUser) queueWrite(); });
+  window.addEventListener("offline", function () {
+    if (!window.__offlineMode) { window.__offlineMode = true; window.__offlineEditedFields = {};
+      try { if (bridge.getState) window.__offlineBaseState = bridge.getState(); } catch (e) {} }
+  });
+  window.addEventListener("online", function () { if (currentUser && !offlineWritePending) queueWrite(); else if (currentUser) setStatus("同步中…", false); });
 })();
 </script>
 

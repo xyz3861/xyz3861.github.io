@@ -763,7 +763,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   var deviceId = lsGet("wanyaoguo.deviceId.v1", null);
   if (!deviceId) { deviceId = Math.random().toString(36).slice(2); lsSet("wanyaoguo.deviceId.v1", deviceId); }
   var auth = null, db = null, currentUser = null, unsubscribe = null;
-  var initialSnapshotSeen = false, writeQueued = false, writeTimer = null;
+  var initialSnapshotSeen = false, writeQueued = false, writeTimer = null, offlineWritePending = false;
   window.__clearWriteTimer=function(){if(writeTimer){clearTimeout(writeTimer);writeTimer=null;}if(window.__cancelRetry)window.__cancelRetry();};
   window.__onAuthSwitch=function(newUid){var __oldSub=window.__syncUid!==newUid;window.__authSwitching=true;try{window.__clearWriteTimer();if(__oldSub&&unsubscribe){unsubscribe();unsubscribe=null;}if(__oldSub)initialSnapshotSeen=false;writeQueued=false;if(__oldSub)currentUser=null;
     localUpdatedAt=lsGet("wanyaoguo.updatedAt.v1",0);deviceId=lsGet("wanyaoguo.deviceId.v1",null);if(!deviceId){deviceId=Math.random().toString(36).slice(2);lsSet("wanyaoguo.deviceId.v1",deviceId);}
@@ -800,6 +800,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   function writeCloud() {
     if (!currentUser || !db) return;
     if (!initialSnapshotSeen) { writeQueued = true; return; }
+    if (!navigator.onLine) { offlineWritePending = true; writeQueued = true; setStatus("離線中，重新連線後先合併雲端再同步。"); return; }
     var __wuid=currentUser.uid, __wsess=window.__authSessionVersion;
     setStatus("同步中…");
     var pdata = window.__wyPresets ? window.__wyPresets.get() : { presets: [], deleted: [] };
@@ -821,12 +822,13 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     lsSet("wanyaoguo.updatedAt.v1", localUpdatedAt);
     queueWrite();
   };
-  function applyRemote(d, fromCache) {
+  function applyRemote(d, fromCache, hasPendingWrites) {
     /* 首次快照來自本機快取時不算初始化完成：快取顯示不存在不代表
        伺服器沒有資料，不得送出排隊寫入覆蓋雲端；等伺服器確認快照
        （includeMetadataChanges 會在 metadata 變化時再觸發）。
        期間手動修改保留在 writeQueued，確認後才送出。 */
     if (!initialSnapshotSeen && fromCache) { setStatus("同步中…"); return; }
+    if (initialSnapshotSeen && (fromCache || hasPendingWrites)) { setStatus("同步中…"); return; }
     initialSnapshotSeen = true; if(window.__cloudInitDone)window.__cloudInitDone();
     if (d && window.__wyPresets) {
       var merged = window.__wyPresets.merge(d.testWanyaoguoPresets, d.testWanyaoguoPresetsBackup, d.testWanyaoguoDeletedPresets);
@@ -848,6 +850,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
         localUpdatedAt = d.testWanyaoguoUpdatedAt || 0;
         lsSet("wanyaoguo.updatedAt.v1", localUpdatedAt);
     }
+    offlineWritePending = false;
     setStatus("已同步（" + currentUser.email + "），設定會自動同步到其他裝置。");
     if (writeQueued) { writeQueued = false; queueWrite(); }
   }
@@ -861,7 +864,8 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       appId: "1:266394189917:web:0436170325e2030c7c4db4"
     }); } catch (e2) { return; } }
   auth = firebase.auth(); db = firebase.firestore();
-  window.addEventListener("online",function(){if(currentUser)queueWrite();});
+  window.addEventListener("offline",function(){if(!window.__offlineMode){window.__offlineMode=true;window.__offlineEditedFields={};}});
+  window.addEventListener("online",function(){if(currentUser&&!offlineWritePending)queueWrite();else if(currentUser)setStatus("同步中…");});
   auth.getRedirectResult().catch(function(){}); auth.onAuthStateChanged(function (user) {
     if(window.__setAuthUid)window.__setAuthUid(user?user.uid:'guest');
     try{if(user)__store.setItem("shuaguai.authEmail.v1",user.email);else __store.removeItem("shuaguai.authEmail.v1");}catch(e){}
@@ -874,7 +878,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     if (!user) { $("auth-status").textContent = "未登入"; setStatus("未登入，使用本機設定。"); return; }
     setStatus("同步中…");
     var __uid=user.uid, __sess=window.__authSessionVersion; unsubscribe = db.collection("users-test").doc(user.uid).onSnapshot({ includeMetadataChanges: true }, function (snap) { if(__sess!==window.__authSessionVersion||!currentUser||currentUser.uid!==__uid)return;
-      applyRemote(snap.exists ? snap.data() : null, !!(snap.metadata && snap.metadata.fromCache));
+      applyRemote(snap.exists ? snap.data() : null, !!(snap.metadata && snap.metadata.fromCache), !!(snap.metadata && snap.metadata.hasPendingWrites));
     }, function () {
       initialSnapshotSeen = true; if(window.__cloudLoadFailed)window.__cloudLoadFailed();
       window.__saveError&&window.__saveError("雲端同步失敗，本機資料已保留");setStatus("同步失敗，離線使用本機設定。");
