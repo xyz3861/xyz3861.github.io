@@ -418,11 +418,11 @@ upd();if(st&&window.MutationObserver)new MutationObserver(upd).observe(st,{child
         items.sort(function(a,b){return (b.replyAt||0)-(a.replyAt||0);});
         box.innerHTML='';
         if(!items.length)return;
-        var h=document.createElement('h4');h.textContent='站長回覆';h.style.margin='12px 0 6px';box.appendChild(h);
+        var h=document.createElement('h4');h.textContent='管理員回覆';h.style.margin='12px 0 6px';box.appendChild(h);
         items.slice(0,5).forEach(function(d){
           var div=document.createElement('div');
           div.style.cssText='border-top:1px solid var(--line);padding:8px 0;font-size:.9rem';
-          div.textContent='你說：'+d.text+'\n站長：'+d.reply;
+          div.textContent='你說：'+d.text+'\n管理員：'+d.reply;
           div.style.whiteSpace='pre-line';
           box.appendChild(div);
         });
