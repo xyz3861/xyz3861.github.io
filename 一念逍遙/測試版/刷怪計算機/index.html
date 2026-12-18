@@ -377,38 +377,32 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 html[data-theme="light"] .sidebar{background:#f4f7fc}
 html[data-theme="dark"] .sidebar{background:#101736}
 </style>
-<script>(function(){try{var t=localStorage.getItem("shuaguai.theme.v1");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
-<link rel="stylesheet" href="../../bg.css"><script>/* A01/A03/A04/C03/W01 test-version hardening */
+<script>(function(){try{var t=__store.getItem("shuaguai.theme.v1");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="stylesheet" href="../../bg.css"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
 (function(){
-  var rawGet=Storage.prototype.getItem, rawSet=Storage.prototype.setItem, rawRemove=Storage.prototype.removeItem;
-  var uid='guest'; try{uid=rawGet.call(localStorage,'shuaguai.currentUid.v1')||'guest';}catch(e){}
+  var uid='guest'; try{uid=localStorage.getItem('test:currentUid')||'guest';}catch(e){}
   window.__authUid=uid; window.__authSessionVersion=0;
-  var PRIV=/^(shuaguai\.(autosave|presets|deviceId|updatedAt|activePresetId|baselineState|deletedPresets|presetsBackup|presetOpen)|wanyaoguo\.|xinghen\.|chongwu\.)/;
-  function isPriv(k){return typeof k==='string'&&PRIV.test(k);}
+  var PRIV=/^(shuaguai\.(autosave|presets|deviceId|updatedAt|activePresetId|baselineState|deletedPresets|presetsBackup|presetOpen|authEmail)|wanyaoguo\.|xinghen\.|chongwu\.)/;
+  function key(k){return PRIV.test(k)?'test:'+uid+':'+k:'test:'+k;}
   window.__saveError=function(msg){try{console.error(msg);}catch(e){}
     try{var d=document.getElementById('save-error-tip');if(!d){d=document.createElement('div');d.id='save-error-tip';d.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9999;background:#5a1f1f;color:#fff;padding:8px 12px;border-radius:8px;font-size:.85rem;max-width:80vw';document.body.appendChild(d);}
     d.textContent=msg;d.hidden=false;clearTimeout(d._t);d._t=setTimeout(function(){d.hidden=true;},5000);}catch(e){}};
-  Storage.prototype.getItem=function(k){
-    if(!isPriv(k))return rawGet.call(this,k);
-    var pk=uid+':'+k, v=rawGet.call(this,pk);
-    if(v!=null)return v;
-    var legacy=rawGet.call(this,k);
-    if(legacy!=null){
-      if(uid!=='guest'){try{if(rawGet.call(this,k+'.legacyBackup.v1')==null)rawSet.call(this,k+'.legacyBackup.v1',legacy);rawSet.call(this,pk,legacy);}catch(e){window.__saveError('舊資料遷移失敗');}}
-      return legacy;
-    }
-    return null;
+  window.__syncStatus=function(t){try{var d=document.getElementById('sync-status');if(!d){d=document.createElement('div');d.id='sync-status';d.style.cssText='position:fixed;right:12px;bottom:12px;z-index:9998;font-size:.72rem;opacity:.75';document.body.appendChild(d);}d.textContent=t||'';}catch(e){}};
+  window.__store={
+    getItem:function(k){try{return localStorage.getItem(key(k));}catch(e){return null;}},
+    setItem:function(k,v){try{localStorage.setItem(key(k),v);}catch(e){window.__saveError('本機儲存失敗，資料可能未保存');throw e;}},
+    removeItem:function(k){try{localStorage.removeItem(key(k));}catch(e){}}
   };
-  Storage.prototype.setItem=function(k,v){
-    try{return rawSet.call(this,isPriv(k)?uid+':'+k:k,v);}
-    catch(e){window.__saveError('本機儲存失敗，資料可能未保存');throw e;}
-  };
-  Storage.prototype.removeItem=function(k){return rawRemove.call(this,isPriv(k)?uid+':'+k:k);};
   function watchAuth(){
     if(!window.firebase||!firebase.apps||!firebase.apps.length){setTimeout(watchAuth,500);return;}
     firebase.auth().onAuthStateChanged(function(user){
       var next=user?user.uid:'guest';
-      if(next!==uid){window.__authSessionVersion++;try{rawSet.call(localStorage,'shuaguai.currentUid.v1',next);}catch(e){}location.reload();}
+      if(next!==uid){uid=next;window.__authUid=next;window.__authSessionVersion++;
+        try{localStorage.setItem('test:currentUid',next);}catch(e){}
+        if(window.__clearWriteTimer)window.__clearWriteTimer();
+        document.dispatchEvent(new CustomEvent('test-auth-changed',{detail:{uid:next,session:window.__authSessionVersion}}));
+        if(window.__onAuthSwitch)window.__onAuthSwitch(next);
+      }
     });
   }
   watchAuth();
@@ -432,13 +426,13 @@ html[data-theme="dark"] .sidebar{background:#101736}
   <header class="page-head">
     <h1>刷怪計算機</h1>
     <p>選地圖與怪點、填自身面板，即時算出秒怪門檻、神通排行與清怪達成率。</p>
-<div class="head-auth"><span id="auth-status">未登入</span><button type="button" id="btn-head-login">使用 Google 登入</button><button type="button" id="btn-head-logout" hidden>登出</button></div><script>(function(){try{var e=localStorage.getItem("shuaguai.authEmail.v1");if(e){document.getElementById("auth-status").textContent=e;document.getElementById("btn-head-login").hidden=true;document.getElementById("btn-head-logout").hidden=false;}}catch(err){}})();</script>
+<div class="head-auth"><span id="auth-status">未登入</span><button type="button" id="btn-head-login">使用 Google 登入</button><button type="button" id="btn-head-logout" hidden>登出</button></div><script>(function(){try{var e=__store.getItem("shuaguai.authEmail.v1");if(e){document.getElementById("auth-status").textContent=e;document.getElementById("btn-head-login").hidden=true;document.getElementById("btn-head-logout").hidden=false;}}catch(err){}})();</script>
   </header>
 
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script>(function(){try{var c=JSON.parse(localStorage.getItem("shuaguai.announceCache.v1")||"null");var d=Number(localStorage.getItem("shuaguai.announceDismissed.v1"))||0;if(c&&c.text&&c.updatedAt>d){document.getElementById("announce-text").textContent=c.text;document.getElementById("announce").hidden=false;}}catch(e){}})();</script>
+  </div><script>(function(){try{var c=JSON.parse(__store.getItem("shuaguai.announceCache.v1")||"null");var d=Number(__store.getItem("shuaguai.announceDismissed.v1"))||0;if(c&&c.text&&c.updatedAt>d){document.getElementById("announce-text").textContent=c.text;document.getElementById("announce").hidden=false;}}catch(e){}})();</script>
 
   <div class="tabs" role="tablist" aria-label="計算機分頁">
     <button type="button" class="tab" id="tab-panel" role="tab" aria-selected="true">整合面板</button>
@@ -517,7 +511,7 @@ html[data-theme="dark"] .sidebar{background:#101736}
 
     <section class="card" id="sec-spots">
       <h2>怪點效率</h2>
-      <p class="hint">出怪量決定清怪需求效率；神通清怪效率為上方六個神通的總和。</p>
+      <p class="hint">出怪量決定清怪需求效率；神通理論清怪效率為上方六個神通的總和。</p>
       <div class="grid">
         <div class="field"><label for="in-spots">怪點</label><select id="in-spots"></select></div>
         <div class="field">
@@ -537,7 +531,7 @@ html[data-theme="dark"] .sidebar{background:#101736}
       <div class="stats">
         <div class="stat"><div class="k">當前出怪量</div><div class="v" id="out-spawn">—</div></div>
         <div class="stat"><div class="k">擊殺上限</div><div class="v" id="out-theory">—</div></div>
-        <div class="stat"><div class="k">神通清怪效率</div><div class="v" id="out-skill-eff">—</div></div>
+        <div class="stat"><div class="k">神通理論清怪效率</div><div class="v" id="out-skill-eff">—</div></div>
         <div class="stat"><div class="k">清怪需求效率</div><div class="v" id="out-need-eff">—</div></div>
         <div class="stat gold"><div class="k">清怪達成率</div><div class="v" id="out-rate">—</div></div>
         <div class="stat"><div class="k">怪增換算會倍</div><div class="v" id="out-convert">—</div></div>
@@ -973,18 +967,18 @@ html[data-theme="dark"] .sidebar{background:#101736}
   var storageOk = (function () {
     try {
       var k = "__shuaguai_test__";
-      window.localStorage.setItem(k, "1");
-      window.localStorage.removeItem(k);
+      window.__store.setItem(k, "1");
+      window.__store.removeItem(k);
       return true;
     } catch (e) { return false; }
   })();
   function storeGet(key) {
     if (!storageOk) return null;
-    try { return window.localStorage.getItem(key); } catch (e) { return null; }
+    try { return window.__store.getItem(key); } catch (e) { return null; }
   }
   function storeSet(key, value) {
     if (!storageOk) return false;
-    try { window.localStorage.setItem(key, value); return true; }
+    try { window.__store.setItem(key, value); return true; }
     catch (e) { return false; }
   }
 
@@ -1138,7 +1132,7 @@ html[data-theme="dark"] .sidebar{background:#101736}
     if (presetId !== undefined) {
       activePresetId = presetId;
       if (presetId === null) {
-        try { window.localStorage.removeItem(ACTIVE_PRESET_KEY); } catch (e) {}
+        try { window.__store.removeItem(ACTIVE_PRESET_KEY); } catch (e) {}
       } else {
         storeSet(ACTIVE_PRESET_KEY, String(presetId));
       }
@@ -1377,7 +1371,7 @@ html[data-theme="dark"] .sidebar{background:#101736}
   (function () {
     var body = $("preset-body"), toggle = $("preset-toggle"), chev = $("preset-chev");
     var saved = null;
-    try { saved = localStorage.getItem("shuaguai.presetOpen.v1"); } catch (e) {}
+    try { saved = __store.getItem("shuaguai.presetOpen.v1"); } catch (e) {}
     function apply(open) {
       body.hidden = !open;
       toggle.setAttribute("aria-expanded", String(open));
@@ -1387,7 +1381,7 @@ html[data-theme="dark"] .sidebar{background:#101736}
     toggle.addEventListener("click", function () {
       var open = body.hidden;
       apply(open);
-      try { localStorage.setItem("shuaguai.presetOpen.v1", open ? "1" : "0"); } catch (e) {}
+      try { __store.setItem("shuaguai.presetOpen.v1", open ? "1" : "0"); } catch (e) {}
     });
   })();
   (function () {
@@ -1731,8 +1725,8 @@ html[data-theme="dark"] .sidebar{background:#101736}
       try {
         if (shareMode) {
           /* 分享模式：保留連結裡的設定，只合併方案，不覆蓋也不推回雲端。 */
-        } else if (data && data.settings) {
-          var remoteState = sanitizeState(clone(data.settings));
+        } else if (data && data.testSettings) {
+          var remoteState = sanitizeState(clone(data.testSettings));
           if (isBlankState(remoteState) && !isBlankState(state)) {
             /* 雲端設定是空白、本機有數字：保留本機並推回雲端，
                空白設定永遠不能蓋掉有數字的設定。 */
@@ -1744,9 +1738,9 @@ html[data-theme="dark"] .sidebar{background:#101736}
         /* 方案不直接覆寫，改與本機合併：雲端若是空列表而本機有方案，
            保留本機的並推回雲端，避免方案被某台裝置的空列表蓋掉。
            雲端備份（presetsBackup）與本機備份也一起參與合併。 */
-        var remotePresets = data && data.presets ? sanitizePresets(clone(data.presets)) : [];
-        var remoteBackup = data && data.presetsBackup ? sanitizePresets(clone(data.presetsBackup)) : [];
-        var remoteDeleted = data && data.deletedPresets ? sanitizeDeletedPresets(clone(data.deletedPresets)) : [];
+        var remotePresets = data && data.testPresets ? sanitizePresets(clone(data.testPresets)) : [];
+        var remoteBackup = data && data.testPresetsBackup ? sanitizePresets(clone(data.testPresetsBackup)) : [];
+        var remoteDeleted = data && data.testDeletedPresets ? sanitizeDeletedPresets(clone(data.testDeletedPresets)) : [];
         if (presets.length > 0) storeSet(PRESETS_BACKUP_KEY, JSON.stringify(presets));
         var merged = mergePresets(
           presets.concat(loadPresetsBackup()),
@@ -1848,7 +1842,7 @@ html[data-theme="dark"] .sidebar{background:#101736}
 
   function setStatus(text, isErr) {
     statusEl.textContent = currentUser ? currentUser.email : "未登入";
-    statusEl.title = text || "";
+    statusEl.title = text || ""; if(window.__syncStatus)window.__syncStatus(text);
   }
   function friendlyError(e) {
     var code = (e && e.code) || "";
@@ -1903,7 +1897,7 @@ html[data-theme="dark"] .sidebar{background:#101736}
     if (!user) return Promise.reject(new Error("not-signed-in"));
     function attempt(tries) {
       var code = randomShareCode();
-      var ref = db.collection("shares").doc(code);
+      var ref = db.collection("shares-test").doc(code);
       return ref.get().then(function (snap) {
         if (snap.exists) {
           if (tries <= 0) throw new Error("code-collision");
@@ -1921,7 +1915,7 @@ html[data-theme="dark"] .sidebar{background:#101736}
   (function loadShortShare() {
     var m = /[#&]s=([A-Za-z0-9]{4,10})(?:&|$)/.exec(window.location.hash || "");
     if (!m) return;
-    db.collection("shares").doc(m[1]).get().then(function (snap) {
+    db.collection("shares-test").doc(m[1]).get().then(function (snap) {
       var d = snap.exists ? snap.data() : null;
       if (d && d.settings) bridge.applyShareState(d.settings);
     }).catch(function () { /* 讀不到就維持自己的設定 */ });
@@ -1932,13 +1926,13 @@ html[data-theme="dark"] .sidebar{background:#101736}
   var announceEl = document.getElementById("announce");
   var announceTextEl = document.getElementById("announce-text");
   var currentAnnounceAt = 0;
-  function announceRef() { return db.collection("public").doc("announcement"); }
-  db.collection("public").doc("announcement").onSnapshot(function (snap) {
+  function announceRef() { return db.collection("public").doc("announcement-test"); }
+  db.collection("public").doc("announcement-test").onSnapshot(function (snap) {
     var d = snap.exists ? snap.data() : null;
     var text = d && typeof d.text === "string" ? d.text.trim() : "";
     currentAnnounceAt = d && typeof d.updatedAt === "number" ? d.updatedAt : 0;
     var dismissed = 0;
-    try { dismissed = Number(localStorage.getItem("shuaguai.announceDismissed.v1")) || 0; } catch (e) {}
+    try { dismissed = Number(__store.getItem("shuaguai.announceDismissed.v1")) || 0; } catch (e) {}
     if (text && currentAnnounceAt > dismissed) {
       announceTextEl.textContent = text;
       announceEl.hidden = false;
@@ -1951,7 +1945,7 @@ html[data-theme="dark"] .sidebar{background:#101736}
   });
   document.getElementById("announce-close").addEventListener("click", function () {
     announceEl.hidden = true;
-    try { localStorage.setItem("shuaguai.announceDismissed.v1", String(currentAnnounceAt)); } catch (e) {}
+    try { __store.setItem("shuaguai.announceDismissed.v1", String(currentAnnounceAt)); } catch (e) {}
   });
 
   var currentUser = null;
@@ -1974,12 +1968,12 @@ html[data-theme="dark"] .sidebar{background:#101736}
     var updatedAt = Math.max(Date.now(), bridge.getLocalUpdatedAt());
     setStatus("同步中…" + (userLabel() ? "（" + userLabel() + "）" : ""), false);
     docRef().set({
-      settings: data.settings,
-      presets: data.presets,
-      presetsBackup: data.presetsBackup || [],
-      deletedPresets: data.deletedPresets || [],
-      updatedAt: updatedAt,
-      deviceId: bridge.deviceId
+      testSettings: data.settings,
+      testPresets: data.presets,
+      testPresetsBackup: data.presetsBackup || [],
+      testDeletedPresets: data.deletedPresets || [],
+      testUpdatedAt: updatedAt,
+      testDeviceId: bridge.deviceId
     }, { merge: true }).then(function () {
       if (currentUser) syncedStatus();
     }).catch(function (e) {
@@ -1991,7 +1985,7 @@ html[data-theme="dark"] .sidebar{background:#101736}
     if (!initialSnapshotSeen) { writeQueuedBeforeSync = true; return; }
     setStatus("同步中…" + (userLabel() ? "（" + userLabel() + "）" : ""), false);
     if (writeTimer) clearTimeout(writeTimer);
-    writeTimer = setTimeout(function () { writeTimer = null; writeNow(); }, 800);
+    var __sess=window.__authSessionVersion; writeTimer = setTimeout(function () { writeTimer = null; if(__sess!==window.__authSessionVersion)return; writeNow(); }, 800);
   }
   bridge.setQueueHandler(queueWrite);
 
@@ -2023,9 +2017,9 @@ html[data-theme="dark"] .sidebar{background:#101736}
     initialSnapshotSeen = true;
     if (!snap.exists) { writeNow(); return; }
     var data = snap.data() || {};
-    var remoteUpdatedAt = typeof data.updatedAt === "number" ? data.updatedAt : 0;
-    if (data.deviceId === bridge.deviceId) { syncedStatus(); if (firstSnapshot) flushQueuedWrite(); return; }
-    if (!bridge.hasLocalDataAtLoad() && (data.settings || data.presets)) {
+    var remoteUpdatedAt = typeof data.testUpdatedAt === "number" ? data.testUpdatedAt : 0;
+    if (data.testDeviceId === bridge.deviceId) { syncedStatus(); if (firstSnapshot) flushQueuedWrite(); return; }
+    if (!bridge.hasLocalDataAtLoad() && (data.testSettings || data.testPresets)) {
       /* 全新裝置第一次登入：雲端已有資料就直接載入，
          不讓本機空白預設（或登入前誤觸的變更）蓋掉雲端設定與方案。 */
       pendingRemote = { data: data, updatedAt: remoteUpdatedAt };
@@ -2049,7 +2043,7 @@ html[data-theme="dark"] .sidebar{background:#101736}
   }
 
   auth.onAuthStateChanged(function (user) {
-    try{if(user)localStorage.setItem("shuaguai.authEmail.v1",user.email);else localStorage.removeItem("shuaguai.authEmail.v1");}catch(e){}
+    try{if(user)__store.setItem("shuaguai.authEmail.v1",user.email);else __store.removeItem("shuaguai.authEmail.v1");}catch(e){}
     currentUser = user;
     if (typeof writeTimer !== "undefined" && writeTimer) { clearTimeout(writeTimer); writeTimer = null; }
     if (unsubscribe) { unsubscribe(); unsubscribe = null; }
@@ -2113,12 +2107,12 @@ html[data-theme="dark"] .sidebar{background:#101736}
     btn.setAttribute("aria-label", t === "dark" ? "切換成亮版" : "切換成暗版");
   }
   var saved = null;
-  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  try { saved = __store.getItem(KEY); } catch (e) {}
   apply(saved === "dark" || saved === "light" ? saved : current());
   btn.addEventListener("click", function () {
     var next = current() === "dark" ? "light" : "dark";
     apply(next);
-    try { localStorage.setItem(KEY, next); } catch (e) {}
+    try { __store.setItem(KEY, next); } catch (e) {}
   });
 })();
 </script>
@@ -2126,13 +2120,13 @@ html[data-theme="dark"] .sidebar{background:#101736}
 <script>
 (function(){var b=document.getElementById("btn-menu"),s=document.getElementById("sidebar"),d=document.getElementById("side-backdrop");
 function close(){s.classList.remove("open");d.classList.remove("show");}
-try{if(localStorage.getItem("shuaguai.sidebar.v1")==="collapsed")document.body.classList.add("side-collapsed");}catch(e){}
+try{if(__store.getItem("shuaguai.sidebar.v1")==="collapsed")document.body.classList.add("side-collapsed");}catch(e){}
 b.addEventListener("click",function(){
-  if(window.innerWidth>=900){document.body.classList.remove("side-collapsed");try{localStorage.setItem("shuaguai.sidebar.v1","open");}catch(e){}}
+  if(window.innerWidth>=900){document.body.classList.remove("side-collapsed");try{__store.setItem("shuaguai.sidebar.v1","open");}catch(e){}}
   else{s.classList.toggle("open");d.classList.toggle("show",s.classList.contains("open"));}
 });
 var cb=document.getElementById("btn-collapse");
-if(cb)cb.addEventListener("click",function(){document.body.classList.add("side-collapsed");try{localStorage.setItem("shuaguai.sidebar.v1","collapsed");}catch(e){}});
+if(cb)cb.addEventListener("click",function(){document.body.classList.add("side-collapsed");try{__store.setItem("shuaguai.sidebar.v1","collapsed");}catch(e){}});
 d.addEventListener("click",close);
 s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);});})();
 </script>
@@ -2146,7 +2140,7 @@ upd();if(st&&window.MutationObserver)new MutationObserver(upd).observe(st,{child
 <script>
 (function(){
   function apply(user){
-    var cached='';try{cached=localStorage.getItem('shuaguai.authEmail.v1')||'';}catch(e){} var isOwner=!!((user&&user.email==='jerry10655156@gmail.com')||(!user&&cached==='jerry10655156@gmail.com'));
+    var cached='';try{cached=__store.getItem('shuaguai.authEmail.v1')||'';}catch(e){} var isOwner=!!((user&&user.email==='jerry10655156@gmail.com')||(!user&&cached==='jerry10655156@gmail.com'));
     document.querySelectorAll('.admin-only').forEach(function(el){el.hidden=!isOwner;});
     var gate=document.getElementById('admin-gate');
     if(gate)gate.hidden=isOwner;
