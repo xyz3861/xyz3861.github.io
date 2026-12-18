@@ -401,7 +401,6 @@ html[data-theme="dark"] .sidebar{background:#101736}
         try{localStorage.setItem('test:currentUid',next);}catch(e){}
         if(window.__clearWriteTimer)window.__clearWriteTimer();
         document.dispatchEvent(new CustomEvent('test-auth-changed',{detail:{uid:next,session:window.__authSessionVersion}}));
-        if(window.__onAuthSwitch)window.__onAuthSwitch(next);
       }
     });
   }
@@ -1089,7 +1088,7 @@ html[data-theme="dark"] .sidebar{background:#101736}
   var cloudQueueHandler = null;
   var applyingRemote = false;
   function markLocalChange() {
-    if (applyingRemote) return;
+    if (applyingRemote || window.__authSwitching) return;
     shareMode = false;
     localUpdatedAt = Date.now();
     storeSet(UPDATED_KEY, String(localUpdatedAt));
@@ -1701,6 +1700,22 @@ html[data-theme="dark"] .sidebar{background:#101736}
       };
     },
     setQueueHandler: function (fn) { cloudQueueHandler = fn; },
+    resetForAuth: function () {
+      window.__authSwitching = true;
+      try {
+        shareMode = false; state = loadInitialState(); presets = loadPresets(); deletedPresets = loadDeletedPresets();
+        hadLocalDataAtLoad = !!storeGet(AUTOSAVE_KEY) || presets.length > 0;
+        deviceId = storeGet(DEVICE_KEY); if (!deviceId) { deviceId = "d-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10); storeSet(DEVICE_KEY, deviceId); }
+        window.__shuaguaiSyncBridge.deviceId = deviceId;
+        localUpdatedAt = parseInt(storeGet(UPDATED_KEY) || "0", 10) || 0;
+        activePresetId = parseInt(storeGet(ACTIVE_PRESET_KEY) || "", 10); if (!Number.isFinite(activePresetId) || !findPreset(activePresetId)) activePresetId = null;
+        baselineState = null; try { var rb = storeGet(BASELINE_KEY); if (rb) baselineState = sanitizeState(JSON.parse(rb)); } catch (e) {}
+        if (!baselineState) baselineState = sanitizeState(clone(state));
+        confirmDeleteId = null; renamingId = null; confirmAction = null; pendingUnsaved = null;
+        var sb = $("share-banner"); if (sb) sb.hidden = true;
+        syncInputs(); render(); renderPresets();
+      } finally { window.__authSwitching = false; }
+    },
     getState: function () { return clone(state); },
     applyShareState: function (raw) {
       shareMode = true;
@@ -1958,8 +1973,8 @@ html[data-theme="dark"] .sidebar{background:#101736}
   var initialSnapshotSeen = false;
   var writeQueuedBeforeSync = false;
   window.__clearWriteTimer=function(){if(writeTimer){clearTimeout(writeTimer);writeTimer=null;}};
-  window.__onAuthSwitch=function(){window.__clearWriteTimer();if(unsubscribe){unsubscribe();unsubscribe=null;}initialSnapshotSeen=false;writeQueuedBeforeSync=false;pendingRemote=null;};
-  document.addEventListener('test-auth-changed',function(e){if(e.detail&&e.detail.session===window.__authSessionVersion)window.__onAuthSwitch();});
+  window.__onAuthSwitch=function(newUid){var __oldSub=window.__syncUid!==newUid;window.__clearWriteTimer();if(retryTimer){clearTimeout(retryTimer);retryTimer=null;}if(__oldSub&&unsubscribe){unsubscribe();unsubscribe=null;}if(__oldSub)initialSnapshotSeen=false;writeQueuedBeforeSync=false;pendingRemote=null;if(__oldSub)currentUser=null;if(bridge&&bridge.resetForAuth)bridge.resetForAuth();};
+  document.addEventListener('test-auth-changed',function(e){if(e.detail&&e.detail.session===window.__authSessionVersion)window.__onAuthSwitch(e.detail.uid);});
 
   function userLabel() { return currentUser && currentUser.email ? currentUser.email : ""; }
   function syncedStatus() { setStatus("已同步" + (userLabel() ? "（" + userLabel() + "）" : "") + "，設定會自動同步到其他裝置。", false); }
@@ -2048,7 +2063,7 @@ html[data-theme="dark"] .sidebar{background:#101736}
 
   auth.onAuthStateChanged(function (user) {
     try{if(user)__store.setItem("shuaguai.authEmail.v1",user.email);else __store.removeItem("shuaguai.authEmail.v1");}catch(e){}
-    currentUser = user;
+    currentUser = user; window.__syncUid = user ? user.uid : 'guest';
     if (typeof writeTimer !== "undefined" && writeTimer) { clearTimeout(writeTimer); writeTimer = null; }
     if (unsubscribe) { unsubscribe(); unsubscribe = null; }
     initialSnapshotSeen = false;

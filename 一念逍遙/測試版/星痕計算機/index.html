@@ -337,7 +337,6 @@ html[data-theme="dark"] .sidebar{background:#101736}
         try{localStorage.setItem('test:currentUid',next);}catch(e){}
         if(window.__clearWriteTimer)window.__clearWriteTimer();
         document.dispatchEvent(new CustomEvent('test-auth-changed',{detail:{uid:next,session:window.__authSessionVersion}}));
-        if(window.__onAuthSwitch)window.__onAuthSwitch(next);
       }
     });
   }
@@ -574,10 +573,16 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
   var auth = null, db = null, currentUser = null, unsubscribe = null;
   var initialSnapshotSeen = false, writeQueued = false, writeTimer = null;
   window.__clearWriteTimer=function(){if(writeTimer){clearTimeout(writeTimer);writeTimer=null;}};
-  window.__onAuthSwitch=function(){window.__clearWriteTimer();if(unsubscribe){unsubscribe();unsubscribe=null;}initialSnapshotSeen=false;writeQueued=false;};
-  document.addEventListener('test-auth-changed',function(e){if(e.detail&&e.detail.session===window.__authSessionVersion)window.__onAuthSwitch();});
+  window.__onAuthSwitch=function(newUid){var __oldSub=window.__syncUid!==newUid;window.__authSwitching=true;try{window.__clearWriteTimer();if(__oldSub&&unsubscribe){unsubscribe();unsubscribe=null;}if(__oldSub)initialSnapshotSeen=false;writeQueued=false;if(__oldSub)currentUser=null;
+    localUpdatedAt=lsGet("xinghen.updatedAt.v1",0);deviceId=lsGet("xinghen.deviceId.v1",null);if(!deviceId){deviceId=Math.random().toString(36).slice(2);lsSet("xinghen.deviceId.v1",deviceId);}
+    document.querySelectorAll("input,select,textarea").forEach(function(el){if(el.tagName==="SELECT"){var i=0;for(var j=0;j<el.options.length;j++)if(el.options[j].defaultSelected){i=j;break;}el.selectedIndex=i;}else el.value=el.defaultValue||"";});
+    var saved=lsGet("xinghen.state.v1",null);if(saved)FIELDS.forEach(function(id){if(saved[id]!=null&&$(id))$(id).value=saved[id];});
+    if($(FIELDS[0]))$(FIELDS[0]).dispatchEvent(new Event("input",{bubbles:true}));
+    }finally{window.__authSwitching=false;}};
+  document.addEventListener('test-auth-changed',function(e){if(e.detail&&e.detail.session===window.__authSessionVersion)window.__onAuthSwitch(e.detail.uid);});
   function setStatus(t) { if (currentUser) $("auth-status").textContent = currentUser.email; if(window.__syncStatus)window.__syncStatus(t); }
   function markLocalChange() {
+    if (window.__authSwitching) return;
     localUpdatedAt = Date.now();
     lsSet("xinghen.updatedAt.v1", localUpdatedAt);
     queueWrite();
@@ -607,6 +612,7 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
     }).catch(function () { window.__saveError&&window.__saveError("雲端同步失敗，本機資料已保留");setStatus("同步失敗，離線使用本機設定。"); });
   }
   window.__xhQueueWrite = function () {
+    if (window.__authSwitching) return;
     localUpdatedAt = Date.now();
     lsSet("xinghen.updatedAt.v1", localUpdatedAt);
     queueWrite();
@@ -643,7 +649,7 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
   auth = firebase.auth(); db = firebase.firestore();
   auth.getRedirectResult().catch(function(){}); auth.onAuthStateChanged(function (user) {
     try{if(user)__store.setItem("shuaguai.authEmail.v1",user.email);else __store.removeItem("shuaguai.authEmail.v1");}catch(e){}
-    currentUser = user;
+    currentUser = user; window.__syncUid = user ? user.uid : 'guest';
     if (typeof writeTimer !== "undefined" && writeTimer) { clearTimeout(writeTimer); writeTimer = null; }
     if (unsubscribe) { unsubscribe(); unsubscribe = null; }
     initialSnapshotSeen = false; writeQueued = false;
@@ -702,6 +708,7 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
   var presets = lsGet("xinghen.presets.v1", []);
   var deleted = lsGet("xinghen.deletedPresets.v1", []);
   var pendingConfirm = null;
+  document.addEventListener('test-auth-changed',function(e){if(!e.detail||e.detail.session!==window.__authSessionVersion)return;presets=lsGet("xinghen.presets.v1",[]);deleted=lsGet("xinghen.deletedPresets.v1",[]);activePresetId=lsGet("xinghen.activePresetId.v1",null);baseline=lsGet("xinghen.baselineState.v1",null);pendingConfirm=null;renderPresets();});
   var activePresetId = lsGet("xinghen.activePresetId.v1", null);
   var baseline = lsGet("xinghen.baselineState.v1", null);
   if (!baseline) { baseline = getState(); lsSet("xinghen.baselineState.v1", baseline); }
@@ -722,6 +729,7 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
   }
   function notice(t) { var n = $("preset-notice"); n.textContent = t; n.hidden = false; }
   function markChange() {
+    if (window.__authSwitching) return;
     lsSet("xinghen.updatedAt.v1", Date.now());
     if (window.__xhQueueWrite) window.__xhQueueWrite();
   }
