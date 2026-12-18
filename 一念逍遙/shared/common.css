@@ -132,3 +132,21 @@ html[data-theme="dark"] .preset-row.current{border-color:#5FD598;background:rgba
 .preset-row.current .pname{color:#14713F}
 html[data-theme="dark"] .preset-row.current .pname{color:#5FD598}
 @media (prefers-color-scheme:dark){html:not([data-theme]) .preset-row.current .pname{color:#5FD598}}
+
+/* v15 首頁目錄自訂排序 */
+.menu-order-bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.menu-order-bar + .list{margin-top:12px}
+.menu-order-btn{border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:999px;padding:8px 16px;font-weight:700;font-size:.9rem;cursor:pointer;min-height:2.5rem}
+.menu-order-btn.menu-order-done{background:var(--accent);color:var(--accent-ink,#fff)}
+body.menu-sorting .list a.tool{cursor:grab;border-style:dashed;position:relative}
+body.menu-sorting .list a.tool.menu-dragging{opacity:.55}
+.menu-order-ctl{position:absolute;top:10px;right:10px;display:flex;gap:6px}
+.menu-order-move{border:1px solid var(--line);background:var(--surface-2);color:var(--accent);border-radius:8px;width:36px;height:36px;font-size:1rem;cursor:pointer;line-height:1}
+
+.menu-order-status{flex-basis:100%;font-size:.9rem;line-height:1.45;color:var(--muted)}
+.menu-order-status.kind-error{color:#b42318}
+.menu-order-status.kind-warning{color:#9a6200}
+.menu-order-status.kind-info{color:var(--muted)}
+html[data-theme="dark"] .menu-order-status.kind-error{color:#ff9a8f}
+html[data-theme="dark"] .menu-order-status.kind-warning{color:#ffc65c}
+@media (prefers-color-scheme:dark){html:not([data-theme]) .menu-order-status.kind-error{color:#ff9a8f}html:not([data-theme]) .menu-order-status.kind-warning{color:#ffc65c}}

@@ -172,13 +172,13 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 /* sync status icon */
 </style>
-<link rel="stylesheet" href="../../shared/common.css?v=20261219e">
-<script src="../../shared/theme-init.js?v=20261219e"></script>
+<link rel="stylesheet" href="../../shared/common.css?v=20261219g">
+<script src="../../shared/theme-init.js?v=20261219g"></script>
 <link rel="stylesheet" href="../../bg.css"><script>/* storage module: formal namespace, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('currentUid')||'guest';}catch(e){}
   window.__authUid=uid; window.__authSessionVersion=0;
-  var PRIV=/^(shuaguai\.(autosave|presets|deviceId|updatedAt|activePresetId|baselineState|deletedPresets|presetsBackup|presetOpen|authEmail)|wanyaoguo\.|xinghen\.|chongwu\.)/;
+  var PRIV=/^(shuaguai\.(autosave|presets|deviceId|updatedAt|activePresetId|baselineState|deletedPresets|presetsBackup|presetOpen|authEmail|menuOrder)|wanyaoguo\.|xinghen\.|chongwu\.)/;
   function key(k){return PRIV.test(k)?uid+':'+k:k;}
   window.__saveError=function(msg){try{console.error(msg);}catch(e){}
     try{var d=document.getElementById('save-error-tip');if(!d){d=document.createElement('div');d.id='save-error-tip';d.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9999;background:#5a1f1f;color:#fff;padding:8px 12px;border-radius:8px;font-size:.85rem;max-width:80vw';document.body.appendChild(d);}
@@ -291,6 +291,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
 <nav class="sidebar" id="sidebar"><div class="brand">一念逍遙</div><button type="button" class="btn-collapse" id="btn-collapse" aria-label="收合側欄">◀</button><a href="../../">目錄</a><a href="../../刷怪計算機/" class="sub">刷怪計算機</a><a href="../../萬妖果計算機/" class="sub">萬妖果計算機</a><a href="../../星痕計算機/" class="sub">星痕計算機</a><a href="../../寵物計算機/" class="sub">寵物計算機</a><a href="../" class="admin-only" hidden>管理員</a><a href="../公告設定/" class="sub admin-only" hidden>公告設定</a><a href="" class="sub active admin-only" hidden>接收的回饋</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
+<script src="../../shared/menu-order.js?v=20261219g"></script>
 
 
 <div class="wrap">
@@ -302,7 +303,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="../../shared/announcement.js?v=20261219e"></script>
+  </div><script src="../../shared/announcement.js?v=20261219g"></script>
 
 
   <nav class="list">
@@ -333,7 +334,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 })();
 </script>
 
-<script src="../../shared/sidebar.js?v=20261219e"></script>
+<script src="../../shared/sidebar.js?v=20261219g"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
