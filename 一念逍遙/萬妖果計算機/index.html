@@ -298,13 +298,13 @@ html[data-theme="dark"] .sidebar{background:#101736}
     <div class="grid">
       <div class="field"><label for="in-quality">品質</label><select id="in-quality"></select></div>
       <div class="field"><label for="in-lv-exp">修為等級</label>
-        <div class="input-wrap"><input id="in-lv-exp" type="number" inputmode="numeric" min="0" step="1" placeholder="例如 30"><span class="unit">級</span></div>
+        <select id="in-lv-exp"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select>
       </div>
       <div class="field"><label for="in-lv-qual">品質等級</label>
-        <div class="input-wrap"><input id="in-lv-qual" type="number" inputmode="numeric" min="0" step="1" placeholder="例如 30"><span class="unit">級</span></div>
+        <select id="in-lv-qual"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select>
       </div>
       <div class="field"><label for="in-lv-surge">靈湧等級</label>
-        <div class="input-wrap"><input id="in-lv-surge" type="number" inputmode="numeric" min="0" step="1" placeholder="例如 30"><span class="unit">級</span></div>
+        <select id="in-lv-surge"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select>
       </div>
     </div>
   </section>
@@ -451,11 +451,11 @@ html[data-theme="dark"] .sidebar{background:#101736}
     var mainRealm = $("in-main-realm").value;
     var calcRealm = $("in-calc-realm").value;
     var stage = $("in-stage").value;
-    var progress = num("in-progress");
+    var progress = num("in-progress"); if (progress != null) progress = Math.min(100, progress);
     var isTop = $("in-top").value === "是";
     var lvExp = num("in-lv-exp"), lvQual = num("in-lv-qual"), lvSurge = num("in-lv-surge");
     var sel = QUALITIES.indexOf($("in-quality").value) + 1;
-    var count = num("in-count");
+    var count = num("in-count"); if (count != null) count = Math.floor(count);
 
     $("out-current-stage").textContent = progress == null ? "—"
       : calcRealm + stage + " " + (progress >= 100 ? "圓滿" : subStage(calcRealm, stage, progress / 100));
@@ -671,6 +671,7 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
   auth.getRedirectResult().catch(function(){}); auth.onAuthStateChanged(function (user) {
     try{if(user)localStorage.setItem("shuaguai.authEmail.v1",user.email);else localStorage.removeItem("shuaguai.authEmail.v1");}catch(e){}
     currentUser = user;
+    if (typeof writeTimer !== "undefined" && writeTimer) { clearTimeout(writeTimer); writeTimer = null; }
     if (unsubscribe) { unsubscribe(); unsubscribe = null; }
     initialSnapshotSeen = false; writeQueued = false;
     $("btn-head-login").hidden = !!user;
