@@ -5,9 +5,14 @@
   "description": "一念逍遙測試版自動化測試（靜態健檢 + 方案同步回歸），不連 Firebase、無任何憑證",
   "scripts": {
     "test": "node health-check.test.js && node preset-sync.test.js && node ui-regression.test.js && node storage-failure.test.js && node menu-order.test.js",
-    "test:ui": "playwright test ui-playwright.spec.js"
+    "test:ui": "playwright test ui-playwright.spec.js",
+    "test:emulator": "bash emulator/run.sh",
+    "test:all": "npm test && npm run test:emulator"
   },
   "devDependencies": {
-    "@playwright/test": "^1.49.0"
+    "@playwright/test": "^1.49.0",
+    "firebase-tools": "^13.0.0",
+    "@firebase/rules-unit-testing": "^3.0.0",
+    "firebase": "^10.14.1"
   }
 }

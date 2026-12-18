@@ -1,0 +1,70 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'jerry10655156@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    match /users-test/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    match /public/{doc} {
+      allow read: if doc == 'announcement' || doc == 'announcement-test';
+      allow write: if (doc == 'announcement' || doc == 'announcement-test') && isAdmin();
+    }
+    function validShare() {
+      return request.resource.data.keys().hasOnly(['settings', 'ownerUid', 'createdAt'])
+        && request.resource.data.settings is map
+        && request.resource.data.ownerUid is string
+        && request.resource.data.createdAt is number;
+    }
+    match /shares/{code} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.auth != null && validShare()
+        && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if request.auth != null && validShare()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+    }
+    match /shares-test/{code} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.auth != null && validShare()
+        && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if request.auth != null && validShare()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+    }
+    function validFeedback() {
+      return request.resource.data.keys().hasOnly(['text', 'createdAt', 'email'])
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 1
+        && request.resource.data.text.size() <= 1000
+        && request.resource.data.email == request.auth.token.email
+        && request.auth.token.email_verified == true;
+    }
+    match /feedback/{id} {
+      allow create: if request.auth != null && validFeedback();
+      allow read: if isAdmin() || (request.auth != null
+        && request.auth.token.email_verified == true
+        && resource.data.email == request.auth.token.email);
+      allow update, delete: if isAdmin();
+    }
+    match /feedback-test/{id} {
+      allow create: if request.auth != null && validFeedback();
+      allow read: if isAdmin() || (request.auth != null
+        && request.auth.token.email_verified == true
+        && resource.data.email == request.auth.token.email);
+      allow update, delete: if isAdmin();
+    }
+  }
+}

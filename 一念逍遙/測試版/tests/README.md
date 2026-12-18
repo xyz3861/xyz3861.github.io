@@ -98,3 +98,8 @@ BASE_URL=https://xyz3861.github.io/一念逍遙/測試版/ npm run test:ui
   `ui-playwright.spec.js` 新增假 Firebase 圖示案例：同步中→已同步與時間、
   快取不標已同步、排序寫入成功更新時間、寫入失敗不更新時間、
   帳號切換時間隔離與舊快照不污染、衝突狀態。
+
+## Firebase Emulator 測試
+一鍵：`npm install && npm run test:emulator`（需 Java 11+；本機 demo 專案 demo-yinian-test，不連正式 Firebase）。
+全部：`npm run test:all`。設定在 `emulator/`（firebase.json、firestore.rules 測試副本、emulator.test.js、run.sh）。
+若本機環境無法跑 Emulator，`emulator/github-actions.yml` 可放至 repo `.github/workflows/` 在 CI 執行。
