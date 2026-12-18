@@ -312,6 +312,16 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 html[data-theme="light"] .sidebar{background:#f4f7fc}
 html[data-theme="dark"] .sidebar{background:#101736}
+
+.announce{background:#FFF4D6!important;color:#1C2440!important}
+.announce .a-tag{color:#805600!important}
+.announce .a-text{color:#1C2440!important}
+.announce button{color:#555555!important}
+html[data-theme="dark"] .announce{background:#252B40!important;color:#FFF3D6!important}
+html[data-theme="dark"] .announce .a-tag{color:#FFD36A!important}
+html[data-theme="dark"] .announce .a-text{color:#FFF3D6!important}
+html[data-theme="dark"] .announce button{color:#D1D5DB!important}
+@media (prefers-color-scheme:dark){html:not([data-theme]) .announce{background:#252B40!important;color:#FFF3D6!important}html:not([data-theme]) .announce .a-tag{color:#FFD36A!important}html:not([data-theme]) .announce .a-text{color:#FFF3D6!important}html:not([data-theme]) .announce button{color:#D1D5DB!important}}
 </style>
 <script>(function(){try{var t=__store.getItem("shuaguai.theme.v1");if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
 <link rel="stylesheet" href="../../bg.css"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
