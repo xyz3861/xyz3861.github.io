@@ -223,10 +223,10 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 /* sync status icon */
 </style>
-<link rel="stylesheet" href="../shared/common.css?v=20261219b">
-<script src="../shared/theme-init.js?v=20261219b"></script>
-<script src="../shared/preset-compare.js?v=20261219b"></script>
-<script src="../shared/preset-notice.js?v=20261219b"></script>
+<link rel="stylesheet" href="../shared/common.css?v=20261219c">
+<script src="../shared/theme-init.js?v=20261219c"></script>
+<script src="../shared/preset-compare.js?v=20261219c"></script>
+<script src="../shared/preset-notice.js?v=20261219c"></script>
 <link rel="stylesheet" href="../../bg.css"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('test:currentUid')||'guest';}catch(e){}
@@ -426,7 +426,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="../shared/announcement.js?v=20261219b"></script>
+  </div><script src="../shared/announcement.js?v=20261219c"></script>
 
 
 
@@ -600,7 +600,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 })();
 </script>
 
-<script src="../shared/sidebar.js?v=20261219b"></script>
+<script src="../shared/sidebar.js?v=20261219c"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -663,7 +663,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   var NUMERIC = FIELDS.filter(function(id){return id.indexOf("bag-")===0;});
   var $ = function (id) { return document.getElementById(id); };
   function lsGet(k, d) { try { var v = __store.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
-  function lsSet(k, v) { try { __store.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function lsSet(k, v) { try { __store.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } /* v12 回傳寫入結果 */
   function getState() { var s = {}; FIELDS.forEach(function (id) { s[id] = $(id).value; }); return s; }
   function applyState(s) {
     if (!s) return;
@@ -746,7 +746,9 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     initialSnapshotSeen = true; if(window.__cloudInitDone)window.__cloudInitDone();
     if (d && window.__cwPresets) {
       var merged = window.__cwPresets.merge(d.testChongwuPresets, d.testChongwuPresetsBackup, d.testChongwuDeletedPresets);
-      if (!window.__presetEqual(merged, d.testChongwuPresets || [])) queueWrite(); /* v09 順序正規化比較 */
+      var __pdata = window.__cwPresets.get();
+      if (!window.__presetEqual(merged, d.testChongwuPresets || [])
+          || !window.__presetEqual(__pdata.deleted, d.testChongwuDeletedPresets || [])) queueWrite(); /* v12 方案與刪除紀錄皆正規化比較 */
     }
     var __offIds=window.__offlineEditedFields?Object.keys(window.__offlineEditedFields):[];
     if (__offIds.length && d && d.testChongwuSettings) {
@@ -808,7 +810,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   var FIELDS = ["pet1-cur-grade", "pet1-cur-lv0", "pet1-cur-lv1", "pet1-cur-lv2", "pet1-tgt-grade", "pet1-tgt-lv0", "pet1-tgt-lv1", "pet1-tgt-lv2", "pet2-cur-grade", "pet2-cur-lv0", "pet2-cur-lv1", "pet2-cur-lv2", "pet2-tgt-grade", "pet2-tgt-lv0", "pet2-tgt-lv1", "pet2-tgt-lv2", "pet3-cur-grade", "pet3-cur-lv0", "pet3-cur-lv1", "pet3-cur-lv2", "pet3-tgt-grade", "pet3-tgt-lv0", "pet3-tgt-lv1", "pet3-tgt-lv2", "bag-body", "bag-green-jin", "bag-green-mu", "bag-green-shui", "bag-green-huo", "bag-green-tu", "bag-blue-jin", "bag-blue-mu", "bag-blue-shui", "bag-blue-huo", "bag-blue-tu", "bag-purple-jin", "bag-purple-mu", "bag-purple-shui", "bag-purple-huo", "bag-purple-tu", "bag-di"];
   var $ = function (id) { return document.getElementById(id); };
   function lsGet(k, d) { try { var v = __store.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
-  function lsSet(k, v) { try { __store.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function lsSet(k, v) { try { __store.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } /* v12 回傳寫入結果 */
   function getState() { var s = {}; FIELDS.forEach(function (id) { s[id] = $(id).value; }); return s; }
   function applyState(s) {
     if (!s) return;
@@ -825,8 +827,9 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   if (!baseline) { baseline = getState(); lsSet("chongwu.baselineState.v1", baseline); }
   function setBaseline(state, presetId) {
     baseline = state; activePresetId = presetId;
-    lsSet("chongwu.baselineState.v1", baseline);
-    lsSet("chongwu.activePresetId.v1", activePresetId);
+    var ok1 = lsSet("chongwu.baselineState.v1", baseline);
+    var ok2 = lsSet("chongwu.activePresetId.v1", activePresetId);
+    return ok1 && ok2;
   }
   function isDirty() {
     var cur = getState();
@@ -834,10 +837,20 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   }
   function activePreset() { return presets.filter(function (x) { return x.id === activePresetId; })[0] || null; }
   function persistPresets() {
-    lsSet("chongwu.presets.v1", presets);
-    if (presets.length) lsSet("chongwu.presetsBackup.v1", presets);
-    lsSet("chongwu.deletedPresets.v1", deleted);
+    /* v12：任一寫入失敗即還原三個鍵的原值，避免部分更新；回傳成功與否 */
+    var keys = ["chongwu.presets.v1", "chongwu.presetsBackup.v1", "chongwu.deletedPresets.v1"];
+    var oldRaw = keys.map(function (k) { try { return __store.getItem(k); } catch (e) { return null; } });
+    var ok = lsSet(keys[0], presets);
+    if (ok && presets.length) ok = lsSet(keys[1], presets);
+    if (ok) ok = lsSet(keys[2], deleted);
+    if (!ok) {
+      keys.forEach(function (k, i) {
+        try { if (oldRaw[i] == null) __store.removeItem(k); else __store.setItem(k, oldRaw[i]); } catch (e) {}
+      });
+    }
+    return ok;
   }
+  var SAVE_FAIL_MSG = "本機儲存失敗（儲存空間可能已滿），資料未保存，原有方案與草稿已保留，請清理瀏覽器儲存空間後再試。";
   function notice(t, kind) { window.__applyPresetNotice($("preset-notice"), t || "", kind); }
   function markChange() {
     if (window.__authSwitching || window.__applyingRemote) return;
@@ -883,9 +896,15 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
         presets.push(target);
       } else { notice("此方案已不存在，請取消改名後重新整理清單。", "error"); return; }
     }
+    var __snapP = JSON.parse(JSON.stringify(presets));
     target.name = n; target.updated_at = Date.now();
+    if (!persistPresets()) {
+      presets = __snapP; /* 還原原資料；renameEdit 與草稿保留，輸入框不消失 */
+      notice(SAVE_FAIL_MSG, "error");
+      return;
+    }
     renameEdit = null; presetRenderDeferred = false; lastPresetSig = null;
-    persistPresets(); markChange(); renderPresets(); notice("已改名為「" + n + "」。", "success");
+    markChange(); renderPresets(); notice("已改名為「" + n + "」。", "success");
   }
   function wireRenameInput(input) {
     input.addEventListener("input", captureRename);
@@ -986,7 +1005,11 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     }
     if (pendingConfirm && pendingConfirm.id === p.id && pendingConfirm.action === action + "-dirty-save") {
       var ap2 = activePreset();
-      if (ap2) { ap2.state = getState(); ap2.updated_at = Date.now(); persistPresets(); }
+      if (ap2) {
+        var __oldState = ap2.state, __oldAt = ap2.updated_at;
+        ap2.state = getState(); ap2.updated_at = Date.now();
+        if (!persistPresets()) { ap2.state = __oldState; ap2.updated_at = __oldAt; notice(SAVE_FAIL_MSG, "error"); return; }
+      }
       pendingConfirm = { id: p.id, action: action };
       renderPresets();
       notice("已先儲存到目前方案。再按一次「確認" + (action === "load" ? "載入" : "儲存") + "」繼續。", "warning");
@@ -1006,13 +1029,35 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       return;
     }
     pendingConfirm = null;
-    if (action === "load") { applyState(p.state); setBaseline(getState(), p.id); markChange(); notice("已載入方案「" + p.name + "」。", "success"); }
-    if (action === "save") { p.state = getState(); p.updated_at = Date.now(); persistPresets(); setBaseline(getState(), p.id); markChange(); notice("已儲存方案「" + p.name + "」。", "success"); }
+    if (action === "load") {
+      var __prevState = getState(), __prevBase = baseline, __prevActive = activePresetId;
+      applyState(p.state);
+      if (!setBaseline(getState(), p.id)) {
+        baseline = __prevBase; activePresetId = __prevActive; applyState(__prevState);
+        notice(SAVE_FAIL_MSG, "error"); renderPresets(); return;
+      }
+      markChange(); notice("已載入方案「" + p.name + "」。", "success");
+    }
+    if (action === "save") {
+      var __oState = p.state, __oAt = p.updated_at, __oBase = baseline, __oActive = activePresetId;
+      p.state = getState(); p.updated_at = Date.now();
+      if (!persistPresets() || !setBaseline(getState(), p.id)) {
+        p.state = __oState; p.updated_at = __oAt; baseline = __oBase; activePresetId = __oActive;
+        persistPresets(); notice(SAVE_FAIL_MSG, "error"); renderPresets(); return;
+      }
+      markChange(); notice("已儲存方案「" + p.name + "」。", "success");
+    }
     if (action === "delete") {
+      var __snapPresets = presets, __snapDeleted = deleted.slice(), __snapBase = baseline, __snapActive = activePresetId;
       presets = presets.filter(function (x) { return x.id !== p.id; });
-      if (activePresetId === p.id) setBaseline(getState(), null);
       deleted.push({ id: p.id, at: Date.now() });
-      persistPresets(); markChange(); notice("已刪除方案「" + p.name + "」。", "success");
+      var __okDel = persistPresets();
+      if (__okDel && activePresetId === p.id) __okDel = setBaseline(getState(), null);
+      if (!__okDel) {
+        presets = __snapPresets; deleted = __snapDeleted; baseline = __snapBase; activePresetId = __snapActive;
+        persistPresets(); notice(SAVE_FAIL_MSG, "error"); renderPresets(); return;
+      }
+      markChange(); notice("已刪除方案「" + p.name + "」。", "success");
     }
     renderPresets();
   }
@@ -1028,14 +1073,24 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
         return;
       }
       pendingConfirm = null;
-      existing.state = getState(); existing.updated_at = Date.now();
+    }
+    var __snapAll = JSON.parse(JSON.stringify(presets));
+    var __snapBase2 = baseline, __snapActive2 = activePresetId;
+    if (existing) {
+      var __ex = presets.filter(function (x) { return x.name === name; })[0];
+      __ex.state = getState(); __ex.updated_at = Date.now();
     } else {
       presets.push({ id: Date.now(), name: name, state: getState(), updated_at: Date.now() });
     }
-    $("preset-name").value = "";
     var savedP = presets.filter(function (x) { return x.name === name; })[0];
-    if (savedP) setBaseline(getState(), savedP.id);
-    persistPresets(); markChange(); renderPresets();
+    if (!persistPresets() || (savedP && !setBaseline(getState(), savedP.id))) {
+      presets = __snapAll; baseline = __snapBase2; activePresetId = __snapActive2;
+      persistPresets();
+      notice(SAVE_FAIL_MSG, "error"); /* 名稱輸入保留，不顯示成功 */
+      renderPresets(); return;
+    }
+    $("preset-name").value = "";
+    markChange(); renderPresets();
     notice("已儲存方案「" + name + "」。", "success");
   });
   $("preset-name").addEventListener("keydown", function (e) {
@@ -1101,7 +1156,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
         }
       }
       if (pendingConfirm && !presets.some(function (x) { return x.id === pendingConfirm.id; })) pendingConfirm = null;
-      if (window.__presetCanon([presets, deleted]) !== __before) { persistPresets(); renderPresets(); }
+      if (window.__presetCanon([presets, deleted]) !== __before) { if (!persistPresets()) notice(SAVE_FAIL_MSG, "error"); renderPresets(); }
       return presets;
     }
   };

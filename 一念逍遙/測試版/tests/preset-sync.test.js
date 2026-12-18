@@ -119,6 +119,39 @@ const dev = presets => ({ presets: clone(presets), deleted: [] });
   t('空裝置不清空雲端', cloud.presets.length === 2 && r.writes === 0);
 }
 
+// 情境7（v12）：方案相同但遠端刪除紀錄缺一筆 → 必須回寫補齊
+{
+  const devices = [{ presets: clone([A]), deleted: [{ id: B.id, at: 400 }] }];
+  const cloud = { presets: clone([A]), deleted: [] };
+  const r = simulate(devices, cloud, 100);
+  t('刪除紀錄缺失會回寫', r.writes >= 1 && cloud.deleted.some(x => x.id === B.id));
+  t('刪除紀錄補齊後收斂', r.writesPerRound.slice(5).every(w => w === 0));
+}
+// 情境8（v12）：兩裝置先後刪除不同方案 + 舊裝置重新上線帶舊備份
+{
+  const C = { id: 1700000000003, name: 'C', state: {}, updated_at: 300 };
+  const devices = [
+    { presets: clone([A, C]), deleted: [{ id: B.id, at: 400 }] },
+    { presets: clone([A, B]), deleted: [{ id: C.id, at: 450 }] },
+    { presets: clone([A, B, C]), deleted: [] }, // 舊裝置/舊備份
+  ];
+  const cloud = { presets: clone([A, B, C]), deleted: [] };
+  const r = simulate(devices, cloud, 100);
+  t('先後刪除皆生效不復活', cloud.presets.length === 1 && cloud.presets[0].id === A.id);
+  t('三裝置刪除紀錄一致', devices.every(d => equal(d.deleted, cloud.deleted)));
+  t('三裝置刪除收斂後不再寫入', r.writesPerRound.slice(5).every(w => w === 0));
+}
+// 情境9（v12）：明確復原（updated_at 晚於墓碑）保留
+{
+  const revived = { ...B, updated_at: 600 };
+  const devices = [{ presets: clone([A, revived]), deleted: [{ id: B.id, at: 400 }] }];
+  const cloud = { presets: clone([A]), deleted: [{ id: B.id, at: 400 }] };
+  const r = simulate(devices, cloud, 100);
+  t('明確復原方案保留', cloud.presets.some(p => p.id === B.id));
+  t('復原後收斂', r.writesPerRound.slice(5).every(w => w === 0));
+}
+
+
 console.log(`通過 ${pass} / 失敗 ${fail} / 總計 ${pass + fail}`);
 if (failures.length) console.log('失敗項目:\n- ' + failures.join('\n- '));
 process.exit(fail ? 1 : 0);

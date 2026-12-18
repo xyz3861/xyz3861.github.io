@@ -48,3 +48,11 @@ BASE_URL=https://xyz3861.github.io/一念逍遙/測試版/ npm run test:ui
 
 `npm test` 仍只跑 Node 模擬測試（health-check / preset-sync / ui-regression），
 不含 Playwright，避免無瀏覽器環境失敗。
+
+## v12 新增
+
+- `storage-failure.test.js`：本機儲存失敗/部分寫入還原模擬 + 四頁靜態檢查，已納入 `npm test`。
+- `preset-sync.test.js` 情境7~9：刪除紀錄缺失回寫、先後刪除+舊裝置不復活、明確復原保留。
+- `ui-playwright.spec.js`：改名選擇器依頁面區分（刷怪 `input.rename-input`、其餘 `input.rename`），
+  新增四頁 QuotaExceeded、刷怪 320~1920px 寬度、四頁×兩主題×10 特殊名稱案例；
+  刪除紀錄多裝置同步需 Emulator，明確 skip。

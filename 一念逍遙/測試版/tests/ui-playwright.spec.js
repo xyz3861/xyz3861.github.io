@@ -112,13 +112,13 @@ for (const calc of CALCS) {
       await createPreset(page, '原名');
       const row = rowByName(page, '原名');
       await row.getByRole('button', { name: /^改名/ }).click();
-      await expect(page.locator('input.rename')).toBeVisible();
+      await expect(page.locator(calc === '刷怪計算機' ? 'input.rename-input' : 'input.rename')).toBeVisible();
       await page.getByRole('button', { name: '取消', exact: true }).click();
-      await expect(page.locator('input.rename')).toHaveCount(0);
+      await expect(page.locator(calc === '刷怪計算機' ? 'input.rename-input' : 'input.rename')).toHaveCount(0);
       await expect(rowByName(page, '原名')).toBeVisible();
 
       await rowByName(page, '原名').getByRole('button', { name: /^改名/ }).click();
-      await page.fill('input.rename', '失敗');
+      await page.fill(calc === '刷怪計算機' ? 'input.rename-input' : 'input.rename', '失敗');
       await page.getByRole('button', { name: '確認改名' }).click();
       await expectNotice(page, calc, 'success', COLOR.light.success);
       await expect(rowByName(page, '失敗')).toHaveClass(/current/);
@@ -162,3 +162,55 @@ test('特殊名稱逐一建立成功提示皆為綠（萬妖果代表頁）', as
     await expect(page.locator('.preset-row.current')).toHaveCount(1);
   }
 });
+
+// ---- v12 新增 ----
+for (const calc of CALCS) {
+  test(calc + ' 本機儲存容量不足：不顯示成功、草稿保留、重新整理不殘留', async ({ page }) => {
+    await page.addInitScript(() => {
+      const orig = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, v) {
+        if (window.__quotaFail && /presets|deletedPresets|baselineState|activePresetId/.test(k)) {
+          const e = new Error('quota'); e.name = 'QuotaExceededError'; throw e;
+        }
+        return orig.call(this, k, v);
+      };
+    });
+    await openCalc(page, calc, 'light');
+    await createPreset(page, '原有方案');
+    await expectNotice(page, calc, 'success', COLOR.light.success);
+    await page.evaluate(() => { window.__quotaFail = true; });
+    await createPreset(page, '存不進去');
+    await expectNotice(page, calc, 'error', COLOR.light.error);
+    await expect(page.locator('#preset-name')).toHaveValue('存不進去'); // 草稿保留
+    await page.reload();
+    const toggle = page.locator('#preset-toggle');
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+    await expect(page.locator('.preset-row')).toHaveCount(1); // 失敗的新增不殘留、原方案保留
+    await expect(rowByName(page, '原有方案')).toBeVisible();
+  });
+}
+
+test('刷怪 320~1920px 八種寬度無水平溢出', async ({ page }) => {
+  for (const w of [320, 360, 390, 412, 768, 1024, 1366, 1920]) {
+    await page.setViewportSize({ width: w, height: 800 });
+    await page.goto(BASE + encodeURIComponent('刷怪計算機') + '/');
+    const sw = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(sw, 'width ' + w).toBeLessThanOrEqual(w + 1);
+  }
+});
+
+for (const calc of CALCS) {
+  for (const theme of ['light', 'dark']) {
+    test(calc + ' ' + theme + ' 全部特殊名稱成功為綠', async ({ page }) => {
+      await openCalc(page, calc, theme);
+      for (const name of SPECIAL_NAMES) {
+        await createPreset(page, name);
+        await expectNotice(page, calc, 'success', COLOR[theme].success);
+      }
+    });
+  }
+}
+
+// 刪除紀錄多裝置同步需 Firebase Emulator/雙帳號環境，瀏覽器訪客模式無法驗證；
+// 邏輯回歸見 preset-sync.test.js 情境7~9。此處明確 skip，不標示通過。
+test.skip('刪除紀錄多裝置同步（需 Emulator）', async () => {});
