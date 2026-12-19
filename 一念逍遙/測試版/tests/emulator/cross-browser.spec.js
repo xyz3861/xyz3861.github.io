@@ -626,3 +626,28 @@ test('v29 我的回報 Emulator：25筆未讀優先分頁、登出重設', async
   await expect(a.page.locator('#pr-btn')).toHaveAttribute('aria-label', '問題回報');
   await a.context.close();
 });
+
+test('v34 對話降級 Emulator（舊Rules）：新回報fallback、展開歷史、送訊息尚未啟用保留草稿', async ({ browser }) => {
+  const alice = await makeUser('v34@example.test'); await verifyEmail(alice.uid);
+  const a = await newDevice(browser);
+  await a.page.goto(base); await signIn(a.page, alice);
+  await a.page.click('#pr-btn');
+  await a.page.selectOption('#pr-type', '其他問題');
+  await a.page.fill('#pr-text', 'v34降級回報');
+  await a.page.click('#pr-send');
+  await expect(a.page.locator('#pr-note')).toHaveText('已送出，謝謝回報！', { timeout: 30000 });
+  const docs = await emuFeedbackDocs();
+  const mine = docs.filter(d => d.fields.email === 'v34@example.test');
+  expect(mine.length).toBe(1);
+  expect(Object.keys(mine[0].fields).sort()).toEqual(['createdAt', 'email', 'text']);
+  const item = a.page.locator('.pr-my-item').first();
+  await expect(item).toContainText('v34降級回報', { timeout: 30000 });
+  await item.locator('.pr-conv-toggle').click();
+  await expect(item.locator('.pr-conv')).toContainText('v34降級回報');
+  await expect(item.locator('.pr-conv')).toContainText('雙向對話尚未啟用（等待 Rules 部署）', { timeout: 30000 });
+  await item.locator('.pr-conv-text').fill('降級草稿');
+  await item.locator('.pr-conv-send').click();
+  await expect(item.locator('.pr-conv-note').last()).toContainText('雙向對話尚未啟用（等待 Rules 部署），草稿已保留，未送出。', { timeout: 30000 });
+  await expect(item.locator('.pr-conv-text')).toHaveValue('降級草稿');
+  await a.context.close();
+});

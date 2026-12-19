@@ -165,6 +165,7 @@ html[data-theme="dark"] .menu-order-status.kind-warning{color:#ffc65c}
 .pr-btn{border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer;min-height:2.5rem;font:inherit}
 .pr-btn.danger{color:var(--bad,#b42318)}
 .pr-btn:disabled{opacity:.55;cursor:not-allowed}
+.pr-conv{margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}.pr-conv-msg{margin:6px 0;padding:8px 10px;border-radius:10px;background:var(--surface-2);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}.pr-conv-msg.admin{border-left:3px solid var(--accent)}.pr-conv-who{font-size:.78rem;color:var(--muted);margin-bottom:2px}.pr-conv-note{font-size:.85rem;color:var(--muted);margin:6px 0;line-height:1.5}.pr-conv textarea{margin:6px 0}.pr-conv-toggle{margin-top:8px}
 .pr-note-status{font-size:.85rem;color:var(--muted);margin-top:6px;line-height:1.5}
 .pr-note-status.error{color:#b42318}
 html[data-theme="dark"] .pr-note-status.error{color:#ff9a8f}

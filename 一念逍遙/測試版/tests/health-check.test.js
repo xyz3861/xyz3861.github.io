@@ -17,7 +17,7 @@ for (const [rel, s] of Object.entries(src)) {
   t(rel + ' JS語法', ok);
   const ids = [...s.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
   t(rel + ' 無重複id', new Set(ids).size === ids.length);
-  t(rel + ' 共用CSS快取版本統一', s.includes('common.css?v=20261219x'));
+  t(rel + ' 共用CSS快取版本統一', s.includes('common.css?v=20261219y'));
   t(rel + ' 無Storage.prototype覆寫', !s.includes('Storage.prototype'));
   t(rel + ' 無eval/document.write', !/eval\(|document\.write/.test(s));
   // 測試版資料隔離：不得出現正式集合寫入（users/ 需排除 users-test）
@@ -100,13 +100,13 @@ t('問題回報透明遮罩阻擋背景', pr.includes('pr-overlay')&&pr.includes
 t('問題回報下拉共用樣式', css.includes('.pr-select,.pr-filters select')&&css.includes('color-scheme:dark')&&pr.includes('class="pr-select"'));
 t('問題回報防重複', pr.includes('randomUUID')&&pr.includes('pending')&&pr.includes('sending'));
 t('問題回報不收集方案', !pr.includes('presets')&&pr.includes('不會附帶方案內容'));
-for(const rel of Object.keys(formalHref)) t(rel+' 問題回報載入', src[rel].includes('problem-report.js?v=20261220a'));
+for(const rel of Object.keys(formalHref)) t(rel+' 問題回報載入', src[rel].includes('problem-report.js?v=20261220b'));
 t('管理改名', src['管理員/接收的回饋/index.html'].includes('問題回報管理')&&src['管理員/index.html'].includes('返回正式版'));
 t('管理狀態篩選', ['待處理','處理中','已修復','已結案','pr-f-type','adminNote','fixVersion'].every(x=>src['管理員/接收的回饋/index.html'].includes(x)));
 t('v26首次不先get', pr.includes('pend.attempted?verifyServer()')&&pr.includes("get({source:'server'})"));
 t('v26待提交uid隔離', pr.includes("pending.v2:'+uid")&&pr.includes('memPending'));
 t('v27重試沿用原文判斷多筆待確認', pr.includes('y.raw===v')&&pr.includes('Array.isArray(x)'));t('v27送出鎖定輸入', pr.includes('text.disabled=true')&&pr.includes('sel.disabled=true'));
-t('v26私人備註讀取保護', src['管理員/接收的回饋/index.html'].includes('noteLoaded')&&src['管理員/接收的回饋/index.html'].includes('私人備註讀取失敗'));
+t('v26私人備註讀取保護', src['管理員/接收的回饋/index.html'].includes('ns.loaded')&&src['管理員/接收的回饋/index.html'].includes('私人備註讀取失敗'));
 t('v29標已讀不重排', pr.includes('mySortSeen')&&pr.includes('updateBadge')&&!pr.includes('setTimeout(renderMy,0)'));
 t('v28我的問題回報', pr.includes('我的問題回報')&&pr.includes("where('email','==',user.email)")&&pr.includes('pr-badge')&&pr.includes('未讀'));
 t('v28使用者不讀私人備註', !pr.includes("collection('admin')")&&pr.includes('delete d.adminNote'));
@@ -115,6 +115,23 @@ const adminPage=src['管理員/接收的回饋/index.html'];
 t('v28管理去重標題', (adminPage.match(/<h2>問題回報管理<\/h2>/g)||[]).length===0);
 t('v28管理統一風格手機', css.includes('.pr-filters')&&css.includes('.pr-controls')&&css.includes('@media(max-width:719px)')&&adminPage.includes('pr-filters'));
 t('v28私人備註失敗提示重試', adminPage.includes('重新讀取私人備註')&&adminPage.includes('已禁止儲存以免覆蓋'));
+
+// v34 雙向對話：完整欄位+降級、展開訂閱、雲端未讀、已讀連續推進、冪等/衝突重試、管理員墓碑刪除
+t('v34版本', fs.readFileSync(path.join(BASE,'shared/version.js'),'utf8').includes("var V='v34'"));
+t('v34新回報完整欄位與fallback', ['sortAt:serverTs()','messageSeq:0','userUnreadCount:0','adminUnreadCount:1','statusSeq:0','userStatusUnread:false',"err.code==='permission-denied'"].every(x=>pr.includes(x)));
+t('v34對話展開訂閱50分頁', pr.includes("orderBy('seq','desc').limit(50)")&&pr.includes('顯示更早訊息')&&pr.includes("where('seq','<',minSeq)"));
+t('v34歷史合併原始舊回覆訊息', pr.includes("convEntry('使用者',d.createdAt")&&pr.includes("convEntry('管理員',d.replyAt")&&adminPage.includes("convEntry('使用者',d.createdAt"));
+t('v34雲端未讀優先舊fallback', pr.includes('hasCloud')&&pr.includes('cloudUnread')&&pr.includes('getSeenMap'));
+t('v34已讀連續推進歸零', pr.includes('while(shown[cur+1])cur++')&&pr.includes("collection('reads').doc('user')")&&adminPage.includes("collection('reads').doc('admin')"));
+t('v34狀態提醒綁seq清除', pr.includes('userStatusReadSeq:d.statusSeq||0'));
+t('v34送訊息批次彙總', pr.includes("lastSenderRole:'user'")&&pr.includes('reopenRequested=true')&&adminPage.includes("lastSenderRole:'admin'"));
+t('v34冪等確認不要求lastMessageId', pr.includes("get({source:'server'})")&&pr.includes('m.senderUid===user.uid')&&pr.includes('fresh.messageSeq'));
+t('v34降級提示保留草稿', pr.includes('雙向對話尚未啟用（等待 Rules 部署），草稿已保留')&&adminPage.includes('雙向對話尚未啟用（等待 Rules 部署），草稿已保留'));
+t('v34使用者不讀私人備註維持', !pr.includes("collection('admin')")&&adminPage.includes("collection('admin').doc('private')"));
+t('v34管理員未讀與重新開啟標記', adminPage.includes('未讀 '+'' )||adminPage.includes("'・未讀 '")&&adminPage.includes('申請重新開啟'));
+t('v34管理員狀態新欄位fallback', adminPage.includes('upd.statusSeq=(d.statusSeq||0)+1')&&adminPage.includes('upd.userStatusUnread=true')&&adminPage.includes('makeBatch(oldUpd)'));
+t('v34管理員刪除墓碑全流程', adminPage.includes('deleting:true')&&adminPage.includes('feedback-test-deleted')&&adminPage.includes("clearSub('messages')")&&adminPage.includes('oldFlow()'));
+t('v34對話樣式', css.includes('.pr-conv-msg')&&css.includes('.pr-conv-who'));
 console.log(`通過 ${pass} / 失敗 ${fail} / 總計 ${pass + fail}`);
 if (failures.length) console.log('失敗項目:\n- ' + failures.join('\n- '));
 process.exit(fail ? 1 : 0);

@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const { initializeTestEnvironment, assertSucceeds, assertFails } = require('@firebase/rules-unit-testing');
-const { doc, setDoc, getDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, deleteField } = require('firebase/firestore');
+const { doc, setDoc, getDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, deleteField, collection, getDocs, query, orderBy } = require('firebase/firestore');
 
 let pass = 0, fail = 0;
 function t(name, cond) { if (cond) { pass++; console.log('ok -', name); } else { fail++; console.log('FAIL -', name); } }
@@ -97,6 +97,75 @@ function t(name, cond) { if (cond) { pass++; console.log('ok -', name); } else {
   parent = (await getDoc(doc(alice, 'feedback-test/r1'))).data();
   t('重新開啟未改 status', parent.status === '已修復' && parent.reopenRequested === true);
 
+  // v34：已結案後仍可送訊息申請重新開啟；跨帳號/未驗證/越權寫入全拒
+  await assertSucceeds(updateDoc(doc(admin, 'feedback-test/r1'), {
+    status: '已結案', statusSeq: 2, lastStatusAt: serverTimestamp(),
+    userStatusUnread: true, sortAt: serverTimestamp(), handledAt: 4, reopenRequested: false,
+  })); t('管理員結案帶提醒欄位', true);
+  await assertSucceeds(sendMsg(alice, 'user', 'm4', '結案後補充', 4, 0, 3, { reopenRequested: true }));
+  t('已結案後送訊息申請重新開啟', true);
+  parent = (await getDoc(doc(alice, 'feedback-test/r1'))).data();
+  t('結案重新開啟未改 status', parent.status === '已結案' && parent.reopenRequested === true && parent.messageSeq === 4);
+  const bobBatch = writeBatch(bob);
+  bobBatch.set(doc(bob, 'feedback-test/r1/messages/bob1'),
+    { role: 'user', senderUid: 'bob-uid', text: '冒充', createdAt: serverTimestamp(), seq: 5 });
+  bobBatch.update(doc(bob, 'feedback-test/r1'), {
+    messageSeq: 5, lastMessageId: 'bob1', lastMessageAt: serverTimestamp(),
+    lastSenderRole: 'user', userUnreadCount: 0, adminUnreadCount: 4, sortAt: serverTimestamp(), reopenRequested: true,
+  });
+  await assertFails(bobBatch.commit()); t('他人不可寫入他人對話', true);
+  await assertFails(updateDoc(doc(alice, 'feedback-test/r1'), { status: '待處理' })); t('使用者不可改 status', true);
+  await assertFails(updateDoc(doc(alice, 'feedback-test/r1'), { fixVersion: 'v99' })); t('使用者不可改修復版本', true);
+  const fakeAdmin = writeBatch(alice);
+  fakeAdmin.set(doc(alice, 'feedback-test/r1/messages/fake1'),
+    { role: 'admin', senderUid: 'alice-uid', text: '冒充管理員', createdAt: serverTimestamp(), seq: 5 });
+  fakeAdmin.update(doc(alice, 'feedback-test/r1'), {
+    messageSeq: 5, lastMessageId: 'fake1', lastMessageAt: serverTimestamp(),
+    lastSenderRole: 'admin', userUnreadCount: 1, adminUnreadCount: 3, sortAt: serverTimestamp(), reopenRequested: true,
+  });
+  await assertFails(fakeAdmin.commit()); t('使用者不可冒充管理員訊息', true);
+  await assertFails(getDoc(doc(bob, 'feedback-test/r1/reads/user'))); t('他人讀不到已讀進度', true);
+  await assertFails(getDoc(doc(alice, 'feedback-test/r1/reads/admin'))); t('使用者讀不到管理員已讀', true);
+  await assertFails(getDoc(doc(admin, 'feedback-test/r1/reads/user'))); t('管理員讀不到使用者已讀', true);
+  const eve = env.authenticatedContext('eve-uid', { email: 'alice@example.test', email_verified: false }).firestore();
+  await assertFails(getDoc(doc(eve, 'feedback-test/r1'))); t('未驗證 email 讀不到回報', true);
+  await assertFails(setDoc(doc(eve, 'feedback-test/eve1'), { text: 'x', createdAt: 1, email: 'alice@example.test', sortAt: serverTimestamp(), messageSeq: 0, userUnreadCount: 0, adminUnreadCount: 1, statusSeq: 0, userStatusUnread: false })); t('未驗證 email 不可建回報', true);
+
+  // v34：並行 seq 衝突（同 seq 兩批只有一成）→ 重讀後以新 seq 重試；歷史依 seq；部分已讀不歸零
+  await assertSucceeds(setDoc(doc(alice, 'feedback-test/r2'), { text: '第二筆', createdAt: 10, email: 'alice@example.test', sortAt: serverTimestamp(), messageSeq: 0, userUnreadCount: 0, adminUnreadCount: 1, statusSeq: 0, userStatusUnread: false }));
+  t('第二筆完整欄位建立', true);
+  async function sendMsg2(db, role, clientId, text, seq, userUnread, adminUnread) {
+    const b = writeBatch(db);
+    b.set(doc(db, 'feedback-test/r2/messages/' + clientId),
+      { role, senderUid: role === 'admin' ? 'admin-uid' : 'alice-uid', text, createdAt: serverTimestamp(), seq });
+    b.update(doc(db, 'feedback-test/r2'), {
+      messageSeq: seq, lastMessageId: clientId, lastMessageAt: serverTimestamp(),
+      lastSenderRole: role, userUnreadCount: userUnread, adminUnreadCount: adminUnread,
+      sortAt: serverTimestamp(),
+    });
+    return b.commit();
+  }
+  await assertSucceeds(sendMsg2(alice, 'user', 'c1', '先送', 1, 0, 2)); t('並行先送成功', true);
+  await assertFails(sendMsg2(admin, 'admin', 'c2', '同時送', 1, 1, 2)); t('並行同 seq 衝突被拒', true);
+  await assertSucceeds(sendMsg2(admin, 'admin', 'c2', '同時送', 2, 1, 2)); t('衝突後新 seq 同 clientId 重試成功', true);
+  const hist = await getDocs(query(collection(alice, 'feedback-test/r2/messages'), orderBy('seq', 'asc')));
+  const histData = hist.docs.map((d) => d.data());
+  t('歷史依 seq 且身分正確', histData.length === 2 && histData[0].seq === 1 && histData[0].role === 'user' && histData[1].seq === 2 && histData[1].role === 'admin');
+  // 部分閱讀（只顯示到 seq1）：只推進 reads，不得歸零未讀
+  await assertSucceeds(setDoc(doc(alice, 'feedback-test/r2/reads/user'),
+    { lastReadSeq: 1, updatedAt: serverTimestamp(), uid: 'alice-uid' })); t('部分已讀只推進 reads', true);
+  const badZero = writeBatch(alice);
+  badZero.set(doc(alice, 'feedback-test/r2/reads/user'), { lastReadSeq: 1, updatedAt: serverTimestamp(), uid: 'alice-uid' });
+  badZero.update(doc(alice, 'feedback-test/r2'), { userUnreadCount: 0 });
+  await assertFails(badZero.commit()); t('未讀到最新歸零被拒', true);
+  const goodZero = writeBatch(alice);
+  goodZero.set(doc(alice, 'feedback-test/r2/reads/user'), { lastReadSeq: 2, updatedAt: serverTimestamp(), uid: 'alice-uid' });
+  goodZero.update(doc(alice, 'feedback-test/r2'), { userUnreadCount: 0 });
+  await assertSucceeds(goodZero.commit()); t('讀到最新歸零成功', true);
+  await assertFails(setDoc(doc(alice, 'feedback-test/r2/reads/user'),
+    { lastReadSeq: 1, updatedAt: serverTimestamp(), uid: 'alice-uid' })); t('已讀進度不可倒退', true);
+  await assertFails(getDocs(collection(bob, 'feedback-test/r2/messages'))); t('他人列不到訊息', true);
+
   // 新回報強制完整欄位；舊版缺 sortAt 被拒
   await assertFails(setDoc(doc(alice, 'feedback-test/new1'), { text: 'x', createdAt: 1, email: 'alice@example.test' })); t('缺 sortAt 新回報被拒', true);
   await assertSucceeds(setDoc(doc(alice, 'feedback-test/new1'), { text: 'x', createdAt: 1, email: 'alice@example.test', sortAt: serverTimestamp(), messageSeq: 0, userUnreadCount: 0, adminUnreadCount: 1, statusSeq: 0, userStatusUnread: false })); t('完整欄位新回報成功', true);
@@ -111,10 +180,10 @@ function t(name, cond) { if (cond) { pass++; console.log('ok -', name); } else {
   await assertFails(deleteDoc(doc(admin, 'feedback-test/r1/messages/m1'))); t('無墓碑刪訊息被拒', true);
   await assertSucceeds(updateDoc(doc(admin, 'feedback-test/r1'), { deleting: true })); t('設刪除墓碑', true);
   await assertFails(updateDoc(doc(admin, 'feedback-test/r1'), { deleting: false })); t('墓碑不可解除', true);
-  await assertFails(sendMsg(alice, 'user', 'm4', '刪除中回覆', 4, 0, 3)); t('墓碑後送訊息被拒', true);
+  await assertFails(sendMsg(alice, 'user', 'm5', '刪除中回覆', 5, 0, 4, { reopenRequested: true })); t('墓碑後送訊息被拒', true);
   // 清子集合後刪主文件
   const del = writeBatch(admin);
-  ['m1', 'm2', 'm3'].forEach((id) => del.delete(doc(admin, 'feedback-test/r1/messages/' + id)));
+  ['m1', 'm2', 'm3', 'm4'].forEach((id) => del.delete(doc(admin, 'feedback-test/r1/messages/' + id)));
   del.delete(doc(admin, 'feedback-test/r1/reads/user'));
   del.delete(doc(admin, 'feedback-test/r1/admin/private'));
   await assertSucceeds(del.commit()); t('墓碑下批次清子集合', true);
@@ -124,6 +193,17 @@ function t(name, cond) { if (cond) { pass++; console.log('ok -', name); } else {
   await assertSucceeds(deleteDoc(doc(admin, 'feedback-test/r1'))); t('清完後刪主文件', true);
   await assertFails(setDoc(doc(alice, 'feedback-test/r1'), { text: '重建', createdAt: 1, email: 'alice@example.test', sortAt: serverTimestamp(), messageSeq: 0, userUnreadCount: 0, adminUnreadCount: 1, statusSeq: 0, userStatusUnread: false })); t('同 ID 重建被拒', true);
   await assertFails(setDoc(doc(admin, 'feedback-test/r1/admin/private'), { adminNote: 'x', updatedAt: 9 })); t('父文件不存在建私人備註被拒', true);
+
+  // v34：刪除全流程無孤立子集合（以停用 Rules 視角查證）
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    for (const sub of ['messages', 'reads', 'admin']) {
+      const snap = await getDocs(collection(ctx.firestore(), 'feedback-test/r1/' + sub));
+      t('刪除後無孤立 ' + sub, snap.empty);
+    }
+  });
+  const delRec = await getDoc(doc(admin, 'feedback-test-deleted/r1'));
+  t('永久刪除紀錄存在', delRec.exists());
+  await assertFails(deleteDoc(doc(admin, 'feedback-test-deleted/r1'))); t('刪除紀錄不可刪', true);
 
   console.log(`通過 ${pass} / 失敗 ${fail}`);
   await env.cleanup();

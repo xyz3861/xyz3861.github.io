@@ -761,7 +761,7 @@ test('問題回報實際操作：首次直接create、連點防重複、失敗�
   await page.evaluate(() => {
     window.__prCalls = []; window.__prGets = 0; window.__prFailFirst = true;
     window.firebase = { apps: [{}], auth: () => ({ currentUser: { email: 'a@example.test', uid: 'u1' } }),
-      firestore: () => ({ collection: () => ({ doc: id => ({
+      firestore: Object.assign(() => ({ collection: () => ({ doc: id => ({
         get: opts => { window.__prGets++; window.__prGetOpts = opts;
           const c = window.__prCalls.find(x => x.id === id && x.ok);
           return Promise.resolve(c ? { exists: true, data: () => c.d } : { exists: false, data: () => ({}) }); },
@@ -770,13 +770,16 @@ test('問題回報實際操作：首次直接create、連點防重複、失敗�
             if (window.__prFailFirst) { window.__prFailFirst = false; rej(new Error('net')); }
             else { rec.ok = true; res(); }
           }, 200)); }
-      }) }) }) };
+      }) }) }), { FieldValue: { serverTimestamp: () => ({ __serverTimestamp: true }) } }) };
   });
   // 首次：直接 set 不先 get；連點只一筆；失敗後 verifyServer 查無
   await page.click('#pr-send'); await page.click('#pr-send', { force: true }).catch(() => {});
   await expect(page.locator('#pr-note')).toContainText('送出失敗');
   expect(await page.evaluate(() => window.__prCalls.length)).toBe(1);
   const first = await page.evaluate(() => window.__prCalls[0]);
+  expect(first.d.messageSeq).toBe(0); expect(first.d.userUnreadCount).toBe(0);
+  expect(first.d.adminUnreadCount).toBe(1); expect(first.d.statusSeq).toBe(0);
+  expect(first.d.userStatusUnread).toBe(false); expect(first.d.sortAt).toEqual({ __serverTimestamp: true });
   // 重試同原文：沿用原 ID/payload/createdAt，先 server get 確認再 set
   await page.click('#pr-send');
   await expect(page.locator('#pr-text')).toBeDisabled(); await expect(page.locator('#pr-type')).toBeDisabled();
@@ -1176,4 +1179,200 @@ test('v33 舊分類登入問題映射帳號或登入問題、管理篩選僅七�
   expect(parsed.currentType).toBe('帳號或登入問題');
   expect(parsed.types).toHaveLength(7);
   expect(parsed.types).not.toContain('登入問題');
+});
+
+
+test('v34 新回報舊Rules降級：完整欄位被拒後fallback舊三欄位成功', async ({ page }) => {
+  await page.goto(BASE);
+  await page.click('#pr-btn');
+  await page.selectOption('#pr-type', '其他問題');
+  await page.fill('#pr-text', '降級回報');
+  await page.evaluate(() => {
+    window.__calls = [];
+    window.firebase = { apps: [{}], auth: () => ({ currentUser: { email: 'a@example.test', uid: 'u34' } }),
+      firestore: Object.assign(() => ({ collection: () => ({ doc: id => ({
+        get: () => Promise.resolve({ exists: false, data: () => ({}) }),
+        set: d => { window.__calls.push({ id, d }); 
+          if ('messageSeq' in d) { const e = new Error('denied'); e.code = 'permission-denied'; return Promise.reject(e); }
+          return Promise.resolve(); }
+      }) }) }), { FieldValue: { serverTimestamp: () => ({ __serverTimestamp: true }) } }) };
+  });
+  await page.click('#pr-send');
+  await expect(page.locator('#pr-note')).toHaveText('已送出，謝謝回報！');
+  const calls = await page.evaluate(() => window.__calls);
+  expect(calls.length).toBe(2);
+  expect(calls[0].id).toBe(calls[1].id);
+  expect(Object.keys(calls[1].d).sort()).toEqual(['createdAt', 'email', 'text']);
+});
+
+test('v34 使用者對話：雲端未讀徽章、歷史合併、展開已讀歸零、已修復申請重新開啟送訊息', async ({ page }) => {
+  await page.addInitScript(() => {
+    const item = { id: 'c1', text: '[問題回報|計算結果錯誤|/測試版/|v34|Chrome|電腦|2026-12-19T00:00:00.000Z]\n原始問題', createdAt: 1000, email: 'a@example.test', status: '已修復', fixVersion: 'v33', reply: '舊回覆', replyAt: 2000, messageSeq: 2, userUnreadCount: 2, adminUnreadCount: 0, statusSeq: 1, userStatusUnread: true, sortAt: { toMillis: () => 8000 } };
+    const msgs = [
+      { id: 'm2', role: 'admin', senderUid: 'admin', text: '管理員訊息二', seq: 2, createdAt: { toMillis: () => 7000 } },
+      { id: 'm1', role: 'admin', senderUid: 'admin', text: '管理員訊息一', seq: 1, createdAt: { toMillis: () => 6000 } },
+    ];
+    window.__calls = [];
+    const docRef = id => ({
+      path: 'feedback-test/' + id,
+      update: u => { window.__calls.push({ kind: 'update', path: 'feedback-test/' + id, data: u }); return Promise.resolve(); },
+      get: () => Promise.resolve({ exists: true, data: () => ({ ...item }) }),
+      collection: sub => sub === 'messages' ? {
+        orderBy: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: f => msgs.forEach(d => f({ id: d.id, data: () => ({ ...d }) })) }); return () => {}; } }) }),
+        doc: mid => ({ path: 'messages/' + mid, get: () => Promise.resolve({ exists: false, data: () => ({}) }) }),
+      } : { doc: party => ({ path: 'reads/' + party, get: () => Promise.resolve({ exists: true, data: () => ({ lastReadSeq: 0 }) }) }) },
+    });
+    const firestore = () => ({
+      collection: () => ({ where: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: f => f({ id: item.id, data: () => ({ ...item }) }) }); return () => {}; } }) }), doc: docRef }),
+      batch: () => { const ops = []; return {
+        set: (ref, data) => ops.push({ kind: 'batch-set', path: ref.path, data }),
+        update: (ref, data) => ops.push({ kind: 'batch-update', path: ref.path, data }),
+        commit: () => { window.__calls.push(...ops); return Promise.resolve(); },
+      }; },
+    });
+    firestore.FieldValue = { serverTimestamp: () => ({ __serverTimestamp: true }) };
+    const mock = { apps: [{}],
+      auth: () => ({ currentUser: { email: 'a@example.test', uid: 'u34c' }, onAuthStateChanged: cb => { cb({ email: 'a@example.test', uid: 'u34c' }); return () => {}; } }),
+      firestore };
+    Object.defineProperty(window, 'firebase', { value: mock, writable: false, configurable: true });
+  });
+  await page.goto(BASE);
+  await expect(page.locator('#pr-badge')).toHaveText('3'); // userUnreadCount 2 + 狀態提醒 1
+  await page.click('#pr-btn');
+  await expect(page.locator('.pr-my-item')).toContainText('未讀 3');
+  // 狀態實際顯示後清除提醒（綁 statusSeq）
+  await expect.poll(() => page.evaluate(() => window.__calls.filter(c => c.kind === 'update' && c.data.userStatusUnread === false && c.data.userStatusReadSeq === 1).length)).toBe(1);
+  await page.click('.pr-conv-toggle');
+  const conv = page.locator('.pr-conv');
+  await expect(conv).toContainText('原始問題');
+  await expect(conv).toContainText('舊回覆');
+  await expect(conv).toContainText('管理員訊息一');
+  await expect(conv).toContainText('管理員訊息二');
+  await expect(conv).toContainText('申請重新開啟');
+  const texts = await conv.locator('.pr-conv-msg').allTextContents();
+  expect(texts.findIndex(t => t.includes('管理員訊息一'))).toBeLessThan(texts.findIndex(t => t.includes('管理員訊息二')));
+  // 展開讀到最新：reads 推進到 2 且同批次歸零
+  await expect.poll(() => page.evaluate(() => window.__calls.filter(c => c.kind === 'batch-set' && c.path === 'reads/user' && c.data.lastReadSeq === 2).length)).toBe(1);
+  await expect.poll(() => page.evaluate(() => window.__calls.filter(c => c.kind === 'batch-update' && c.data.userUnreadCount === 0).length)).toBe(1);
+  await page.fill('.pr-conv-text', '還是有問題');
+  await page.click('.pr-conv-send');
+  await expect(conv.locator('.pr-conv-note').last()).toHaveText('訊息已送出。');
+  await expect(page.locator('.pr-conv-text')).toHaveValue('');
+  const sent = await page.evaluate(() => window.__calls.filter(c => c.kind === 'batch-set' && c.path.startsWith('messages/')));
+  expect(sent.length).toBe(1);
+  expect(sent[0].data.role).toBe('user'); expect(sent[0].data.seq).toBe(3); expect(sent[0].data.text).toBe('還是有問題');
+  const upd = await page.evaluate(() => window.__calls.filter(c => c.kind === 'batch-update' && c.data.lastSenderRole === 'user'));
+  expect(upd.length).toBe(1);
+  expect(upd[0].data.messageSeq).toBe(3); expect(upd[0].data.adminUnreadCount).toBe(1);
+  expect(upd[0].data.userUnreadCount).toBe(2); expect(upd[0].data.reopenRequested).toBe(true);
+});
+
+test('v34 對話未啟用降級：展開與送訊息顯示等待Rules部署、草稿保留不假裝成功', async ({ page }) => {
+  await page.addInitScript(() => {
+    const item = { id: 'old1', text: '舊回報內容', createdAt: 1000, email: 'a@example.test' };
+    const denied = () => { const e = new Error('denied'); e.code = 'permission-denied'; return e; };
+    const docRef = id => ({
+      path: 'feedback-test/' + id,
+      update: () => Promise.reject(denied()),
+      get: () => Promise.resolve({ exists: true, data: () => ({ ...item }) }),
+      collection: sub => sub === 'messages' ? {
+        orderBy: () => ({ limit: () => ({ onSnapshot: (cb, errCb) => { errCb(denied()); return () => {}; } }) }),
+        doc: mid => ({ path: 'messages/' + mid, get: () => Promise.reject(denied()) }),
+      } : { doc: party => ({ path: 'reads/' + party, get: () => Promise.reject(denied()) }) },
+    });
+    const firestore = () => ({
+      collection: () => ({ where: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: f => f({ id: item.id, data: () => ({ ...item }) }) }); return () => {}; } }) }), doc: docRef }),
+      batch: () => ({ set: () => {}, update: () => {}, commit: () => Promise.reject(denied()) }),
+    });
+    firestore.FieldValue = { serverTimestamp: () => ({ __serverTimestamp: true }) };
+    const mock = { apps: [{}],
+      auth: () => ({ currentUser: { email: 'a@example.test', uid: 'u34d' }, onAuthStateChanged: cb => { cb({ email: 'a@example.test', uid: 'u34d' }); return () => {}; } }),
+      firestore };
+    Object.defineProperty(window, 'firebase', { value: mock, writable: false, configurable: true });
+  });
+  await page.goto(BASE);
+  await page.click('#pr-btn');
+  await page.click('.pr-conv-toggle');
+  await expect(page.locator('.pr-conv')).toContainText('舊回報內容');
+  await expect(page.locator('.pr-conv')).toContainText('雙向對話尚未啟用（等待 Rules 部署）');
+  await page.fill('.pr-conv-text', '草稿保留');
+  await page.click('.pr-conv-send');
+  await expect(page.locator('.pr-conv-note').last()).toContainText('雙向對話尚未啟用（等待 Rules 部署），草稿已保留，未送出。');
+  await expect(page.locator('.pr-conv-text')).toHaveValue('草稿保留');
+});
+
+test('v34 管理員對話：未讀/重新開啟標記、送訊息、狀態新欄位、刪除墓碑全流程', async ({ page }) => {
+  await page.addInitScript(() => {
+    const item = { id: 'a1', text: '[問題回報|其他問題|/測試版/|v34|Chrome|電腦|2026-12-19T00:00:00.000Z]\n管理員看的問題', createdAt: 1000, email: 'a@example.test', status: '處理中', messageSeq: 1, userUnreadCount: 0, adminUnreadCount: 2, statusSeq: 1, userStatusUnread: false, reopenRequested: true };
+    const msgs = [{ id: 'm1', role: 'user', senderUid: 'u1', text: '使用者補充', seq: 1, createdAt: { toMillis: () => 5000 } }];
+    window.__calls = [];
+    const subDoc = path => ({ path, get: () => Promise.resolve({ exists: true, data: () => path.endsWith('admin/private') ? { adminNote: '私人備註內容', updatedAt: 1 } : { lastReadSeq: 0 } }) });
+    const docRef = id => ({
+      path: 'feedback-test/' + id,
+      update: u => { window.__calls.push({ kind: 'update', path: 'feedback-test/' + id, data: u }); return Promise.resolve(); },
+      delete: () => { window.__calls.push({ kind: 'delete', path: 'feedback-test/' + id }); return Promise.resolve(); },
+      get: () => Promise.resolve({ exists: true, data: () => ({ ...item }) }),
+      collection: sub => ({
+        doc: name => subDoc('feedback-test/' + id + '/' + sub + '/' + name),
+        orderBy: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: f => msgs.forEach(d => f({ id: d.id, data: () => ({ ...d }) })) }); return () => {}; } }) }),
+        get: () => Promise.resolve({ forEach: f => msgs.forEach(d => f({ id: d.id, ref: subDoc('feedback-test/' + id + '/messages/' + d.id) })) }),
+      }),
+    });
+    const firestore = () => ({
+      collection: name => name === 'public' ? { doc: () => ({ onSnapshot: cb => { cb({ exists: false, data: () => ({}) }); return () => {}; } }) }
+        : name === 'feedback-test-deleted' ? { doc: id => ({ path: 'feedback-test-deleted/' + id, set: d => { window.__calls.push({ kind: 'deleted-record', path: 'feedback-test-deleted/' + id, data: d }); return Promise.resolve(); }, get: () => Promise.resolve({ exists: true, data: () => ({}) }) }) }
+        : { orderBy: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: f => f({ id: item.id, ref: docRef(item.id), data: () => ({ ...item }) }) }); return () => {}; } }) }),
+            where: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: () => {} }); return () => {}; } }) }),
+            doc: docRef },
+      batch: () => { const ops = []; return {
+        set: (ref, data) => ops.push({ kind: 'batch-set', path: ref.path, data }),
+        update: (ref, data) => ops.push({ kind: 'batch-update', path: ref.path, data }),
+        delete: ref => ops.push({ kind: 'batch-delete', path: ref.path }),
+        commit: () => { window.__calls.push(...ops); return Promise.resolve(); },
+      }; },
+    });
+    firestore.FieldValue = { serverTimestamp: () => ({ __serverTimestamp: true }), delete: () => ({ __delete: true }) };
+    const user = { email: 'jerry10655156@gmail.com', uid: 'admin34' };
+    const mock = { apps: [{}], initializeApp: () => ({}),
+      auth: () => ({ currentUser: user, getRedirectResult: () => Promise.resolve({}), onAuthStateChanged: cb => { cb(user); return () => {}; }, signOut: () => Promise.resolve() }),
+      firestore };
+    Object.defineProperty(window, 'firebase', { value: mock, writable: false, configurable: true });
+  });
+  await page.goto(BASE + encodeURIComponent('管理員') + '/' + encodeURIComponent('接收的回饋') + '/');
+  const row = page.locator('.pr-row[data-report-id="a1"]');
+  await expect(row).toContainText('未讀 2');
+  await expect(row).toContainText('申請重新開啟');
+  await row.locator('.pr-conv-toggle').click();
+  await expect(row.locator('.pr-conv')).toContainText('管理員看的問題');
+  await expect(row.locator('.pr-conv')).toContainText('使用者補充');
+  // 展開讀到最新歸零 adminUnreadCount
+  await expect.poll(() => page.evaluate(() => window.__calls.filter(c => c.kind === 'batch-update' && c.data.adminUnreadCount === 0).length)).toBe(1);
+  await row.locator('.pr-conv-text').fill('管理員回覆訊息');
+  await row.locator('.pr-conv-send').click();
+  await expect(row.locator('.pr-conv-note').last()).toHaveText('訊息已送出。');
+  const sent = await page.evaluate(() => window.__calls.filter(c => c.kind === 'batch-set' && c.path.includes('/messages/')));
+  expect(sent.length).toBe(1); expect(sent[0].data.role).toBe('admin'); expect(sent[0].data.seq).toBe(2);
+  const upd = await page.evaluate(() => window.__calls.filter(c => c.kind === 'batch-update' && c.data.lastSenderRole === 'admin'));
+  expect(upd[0].data.userUnreadCount).toBe(1); expect(upd[0].data.adminUnreadCount).toBe(2);
+  // 狀態改變帶新欄位 + 私人備註同批次
+  await expect(row.locator('input[aria-label="管理員私人備註"]')).toBeEnabled();
+  await row.locator('select[aria-label="處理狀態"]').selectOption('已修復');
+  await row.getByRole('button', { name: '儲存處理狀態' }).click();
+  await expect.poll(() => page.evaluate(() => window.__calls.filter(c => c.kind === 'batch-update' && c.data.status === '已修復').length)).toBe(1);
+  const st = await page.evaluate(() => window.__calls.find(c => c.kind === 'batch-update' && c.data.status === '已修復'));
+  expect(st.data.statusSeq).toBe(2); expect(st.data.userStatusUnread).toBe(true); expect(st.data.reopenRequested).toBe(false);
+  expect(st.data.sortAt).toEqual({ __serverTimestamp: true }); expect(st.data.lastStatusAt).toEqual({ __serverTimestamp: true });
+  // 刪除墓碑全流程
+  await row.getByRole('button', { name: '刪除', exact: true }).click();
+  await row.getByRole('button', { name: '確認刪除' }).click();
+  await expect.poll(() => page.evaluate(() => window.__calls.filter(c => c.kind === 'delete' && c.path === 'feedback-test/a1').length)).toBe(1);
+  const kinds = await page.evaluate(() => window.__calls.map(c => c.kind + ':' + c.path));
+  expect(kinds).toContain('update:feedback-test/a1');
+  expect(kinds).toContain('deleted-record:feedback-test-deleted/a1');
+  expect(kinds).toContain('batch-delete:feedback-test/a1/messages/m1');
+  expect(kinds).toContain('batch-delete:feedback-test/a1/reads/user');
+  expect(kinds).toContain('batch-delete:feedback-test/a1/reads/admin');
+  expect(kinds).toContain('batch-delete:feedback-test/a1/admin/private');
+  const tomb = await page.evaluate(() => window.__calls.find(c => c.kind === 'update' && c.data.deleting === true));
+  expect(tomb).toBeTruthy();
 });
