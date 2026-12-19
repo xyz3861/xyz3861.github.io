@@ -779,6 +779,9 @@ test('問題回報實際操作：首次直接create、連點防重複、失敗�
   const first = await page.evaluate(() => window.__prCalls[0]);
   // 重試同原文：沿用原 ID/payload/createdAt，先 server get 確認再 set
   await page.click('#pr-send');
+  await expect(page.locator('#pr-text')).toBeDisabled(); await expect(page.locator('#pr-type')).toBeDisabled();
+  await expect.poll(() => page.evaluate(() => window.__prCalls.filter(x=>x.ok).length)).toBe(1);
+  await expect(page.locator('#pr-send')).toBeEnabled(); await expect(page.locator('#pr-text')).toBeEnabled();
   await expect(page.locator('#pr-note')).toHaveText('已送出，謝謝回報！');
   const calls = await page.evaluate(() => window.__prCalls);
   expect(calls.length).toBe(2); expect(calls[1].id).toBe(first.id);
@@ -786,9 +789,25 @@ test('問題回報實際操作：首次直接create、連點防重複、失敗�
   expect(await page.evaluate(() => window.__prGetOpts)).toEqual({ source: 'server' });
   // 成功後同內容再送 = 獨立回報，新 ID
   await page.fill('#pr-text', '測試回報內容'); await page.click('#pr-send');
+  await expect.poll(() => page.evaluate(() => window.__prCalls.length)).toBe(3);
+  await expect(page.locator('#pr-send')).toBeEnabled();
   await expect(page.locator('#pr-note')).toHaveText('已送出，謝謝回報！');
   const calls2 = await page.evaluate(() => window.__prCalls);
   expect(calls2.length).toBe(3); expect(calls2[2].id).not.toBe(first.id);
+  // 多筆待確認：A失敗未確認 -> B成功 -> 重試A沿用A ID，B不遺失不重複
+  await page.evaluate(() => { window.__prFailFirst = true; });
+  await page.fill('#pr-text', 'A回報'); await page.click('#pr-send');
+  await expect(page.locator('#pr-note')).toContainText('送出失敗'); await expect(page.locator('#pr-send')).toBeEnabled();
+  const aCall = await page.evaluate(() => window.__prCalls[window.__prCalls.length-1]);
+  await page.fill('#pr-text', 'B回報'); await page.click('#pr-send');
+  await expect.poll(() => page.evaluate(() => window.__prCalls.filter(x=>x.ok).length)).toBe(3);
+  await expect(page.locator('#pr-send')).toBeEnabled();
+  await page.fill('#pr-text', 'A回報'); await page.click('#pr-send');
+  await expect.poll(() => page.evaluate(() => window.__prCalls.filter(x=>x.ok).length)).toBe(4);
+  await expect(page.locator('#pr-send')).toBeEnabled();
+  const all = await page.evaluate(() => window.__prCalls);
+  expect(all[all.length-1].id).toBe(aCall.id); expect(all[all.length-1].d).toEqual(aCall.d);
+  expect(new Set(all.filter(x=>x.ok).map(x=>x.id)).size).toBe(4);
   await page.evaluate(() => { window.firebase.auth = () => ({ currentUser: null }); });
   await page.fill('#pr-text', '另一則'); await page.click('#pr-send');
   await expect(page.locator('#pr-note')).toHaveText('請先登入才能送出問題回報。');

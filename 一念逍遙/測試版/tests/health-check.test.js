@@ -102,7 +102,7 @@ t('管理改名', src['管理員/接收的回饋/index.html'].includes('問題�
 t('管理狀態篩選', ['待處理','處理中','已修復','已結案','pr-f-type','adminNote','fixVersion'].every(x=>src['管理員/接收的回饋/index.html'].includes(x)));
 t('v26首次不先get', pr.includes('pend.attempted?verifyServer()')&&pr.includes("get({source:'server'})"));
 t('v26待提交uid隔離', pr.includes("pending.v2:'+uid")&&pr.includes('memPending'));
-t('v26重試沿用原文判斷', pr.includes('pend.raw!==v'));
+t('v27重試沿用原文判斷多筆待確認', pr.includes('y.raw===v')&&pr.includes('Array.isArray(x)'));t('v27送出鎖定輸入', pr.includes('text.disabled=true')&&pr.includes('sel.disabled=true'));
 t('v26私人備註讀取保護', src['管理員/接收的回饋/index.html'].includes('noteLoaded')&&src['管理員/接收的回饋/index.html'].includes('私人備註讀取失敗'));
 console.log(`通過 ${pass} / 失敗 ${fail} / 總計 ${pass + fail}`);
 if (failures.length) console.log('失敗項目:\n- ' + failures.join('\n- '));
