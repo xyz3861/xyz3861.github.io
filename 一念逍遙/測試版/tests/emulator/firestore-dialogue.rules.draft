@@ -192,9 +192,15 @@ service cloud.firestore {
                 || request.resource.data.sortAt ==
                   timestamp.date(1970, 1, 1) + duration.value(resource.data.createdAt, 'ms'))
           && (('statusSeq' in resource.data)
-              ? true : request.resource.data.get('statusSeq', 0) == 0)
+              ? true
+              : request.resource.data.get('statusSeq', 0) ==
+                  (request.resource.data.get('status', '待處理')
+                     != resource.data.get('status', '待處理') ? 1 : 0))
           && (('userStatusUnread' in resource.data)
-              ? true : request.resource.data.get('userStatusUnread', false) == false)
+              ? true
+              : request.resource.data.get('userStatusUnread', false) ==
+                  (request.resource.data.get('status', '待處理')
+                     != resource.data.get('status', '待處理')))
           && (!('status' in request.resource.data)
               || request.resource.data.status in ['待處理', '處理中', '已修復', '已結案'])
           && (!('fixVersion' in request.resource.data)
