@@ -37,20 +37,27 @@ gen_config() { # $1=來源 $2=auth $3=firestore $4=hub $5=logging $6=websocket $
 # 分片非空與覆蓋完整性：空分片或分片總和 != 全部 cross 項數即失敗，不得以空跑冒充成功。
 check_shards() { # $1=browser
   list_count() {
-    "$PW" test --config emulator/playwright.config.js --project="$1" "${@:2}" --list 2>/dev/null \
-      | sed -n 's/^Total: \([0-9][0-9]*\) tests\{0,1\} .*/\1/p' | tail -1
+    local output status count
+    output="$("$PW" test --config emulator/playwright.config.js --project="$1" "${@:2}" --list)"
+    status=$?
+    if [ "$status" -ne 0 ]; then
+      echo "錯誤：Playwright 清單指令失敗（exit $status）：$*" >&2; return 1
+    fi
+    count="$(printf '%s\n' "$output" | sed -n 's/^Total: \([0-9][0-9]*\) tests\{0,1\} .*/\1/p' | tail -1)"
+    case "$count" in
+      ''|*[!0-9]*|0*)
+        echo "錯誤：分片清單數量不是有效正整數（count='$count'）：$*" >&2; return 1;;
+    esac
+    printf '%s\n' "$count"
   }
   local browser="$1" total s1 s2 dialogue
-  total="$(list_count "$browser" emulator/cross-browser.spec.js)"
-  s1="$(list_count "$browser" --shard=1/2 emulator/cross-browser.spec.js)"
-  s2="$(list_count "$browser" --shard=2/2 emulator/cross-browser.spec.js)"
-  dialogue="$(list_count "$browser" emulator/dialogue-site.spec.js)"
+  total="$(list_count "$browser" emulator/cross-browser.spec.js)" || return 1
+  s1="$(list_count "$browser" --shard=1/2 emulator/cross-browser.spec.js)" || return 1
+  s2="$(list_count "$browser" --shard=2/2 emulator/cross-browser.spec.js)" || return 1
+  dialogue="$(list_count "$browser" emulator/dialogue-site.spec.js)" || return 1
   echo "分片檢查 $browser: cross total=$total shard1=$s1 shard2=$s2 dialogue-site=$dialogue"
-  case "$total$s1$s2$dialogue" in *[!0-9]*|"")
-    echo "錯誤：分片清單數量無法解析（total=$total s1=$s1 s2=$s2 dialogue=$dialogue）" >&2; return 1;;
-  esac
-  if [ "$s1" -eq 0 ] || [ "$s2" -eq 0 ] || [ "$dialogue" -eq 0 ] || [ $((s1 + s2)) -ne "$total" ]; then
-    echo "錯誤：分片為空或覆蓋不完整（s1+s2 應等於 total=$total）" >&2; return 1
+  if [ $((s1 + s2)) -ne "$total" ]; then
+    echo "錯誤：分片覆蓋不完整（s1+s2 應等於 total=$total）" >&2; return 1
   fi
 }
 # 三組 Emulator 設定 port 全數唯一檢查（15 個 port），衝突即失敗。

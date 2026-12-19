@@ -14,7 +14,7 @@ v35 雙向回報 → v36 效率優化 → v37 介面優化 → Rules 部署及�
 
 - v34：封存驗收通過（Actions #52–#56 連續全綠、ZIP 47 檔與最終 Commit `b764e240bde1d031f0c13e67e39e605a1b2ba257` 一致）；功能驗收待修正事項移交 v35，不重跑 v34。
 - v35：封存驗收通過、正式結案，為穩定基準。最終 Commit `01752e14f1d0cc694a63bc04a1636ef246c6efd5`；ChatGPT 獨立確認三項修正（messageSeq=0 首筆未讀歸零、草稿依 UID+reportId 隔離、新舊私人備註並存不遺失）、Node 774、ESLint、專項 Playwright、真實網站搭配 Emulator、ZIP 一致性及 Actions #65～#67 三輪平行全綠。正式版 v19 不變、不部署 Rules、不遷移線上資料。
-- v36：實作完成待獨立驗收（效率優化）。基準更正：v35 三輪平行牆鐘 15m05s；UI 84 項、cross 25 項、dialogue-site 1 項覆蓋保留。已實作量測彙總、npm/Playwright/Emulator 快取、UI workers=2、cross 獨立 Emulator 程序/port/專案分片平行（舊新 Rules 隔離）、三輪九 Job 一次啟動與彙總、過時 push 取消（手動驗收獨立 concurrency group）、Fail-fast 半自動、npm audit 僅報告。前置審查四項已修正：cross fullyParallel:true 分片 13/12、分片非空與覆蓋完整性檢查、報告目錄掃描排除、三組 Emulator 五種 port 全數隔離。實際 workflow 須使用者貼上範本才生效；第一階段目標 6～8 分鐘、進階 3～6 分鐘以實測為準。
+- v36：實作完成待獨立驗收（效率優化）。基準更正：v35 三輪平行牆鐘 15m05s；UI 84 項、cross 25 項、dialogue-site 1 項覆蓋保留。已實作量測彙總、npm/Playwright/Emulator 快取、UI workers=2、cross 獨立 Emulator 程序/port/專案分片平行（舊新 Rules 隔離）、三輪九 Job 一次啟動與彙總、過時 push 取消（手動驗收獨立 concurrency group）、Fail-fast 半自動、npm audit 僅報告。前置審查四項已修正：cross fullyParallel:true 分片 13/12、分片非空與覆蓋完整性檢查、報告目錄掃描排除、三組 Emulator 五種 port 全數隔離。第二次審查修正 check_shards：四計數逐一驗證正整數、清單指令失敗立即退出並補異常情境回歸。新版 workflow 已由使用者更新；第一階段目標 6～8 分鐘、進階 3～6 分鐘以實測為準。
 
 ## v36 效率優化（v35 驗收後優先）
 

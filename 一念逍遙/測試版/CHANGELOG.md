@@ -7,6 +7,7 @@
 ## v36（2026-12-20，效率優化，待獨立驗收）
 
 - 錯誤修復（前置審查四項）：cross Emulator 設定改 fullyParallel:true（workers:1），分片實測 13/12；新增分片非空與覆蓋完整性檢查（空分片或總和不符即失敗）；健檢/快取版本掃描排除 playwright-report-*/test-results-* 報告目錄；三組 Emulator 的 Auth/Firestore/WebSocket/Hub/Logging port 全數明確固定且互不重疊（15 個 port 啟動前檢查唯一）。
+- 錯誤修復（第二次審查）：check_shards 四個計數逐一驗證為有效正整數，Playwright 清單指令失敗立即退出；補 dialogue 清單失敗、空數量、零數量與 total 指令失敗異常情境回歸。
 - 系統效能及安全性改善：基準量測彙總、npm/Playwright/Emulator 快取、UI workers=2、跨裝置獨立 Emulator 程序/port/專案分片平行（舊新 Rules 隔離）、一次啟動三輪九 Job 與彙總、過時 push 自動取消（手動驗收獨立 group）、Fail-fast 半自動、npm audit 僅報告；不刪測試、dialogue-site 保留三瀏覽器。
 
 ## v35（2026-12-20，封存驗收通過）

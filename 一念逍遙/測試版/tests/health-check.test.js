@@ -1,7 +1,7 @@
 // v08 全站健檢（靜態 + 公式邊界模擬）
 // 執行：node tests/health-check.test.js（在測試版目錄下）或 npm test
 // 只讀測試版原始碼，不連 Firebase、不改任何資料。
-const fs = require('fs'), path = require('path'), vm = require('vm');
+const fs = require('fs'), path = require('path'), vm = require('vm'), { spawnSync } = require('child_process');
 const BASE = path.join(__dirname, '..');
 let pass = 0, fail = 0; const failures = [];
 function t(name, cond) { if (cond) pass++; else { fail++; failures.push(name); } }
@@ -155,7 +155,11 @@ t('v36三輪九Job與彙總', wf36.includes("fromJSON('[1,2,3]')")&&wf36.include
 t('v36快取與concurrency', wf36.includes('cache: npm')&&wf36.includes('ms-playwright')&&wf36.includes('manual-acceptance-'));
 t('v36 npm audit僅報告', wf36.includes('continue-on-error: true')&&wf36.includes('npm audit'));
 t('v36 cross fullyParallel分片workers=1', fs.readFileSync(path.join(BASE,'tests/emulator/playwright.config.js'),'utf8').includes('workers: 1, fullyParallel: true'));
-t('v36分片非空與覆蓋完整性檢查', run36.includes('check_shards')&&run36.includes('s1 + s2')&&run36.includes('分片為空或覆蓋不完整'));
+t('v36分片非空與覆蓋完整性檢查', run36.includes('check_shards')&&run36.includes('s1 + s2')&&run36.includes('分片覆蓋不完整'));
+const shardFn=(run36.match(/check_shards\(\) \{[\s\S]*?\n\}\n# 三組/)||[''])[0].replace(/\n# 三組$/,'');
+const shardStub='PW=pw_stub\npw_stub(){\n case "$MODE:$*" in\n  fail-dialogue:*dialogue*) echo boom >&2; return 3;;\n  empty-dialogue:*dialogue*) echo "no total"; return 0;;\n  zero-dialogue:*dialogue*) echo "Total: 0 tests in 1 file"; return 0;;\n  fail-total:*cross-browser*) case "$*" in *--shard*) ;; *) echo boom >&2; return 3;; esac;;\n esac\n case "$*" in\n  *--shard=1/2*) echo "Total: 13 tests in 1 file";;\n  *--shard=2/2*) echo "Total: 12 tests in 1 file";;\n  *dialogue*) echo "Total: 1 test in 1 file";;\n  *) echo "Total: 25 tests in 1 file";;\n esac\n}\n'+shardFn+'\ncheck_shards chromium\n';
+const shardRun=mode=>spawnSync('bash',['-c',shardStub],{env:{...process.env,MODE:mode},encoding:'utf8'}).status;
+t('v36 check_shards異常情境', shardFn.length>0&&shardRun('normal')===0&&shardRun('fail-dialogue')!==0&&shardRun('empty-dialogue')!==0&&shardRun('zero-dialogue')!==0&&shardRun('fail-total')!==0);
 t('v36報告目錄掃描排除', /function walk[\s\S]{0,200}startsWith\('test-results'\)[\s\S]{0,80}startsWith\('playwright-report'\)/.test(fs.readFileSync(__filename,'utf8'))&&fs.readFileSync(path.join(BASE,'tests/cache-version.test.js'),'utf8').includes("e.name.startsWith('test-results')")&&fs.readFileSync(path.join(BASE,'tests/cache-version.test.js'),'utf8').includes("e.name.startsWith('playwright-report')"));
 t('v36 Emulator五種port隔離', run36.includes('check_ports')&&['firebase.json','firebase-dialogue.json'].every(f=>{const e=JSON.parse(fs.readFileSync(path.join(BASE,'tests/emulator',f),'utf8')).emulators;return e.hub.port===14400&&e.logging.port===14500&&e.firestore.websocketPort===19200;}));
 
