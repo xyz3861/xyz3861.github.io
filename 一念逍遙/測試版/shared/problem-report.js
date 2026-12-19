@@ -245,14 +245,12 @@ function verifyServer(){return ref.get({source:'server'}).then(function(d){retur
 function attempt(){pend.attempted=true;stored=savePending(pend)&&stored;
 var full={text:pend.payload,createdAt:pend.createdAt,email:pend.email,sortAt:serverTs(),messageSeq:0,userUnreadCount:0,adminUnreadCount:1,statusSeq:0,userStatusUnread:false};
 return ref.set(full).then(done).catch(function(err){
-  return verifyServer().then(function(ok){
-    if(ok){done();return;}
-    if(err&&err.code==='permission-denied'){
-      return ref.set({text:pend.payload,createdAt:pend.createdAt,email:pend.email}).then(done)
-        .catch(function(){return verifyServer().then(function(ok2){if(ok2)done();else fail();}).catch(fail);});
-    }
-    fail();
-  }).catch(fail);
+  // 舊 Rules 讀不存在文件也會被拒，permission-denied 時直接 fallback 舊三欄位，不先 verify
+  if(err&&err.code==='permission-denied'){
+    return ref.set({text:pend.payload,createdAt:pend.createdAt,email:pend.email}).then(done)
+      .catch(function(){return verifyServer().then(function(ok){if(ok)done();else fail();}).catch(fail);});
+  }
+  return verifyServer().then(function(ok){if(ok)done();else fail();}).catch(fail);
 });}
 // 首次提交直接 create，不先 get 不存在文件（Rules 讀取會因 resource 為空被拒）；僅已嘗試過的重試先以伺服器確認
 var flow=pend.attempted?verifyServer().then(function(ok){if(ok){done();return;}return attempt();}).catch(function(){return attempt();}):attempt();

@@ -1191,7 +1191,7 @@ test('v34 新回報舊Rules降級：完整欄位被拒後fallback舊三欄位成
     window.__calls = [];
     window.firebase = { apps: [{}], auth: () => ({ currentUser: { email: 'a@example.test', uid: 'u34' } }),
       firestore: Object.assign(() => ({ collection: () => ({ doc: id => ({
-        get: () => Promise.resolve({ exists: false, data: () => ({}) }),
+        get: () => { const e = new Error('denied'); e.code = 'permission-denied'; return Promise.reject(e); },
         set: d => { window.__calls.push({ id, d }); 
           if ('messageSeq' in d) { const e = new Error('denied'); e.code = 'permission-denied'; return Promise.reject(e); }
           return Promise.resolve(); }
