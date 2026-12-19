@@ -172,7 +172,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 /* sync status icon */
 </style>
-<link rel="stylesheet" href="../../shared/common.css?v=20261219l">
+<link rel="stylesheet" href="../../shared/common.css?v=20261219q">
 <script src="../../shared/theme-init.js?v=20261219l"></script>
 <link rel="stylesheet" href="../../../bg.css"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
 (function(){
@@ -311,8 +311,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   <nav class="list">
               </nav>
   <section class="card" id="feedback-inbox" hidden>
-  <h2>問題回報管理</h2>
-  <p id="pr-pending" class="hint"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="pr-f-type"><option value="">全部類型</option></select><select id="pr-f-status"><option value="">全部狀態</option><option>待處理</option><option>處理中</option><option>已修復</option><option>已結案</option></select><input id="pr-f-page" placeholder="計算機/頁面"><input id="pr-f-date" type="date"></div><div id="feedback-list"></div>
+  <p id="pr-pending" class="hint"></p><div class="pr-filters"><select id="pr-f-type" aria-label="依類型篩選"><option value="">全部類型</option></select><select id="pr-f-status" aria-label="依狀態篩選"><option value="">全部狀態</option><option>待處理</option><option>處理中</option><option>已修復</option><option>已結案</option></select><input id="pr-f-page" placeholder="計算機/頁面" aria-label="依頁面篩選"><input id="pr-f-date" type="date" aria-label="依日期篩選"></div><div id="feedback-list"></div>
 </section>
 </div>
 
@@ -439,27 +438,35 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
         if(snap.empty){list.textContent='目前沒有回饋。';return;}
         snap.forEach(function(doc){
           var d=doc.data(),row=document.createElement('div');
-          row.style.cssText='border-top:1px solid var(--line);padding:10px 0';
-          var meta=document.createElement('div');meta.className='hint';
+          row.className='pr-row';
+          var meta=document.createElement('div');meta.className='pr-meta';
           var parsed=window.__problemReport?window.__problemReport.parse(d.text):{type:'其他問題',body:d.text};row.dataset.type=parsed.type;row.dataset.status=d.status||'待處理';row.dataset.page=parsed.page||'';row.dataset.date=new Date(d.createdAt).toISOString().slice(0,10);meta.textContent=new Date(d.createdAt).toLocaleString('zh-TW')+(d.email?'・'+d.email:'')+'・'+parsed.type+'・'+(parsed.page||'舊回饋')+'・'+(d.status||'待處理');
-          var body=document.createElement('div');body.textContent=parsed.body||'';
+          var body=document.createElement('div');body.className='pr-body';body.textContent=parsed.body||'';
           var del=document.createElement('button');del.type='button';del.textContent='刪除';
-          del.style.cssText='margin-top:6px;color:var(--bad);border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:4px 10px;cursor:pointer';
+          del.className='pr-btn danger';
           del.addEventListener('click',function(){if(del.textContent!=='確認刪除'){del.textContent='確認刪除';return;}(function(){var b=firebase.firestore().batch();b.delete(doc.ref.collection('admin').doc('private'));b.delete(doc.ref);return b.commit();})().catch(function(){window.__saveError&&window.__saveError('刪除回饋失敗');});});
           row.appendChild(meta);row.appendChild(body);
-          if(d.reply){var rp=document.createElement('div');rp.style.cssText='margin-top:6px;padding:8px;border-left:3px solid var(--accent);background:var(--surface-2)';rp.textContent='你的回覆：'+d.reply;row.appendChild(rp);}
+          if(d.reply){var rp=document.createElement('div');rp.className='pr-reply-box';rp.textContent='你的回覆：'+d.reply;row.appendChild(rp);}
           var ta=document.createElement('textarea');ta.rows=2;ta.maxLength=1000;ta.placeholder='回覆這則回饋…';ta.value=d.reply||'';
-          ta.style.cssText='width:100%;box-sizing:border-box;margin-top:8px;background:var(--input-bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px';
+          ta.className='pr-field';ta.style.marginTop='10px';
           var send=document.createElement('button');send.type='button';send.textContent='送出回覆';
-          send.style.cssText='margin-top:6px;margin-right:8px;color:var(--accent);border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:700';
+          send.className='pr-btn';
           send.addEventListener('click',function(){doc.ref.update({reply:ta.value.trim(),replyAt:Date.now()}).catch(function(){window.__saveError&&window.__saveError('回覆送出失敗');});});
-          var st=document.createElement('select');['待處理','處理中','已修復','已結案'].forEach(function(x){var o=document.createElement('option');o.textContent=x;st.appendChild(o);});st.value=d.status||'待處理';
-          var note=document.createElement('input');note.placeholder='管理員備註（讀取中）';note.disabled=true;var noteLoaded=false,noteLoadFailed=false;doc.ref.collection('admin').doc('private').get({source:'server'}).then(function(x){note.value=x.exists?(x.data().adminNote||''):(d.adminNote||'');noteLoaded=true;note.disabled=false;note.placeholder='管理員備註';if(save)save.disabled=false;}).catch(function(){noteLoadFailed=true;note.placeholder='私人備註讀取失敗';if(window.__saveError)window.__saveError('私人備註讀取失敗，已禁止儲存以免覆蓋');});
-          var fv=document.createElement('input');fv.placeholder='修復版本';fv.value=d.fixVersion||'';
-          var save=document.createElement('button');save.type='button';save.textContent='儲存處理狀態';save.disabled=true;
+          var st=document.createElement('select');st.className='pr-field';st.setAttribute('aria-label','處理狀態');['待處理','處理中','已修復','已結案'].forEach(function(x){var o=document.createElement('option');o.textContent=x;st.appendChild(o);});st.value=d.status||'待處理';
+          var note=document.createElement('input');note.className='pr-field';note.setAttribute('aria-label','管理員私人備註');note.placeholder='管理員備註（讀取中…）';note.disabled=true;
+          var noteStatus=document.createElement('div');noteStatus.className='pr-note-status';noteStatus.setAttribute('role','status');noteStatus.textContent='私人備註讀取中，讀取完成前不能儲存，避免覆蓋既有備註。';
+          var noteRetry=document.createElement('button');noteRetry.type='button';noteRetry.className='pr-btn';noteRetry.textContent='重新讀取私人備註';noteRetry.hidden=true;
+          var noteLoaded=false,noteLoadFailed=false;
+          function loadNote(){noteLoaded=false;noteLoadFailed=false;note.disabled=true;noteRetry.hidden=true;note.placeholder='管理員備註（讀取中…）';noteStatus.className='pr-note-status';noteStatus.textContent='私人備註讀取中，讀取完成前不能儲存，避免覆蓋既有備註。';if(save)save.disabled=true;
+            doc.ref.collection('admin').doc('private').get({source:'server'}).then(function(x){note.value=x.exists?(x.data().adminNote||''):(d.adminNote||'');noteLoaded=true;note.disabled=false;note.placeholder='管理員備註（僅管理員可見）';noteStatus.textContent='私人備註已讀取，僅管理員可見。';if(save)save.disabled=false;}).catch(function(){noteLoadFailed=true;note.placeholder='私人備註讀取失敗';noteStatus.className='pr-note-status error';noteStatus.textContent='私人備註讀取失敗，已禁止儲存以免覆蓋既有備註。請檢查網路後重新讀取。';noteRetry.hidden=false;});}
+          noteRetry.addEventListener('click',loadNote);
+          var fv=document.createElement('input');fv.className='pr-field';fv.setAttribute('aria-label','修復版本');fv.placeholder='修復版本';fv.value=d.fixVersion||'';
+          var save=document.createElement('button');save.type='button';save.className='pr-btn';save.textContent='儲存處理狀態';save.disabled=true;
+          loadNote();
           save.addEventListener('click',function(){if(!noteLoaded||noteLoadFailed){if(window.__saveError)window.__saveError('私人備註尚未讀取完成，禁止儲存');return;}var b=firebase.firestore().batch();var upd={status:st.value,fixVersion:fv.value,handledAt:Date.now()};if('adminNote' in d)upd.adminNote=firebase.firestore.FieldValue.delete();b.update(doc.ref,upd);b.set(doc.ref.collection('admin').doc('private'),{adminNote:note.value,updatedAt:Date.now()});b.commit().catch(function(){window.__saveError&&window.__saveError('狀態更新失敗');});});
-          row.appendChild(st);row.appendChild(note);row.appendChild(fv);row.appendChild(save);
-          row.appendChild(ta);row.appendChild(send);row.appendChild(del);list.appendChild(row);
+          var controls=document.createElement('div');controls.className='pr-controls';controls.appendChild(st);controls.appendChild(note);controls.appendChild(fv);row.appendChild(controls);
+          row.appendChild(noteStatus);
+          var actions=document.createElement('div');actions.className='pr-actions';actions.appendChild(save);actions.appendChild(noteRetry);actions.appendChild(send);actions.appendChild(del);row.appendChild(ta);row.appendChild(actions);list.appendChild(row);
         });
       },function(){list.textContent='讀取回饋失敗。';});
     });
@@ -497,7 +504,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 </script>
 
 
-<script src="../../shared/problem-report.js?v=20261219p"></script><script>(function(){function f(){var t=document.getElementById('pr-f-type'),st=document.getElementById('pr-f-status'),pg=document.getElementById('pr-f-page'),dt=document.getElementById('pr-f-date'),rows=document.querySelectorAll('#feedback-list > div'),pending=0;rows.forEach(function(r){if(r.dataset.status==='待處理')pending++;var ok=(!t.value||r.dataset.type===t.value)&&(!st.value||r.dataset.status===st.value)&&(!pg.value||(r.dataset.page||'').includes(pg.value))&&(!dt.value||r.dataset.date===dt.value);r.style.display=ok?'':'none';});var p=document.getElementById('pr-pending');if(p)p.textContent='最近50筆中待處理：'+pending+' 件';}
+<script src="../../shared/problem-report.js?v=20261219q"></script><script>(function(){function f(){var t=document.getElementById('pr-f-type'),st=document.getElementById('pr-f-status'),pg=document.getElementById('pr-f-page'),dt=document.getElementById('pr-f-date'),rows=document.querySelectorAll('#feedback-list > div'),pending=0;rows.forEach(function(r){if(r.dataset.status==='待處理')pending++;var ok=(!t.value||r.dataset.type===t.value)&&(!st.value||r.dataset.status===st.value)&&(!pg.value||(r.dataset.page||'').includes(pg.value))&&(!dt.value||r.dataset.date===dt.value);r.style.display=ok?'':'none';});var p=document.getElementById('pr-pending');if(p)p.textContent='最近50筆中待處理：'+pending+' 件';}
 ['pr-f-type','pr-f-status','pr-f-page','pr-f-date'].forEach(function(id){var e=document.getElementById(id);if(e)e.addEventListener('input',f);});
 var sel=document.getElementById('pr-f-type');if(sel&&window.__problemReport)window.__problemReport.types.forEach(function(t){var o=document.createElement('option');o.textContent=t;sel.appendChild(o);});
 new MutationObserver(f).observe(document.getElementById('feedback-list'),{childList:true});})();</script></body>

@@ -1,6 +1,6 @@
 # ROADMAP
 ## 進行中
-- 問題回報 v26 修正中（Actions 三輪全綠待驗）
+- v27 已封存，三輪全綠 #22 #23 #24
 ## P0 穩定/資料安全
 - 覆蓋率、npm audit、記憶體洩漏/監聽器、Firebase 讀寫額度、正式版相容性、定期備份還原驗證、發布保護、Git Tag
 ## P1 管理
@@ -12,3 +12,6 @@
 - 問題回報/管理測試版 v23（Rules 結構化欄位待提案確認）
 - 三輪全綠 #12 #13 #14、根目錄清理、ESLint/fast-check/Emulator/跨裝置
 正式版 v19，未經確認不發布。
+- 問題回報管理介面優化
+- 快取版本一致性自動檢測
+- Lighthouse CI、axe-core、Link Checker

@@ -152,3 +152,25 @@ html[data-theme="dark"] .menu-order-status.kind-warning{color:#ffc65c}
 @media (prefers-color-scheme:dark){html:not([data-theme]) .menu-order-status.kind-error{color:#ff9a8f}html:not([data-theme]) .menu-order-status.kind-warning{color:#ffc65c}}
 
 .test-badge{font-size:.65rem;vertical-align:middle;padding:2px 8px;border:1px solid var(--gold);border-radius:999px;color:var(--gold)}
+
+/* v28 問題回報管理：統一欄位/按鈕、手機排版 */
+.pr-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+.pr-filters select,.pr-filters input,.pr-field{width:100%;box-sizing:border-box;background:var(--input-bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font:inherit;min-height:2.5rem}
+.pr-row{border-top:1px solid var(--line);padding:12px 0;overflow-wrap:anywhere}
+.pr-meta{font-size:.85rem;color:var(--muted);line-height:1.55}
+.pr-body{white-space:pre-wrap;line-height:1.6;margin-top:4px}
+.pr-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.pr-reply-box{margin-top:6px;padding:8px;border-left:3px solid var(--accent);background:var(--surface-2);white-space:pre-wrap}
+.pr-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.pr-btn{border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer;min-height:2.5rem;font:inherit}
+.pr-btn.danger{color:var(--bad,#b42318)}
+.pr-btn:disabled{opacity:.55;cursor:not-allowed}
+.pr-note-status{font-size:.85rem;color:var(--muted);margin-top:6px;line-height:1.5}
+.pr-note-status.error{color:#b42318}
+html[data-theme="dark"] .pr-note-status.error{color:#ff9a8f}
+@media (prefers-color-scheme:dark){html:not([data-theme]) .pr-note-status.error{color:#ff9a8f}}
+@media(max-width:719px){
+  .pr-filters{grid-template-columns:1fr 1fr}
+  .pr-controls{grid-template-columns:1fr}
+  .pr-actions .pr-btn{flex:1}
+}
