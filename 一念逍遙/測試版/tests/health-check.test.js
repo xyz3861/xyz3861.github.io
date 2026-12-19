@@ -104,6 +104,7 @@ t('v26首次不先get', pr.includes('pend.attempted?verifyServer()')&&pr.include
 t('v26待提交uid隔離', pr.includes("pending.v2:'+uid")&&pr.includes('memPending'));
 t('v27重試沿用原文判斷多筆待確認', pr.includes('y.raw===v')&&pr.includes('Array.isArray(x)'));t('v27送出鎖定輸入', pr.includes('text.disabled=true')&&pr.includes('sel.disabled=true'));
 t('v26私人備註讀取保護', src['管理員/接收的回饋/index.html'].includes('noteLoaded')&&src['管理員/接收的回饋/index.html'].includes('私人備註讀取失敗'));
+t('v29標已讀不重排', pr.includes('mySortSeen')&&pr.includes('updateBadge')&&!pr.includes('setTimeout(renderMy,0)'));
 t('v28我的問題回報', pr.includes('我的問題回報')&&pr.includes("where('email','==',user.email)")&&pr.includes('pr-badge')&&pr.includes('未讀'));
 t('v28使用者不讀私人備註', !pr.includes("collection('admin')")&&pr.includes('delete d.adminNote'));
 t('v28按鈕遮擋改善', pr.includes('safe-area-inset-bottom')&&pr.includes('padding-bottom:84px'));

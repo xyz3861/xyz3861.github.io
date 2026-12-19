@@ -834,8 +834,10 @@ test('v29 我的回報：未讀優先、分頁不誤標已讀、登出重設徽�
   const seen = await page.evaluate(() => JSON.parse(localStorage.getItem('test:problemReport.seen.v2:u29') || '{}'));
   expect(seen.r0).toBe(5000);
   expect(Object.keys(seen).length).toBeLessThanOrEqual(20);
+  await expect(page.locator('#pr-badge')).toBeHidden();
   await page.click('#pr-my-more');
   await expect(page.locator('.pr-my-item')).toHaveCount(25);
+  await expect(page.locator('.pr-my-item').first()).toHaveAttribute('data-report-id', 'r0');
   // 登出：徽章與 aria-label 完整重設
   await page.evaluate(() => window.__authCb(null));
   await expect(page.locator('#pr-badge')).toBeHidden();

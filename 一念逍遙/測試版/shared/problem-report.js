@@ -10,19 +10,21 @@ var sel=panel.querySelector('#pr-type');TYPES.forEach(function(t){var o=document
 
 // 我的問題回報：僅查 email==本人 主文件；絕不讀 admin/private，舊 adminNote 不顯示
 // 已讀以「每筆 id -> 已看更新時間」保存，未顯示分頁絕不標已讀；未讀優先排序
-var myUnsub=null,myUid=null,myItems=[],myShown=20,frozenSeen=null;
+var myUnsub=null,myUid=null,myItems=[],myShown=20,mySortSeen=null;
 function seenKey(uid){return 'test:problemReport.seen.v2:'+uid;}
 function getSeenMap(uid){try{var x=JSON.parse(localStorage.getItem(seenKey(uid))||'null');if(x&&typeof x==='object')return x;var old=Number(localStorage.getItem('test:problemReport.seen.v1:'+uid))||0;return old?{'__baseline':old}:{};}catch(e){return {};}}
 function updAt(d){return Math.max(d.replyAt||0,d.handledAt||0);}
 function isUnread(d,seen){var u=updAt(d);return u>0&&u>Math.max(seen[d.id]||0,seen.__baseline||0);}
 function sortedMy(seen){return myItems.slice().sort(function(a,b){var ua=isUnread(a,seen)?1:0,ub=isUnread(b,seen)?1:0;if(ua!==ub)return ub-ua;if(ua&&ub)return updAt(b)-updAt(a);return (b.createdAt||0)-(a.createdAt||0);});}
 function resetBadge(){var badge=btn.querySelector('#pr-badge');badge.textContent='';badge.style.display='none';btn.setAttribute('aria-label','問題回報');}
+// 徽章依實際已讀計算；列表排序/未讀標籤用開啟當下快照，標已讀後不重排以免未讀筆跳走
+function updateBadge(){if(!myUid){resetBadge();return;}var seen=getSeenMap(myUid),unread=myItems.filter(function(d){return isUnread(d,seen);}).length,badge=btn.querySelector('#pr-badge');badge.textContent=unread?String(unread):'';badge.style.display=unread?'inline-block':'none';btn.setAttribute('aria-label','問題回報'+(unread?'，'+unread+' 則未讀更新':''));}
 function renderMy(){
   var box=panel.querySelector('#pr-my-list');
   if(!myUid){box.textContent='登入後可查看自己的回報。';resetBadge();return;}
-  var seen=frozenSeen||getSeenMap(myUid),actual=getSeenMap(myUid),list=sortedMy(seen),unread=list.filter(function(d){return isUnread(d,actual);}).length,badge=btn.querySelector('#pr-badge');
-  badge.textContent=unread?String(unread):'';badge.style.display=unread?'inline-block':'none';
-  btn.setAttribute('aria-label','問題回報'+(unread?'，'+unread+' 則未讀更新':''));
+  if(!mySortSeen)mySortSeen=getSeenMap(myUid);
+  var seen=mySortSeen,list=sortedMy(seen);
+  updateBadge();
   box.innerHTML='';
   if(!list.length){box.textContent='目前沒有回報紀錄。';return;}
   list.slice(0,myShown).forEach(function(d){
@@ -35,28 +37,29 @@ function renderMy(){
     if(d.reply){var rp=document.createElement('div');rp.className='pr-my-reply';rp.textContent='管理員回覆：'+d.reply;item.appendChild(rp);}
     box.appendChild(item);
   });
-  if(list.length>myShown){var more=document.createElement('button');more.type='button';more.id='pr-my-more';more.textContent='顯示更多（已顯示 '+myShown+' / '+list.length+' 筆）';more.onclick=function(){myShown+=20;renderMy();markSeen();setTimeout(renderMy,0);};box.appendChild(more);}
+  if(list.length>myShown){var more=document.createElement('button');more.type='button';more.id='pr-my-more';more.textContent='顯示更多（已顯示 '+myShown+' / '+list.length+' 筆）';more.onclick=function(){myShown+=20;renderMy();markSeen();updateBadge();};box.appendChild(more);}
 }
 // 只標記目前實際顯示的筆數
-function markSeen(){if(!myUid)return;var seen=getSeenMap(myUid),list=sortedMy(seen).slice(0,myShown),changed=false;list.forEach(function(d){var u=updAt(d);if(u>(seen[d.id]||0)){seen[d.id]=u;changed=true;}});if(changed)try{localStorage.setItem(seenKey(myUid),JSON.stringify(seen));}catch(e){}var unread=myItems.filter(function(d){return isUnread(d,seen);}).length,badge=btn.querySelector('#pr-badge');badge.textContent=unread?String(unread):'';badge.style.display=unread?'inline-block':'none';btn.setAttribute('aria-label','問題回報'+(unread?'，'+unread+' 則未讀更新':''));}
+function markSeen(){if(!myUid)return;var seen=getSeenMap(myUid),list=sortedMy(mySortSeen||seen).slice(0,myShown),changed=false;list.forEach(function(d){var u=updAt(d);if(u>(seen[d.id]||0)){seen[d.id]=u;changed=true;}});if(changed)try{localStorage.setItem(seenKey(myUid),JSON.stringify(seen));}catch(e){}}
 function watchMy(){
   if(!window.firebase||!firebase.apps.length||!firebase.auth().onAuthStateChanged){setTimeout(watchMy,500);return;}
   firebase.auth().onAuthStateChanged(function(user){
     if(myUnsub){myUnsub();myUnsub=null;}
-    myItems=[];myShown=20;frozenSeen=null;myUid=user?user.uid:null;renderMy();
+    myItems=[];myShown=20;mySortSeen=null;myUid=user?user.uid:null;renderMy();
     if(!user||!user.email){resetBadge();return;}
     var uid=user.uid;
     // 單一監聽（已移除舊 feedback-my-replies 重複監聽）；上限 200 筆避免無界讀取
     myUnsub=firebase.firestore().collection('feedback-test').where('email','==',user.email).limit(200).onSnapshot(function(snap){
       if(myUid!==uid)return;
       myItems=[];snap.forEach(function(doc){var d=doc.data();delete d.adminNote;d.id=doc.id;myItems.push(d);});
+      if(panel.hidden)mySortSeen=null;
       renderMy();
-      if(!panel.hidden){markSeen();setTimeout(renderMy,0);}
+      if(!panel.hidden){markSeen();updateBadge();}
     },function(){var box=panel.querySelector('#pr-my-list');if(box&&myUid===uid)box.textContent='讀取自己的回報失敗，請稍後再試。';});
   });
 }
 watchMy();
-btn.onclick=function(){panel.hidden=!panel.hidden;if(!panel.hidden){frozenSeen=getSeenMap(myUid);renderMy();markSeen();}else frozenSeen=null;};panel.querySelector('#pr-cancel').onclick=function(){panel.hidden=true;frozenSeen=null;};
+btn.onclick=function(){panel.hidden=!panel.hidden;if(!panel.hidden){mySortSeen=null;renderMy();markSeen();updateBadge();}};panel.querySelector('#pr-cancel').onclick=function(){panel.hidden=true;};
 var sending=false,memPending={};
 function newId(){return (window.crypto&&window.crypto.randomUUID)?window.crypto.randomUUID():'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,12);}
 // 待提交依 uid 隔離；localStorage 失敗時保留記憶體副本供同頁重試
