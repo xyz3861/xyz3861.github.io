@@ -888,7 +888,7 @@ test('UI併入 問題回報面板：點外/再點按鈕/Esc收合、內部不誤
     await page.click('#pr-btn');
     await expect(page.locator('#pr-panel')).toBeVisible();
     await expect(page.locator('#pr-btn')).toHaveAttribute('aria-expanded', 'true');
-    await page.selectOption('#pr-type', '登入問題');
+    await page.selectOption('#pr-type', '帳號或登入問題');
     await page.fill('#pr-text', '草稿不要消失');
     // 內部點擊不誤觸收合（含會重繪的顯示更多）
     await page.click('#pr-panel h3');
@@ -897,15 +897,17 @@ test('UI併入 問題回報面板：點外/再點按鈕/Esc收合、內部不誤
     await expect(page.locator('#pr-panel')).toBeVisible();
     const seenBefore = await page.evaluate(() => localStorage.getItem('test:problemReport.seen.v2:u-ui'));
     // 點外收合：草稿/類型保留、不送出、不清除、不多標已讀
-    await page.click('h1');
+    await expect(page.locator('#pr-overlay')).toBeVisible();
+    await page.mouse.click(20, 20);
     await expect(page.locator('#pr-panel')).toBeHidden();
+    await expect(page.locator('#pr-overlay')).toBeHidden();
     await expect(page.locator('#pr-btn')).toHaveAttribute('aria-expanded', 'false');
     expect(await page.evaluate(() => localStorage.getItem('test:problemReport.seen.v2:u-ui'))).toBe(seenBefore);
     expect(await page.evaluate(() => Object.keys(localStorage).filter(k => k.includes('problemReport.pending')))).toEqual([]);
     await page.click('#pr-btn');
     await expect(page.locator('#pr-panel')).toBeVisible();
     await expect(page.locator('#pr-text')).toHaveValue('草稿不要消失');
-    await expect(page.locator('#pr-type')).toHaveValue('登入問題');
+    await expect(page.locator('#pr-type')).toHaveValue('帳號或登入問題');
     await expect(page.locator('#pr-note')).toHaveText('');
     // Esc 收合，草稿仍在
     await page.keyboard.press('Escape');
@@ -917,7 +919,7 @@ test('UI併入 問題回報面板：點外/再點按鈕/Esc收合、內部不誤
     await expect(page.locator('#pr-panel')).toBeHidden();
     await page.click('#pr-btn');
     await expect(page.locator('#pr-text')).toHaveValue('草稿不要消失');
-    await expect(page.locator('#pr-type')).toHaveValue('登入問題');
+    await expect(page.locator('#pr-type')).toHaveValue('帳號或登入問題');
   }
 });
 
@@ -1017,4 +1019,44 @@ test('UI併入 手機側欄：左緣右滑開、左滑關、遮罩關、漢堡�
   await expect(backdrop).not.toHaveClass(/show/);
   const tx = await sidebar.evaluate(el => el.getBoundingClientRect().left);
   expect(tx).toBe(0);
+});
+
+
+test('v31 問題類型七項預設請選擇、未選不得送出、透明遮罩阻擋背景連結、共用下拉樣式', async ({ page }) => {
+  for (const vp of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(vp);
+    await page.goto(BASE);
+    const before = page.url();
+    await page.click('#pr-btn');
+    await expect(page.locator('#pr-overlay')).toBeVisible();
+    const opts = await page.locator('#pr-type option').allTextContents();
+    expect(opts).toEqual(['請選擇問題類型','計算結果錯誤','資料或數值錯誤','儲存或同步異常','畫面或操作問題','帳號或登入問題','功能建議','其他問題']);
+    await expect(page.locator('#pr-type')).toHaveValue('');
+    await expect(page.locator('#pr-type')).toHaveClass(/pr-select/);
+    const style = await page.locator('#pr-type').evaluate(el => { const c = getComputedStyle(el); return { radius: c.borderRadius, appearance: c.appearance, cursor: c.cursor }; });
+    expect(style.radius).toBe('10px'); expect(style.appearance).toBe('none'); expect(style.cursor).toBe('pointer');
+    await page.fill('#pr-text', '未選類型草稿');
+    await page.click('#pr-send');
+    await expect(page.locator('#pr-note')).toHaveText('請先選擇問題類型。');
+    await expect(page.locator('#pr-panel')).toBeVisible();
+    // 點背景第一張工具卡位置：只關閉，不跳轉、不觸發連結
+    const card = page.locator('.list a.tool').first();
+    const box = await card.boundingBox();
+    await page.mouse.click(box.x + Math.min(30, box.width / 2), box.y + Math.min(20, box.height / 2));
+    await expect(page.locator('#pr-panel')).toBeHidden();
+    expect(page.url()).toBe(before);
+    await page.click('#pr-btn');
+    await expect(page.locator('#pr-text')).toHaveValue('未選類型草稿');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#pr-panel')).toBeHidden();
+  }
+  // 深淺色下拉 color-scheme
+  for (const theme of ['light', 'dark']) {
+    await page.goto(BASE);
+    await page.evaluate(t => localStorage.setItem('test:shuaguai.theme.v1', t), theme);
+    await page.reload();
+    await page.click('#pr-btn');
+    expect(await page.locator('#pr-type').evaluate(el => getComputedStyle(el).colorScheme)).toBe(theme);
+    await page.keyboard.press('Escape');
+  }
 });

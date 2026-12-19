@@ -1,6 +1,6 @@
 /* 一念逍遙測試版共用元件樣式
    公告欄 / 側邊導覽 / 登入與同步圖示 / 儲存方案
-   修改共用介面只需改本檔；各頁引用 shared/common.css?v=20261219t */
+   修改共用介面只需改本檔；各頁引用 shared/common.css?v=20261219u */
 
 /* ===== 公告欄 ===== */
 /* 公告專用變數（亮/暗，不受各頁主題變數影響） */
@@ -188,3 +188,14 @@ html[data-theme="dark"] .pr-note-status.error{color:#ff9a8f}
   .sidebar,.side-backdrop{touch-action:pan-y}
 }
 @media (prefers-reduced-motion:reduce){.sidebar,.side-backdrop{transition:none}}
+
+/* v31 問題回報共用下拉選單（沿用計算機 .field select 樣式） */
+.pr-select,.pr-filters select,.pr-controls select{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background-color:var(--input-bg);color:var(--ink);padding:9px 30px 9px 10px;font:inherit;font-size:1rem;font-weight:500;line-height:1.4;min-height:2.5rem;appearance:none;-webkit-appearance:none;cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 18px) 55%,calc(100% - 12px) 55%;background-size:6px 6px;background-repeat:no-repeat}
+.pr-select:hover,.pr-filters select:hover,.pr-controls select:hover{border-color:var(--accent)}
+.pr-select:focus-visible,.pr-filters select:focus-visible,.pr-controls select:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+.pr-select:disabled,.pr-filters select:disabled,.pr-controls select:disabled{opacity:.55;cursor:not-allowed}
+.pr-select option,.pr-filters select option,.pr-controls select option{background:var(--surface);color:var(--ink)}
+.pr-select option:checked,.pr-filters select option:checked,.pr-controls select option:checked{background:var(--surface-2);color:var(--accent)}
+html[data-theme="dark"] .pr-select,html[data-theme="dark"] .pr-filters select,html[data-theme="dark"] .pr-controls select{color-scheme:dark}
+html[data-theme="light"] .pr-select,html[data-theme="light"] .pr-filters select,html[data-theme="light"] .pr-controls select{color-scheme:light}
+@media (prefers-color-scheme:dark){html:not([data-theme]) .pr-select,html:not([data-theme]) .pr-filters select,html:not([data-theme]) .pr-controls select{color-scheme:dark}}

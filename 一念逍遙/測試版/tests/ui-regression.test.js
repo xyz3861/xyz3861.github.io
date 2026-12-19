@@ -130,7 +130,7 @@ t('側欄左緣手勢與方向鎖定', sidebarJs.includes('EDGE=28') && sidebarJ
 t('側欄手勢避開輸入/橫滑容器', sidebarJs.includes('interactive(e.target)') && sidebarJs.includes('hScrollable(e.target)'));
 t('側欄拖曳後抑制合成click', sidebarJs.includes('suppressClickUntil'));
 const prJs = fs.readFileSync(path.join(BASE, 'shared/problem-report.js'), 'utf8');
-t('問題回報點外/Esc收合', prJs.includes('closePanel') && prJs.includes("e.key!=='Escape'") && prJs.includes('panel.contains(e.target)'));
+t('問題回報點外/Esc收合', prJs.includes('closePanel') && prJs.includes("e.key==='Escape'") && prJs.includes('overlay.addEventListener'));
 t('問題回報三角形紅色亮暗', prJs.includes('#pr-btn .pr-warn{color:#B91C1C}') && prJs.includes('#F87171'));
 
 console.log(`通過 ${pass} / 失敗 ${fail} / 總計 ${pass + fail}`);
