@@ -151,7 +151,9 @@ const wf36=fs.readFileSync(path.join(BASE,'tests/emulator/github-actions.yml'),'
 const run36=fs.readFileSync(path.join(BASE,'tests/emulator/run.sh'),'utf8');
 t('v36 UI workers=2 fullyParallel', fs.readFileSync(path.join(BASE,'tests/playwright.config.js'),'utf8').includes('workers: 2, fullyParallel: true'));
 t('v36 cross獨立Emulator分片隔離', run36.includes('demo-yinian-s1')&&run36.includes('demo-yinian-s2')&&run36.includes('--shard=1/2')&&run36.includes('firebase-dialogue-shard'));
-t('v36三輪九Job與彙總', wf36.includes("fromJSON('[1,2,3]')")&&wf36.includes('驗收彙總')&&wf36.includes('test-failure-records-round'));
+t('v36三輪十八Job與彙總', wf36.includes("fromJSON('[1,2,3]')")&&wf36.includes('驗收彙總')&&wf36.includes('needs: [checks, ui, cross]')&&wf36.includes('test-failure-records-ui-round')&&wf36.includes('test-failure-records-cross-round'));
+t('v36 UI/cross拆獨立Job', wf36.includes('test (ui, round')&&wf36.includes('test (cross, round')&&(wf36.match(/setup-java/g)||[]).length===1&&(wf36.match(/npm run lint/g)||[]).length===1&&(wf36.match(/npm audit --audit-level/g)||[]).length===1);
+t('v36 Node與Rules每輪chromium', wf36.includes('Node 自動化測試（含 fast-check，每輪 chromium 執行）')&&wf36.includes('Firebase Emulator Rules 測試（每輪 chromium 執行）'));
 t('v36快取與concurrency', wf36.includes('cache: npm')&&wf36.includes('ms-playwright')&&wf36.includes('manual-acceptance-'));
 t('v36 npm audit僅報告', wf36.includes('continue-on-error: true')&&wf36.includes('npm audit'));
 t('v36 cross fullyParallel分片workers=1', fs.readFileSync(path.join(BASE,'tests/emulator/playwright.config.js'),'utf8').includes('workers: 1, fullyParallel: true'));
