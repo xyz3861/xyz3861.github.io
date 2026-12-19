@@ -17,7 +17,7 @@ for (const [rel, s] of Object.entries(src)) {
   t(rel + ' JS語法', ok);
   const ids = [...s.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
   t(rel + ' 無重複id', new Set(ids).size === ids.length);
-  t(rel + ' 共用CSS快取版本統一', s.includes('common.css?v=20261219v'));
+  t(rel + ' 共用CSS快取版本統一', s.includes('common.css?v=20261219w'));
   t(rel + ' 無Storage.prototype覆寫', !s.includes('Storage.prototype'));
   t(rel + ' 無eval/document.write', !/eval\(|document\.write/.test(s));
   // 測試版資料隔離：不得出現正式集合寫入（users/ 需排除 users-test）
@@ -100,7 +100,7 @@ t('問題回報透明遮罩阻擋背景', pr.includes('pr-overlay')&&pr.includes
 t('問題回報下拉共用樣式', css.includes('.pr-select,.pr-filters select')&&css.includes('color-scheme:dark')&&pr.includes('class="pr-select"'));
 t('問題回報防重複', pr.includes('randomUUID')&&pr.includes('pending')&&pr.includes('sending'));
 t('問題回報不收集方案', !pr.includes('presets')&&pr.includes('不會附帶方案內容'));
-for(const rel of Object.keys(formalHref)) t(rel+' 問題回報載入', src[rel].includes('problem-report.js?v=20261219u'));
+for(const rel of Object.keys(formalHref)) t(rel+' 問題回報載入', src[rel].includes('problem-report.js?v=20261219w'));
 t('管理改名', src['管理員/接收的回饋/index.html'].includes('問題回報管理')&&src['管理員/index.html'].includes('返回正式版'));
 t('管理狀態篩選', ['待處理','處理中','已修復','已結案','pr-f-type','adminNote','fixVersion'].every(x=>src['管理員/接收的回饋/index.html'].includes(x)));
 t('v26首次不先get', pr.includes('pend.attempted?verifyServer()')&&pr.includes("get({source:'server'})"));
@@ -110,7 +110,7 @@ t('v26私人備註讀取保護', src['管理員/接收的回饋/index.html'].inc
 t('v29標已讀不重排', pr.includes('mySortSeen')&&pr.includes('updateBadge')&&!pr.includes('setTimeout(renderMy,0)'));
 t('v28我的問題回報', pr.includes('我的問題回報')&&pr.includes("where('email','==',user.email)")&&pr.includes('pr-badge')&&pr.includes('未讀'));
 t('v28使用者不讀私人備註', !pr.includes("collection('admin')")&&pr.includes('delete d.adminNote'));
-t('v28按鈕遮擋改善', pr.includes('safe-area-inset-bottom')&&pr.includes('padding-bottom:84px'));
+t('v28按鈕遮擋改善', pr.includes('safe-area-inset-bottom')&&pr.includes('padding-bottom:calc(76px')&&pr.includes('body:has(.jump-btn)'));
 const adminPage=src['管理員/接收的回饋/index.html'];
 t('v28管理去重標題', (adminPage.match(/<h2>問題回報管理<\/h2>/g)||[]).length===0);
 t('v28管理統一風格手機', css.includes('.pr-filters')&&css.includes('.pr-controls')&&css.includes('@media(max-width:719px)')&&adminPage.includes('pr-filters'));

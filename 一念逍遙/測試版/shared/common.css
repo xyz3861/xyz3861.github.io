@@ -1,6 +1,6 @@
 /* 一念逍遙測試版共用元件樣式
    公告欄 / 側邊導覽 / 登入與同步圖示 / 儲存方案
-   修改共用介面只需改本檔；各頁引用 shared/common.css?v=20261219u */
+   修改共用介面只需改本檔；各頁引用 shared/common.css?v=20261219w */
 
 /* ===== 公告欄 ===== */
 /* 公告專用變數（亮/暗，不受各頁主題變數影響） */
@@ -199,3 +199,14 @@ html[data-theme="dark"] .pr-note-status.error{color:#ff9a8f}
 html[data-theme="dark"] .pr-select,html[data-theme="dark"] .pr-filters select,html[data-theme="dark"] .pr-controls select{color-scheme:dark}
 html[data-theme="light"] .pr-select,html[data-theme="light"] .pr-filters select,html[data-theme="light"] .pr-controls select{color-scheme:light}
 @media (prefers-color-scheme:dark){html:not([data-theme]) .pr-select,html:not([data-theme]) .pr-filters select,html:not([data-theme]) .pr-controls select{color-scheme:dark}}
+
+
+/* v32 右下角浮動按鈕統一堆疊：問題回報在下、頁面浮動按鈕在上，間距12px，保留安全距離 */
+:root{--float-right:calc(12px + env(safe-area-inset-right,0px));--float-bottom:calc(12px + env(safe-area-inset-bottom,0px));--float-btn-h:40px;--float-gap:12px}
+.jump-btn{display:none}
+@media (max-width:719px){
+  .jump-btn{display:inline-flex;align-items:center;justify-content:center;position:fixed;right:var(--float-right);bottom:calc(var(--float-bottom) + var(--float-btn-h) + var(--float-gap));z-index:40;height:var(--float-btn-h);min-height:var(--float-btn-h);max-height:var(--float-btn-h);box-sizing:border-box;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:0 14px;font:inherit;font-weight:800;line-height:1;box-shadow:0 4px 16px rgba(0,0,0,.25);cursor:pointer}
+  .jump-menu{position:fixed;right:var(--float-right);bottom:calc(var(--float-bottom) + (var(--float-btn-h) + var(--float-gap)) * 2);z-index:40;max-height:calc(100dvh - var(--float-bottom) - (var(--float-btn-h) + var(--float-gap)) * 2 - 12px);overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 8px 24px rgba(0,0,0,.3);display:flex;flex-direction:column;min-width:150px}
+  .jump-menu[hidden]{display:none}
+  .jump-menu button{background:none;border:none;color:var(--ink);text-align:left;padding:10px 12px;font:inherit;font-size:.95rem;font-weight:700;cursor:pointer;border-radius:8px}
+}

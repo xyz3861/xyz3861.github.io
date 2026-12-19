@@ -133,6 +133,8 @@ const prJs = fs.readFileSync(path.join(BASE, 'shared/problem-report.js'), 'utf8'
 t('問題回報點外/Esc收合', prJs.includes('closePanel') && prJs.includes("e.key==='Escape'") && prJs.includes('overlay.addEventListener'));
 t('問題回報三角形紅色亮暗', prJs.includes('#pr-btn .pr-warn{color:#B91C1C}') && prJs.includes('#F87171'));
 
+t('v32浮動按鈕統一堆疊12px安全距離', css.includes('--float-gap:12px')&&css.includes('env(safe-area-inset-bottom')&&css.includes('.jump-btn{display:inline-flex')&&prJs.includes('height:var(--float-btn-h,40px)'));
+
 console.log(`通過 ${pass} / 失敗 ${fail} / 總計 ${pass + fail}`);
 if (failures.length) console.log('失敗項目:\n- ' + failures.join('\n- '));
 process.exit(fail ? 1 : 0);

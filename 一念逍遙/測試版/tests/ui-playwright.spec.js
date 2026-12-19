@@ -3,12 +3,12 @@
 // 執行方式（在 tests/ 目錄）：
 //   npm install            # 安裝 @playwright/test（devDependency）
 //   npx playwright install chromium
-//   BASE_URL=https://xyz3861.github.io/一念逍遙/測試版/ npx playwright test ui-playwright.spec.js
-// 本機靜態伺服器亦可：先在測試版目錄起 server，再把 BASE_URL 指過去。
+//   npx playwright test ui-playwright.spec.js（playwright.config.js 自動起本機靜態伺服器測本次 checkout）
+// 如需測線上站，可另設 BASE_URL=https://xyz3861.github.io/一念逍遙/測試版/
 // 注意：以訪客（未登入）身分操作，方案只存本機 test:guest 命名空間，不碰雲端資料。
 const { test, expect } = require('@playwright/test');
 
-const BASE = (process.env.BASE_URL || 'https://xyz3861.github.io/一念逍遙/測試版/').replace(/\/?$/, '/');
+const BASE = (process.env.BASE_URL || 'http://127.0.0.1:4173/' + encodeURIComponent('一念逍遙') + '/' + encodeURIComponent('測試版') + '/').replace(/\/?$/, '/');
 const CALCS = ['刷怪計算機', '萬妖果計算機', '星痕計算機', '寵物計算機'];
 const SPECIAL_NAMES = ['錯誤', '失敗', '無效', '請輸入', '再按一次', '確認取代', '一般中文', 'English', '123', '😀🎉'];
 
@@ -1059,4 +1059,52 @@ test('v31 問題類型七項預設請選擇、未選不得送出、透明遮罩�
     expect(await page.locator('#pr-type').evaluate(el => getComputedStyle(el).colorScheme)).toBe(theme);
     await page.keyboard.press('Escape');
   }
+});
+
+
+test('v32 右下角浮動按鈕：全頁不重疊、刷怪垂直間距12px、安全距離、深淺色與桌面', async ({ page }) => {
+  const paths = ['', '刷怪計算機/', '萬妖果計算機/', '星痕計算機/', '寵物計算機/', '管理員/', '管理員/公告設定/', '管理員/接收的回饋/'];
+  const overlap = (a, b) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+  for (const theme of ['light', 'dark']) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const path of paths) {
+      await page.goto(BASE + path.split('/').map(encodeURIComponent).join('/'));
+      await page.evaluate(t => localStorage.setItem('test:shuaguai.theme.v1', t), theme);
+      await page.reload();
+      await expect(page.locator('#pr-btn')).toBeVisible();
+      const pr = await page.locator('#pr-btn').boundingBox();
+      expect(Math.round(pr.height), path + ' pr height').toBe(40);
+      expect(Math.round(390 - pr.x - pr.width), path + ' pr right').toBe(12);
+      expect(Math.round(844 - pr.y - pr.height), path + ' pr bottom').toBe(12);
+      const jump = page.locator('#jump-btn');
+      if (path === '刷怪計算機/') {
+        await expect(jump).toBeVisible();
+        const jb = await jump.boundingBox();
+        expect(Math.round(jb.height)).toBe(40);
+        expect(Math.round(390 - jb.x - jb.width)).toBe(12);
+        expect(Math.round(pr.y - (jb.y + jb.height)), 'jump/pr gap').toBe(12);
+        expect(overlap(pr, jb)).toBe(false);
+        await jump.click();
+        await expect(page.locator('#jump-menu')).toBeVisible();
+        const menu = await page.locator('#jump-menu').boundingBox();
+        expect(Math.round(jb.y - (menu.y + menu.height)), 'menu/jump gap').toBe(12);
+        expect(overlap(menu, jb)).toBe(false);
+        expect(overlap(menu, pr)).toBe(false);
+        await page.click('#pr-btn');
+        await expect(page.locator('#pr-panel')).toBeVisible();
+        const panel = await page.locator('#pr-panel').boundingBox();
+        expect(Math.round(jb.y - (panel.y + panel.height)), 'panel/jump gap').toBe(12);
+        await page.keyboard.press('Escape');
+      } else {
+        await expect(jump).toHaveCount(0);
+      }
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(BASE + encodeURIComponent('刷怪計算機') + '/');
+  await expect(page.locator('#jump-btn')).toBeHidden();
+  await expect(page.locator('#pr-btn')).toBeVisible();
+  const pr = await page.locator('#pr-btn').boundingBox();
+  expect(Math.round(1280 - pr.x - pr.width)).toBe(12);
+  expect(Math.round(800 - pr.y - pr.height)).toBe(12);
 });
