@@ -585,7 +585,7 @@ test('v26 問題回報 Emulator 整合：首次/重試/隔離/私人備註/批�
   await m.page.goto(base + encodeURIComponent('管理員') + '/' + encodeURIComponent('接收的回饋') + '/');
   await signIn(m.page, admin);
   await expect(m.page.locator('#feedback-list')).toContainText('v26整合回報', { timeout: 30000 });
-  const noteInput = m.page.locator('#feedback-list input[placeholder="管理員備註"]').first();
+  const noteInput = m.page.locator('#feedback-list input[aria-label="管理員私人備註"]').first();
   await expect(noteInput).toBeEnabled({ timeout: 30000 });
   await noteInput.fill('私人備註v26');
   await m.page.getByRole('button', { name: '儲存處理狀態' }).first().click();
