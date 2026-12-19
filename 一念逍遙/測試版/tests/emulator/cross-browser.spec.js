@@ -546,3 +546,60 @@ test(`${calc.name} 關閉頁面後重新登入：同裝置與新裝置資料皆�
   await a.context.close(); await b.context.close();
 });
 }
+
+// v26 問題回報真實網站 + Emulator 整合：首次提交、重試沿用、帳號隔離、私人備註、批次刪除無孤立
+async function verifyEmail(uid) {
+  const r = await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:update`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+    body: JSON.stringify({ localId: uid, emailVerified: true }),
+  });
+  if (!r.ok) throw new Error('設定 emailVerified 失敗 HTTP ' + r.status + ' ' + await r.text());
+}
+async function emuFeedbackDocs() {
+  const r = await fetch(`${FS}/v1/projects/${PROJECT}/databases/(default)/documents/feedback-test?pageSize=50`,
+    { headers: { Authorization: 'Bearer owner' } });
+  if (!r.ok) throw new Error('列 feedback-test 失敗 HTTP ' + r.status);
+  const j = await r.json();
+  return (j.documents || []).map(d => ({ name: d.name, fields: decodeFields(d.fields || {}) }));
+}
+test('v26 問題回報 Emulator 整合：首次/重試/隔離/私人備註/批次刪除', async ({ browser }) => {
+  const alice = await makeUser('alice@example.test'); await verifyEmail(alice.uid);
+  const admin = await makeUser('jerry10655156@gmail.com'); await verifyEmail(admin.uid);
+  const a = await newDevice(browser);
+  await a.page.goto(base); await signIn(a.page, alice);
+  await a.page.click('#pr-btn');
+  await a.page.selectOption('#pr-type', '儲存或同步異常');
+  await a.page.fill('#pr-text', 'v26整合回報');
+  await a.page.click('#pr-send');
+  await expect(a.page.locator('#pr-note')).toHaveText('已送出，謝謝回報！', { timeout: 30000 });
+  let docs = await emuFeedbackDocs();
+  expect(docs.length).toBe(1);
+  expect(docs[0].fields.email).toBe('alice@example.test');
+  expect(docs[0].fields.text).toContain('v26整合回報');
+  const docId = docs[0].name.split('/').pop();
+  expect(docId.startsWith(alice.uid + '-')).toBe(true);
+  // 待提交已清除（uid 隔離 key）
+  expect(await a.page.evaluate(u => localStorage.getItem('test:problemReport.pending.v2:' + u), alice.uid)).toBeNull();
+  // 管理員：寫私人備註（批次）後批次刪除，主文件與子文件皆不存在
+  const m = await newDevice(browser);
+  await m.page.goto(base + encodeURIComponent('管理員') + '/' + encodeURIComponent('接收的回饋') + '/');
+  await signIn(m.page, admin);
+  await expect(m.page.locator('#feedback-list')).toContainText('v26整合回報', { timeout: 30000 });
+  const noteInput = m.page.locator('#feedback-list input[placeholder="管理員備註"]').first();
+  await expect(noteInput).toBeEnabled({ timeout: 30000 });
+  await noteInput.fill('私人備註v26');
+  await m.page.getByRole('button', { name: '儲存處理狀態' }).first().click();
+  await expect.poll(async () => {
+    const r = await fetch(`${FS}/v1/projects/${PROJECT}/databases/(default)/documents/feedback-test/${docId}/admin/private`,
+      { headers: { Authorization: 'Bearer owner' } });
+    return r.status;
+  }, { timeout: 30000 }).toBe(200);
+  const delBtn = m.page.getByRole('button', { name: '刪除' }).first();
+  await delBtn.click();
+  await m.page.getByRole('button', { name: '確認刪除' }).first().click();
+  await expect.poll(async () => (await emuFeedbackDocs()).length, { timeout: 30000 }).toBe(0);
+  const orphan = await fetch(`${FS}/v1/projects/${PROJECT}/databases/(default)/documents/feedback-test/${docId}/admin/private`,
+    { headers: { Authorization: 'Bearer owner' } });
+  expect(orphan.status).toBe(404);
+  await a.context.close(); await m.context.close();
+});

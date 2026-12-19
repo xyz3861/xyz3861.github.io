@@ -752,24 +752,43 @@ test('v19 離線取消排序不標已同步不更新時間、連線取消亦然�
   expect(await lastSyncAt(page, 'uidA')).toBeGreaterThan(syncedAt);
 });
 
-test('問題回報實際操作：連點防重複、冪等文件、未登入提示', async ({ page }) => {
+test('問題回報實際操作：首次直接create、連點防重複、失敗重試沿用ID、獨立回報新ID、未登入提示', async ({ page }) => {
   await page.goto(BASE);
   await page.click('#pr-btn');
   await expect(page.locator('#pr-panel')).toBeVisible();
   await page.selectOption('#pr-type', '計算結果錯誤');
   await page.fill('#pr-text', '測試回報內容');
   await page.evaluate(() => {
-    window.__prCalls = [];
+    window.__prCalls = []; window.__prGets = 0; window.__prFailFirst = true;
     window.firebase = { apps: [{}], auth: () => ({ currentUser: { email: 'a@example.test', uid: 'u1' } }),
-      firestore: () => ({ collection: () => ({ doc: id => ({ set: d => { window.__prCalls.push({ id, d }); return new Promise(r => setTimeout(r, 300)); } }) }) }) };
+      firestore: () => ({ collection: () => ({ doc: id => ({
+        get: opts => { window.__prGets++; window.__prGetOpts = opts;
+          const c = window.__prCalls.find(x => x.id === id && x.ok);
+          return Promise.resolve(c ? { exists: true, data: () => c.d } : { exists: false, data: () => ({}) }); },
+        set: d => { const rec = { id, d, ok: false }; window.__prCalls.push(rec);
+          return new Promise((res, rej) => setTimeout(() => {
+            if (window.__prFailFirst) { window.__prFailFirst = false; rej(new Error('net')); }
+            else { rec.ok = true; res(); }
+          }, 200)); }
+      }) }) }) };
   });
+  // 首次：直接 set 不先 get；連點只一筆；失敗後 verifyServer 查無
   await page.click('#pr-send'); await page.click('#pr-send', { force: true }).catch(() => {});
-  await expect(page.locator('#pr-note')).toHaveText('已送出，謝謝回報！');
+  await expect(page.locator('#pr-note')).toContainText('送出失敗');
   expect(await page.evaluate(() => window.__prCalls.length)).toBe(1);
-  const call = await page.evaluate(() => window.__prCalls[0]);
-  expect(call.id).toMatch(/^u1-/); expect(call.d.text).toContain('測試回報內容'); expect(call.d.text.length).toBeLessThanOrEqual(1000);
+  const first = await page.evaluate(() => window.__prCalls[0]);
+  // 重試同原文：沿用原 ID/payload/createdAt，先 server get 確認再 set
+  await page.click('#pr-send');
+  await expect(page.locator('#pr-note')).toHaveText('已送出，謝謝回報！');
+  const calls = await page.evaluate(() => window.__prCalls);
+  expect(calls.length).toBe(2); expect(calls[1].id).toBe(first.id);
+  expect(calls[1].d).toEqual(first.d);
+  expect(await page.evaluate(() => window.__prGetOpts)).toEqual({ source: 'server' });
+  // 成功後同內容再送 = 獨立回報，新 ID
   await page.fill('#pr-text', '測試回報內容'); await page.click('#pr-send');
-  await expect(page.locator('#pr-note')).toHaveText('這則已送出，請勿重複提交。');
+  await expect(page.locator('#pr-note')).toHaveText('已送出，謝謝回報！');
+  const calls2 = await page.evaluate(() => window.__prCalls);
+  expect(calls2.length).toBe(3); expect(calls2[2].id).not.toBe(first.id);
   await page.evaluate(() => { window.firebase.auth = () => ({ currentUser: null }); });
   await page.fill('#pr-text', '另一則'); await page.click('#pr-send');
   await expect(page.locator('#pr-note')).toHaveText('請先登入才能送出問題回報。');

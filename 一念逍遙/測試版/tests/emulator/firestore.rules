@@ -6,21 +6,26 @@ service cloud.firestore {
         && request.auth.token.email == 'jerry10655156@gmail.com'
         && request.auth.token.email_verified == true;
     }
+    function validShare() {
+      return request.resource.data.keys().hasOnly(['settings', 'ownerUid', 'createdAt'])
+        && request.resource.data.keys().hasAll(['settings', 'ownerUid', 'createdAt'])
+        && request.resource.data.settings is map
+        && request.resource.data.ownerUid is string
+        && request.resource.data.createdAt is number;
+    }
     match /users/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
     match /users-test/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
-    match /public/{doc} {
-      allow read: if doc == 'announcement' || doc == 'announcement-test';
-      allow write: if (doc == 'announcement' || doc == 'announcement-test') && isAdmin();
+    match /public/announcement {
+      allow read: if true;
+      allow write: if isAdmin();
     }
-    function validShare() {
-      return request.resource.data.keys().hasOnly(['settings', 'ownerUid', 'createdAt'])
-        && request.resource.data.settings is map
-        && request.resource.data.ownerUid is string
-        && request.resource.data.createdAt is number;
+    match /public/announcement-test {
+      allow read: if true;
+      allow write: if isAdmin();
     }
     match /shares/{code} {
       allow get: if true;
@@ -31,7 +36,8 @@ service cloud.firestore {
         && resource.data.ownerUid == request.auth.uid
         && request.resource.data.ownerUid == resource.data.ownerUid
         && request.resource.data.createdAt == resource.data.createdAt;
-      allow delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+      allow delete: if request.auth != null
+        && resource.data.ownerUid == request.auth.uid;
     }
     match /shares-test/{code} {
       allow get: if true;
@@ -42,38 +48,46 @@ service cloud.firestore {
         && resource.data.ownerUid == request.auth.uid
         && request.resource.data.ownerUid == resource.data.ownerUid
         && request.resource.data.createdAt == resource.data.createdAt;
-      allow delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+      allow delete: if request.auth != null
+        && resource.data.ownerUid == request.auth.uid;
     }
-    function validFeedback() {
-      return request.resource.data.keys().hasOnly(['text', 'createdAt', 'email'])
+    match /feedback/{id} {
+      allow create: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly(['text', 'createdAt', 'email'])
+        && request.resource.data.keys().hasAll(['text', 'createdAt', 'email'])
+        && request.resource.data.email == request.auth.token.email
         && request.resource.data.text is string
         && request.resource.data.text.size() >= 1
         && request.resource.data.text.size() <= 1000
-        && request.resource.data.createdAt is number
-        && request.resource.data.email == request.auth.token.email
-        && request.auth.token.email_verified == true;
-    }
-    match /feedback/{id} {
-      allow create: if request.auth != null && validFeedback();
-      allow read: if isAdmin() || (request.auth != null
+        && request.resource.data.createdAt is number;
+      allow read: if request.auth != null
         && request.auth.token.email_verified == true
-        && resource.data.email == request.auth.token.email);
+        && (isAdmin() || resource.data.email == request.auth.token.email);
       allow update, delete: if isAdmin();
     }
-    // v25 提案：僅 feedback-test，正式 feedback 不變
+    // v26 提案：以下僅 feedback-test 與現行線上版不同，其餘完整保留
     match /feedback-test/{id} {
-      allow create: if request.auth != null && validFeedback();
-      allow read: if isAdmin() || (request.auth != null
+      allow create: if request.auth != null
         && request.auth.token.email_verified == true
-        && resource.data.email == request.auth.token.email);
+        && request.resource.data.keys().hasOnly(['text', 'createdAt', 'email'])
+        && request.resource.data.keys().hasAll(['text', 'createdAt', 'email'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 1
+        && request.resource.data.text.size() <= 1000
+        && request.resource.data.createdAt is number;
+      allow read: if request.auth != null
+        && request.auth.token.email_verified == true
+        && (isAdmin() || resource.data.email == request.auth.token.email);
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['status','fixVersion','handledAt','reply','replyAt','adminNote'])
+             .hasOnly(['status', 'fixVersion', 'handledAt', 'reply', 'replyAt', 'adminNote'])
         && !('adminNote' in request.resource.data)
         && request.resource.data.text == resource.data.text
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.email == resource.data.email
-        && (!('status' in request.resource.data) || request.resource.data.status in ['待處理','處理中','已修復','已結案'])
+        && (!('status' in request.resource.data) || request.resource.data.status in ['待處理', '處理中', '已修復', '已結案'])
         && (!('fixVersion' in request.resource.data) || (request.resource.data.fixVersion is string && request.resource.data.fixVersion.size() <= 50))
         && (!('handledAt' in request.resource.data) || request.resource.data.handledAt is number)
         && (!('reply' in request.resource.data) || (request.resource.data.reply is string && request.resource.data.reply.size() <= 1000))
@@ -82,11 +96,12 @@ service cloud.firestore {
       match /admin/{doc} {
         allow read: if isAdmin() && doc == 'private';
         allow create, update: if isAdmin() && doc == 'private'
-          && request.resource.data.keys().hasOnly(['adminNote','updatedAt'])
+          && request.resource.data.keys().hasOnly(['adminNote', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['adminNote', 'updatedAt'])
           && request.resource.data.adminNote is string
           && request.resource.data.adminNote.size() <= 1000
           && request.resource.data.updatedAt is number;
-        allow delete: if isAdmin();
+        allow delete: if isAdmin() && doc == 'private';
       }
     }
   }
