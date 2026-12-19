@@ -1113,3 +1113,51 @@ test('v32 右下角浮動按鈕：全頁不重疊、刷怪垂直間距12px、安
   expect(Math.round(1280 - pr.x - pr.width)).toBe(12);
   expect(Math.round(800 - pr.y - pr.height)).toBe(12);
 });
+
+test('v33 回報開啟禁側欄手勢/背景捲動/鍵盤；568x320面板不裁切', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE + encodeURIComponent('刷怪計算機') + '/');
+  await page.click('#pr-btn');
+  await expect(page.locator('#pr-panel')).toBeVisible();
+  await page.fill('#pr-text', '草稿保留測試');
+  const locked = await page.evaluate(() => ({
+    cls: document.body.classList.contains('pr-open'),
+    overflow: document.documentElement.style.overflow,
+  }));
+  expect(locked).toEqual({ cls: true, overflow: 'hidden' });
+  // 左緣右滑不得開啟側欄
+  await page.evaluate(() => {
+    const fire = (type, x) => {
+      const e = new Event(type, { bubbles: true, cancelable: true });
+      const t = { identifier: 1, clientX: x, clientY: 400 };
+      e.touches = type === 'touchend' ? [] : [t];
+      e.changedTouches = [t];
+      document.dispatchEvent(e);
+    };
+    fire('touchstart', 10); fire('touchmove', 80); fire('touchmove', 160); fire('touchend', 160);
+  });
+  await expect(page.locator('#sidebar')).not.toHaveClass(/open/);
+  await expect(page.locator('#pr-panel')).toBeVisible();
+  // 背景鍵盤操作被擋：聚焦背景輸入框打字不生效
+  const bg = page.locator('main input[type="number"], main input:not([type])').first();
+  await bg.evaluate(el => el.focus());
+  await page.keyboard.press('9');
+  await expect(bg).toHaveValue('');
+  await expect(page.locator('#pr-panel')).toBeVisible();
+  // 點遮罩只收起、保留草稿、恢復捲動
+  await page.mouse.click(30, 120);
+  await expect(page.locator('#pr-panel')).toBeHidden();
+  const restored = await page.evaluate(() => document.documentElement.style.overflow);
+  expect(restored).toBe('');
+  await page.click('#pr-btn');
+  await expect(page.locator('#pr-text')).toHaveValue('草稿保留測試');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pr-panel')).toBeHidden();
+  // 568x320 橫向：面板頂部不裁切
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.click('#pr-btn');
+  await expect(page.locator('#pr-panel')).toBeVisible();
+  const box = await page.locator('#pr-panel').boundingBox();
+  expect(box.y).toBeGreaterThanOrEqual(8);
+  expect(box.y + box.height).toBeLessThanOrEqual(320);
+});
