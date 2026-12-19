@@ -1400,3 +1400,83 @@ test('v35 舊Rules我的回報：sortAt缺索引失敗仍顯示主查詢紀錄�
   await expect(page.locator('#pr-my-list')).toContainText('讀取自己的回報失敗');
   await expect(page.locator('#pr-my-list')).not.toContainText('目前沒有回報紀錄');
 });
+
+test('v35修正 使用者：messageSeq=0未讀歸零、草稿依report隔離切換不沿用', async ({ page }) => {
+  await page.addInitScript(() => {
+    const items = [
+      { id: 's1', text: '首筆問題', createdAt: 2000, email: 'a@example.test', messageSeq: 0, userUnreadCount: 1, adminUnreadCount: 0, statusSeq: 0, userStatusUnread: false },
+      { id: 's2', text: '第二筆問題', createdAt: 1000, email: 'a@example.test', messageSeq: 0, userUnreadCount: 0, adminUnreadCount: 1, statusSeq: 0, userStatusUnread: false },
+    ];
+    window.__calls = [];
+    const docRef = id => ({ path: 'feedback-test/' + id,
+      update: u => { window.__calls.push({ kind: 'update', path: id, data: u }); return Promise.resolve(); },
+      get: () => Promise.resolve({ exists: true, data: () => ({ ...items.find(x => x.id === id) }) }),
+      collection: sub => sub === 'messages'
+        ? { orderBy: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: () => {} }); return () => {}; } }) }), doc: mid => ({ path: 'messages/' + mid, get: () => Promise.resolve({ exists: false, data: () => ({}) }) }) }
+        : { doc: party => ({ path: 'reads/' + party, get: () => Promise.resolve({ exists: false, data: () => ({}) }) }) } });
+    const firestore = () => ({ collection: () => ({ where: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: f => items.forEach(d => f({ id: d.id, data: () => ({ ...d }) })) }); return () => {}; } }), orderBy: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: () => {} }); return () => {}; } }) }) }), doc: docRef }),
+      batch: () => { const ops = []; return { set: (r, d) => ops.push({ kind: 'batch-set', path: r.path, data: d }), update: (r, d) => ops.push({ kind: 'batch-update', path: r.path, data: d }), commit: () => { window.__calls.push(...ops); return Promise.resolve(); } }; } });
+    firestore.FieldValue = { serverTimestamp: () => ({ __serverTimestamp: true }) };
+    const mock = { apps: [{}], auth: () => ({ currentUser: { email: 'a@example.test', uid: 'u35s' }, onAuthStateChanged: cb => { cb({ email: 'a@example.test', uid: 'u35s' }); return () => {}; } }), firestore };
+    Object.defineProperty(window, 'firebase', { value: mock, writable: false, configurable: true });
+  });
+  await page.goto(BASE); await page.click('#pr-btn');
+  const r1 = page.locator('.pr-my-item[data-report-id="s1"]'), r2 = page.locator('.pr-my-item[data-report-id="s2"]');
+  await r1.locator('.pr-conv-toggle').click();
+  await expect.poll(() => page.evaluate(() => window.__calls.filter(c => c.kind === 'batch-update' && c.path === 'feedback-test/s1' && c.data.userUnreadCount === 0).length)).toBe(1);
+  await r1.locator('.pr-conv-text').fill('草稿一');
+  await r2.locator('.pr-conv-toggle').click();
+  await expect(r2.locator('.pr-conv-text')).toHaveValue('');
+  await r2.locator('.pr-conv-text').fill('草稿二');
+  await r1.locator('.pr-conv-toggle').click();
+  await expect(r1.locator('.pr-conv-text')).toHaveValue('草稿一');
+});
+
+test('v35修正 管理員：messageSeq=0未讀歸零、草稿隔離/非當前送出不誤清、私人備註並存不遺失', async ({ page }) => {
+  await page.addInitScript(() => {
+    const items = [
+      { id: 'a1', text: '首筆', createdAt: 2000, email: 'a@example.test', status: '待處理', messageSeq: 0, userUnreadCount: 0, adminUnreadCount: 1, statusSeq: 0, userStatusUnread: false, adminNote: '舊備註一' },
+      { id: 'a2', text: '第二筆', createdAt: 1000, email: 'a@example.test', status: '待處理', messageSeq: 0, userUnreadCount: 0, adminUnreadCount: 1, statusSeq: 0, userStatusUnread: false, adminNote: '舊備註二' },
+    ];
+    const priv = { a1: '', a2: '新備註二' };
+    window.__calls = []; window.__release = null;
+    const subDoc = path => ({ path, get: () => Promise.resolve({ exists: true, data: () => path.endsWith('admin/private') ? { adminNote: priv[path.split('/')[1]], updatedAt: 1 } : { lastReadSeq: 0 } }) });
+    const docRef = id => ({ path: 'feedback-test/' + id,
+      update: u => { window.__calls.push({ kind: 'update', path: 'feedback-test/' + id, data: u }); return Promise.resolve(); },
+      delete: () => Promise.resolve(),
+      get: () => Promise.resolve({ exists: true, data: () => ({ ...items.find(x => x.id === id) }) }),
+      collection: sub => ({ doc: name => subDoc('feedback-test/' + id + '/' + sub + '/' + name),
+        orderBy: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: () => {} }); return () => {}; } }) }),
+        get: () => Promise.resolve({ forEach: () => {} }) }) });
+    const firestore = () => ({ collection: name => name === 'public' ? { doc: () => ({ onSnapshot: cb => { cb({ exists: false, data: () => ({}) }); return () => {}; } }) }
+        : { orderBy: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: f => items.forEach(d => f({ id: d.id, ref: docRef(d.id), data: () => ({ ...d }) })) }); return () => {}; } }) }),
+            where: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: () => {} }); return () => {}; } }) }), doc: docRef },
+      batch: () => { const ops = []; return { set: (r, d) => ops.push({ kind: 'batch-set', path: r.path, data: d }), update: (r, d) => ops.push({ kind: 'batch-update', path: r.path, data: d }), delete: r => ops.push({ kind: 'batch-delete', path: r.path }),
+        commit: () => { window.__calls.push(...ops); if (ops.some(o => o.path.includes('/messages/')) && !window.__released) return new Promise(res => { window.__release = () => { window.__released = true; res(); }; }); return Promise.resolve(); } }; } });
+    firestore.FieldValue = { serverTimestamp: () => ({ __serverTimestamp: true }), delete: () => ({ __delete: true }) };
+    const user = { email: 'jerry10655156@gmail.com', uid: 'admin35' };
+    const mock = { apps: [{}], initializeApp: () => ({}), auth: () => ({ currentUser: user, getRedirectResult: () => Promise.resolve({}), onAuthStateChanged: cb => { cb(user); return () => {}; }, signOut: () => Promise.resolve() }), firestore };
+    Object.defineProperty(window, 'firebase', { value: mock, writable: false, configurable: true });
+  });
+  await page.goto(BASE + encodeURIComponent('管理員') + '/' + encodeURIComponent('接收的回饋') + '/');
+  const r1 = page.locator('.pr-row[data-report-id="a1"]'), r2 = page.locator('.pr-row[data-report-id="a2"]');
+  // 新備註空+舊備註存在：顯示舊備註；兩者不同：合併顯示
+  await expect(r1.locator('input[aria-label="管理員私人備註"]')).toHaveValue('舊備註一');
+  await expect(r2.locator('input[aria-label="管理員私人備註"]')).toHaveValue(/新備註二[\s\S]*舊備註二/);
+  await r1.locator('.pr-conv-toggle').click();
+  await expect.poll(() => page.evaluate(() => window.__calls.filter(c => c.kind === 'batch-update' && c.path === 'feedback-test/a1' && c.data.adminUnreadCount === 0).length)).toBe(1);
+  await r1.locator('.pr-conv-text').fill('回覆一');
+  await r1.locator('.pr-conv-send').click();
+  await r2.locator('.pr-conv-toggle').click();
+  await expect(r2.locator('.pr-conv-text')).toHaveValue('');
+  await r2.locator('.pr-conv-text').fill('草稿二');
+  await page.evaluate(() => window.__release && window.__release());
+  await page.waitForTimeout(300);
+  await expect(r2.locator('.pr-conv-text')).toHaveValue('草稿二');
+  // 清空備註輸入後儲存，舊備註仍保留進私人備註（不遺失）
+  await r1.locator('input[aria-label="管理員私人備註"]').fill('');
+  await r1.getByRole('button', { name: '儲存處理狀態' }).click();
+  await expect.poll(() => page.evaluate(() => window.__calls.filter(c => c.kind === 'batch-set' && c.path === 'feedback-test/a1/admin/private').length)).toBeGreaterThan(0);
+  const saved = await page.evaluate(() => window.__calls.filter(c => c.kind === 'batch-set' && c.path === 'feedback-test/a1/admin/private').pop());
+  expect(saved.data.adminNote).toContain('舊備註一');
+});

@@ -14,6 +14,7 @@ var sel=panel.querySelector('#pr-type');var ph=document.createElement('option');
 var myUnsub=null,myUnsub2=null,myUid=null,myItems=[],myShown=20,mySortSeen=null,myLoaded=false,myError='';
 var conv={id:null,unsub:null,msgs:[],older:[],hasMore:false,error:'',readsSeq:null,marking:false};
 var convDrafts={},convNotes={},convSending={},clearedStatus={};
+function dkey(id){return (myUid||'')+':'+id;}
 var preservedTa=null,preservedFocus=false,preservedSel=null,pendingFocusTa=null;
 function convPendKey(uid,id){return 'test:problemReport.convPending.v1:'+uid+':'+id;}
 function loadConvPend(uid,id,text){try{var x=JSON.parse(localStorage.getItem(convPendKey(uid,id))||'null');if(x&&x.text===text&&x.clientId)return x;}catch(e){}return null;}
@@ -47,14 +48,14 @@ function renderConv(item,box){
   if(conv.error){var er=document.createElement('p');er.className='pr-conv-note';er.setAttribute('role','status');er.textContent=conv.error;wrap.appendChild(er);}
   var status=d.status||'待處理';
   if(status==='已修復'||status==='已結案'){var hint=document.createElement('p');hint.className='pr-conv-note';hint.textContent=d.reopenRequested?'已申請重新開啟，等待管理員處理。':'此回報'+status+'，仍可送出訊息申請重新開啟。';wrap.appendChild(hint);}
-  var ta;
-  if(preservedTa){ta=preservedTa;preservedTa=null;convDrafts[d.id]=ta.value;if(preservedFocus)pendingFocusTa=ta;}
-  else{ta=document.createElement('textarea');ta.className='pr-conv-text';ta.rows=2;ta.maxLength=1000;ta.placeholder='回覆管理員…';ta.setAttribute('aria-label','回覆管理員');ta.value=convDrafts[d.id]||'';
-  ta.addEventListener('input',function(){convDrafts[d.id]=ta.value;});}
-  ta.disabled=!!convSending[d.id];
-  var send=document.createElement('button');send.type='button';send.className='pr-conv-send';send.textContent='送出訊息';send.disabled=!!convSending[d.id];
-  send.onclick=function(){convDrafts[d.id]=ta.value;sendConv(d.id);};
-  var note=document.createElement('p');note.className='pr-conv-note';note.setAttribute('role','status');note.textContent=convNotes[d.id]||'';
+  var ta,k=dkey(d.id);
+  if(preservedTa&&preservedTa.dataset.reportId===d.id&&preservedTa.dataset.uid===(myUid||'')){ta=preservedTa;preservedTa=null;convDrafts[k]=ta.value;if(preservedFocus)pendingFocusTa=ta;}
+  else{ta=document.createElement('textarea');ta.className='pr-conv-text';ta.rows=2;ta.maxLength=1000;ta.placeholder='回覆管理員…';ta.setAttribute('aria-label','回覆管理員');ta.dataset.reportId=d.id;ta.dataset.uid=myUid||'';ta.value=convDrafts[k]||'';
+  ta.addEventListener('input',function(){convDrafts[dkey(d.id)]=ta.value;});}
+  ta.disabled=!!convSending[k];
+  var send=document.createElement('button');send.type='button';send.className='pr-conv-send';send.textContent='送出訊息';send.disabled=!!convSending[k];
+  send.onclick=function(){convDrafts[dkey(d.id)]=ta.value;sendConv(d.id);};
+  var note=document.createElement('p');note.className='pr-conv-note';note.setAttribute('role','status');note.textContent=convNotes[k]||'';
   wrap.appendChild(ta);wrap.appendChild(send);wrap.appendChild(note);
   box.appendChild(wrap);
 }
@@ -105,6 +106,8 @@ function clearStatusUnread(d){
 function markSeen(){if(!myUid)return;var seen=getSeenMap(myUid),list=sortedMy(mySortSeen||seen).slice(0,myShown),changed=false;list.forEach(function(d){if(hasCloud(d))return;var u=updAt(d);if(u>(seen[d.id]||0)){seen[d.id]=u;changed=true;}});if(changed)try{localStorage.setItem(seenKey(myUid),JSON.stringify(seen));}catch(e){}}
 function closeConv(){if(conv.unsub){conv.unsub();conv.unsub=null;}conv.id=null;conv.msgs=[];conv.older=[];conv.hasMore=false;conv.error='';conv.readsSeq=null;conv.marking=false;}
 function toggleConv(id){
+  var curTa=panel.querySelector('.pr-conv-text');
+  if(curTa&&curTa.dataset.reportId)convDrafts[(curTa.dataset.uid||'')+':'+curTa.dataset.reportId]=curTa.value;
   if(conv.id===id){closeConv();renderMy();return;}
   closeConv();conv.id=id;
   var ref=firebase.firestore().collection('feedback-test').doc(id);
@@ -145,7 +148,7 @@ function loadEarlier(id){
 function markConvRead(){
   if(!conv.id||panel.hidden||!myUid||conv.readsSeq===null)return;
   var item=findItem(conv.id);if(!item)return;
-  var latest=item.messageSeq||0;if(!latest)return;
+  var latest=item.messageSeq||0;
   var shown={};conv.older.concat(conv.msgs).forEach(function(m){shown[m.seq]=true;});
   var cur=conv.readsSeq||0;
   while(shown[cur+1])cur++;
@@ -158,18 +161,18 @@ function markConvRead(){
   batch.set(ref.collection('reads').doc('user'),{lastReadSeq:cur,updatedAt:serverTs(),uid:myUid});
   if(cur>=latest)batch.update(ref,{userUnreadCount:0});
   batch.commit().then(function(){if(conv.id===targetId)conv.readsSeq=Math.max(prevSeq,cur);}).catch(function(){
-    if(conv.id===targetId){convNotes[targetId]='已讀同步失敗，未讀保留，重新連線後會再試。';renderMy();}
+    if(conv.id===targetId){convNotes[dkey(targetId)]='已讀同步失敗，未讀保留，重新連線後會再試。';renderMy();}
   }).finally(function(){conv.marking=false;});
 }
 function sendConv(id){
-  if(convSending[id])return;
-  var text=(convDrafts[id]||'').trim();
-  if(!text){convNotes[id]='請先填寫訊息內容。';renderMy();return;}
-  if(text.length>1000){convNotes[id]='訊息太長（上限 1000 字），未送出。';renderMy();return;}
+  var k=dkey(id);if(convSending[k])return;
+  var text=(convDrafts[k]||'').trim();
+  if(!text){convNotes[k]='請先填寫訊息內容。';renderMy();return;}
+  if(text.length>1000){convNotes[k]='訊息太長（上限 1000 字），未送出。';renderMy();return;}
   var user=firebase.auth().currentUser;
-  if(!user||user.uid!==myUid){convNotes[id]='請先登入才能送出訊息。';renderMy();return;}
+  if(!user||user.uid!==myUid){convNotes[k]='請先登入才能送出訊息。';renderMy();return;}
   var item=findItem(id);if(!item)return;
-  convSending[id]=true;convNotes[id]='';renderMy();
+  convSending[k]=true;convNotes[k]='';renderMy();
   var pendConv=loadConvPend(user.uid,id,text);
   var clientId=pendConv?pendConv.clientId:newId();
   saveConvPend(user.uid,id,{clientId:clientId,text:text});
@@ -205,12 +208,12 @@ function sendConv(id){
     });
   }
   attempt(item).then(function(){
-    clearConvPend(user.uid,id);convDrafts[id]='';convNotes[id]='訊息已送出。';var _t=panel.querySelector('.pr-conv-text');if(_t)_t.value='';
+    clearConvPend(user.uid,id);if(convDrafts[k]===text)convDrafts[k]='';convNotes[k]='訊息已送出。';if(conv.id===id){var _t=panel.querySelector('.pr-conv-text');if(_t&&_t.dataset.reportId===id&&_t.dataset.uid===user.uid&&_t.value===text)_t.value='';}
   }).catch(function(err){
-    convNotes[id]=(err&&err.code==='permission-denied')
+    convNotes[k]=(err&&err.code==='permission-denied')
       ?'雙向對話尚未啟用（等待 Rules 部署），草稿已保留，未送出。'
       :'訊息送出失敗，草稿已保留，請稍後再試。';
-  }).finally(function(){convSending[id]=false;renderMy();});
+  }).finally(function(){convSending[k]=false;renderMy();});
 }
 function watchMy(){
   if(!window.firebase||!firebase.apps.length||!firebase.auth().onAuthStateChanged){setTimeout(watchMy,500);return;}
