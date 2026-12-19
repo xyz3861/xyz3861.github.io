@@ -17,7 +17,7 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
    方向鎖定：垂直為主放行捲動；水平為主才接管並跟手拖曳，放開以距離/速度決定開合。
    左緣起手若落在輸入/滑桿/按鈕/連結/可橫滑容器（表格）上不接管，避免衝突；
    overscroll-behavior-x:none（common.css）降低與瀏覽器返回手勢衝突。 */
-var EDGE=56,drag=null,suppressClickUntil=0;
+var EDGE=56,drag=null,suppressClick=null;
 function interactive(t){return !!(t&&t.closest&&t.closest("input,select,textarea,[contenteditable]"));}
 function hScrollable(t){for(var el=t;el&&el!==document.body;el=el.parentElement){if(el.scrollWidth>el.clientWidth+1){var ox=getComputedStyle(el).overflowX;if(ox==="auto"||ox==="scroll")return true;}}return false;}
 function clearDragStyle(){s.classList.remove("dragging");s.style.transform="";d.style.opacity="";d.style.visibility="";d.style.pointerEvents="";}
@@ -44,19 +44,19 @@ document.addEventListener("touchmove",function(e){
   s.style.transform="translateX("+(-(1-p)*drag.w)+"px)";
   d.style.visibility="visible";d.style.opacity=String(p);d.style.pointerEvents="none";
 },{passive:false});
-function endDrag(cancelled){
+function endDrag(cancelled,e){
   if(!drag)return;var g=drag;drag=null;if(!g.locked)return;
   var dx=g.x-g.x0,now=Date.now(),ref=null;
   for(var i=0;i<g.pts.length;i++)if(now-g.pts[i].t<=120){ref=g.pts[i];break;}
   var v=ref?(g.x-ref.x)/Math.max(now-ref.t,1):0;
-  clearDragStyle();suppressClickUntil=now+350;
+  clearDragStyle();var ct=e&&e.changedTouches&&e.changedTouches[0];suppressClick={until:now+200,x:ct?ct.clientX:g.x,y:ct?ct.clientY:0};
   var open=cancelled?g.open:(g.open?!(dx<-60||v<-0.3):(dx>60||v>0.3));
   setOpen(open);
 }
-document.addEventListener("touchend",function(){endDrag(false);},{passive:true});
-document.addEventListener("touchcancel",function(){endDrag(true);},{passive:true});
+document.addEventListener("touchend",function(e){endDrag(false,e);},{passive:true});
+document.addEventListener("touchcancel",function(e){endDrag(true,e);},{passive:true});
 /* 拖曳結束後的合成 click 不得誤觸連結/按鈕 */
-document.addEventListener("click",function(e){if(Date.now()<suppressClickUntil){e.preventDefault();e.stopPropagation();}},true);
+document.addEventListener("click",function(e){if(suppressClick&&e.detail!==0&&Date.now()<suppressClick.until&&Math.hypot(e.clientX-suppressClick.x,e.clientY-suppressClick.y)<=24){suppressClick=null;e.preventDefault();e.stopPropagation();}},true);
 window.addEventListener("resize",function(){if(!isMobile()){drag=null;clearDragStyle();close();}});
 })();
 (function(){var el=document.getElementById("side-email"),st=document.getElementById("auth-status");

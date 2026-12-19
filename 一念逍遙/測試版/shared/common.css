@@ -1,6 +1,6 @@
 /* 一念逍遙測試版共用元件樣式
    公告欄 / 側邊導覽 / 登入與同步圖示 / 儲存方案
-   修改共用介面只需改本檔；各頁引用 shared/common.css?v=20261219w */
+   修改共用介面只需改本檔；各頁引用 shared/common.css?v=20261219x */
 
 /* ===== 公告欄 ===== */
 /* 公告專用變數（亮/暗，不受各頁主題變數影響） */
@@ -179,8 +179,8 @@ html[data-theme="dark"] .pr-note-status.error{color:#ff9a8f}
 .sidebar .brand{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding-right:56px}
 .test-badge{display:inline-block;white-space:nowrap;font-size:.7rem;font-weight:700;letter-spacing:.05em;padding:3px 9px;color:var(--gold);border:1px solid var(--gold);border-radius:999px;background:var(--gold-soft,transparent)}
 .sidebar .btn-collapse{position:absolute;top:12px;right:11px;/* +側欄右邊框1px，外緣距12px與上方一致 */width:40px;height:40px;min-width:40px;min-height:40px;padding:0;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--surface-2);color:var(--muted);border-radius:10px;cursor:pointer;line-height:1;font-size:.95rem}
-.side-backdrop{display:block;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s ease,visibility .22s ease}
-.side-backdrop.show{opacity:1;visibility:visible;pointer-events:auto}
+.side-backdrop{display:block;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s ease,visibility 0s linear .22s}
+.side-backdrop.show{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .22s ease,visibility 0s}
 .sidebar.dragging{transition:none}
 @media (max-width:899px){
   .sidebar .btn-collapse{display:none}

@@ -1001,6 +1001,11 @@ test('UI併入 手機側欄：左緣右滑開、左滑關、遮罩關、漢堡�
   await expect(sidebar).not.toHaveClass(/open/);
   await expect(backdrop).not.toHaveClass(/show/);
   expect(page.url()).toBe(urlBefore);
+  // 拖曳後的 click 抑制不得吞掉緊接著的漢堡點擊（Actions #41/#42 競態回歸）
+  await page.evaluate(() => document.getElementById('btn-menu').click());
+  await expect(sidebar).toHaveClass(/open/);
+  await page.mouse.click(362, 420);
+  await expect(sidebar).not.toHaveClass(/open/);
   // 漢堡開、遮罩關
   await page.click('#btn-menu');
   await expect(sidebar).toHaveClass(/open/);
