@@ -60,7 +60,7 @@ service cloud.firestore {
         && resource.data.email == request.auth.token.email);
       allow update, delete: if isAdmin();
     }
-    // v24 提案：僅 feedback-test，正式 feedback 不變
+    // v25 提案：僅 feedback-test，正式 feedback 不變
     match /feedback-test/{id} {
       allow create: if request.auth != null && validFeedback();
       allow read: if isAdmin() || (request.auth != null
@@ -68,7 +68,8 @@ service cloud.firestore {
         && resource.data.email == request.auth.token.email);
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['status','fixVersion','handledAt','reply','replyAt'])
+             .hasOnly(['status','fixVersion','handledAt','reply','replyAt','adminNote'])
+        && !('adminNote' in request.resource.data)
         && request.resource.data.text == resource.data.text
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.email == resource.data.email

@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { initializeTestEnvironment, assertSucceeds, assertFails } = require('@firebase/rules-unit-testing');
-const { doc, setDoc, getDoc, updateDoc, deleteDoc, collection, getDocs } = require('firebase/firestore');
+const { doc, setDoc, getDoc, updateDoc, deleteDoc, collection, getDocs, writeBatch, deleteField } = require('firebase/firestore');
 
 let pass = 0, fail = 0;
 function t(name, cond) { if (cond) { pass++; console.log('ok -', name); } else { fail++; console.log('FAIL -', name); } }
@@ -80,6 +80,28 @@ function t(name, cond) { if (cond) { pass++; console.log('ok -', name); } else {
   await assertFails(getDoc(doc(alice, 'feedback-test/f1/admin/private'))); t('回報者讀不到私人備註', true);
   await assertFails(getDoc(doc(bob, 'feedback-test/f1/admin/private'))); t('其他帳號讀不到私人備註', true);
   await assertFails(getDoc(doc(anon, 'feedback-test/f1/admin/private'))); t('未登入讀不到私人備註', true);
+
+  // v25 冪等重試：同ID已寫入後再set視為update被拒，但本人get可確認已送達
+  await assertSucceeds(setDoc(doc(alice,'feedback-test/alice-uid-sub1'),{text:'retry',createdAt:5,email:'alice@example.test'}));
+  await assertFails(setDoc(doc(alice,'feedback-test/alice-uid-sub1'),{text:'retry',createdAt:5,email:'alice@example.test'})); t('重試同ID不開放使用者更新',true);
+  const chk=await getDoc(doc(alice,'feedback-test/alice-uid-sub1')); t('重試以get確認已寫入',chk.exists()&&chk.data().text==='retry');
+  await assertSucceeds(setDoc(doc(alice,'feedback-test/alice-uid-sub2'),{text:'retry',createdAt:6,email:'alice@example.test'})); t('同內容獨立回報新ID可送',true);
+  // 批次原子：狀態+私人備註一起成功；含非法欄位整批失敗不部分成功
+  const b1=writeBatch(admin); b1.update(doc(admin,'feedback-test/f1'),{status:'已修復',fixVersion:'v25',handledAt:7}); b1.set(doc(admin,'feedback-test/f1/admin/private'),{adminNote:'n2',updatedAt:7});
+  await assertSucceeds(b1.commit()); t('狀態與備註批次原子成功',true);
+  const b2=writeBatch(admin); b2.update(doc(admin,'feedback-test/f1'),{status:'已結案'}); b2.set(doc(admin,'feedback-test/f1/admin/private'),{adminNote:'x',updatedAt:'bad'});
+  await assertFails(b2.commit()); t('批次部分非法整批失敗',true);
+  const after=await getDoc(doc(admin,'feedback-test/f1')); t('批次失敗狀態未部分成功',after.data().status==='已修復');
+  // 舊版主文件 adminNote 遷移：管理員可移除欄位、不可寫入新值
+  await env.withSecurityRulesDisabled(async(ctx)=>{await setDoc(doc(ctx.firestore(),'feedback-test/legacy1'),{text:'old',createdAt:1,email:'alice@example.test',adminNote:'legacy-secret'});});
+  await assertFails(updateDoc(doc(admin,'feedback-test/legacy1'),{adminNote:'new'})); t('管理員不可再寫主文件備註',true);
+  const b3=writeBatch(admin); b3.update(doc(admin,'feedback-test/legacy1'),{adminNote:deleteField()}); b3.set(doc(admin,'feedback-test/legacy1/admin/private'),{adminNote:'legacy-secret',updatedAt:8});
+  await assertSucceeds(b3.commit()); t('舊備註批次遷移子集合並移除主欄位',true);
+  const leg=await getDoc(doc(admin,'feedback-test/legacy1')); t('遷移後主文件無adminNote',!('adminNote' in leg.data()));
+  // 刪除批次一併刪私人備註
+  const b4=writeBatch(admin); b4.delete(doc(admin,'feedback-test/legacy1/admin/private')); b4.delete(doc(admin,'feedback-test/legacy1'));
+  await assertSucceeds(b4.commit()); t('刪除批次含私人備註',true);
+  const gone=await getDoc(doc(admin,'feedback-test/legacy1/admin/private')); t('私人備註已刪',!gone.exists());
 
   await env.cleanup();
   console.log(`\n通過 ${pass} / 失敗 ${fail}`);
