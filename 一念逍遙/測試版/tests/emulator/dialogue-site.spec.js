@@ -128,6 +128,7 @@ test('v35 新Rules真實網站：雙向對話/未讀歸零/他人permission-deni
   await expect(row).toContainText('未讀 1', { timeout: 30000 });
   await row.locator('.pr-conv-toggle').click();
   await row.locator('.pr-conv-text').fill('管理員v35回覆');
+  await expect(row.locator('.pr-conv-text')).toHaveValue('管理員v35回覆');
   await row.locator('.pr-conv-send').click();
   await expect(row.locator('.pr-conv')).toContainText('管理員v35回覆', { timeout: 30000 });
   const noteInput = row.locator('input[aria-label="管理員私人備註"]');
@@ -145,6 +146,7 @@ test('v35 新Rules真實網站：雙向對話/未讀歸零/他人permission-deni
   await expect(item.locator('.pr-conv')).toContainText('管理員v35回覆', { timeout: 30000 });
   await expect(item.locator('.pr-conv')).not.toContainText('v35私人備註');
   await item.locator('.pr-conv-text').fill('使用者v35接續');
+  await expect(item.locator('.pr-conv-text')).toHaveValue('使用者v35接續');
   await item.locator('.pr-conv-send').click();
   await expect(item.locator('.pr-conv')).toContainText('使用者v35接續', { timeout: 30000 });
   await expect(a.page.locator('#pr-badge')).toBeHidden({ timeout: 30000 });

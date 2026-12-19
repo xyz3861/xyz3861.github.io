@@ -14,6 +14,7 @@ var sel=panel.querySelector('#pr-type');var ph=document.createElement('option');
 var myUnsub=null,myUnsub2=null,myUid=null,myItems=[],myShown=20,mySortSeen=null;
 var conv={id:null,unsub:null,msgs:[],older:[],hasMore:false,error:'',readsSeq:null,marking:false};
 var convDrafts={},convNotes={},convSending={},clearedStatus={};
+var preservedTa=null,preservedFocus=false,preservedSel=null,pendingFocusTa=null;
 function convPendKey(uid,id){return 'test:problemReport.convPending.v1:'+uid+':'+id;}
 function loadConvPend(uid,id,text){try{var x=JSON.parse(localStorage.getItem(convPendKey(uid,id))||'null');if(x&&x.text===text&&x.clientId)return x;}catch(e){}return null;}
 function saveConvPend(uid,id,x){try{localStorage.setItem(convPendKey(uid,id),JSON.stringify(x));}catch(e){}}
@@ -46,8 +47,11 @@ function renderConv(item,box){
   if(conv.error){var er=document.createElement('p');er.className='pr-conv-note';er.setAttribute('role','status');er.textContent=conv.error;wrap.appendChild(er);}
   var status=d.status||'待處理';
   if(status==='已修復'||status==='已結案'){var hint=document.createElement('p');hint.className='pr-conv-note';hint.textContent=d.reopenRequested?'已申請重新開啟，等待管理員處理。':'此回報'+status+'，仍可送出訊息申請重新開啟。';wrap.appendChild(hint);}
-  var ta=document.createElement('textarea');ta.className='pr-conv-text';ta.rows=2;ta.maxLength=1000;ta.placeholder='回覆管理員…';ta.setAttribute('aria-label','回覆管理員');ta.value=convDrafts[d.id]||'';ta.disabled=!!convSending[d.id];
-  ta.addEventListener('input',function(){convDrafts[d.id]=ta.value;});
+  var ta;
+  if(preservedTa){ta=preservedTa;preservedTa=null;convDrafts[d.id]=ta.value;if(preservedFocus)pendingFocusTa=ta;}
+  else{ta=document.createElement('textarea');ta.className='pr-conv-text';ta.rows=2;ta.maxLength=1000;ta.placeholder='回覆管理員…';ta.setAttribute('aria-label','回覆管理員');ta.value=convDrafts[d.id]||'';
+  ta.addEventListener('input',function(){convDrafts[d.id]=ta.value;});}
+  ta.disabled=!!convSending[d.id];
   var send=document.createElement('button');send.type='button';send.className='pr-conv-send';send.textContent='送出訊息';send.disabled=!!convSending[d.id];
   send.onclick=function(){convDrafts[d.id]=ta.value;sendConv(d.id);};
   var note=document.createElement('p');note.className='pr-conv-note';note.setAttribute('role','status');note.textContent=convNotes[d.id]||'';
@@ -60,6 +64,11 @@ function renderMy(){
   if(!mySortSeen)mySortSeen=getSeenMap(myUid);
   var seen=mySortSeen,list=sortedMy(seen);
   updateBadge();
+  // 快照重繪不得換掉正在輸入的對話框：保留同一節點與焦點，避免輸入遺失（v35 #58 競態）
+  preservedTa=conv.id?box.querySelector('.pr-conv-text'):null;
+  preservedFocus=!!(preservedTa&&document.activeElement===preservedTa);
+  preservedSel=preservedTa?[preservedTa.selectionStart,preservedTa.selectionEnd]:null;
+  pendingFocusTa=null;
   box.innerHTML='';
   if(!list.length){box.textContent='目前沒有回報紀錄。';return;}
   var shown=list.slice(0,myShown);
@@ -80,6 +89,8 @@ function renderMy(){
   });
   if(list.length>myShown){var more=document.createElement('button');more.type='button';more.id='pr-my-more';more.textContent='顯示更多（已顯示 '+myShown+' / '+list.length+' 筆）';more.onclick=function(){myShown+=20;renderMy();markSeen();updateBadge();};box.appendChild(more);}
   // 面板開啟且狀態實際顯示後，才清除狀態提醒（綁 statusSeq，舊裝置誤清會被 Rules 拒）
+  if(pendingFocusTa&&document.contains(pendingFocusTa)){pendingFocusTa.focus();try{pendingFocusTa.setSelectionRange(preservedSel[0],preservedSel[1]);}catch(e){}}
+  pendingFocusTa=null;preservedTa=null;preservedFocus=false;
   if(!panel.hidden)shown.forEach(function(d){clearStatusUnread(d);});
 }
 function clearStatusUnread(d){
@@ -194,7 +205,7 @@ function sendConv(id){
     });
   }
   attempt(item).then(function(){
-    clearConvPend(user.uid,id);convDrafts[id]='';convNotes[id]='訊息已送出。';
+    clearConvPend(user.uid,id);convDrafts[id]='';convNotes[id]='訊息已送出。';var _t=panel.querySelector('.pr-conv-text');if(_t)_t.value='';
   }).catch(function(err){
     convNotes[id]=(err&&err.code==='permission-denied')
       ?'雙向對話尚未啟用（等待 Rules 部署），草稿已保留，未送出。'

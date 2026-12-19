@@ -430,6 +430,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   // 線上舊 Rules 降級：狀態新欄位/刪除墓碑被拒時 fallback 舊流程；對話送訊息被拒顯示尚未啟用、保留草稿
   var items=[],conv={id:null,unsub:null,msgs:[],older:[],hasMore:false,error:'',readsSeq:null,marking:false};
   var convDrafts={},convNotes={},convSending={},editState={},noteState={},adminUid=null;
+  var preservedTa=null,preservedFocus=false,preservedSel=null,pendingFocusTa=null;
   function clampUnread(v,d){var n=Math.floor(Number(v)||0);if(n<0)n=0;var seq=Math.floor(Number(d&&d.messageSeq)||0);if(seq>0&&n>seq)n=seq;return n;}
   function adminUnread(d){if('adminUnreadCount' in d)return clampUnread(d.adminUnreadCount,d);return (d.status&&d.status!=='待處理')?0:1;}
   function convPendKey(uid,id){return 'test:problemReport.adminConvPending.v1:'+uid+':'+id;}
@@ -537,7 +538,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       });
     }
     attempt(item.d).then(function(){
-      clearConvPend(user.uid,id);convDrafts[id]='';convNotes[id]='訊息已送出。';
+      clearConvPend(user.uid,id);convDrafts[id]='';convNotes[id]='訊息已送出。';var _t=document.querySelector('#feedback-list .pr-conv-text');if(_t)_t.value='';
     }).catch(function(err){
       convNotes[id]=(err&&err.code==='permission-denied')
         ?'雙向對話尚未啟用（等待 Rules 部署），草稿已保留，未送出。'
@@ -593,8 +594,11 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     if(conv.hasMore){var earlier=document.createElement('button');earlier.type='button';earlier.className='pr-btn pr-conv-earlier';earlier.textContent='顯示更早訊息';earlier.onclick=function(){loadEarlier(item.id,list);};wrap.appendChild(earlier);}
     conv.older.concat(conv.msgs).forEach(function(m){wrap.appendChild(convEntry(m.role==='admin'?'管理員':'使用者',tsMs(m.createdAt),m.text,m.role));});
     if(conv.error){var er=document.createElement('p');er.className='pr-conv-note';er.setAttribute('role','status');er.textContent=conv.error;wrap.appendChild(er);}
-    var ta=document.createElement('textarea');ta.className='pr-field pr-conv-text';ta.rows=2;ta.maxLength=1000;ta.placeholder='回覆使用者…';ta.setAttribute('aria-label','回覆使用者');ta.value=convDrafts[item.id]||'';ta.disabled=!!convSending[item.id];
-    ta.addEventListener('input',function(){convDrafts[item.id]=ta.value;});
+    var ta;
+    if(preservedTa){ta=preservedTa;preservedTa=null;convDrafts[item.id]=ta.value;if(preservedFocus)pendingFocusTa=ta;}
+    else{ta=document.createElement('textarea');ta.className='pr-field pr-conv-text';ta.rows=2;ta.maxLength=1000;ta.placeholder='回覆使用者…';ta.setAttribute('aria-label','回覆使用者');ta.value=convDrafts[item.id]||'';
+    ta.addEventListener('input',function(){convDrafts[item.id]=ta.value;});}
+    ta.disabled=!!convSending[item.id];
     var send=document.createElement('button');send.type='button';send.className='pr-btn pr-conv-send';send.textContent='送出訊息';send.disabled=!!convSending[item.id];
     send.onclick=function(){convDrafts[item.id]=ta.value;sendConv(item.id,list);};
     var note=document.createElement('p');note.className='pr-conv-note';note.setAttribute('role','status');note.textContent=convNotes[item.id]||'';
@@ -602,6 +606,11 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     row.appendChild(wrap);
   }
   function renderList(list){
+    // 快照重繪保留同一對話輸入節點與焦點，避免輸入遺失（v35 #58 競態）
+    preservedTa=conv.id?list.querySelector('.pr-conv-text'):null;
+    preservedFocus=!!(preservedTa&&document.activeElement===preservedTa);
+    preservedSel=preservedTa?[preservedTa.selectionStart,preservedTa.selectionEnd]:null;
+    pendingFocusTa=null;
     list.innerHTML='';
     if(!items.length){list.textContent='目前沒有回饋。';return;}
     items.forEach(function(item){
@@ -697,6 +706,8 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       row.appendChild(noteStatus);
       var actions=document.createElement('div');actions.className='pr-actions';actions.appendChild(save);actions.appendChild(noteRetry);actions.appendChild(del);row.appendChild(actions);list.appendChild(row);
     });
+    if(pendingFocusTa&&document.contains(pendingFocusTa)){pendingFocusTa.focus();try{pendingFocusTa.setSelectionRange(preservedSel[0],preservedSel[1]);}catch(e){}}
+    pendingFocusTa=null;preservedTa=null;preservedFocus=false;
   }
   function init(){
     if(!window.firebase||!firebase.apps.length){setTimeout(init,500);return;}
@@ -736,7 +747,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 })();
 </script>
 
-<script src="../../shared/problem-report.js?v=20261220d"></script><script>(function(){function f(){var t=document.getElementById('pr-f-type'),st=document.getElementById('pr-f-status'),pg=document.getElementById('pr-f-page'),dt=document.getElementById('pr-f-date'),rows=document.querySelectorAll('#feedback-list > div'),pending=0;rows.forEach(function(r){if(r.dataset.status==='待處理')pending++;var ok=(!t.value||r.dataset.type===t.value)&&(!st.value||r.dataset.status===st.value)&&(!pg.value||(r.dataset.page||'').includes(pg.value))&&(!dt.value||r.dataset.date===dt.value);r.style.display=ok?'':'none';});var p=document.getElementById('pr-pending');if(p)p.textContent='最近50筆中待處理：'+pending+' 件';}
+<script src="../../shared/problem-report.js?v=20261220e"></script><script>(function(){function f(){var t=document.getElementById('pr-f-type'),st=document.getElementById('pr-f-status'),pg=document.getElementById('pr-f-page'),dt=document.getElementById('pr-f-date'),rows=document.querySelectorAll('#feedback-list > div'),pending=0;rows.forEach(function(r){if(r.dataset.status==='待處理')pending++;var ok=(!t.value||r.dataset.type===t.value)&&(!st.value||r.dataset.status===st.value)&&(!pg.value||(r.dataset.page||'').includes(pg.value))&&(!dt.value||r.dataset.date===dt.value);r.style.display=ok?'':'none';});var p=document.getElementById('pr-pending');if(p)p.textContent='最近50筆中待處理：'+pending+' 件';}
 ['pr-f-type','pr-f-status','pr-f-page','pr-f-date'].forEach(function(id){var e=document.getElementById(id);if(e)e.addEventListener('input',f);});
 var sel=document.getElementById('pr-f-type');if(sel&&window.__problemReport)window.__problemReport.types.forEach(function(t){var o=document.createElement('option');o.value=t;o.textContent=t;sel.appendChild(o);});
 new MutationObserver(f).observe(document.getElementById('feedback-list'),{childList:true});})();</script></body>
