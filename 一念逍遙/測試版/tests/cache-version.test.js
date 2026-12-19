@@ -7,7 +7,7 @@ function t(name, cond) { if (cond) pass++; else { fail++; failures.push(name); }
 function walk(d) {
   return fs.readdirSync(d, { withFileTypes: true }).flatMap(e =>
     e.isDirectory()
-      ? (['node_modules', 'test-results', 'playwright-report'].includes(e.name) ? [] : walk(path.join(d, e.name)))
+      ? ((e.name === 'node_modules' || e.name.startsWith('test-results') || e.name.startsWith('playwright-report')) ? [] : walk(path.join(d, e.name)))
       : [path.join(d, e.name)]);
 }
 const pages = walk(BASE).filter(f => f.endsWith('index.html')).sort();

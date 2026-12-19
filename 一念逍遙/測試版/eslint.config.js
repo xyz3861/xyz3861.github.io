@@ -36,7 +36,7 @@ const rules = {
   "no-unused-vars": ["warn", { args: "none", caughtErrors: "none" }],
 };
 module.exports = [
-  { ignores: ["tests/node_modules/**", "tests/test-results/**", "tests/playwright-report/**", "tests/emulator/test-results/**", "tests/emulator/playwright-report/**"] },
+  { ignores: ["tests/node_modules/**", "tests/test-results*/**", "tests/playwright-report*/**", "tests/emulator/test-results*/**", "tests/emulator/playwright-report*/**"] },
   {
     files: ["shared/*.js"],
     languageOptions: { ecmaVersion: 2022, sourceType: "script", globals: browserGlobals },

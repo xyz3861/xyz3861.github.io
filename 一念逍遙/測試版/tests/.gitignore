@@ -2,7 +2,7 @@ node_modules/
 emulator/.firebase/
 firebase-debug.log
 firestore-debug.log
-test-results/
-playwright-report/
-emulator/test-results/
-emulator/playwright-report/
+test-results*/
+playwright-report*/
+emulator/test-results*/
+emulator/playwright-report*/

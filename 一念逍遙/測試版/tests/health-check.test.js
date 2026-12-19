@@ -5,7 +5,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const BASE = path.join(__dirname, '..');
 let pass = 0, fail = 0; const failures = [];
 function t(name, cond) { if (cond) pass++; else { fail++; failures.push(name); } }
-function walk(d) { return fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? (['node_modules','test-results','playwright-report'].includes(e.name)?[]:walk(path.join(d, e.name))) : [path.join(d, e.name)]); }
+function walk(d) { return fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? ((e.name==='node_modules'||e.name.startsWith('test-results')||e.name.startsWith('playwright-report'))?[]:walk(path.join(d, e.name))) : [path.join(d, e.name)]); }
 const pages = walk(BASE).filter(f => f.endsWith('index.html')).sort();
 t('八頁存在', pages.length === 8);
 const src = {}; pages.forEach(p => src[path.relative(BASE, p)] = fs.readFileSync(p, 'utf8'));
@@ -154,6 +154,10 @@ t('v36 cross獨立Emulator分片隔離', run36.includes('demo-yinian-s1')&&run36
 t('v36三輪九Job與彙總', wf36.includes("fromJSON('[1,2,3]')")&&wf36.includes('驗收彙總')&&wf36.includes('test-failure-records-round'));
 t('v36快取與concurrency', wf36.includes('cache: npm')&&wf36.includes('ms-playwright')&&wf36.includes('manual-acceptance-'));
 t('v36 npm audit僅報告', wf36.includes('continue-on-error: true')&&wf36.includes('npm audit'));
+t('v36 cross fullyParallel分片workers=1', fs.readFileSync(path.join(BASE,'tests/emulator/playwright.config.js'),'utf8').includes('workers: 1, fullyParallel: true'));
+t('v36分片非空與覆蓋完整性檢查', run36.includes('check_shards')&&run36.includes('s1 + s2')&&run36.includes('分片為空或覆蓋不完整'));
+t('v36報告目錄掃描排除', /function walk[\s\S]{0,200}startsWith\('test-results'\)[\s\S]{0,80}startsWith\('playwright-report'\)/.test(fs.readFileSync(__filename,'utf8'))&&fs.readFileSync(path.join(BASE,'tests/cache-version.test.js'),'utf8').includes("e.name.startsWith('test-results')")&&fs.readFileSync(path.join(BASE,'tests/cache-version.test.js'),'utf8').includes("e.name.startsWith('playwright-report')"));
+t('v36 Emulator五種port隔離', run36.includes('check_ports')&&['firebase.json','firebase-dialogue.json'].every(f=>{const e=JSON.parse(fs.readFileSync(path.join(BASE,'tests/emulator',f),'utf8')).emulators;return e.hub.port===14400&&e.logging.port===14500&&e.firestore.websocketPort===19200;}));
 
 console.log(`通過 ${pass} / 失敗 ${fail} / 總計 ${pass + fail}`);
 if (failures.length) console.log('失敗項目:\n- ' + failures.join('\n- '));

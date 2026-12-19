@@ -27,14 +27,58 @@ set +e
 FB="$OLDPWD/node_modules/.bin/firebase"
 PW="$OLDPWD/node_modules/.bin/playwright"
 # v36：每分片獨立 Emulator 程序/port/專案/設定檔，beforeEach 全清互不干擾；舊新 Rules 分開設定檔隔離。
-gen_config() { # $1=來源 $2=authPort $3=fsPort $4=輸出
-  sed -e "s/\"port\": 19099/\"port\": $2/" -e "s/\"port\": 18080/\"port\": $3/" "$1" > "$4"
+# Auth/Firestore/WebSocket/Hub/Logging 五種 port 全部明確固定且三組互不重疊，避免平行啟動時
+# firebase-tools 以預設 port（hub 4400/logging 4500/websocket 9150）自動找空位造成競態。
+gen_config() { # $1=來源 $2=auth $3=firestore $4=hub $5=logging $6=websocket $7=輸出
+  sed -e "s/\"port\": 19099/\"port\": $2/" -e "s/\"port\": 18080/\"port\": $3/" \
+      -e "s/\"port\": 14400/\"port\": $4/" -e "s/\"port\": 14500/\"port\": $5/" \
+      -e "s/\"websocketPort\": 19200/\"websocketPort\": $6/" "$1" > "$7"
+}
+# 分片非空與覆蓋完整性：空分片或分片總和 != 全部 cross 項數即失敗，不得以空跑冒充成功。
+check_shards() { # $1=browser
+  list_count() {
+    "$PW" test --config emulator/playwright.config.js --project="$1" "${@:2}" --list 2>/dev/null \
+      | sed -n 's/^Total: \([0-9][0-9]*\) tests\{0,1\} .*/\1/p' | tail -1
+  }
+  local browser="$1" total s1 s2 dialogue
+  total="$(list_count "$browser" emulator/cross-browser.spec.js)"
+  s1="$(list_count "$browser" --shard=1/2 emulator/cross-browser.spec.js)"
+  s2="$(list_count "$browser" --shard=2/2 emulator/cross-browser.spec.js)"
+  dialogue="$(list_count "$browser" emulator/dialogue-site.spec.js)"
+  echo "分片檢查 $browser: cross total=$total shard1=$s1 shard2=$s2 dialogue-site=$dialogue"
+  case "$total$s1$s2$dialogue" in *[!0-9]*|"")
+    echo "錯誤：分片清單數量無法解析（total=$total s1=$s1 s2=$s2 dialogue=$dialogue）" >&2; return 1;;
+  esac
+  if [ "$s1" -eq 0 ] || [ "$s2" -eq 0 ] || [ "$dialogue" -eq 0 ] || [ $((s1 + s2)) -ne "$total" ]; then
+    echo "錯誤：分片為空或覆蓋不完整（s1+s2 應等於 total=$total）" >&2; return 1
+  fi
+}
+# 三組 Emulator 設定 port 全數唯一檢查（15 個 port），衝突即失敗。
+check_ports() {
+  node -e '
+    const fs = require("fs");
+    const files = ["emulator/firebase-shard1.json", "emulator/firebase-shard2.json", "emulator/firebase-dialogue-shard.json"];
+    const seen = new Map();
+    for (const f of files) {
+      const e = JSON.parse(fs.readFileSync(f, "utf8")).emulators;
+      const ports = { auth: e.auth.port, firestore: e.firestore.port, websocket: e.firestore.websocketPort, hub: e.hub.port, logging: e.logging.port };
+      for (const [k, v] of Object.entries(ports)) {
+        if (!Number.isInteger(v)) { console.error(`錯誤：${f} ${k} port 未明確設定`); process.exit(1); }
+        if (seen.has(v)) { console.error(`錯誤：port ${v} 衝突（${seen.get(v)} 與 ${f} ${k}）`); process.exit(1); }
+        seen.set(v, `${f} ${k}`);
+      }
+      console.log(`Emulator ports ${f}: auth=${ports.auth} firestore=${ports.firestore} websocket=${ports.websocket} hub=${ports.hub} logging=${ports.logging}`);
+    }
+    console.log(`port 隔離檢查通過：${seen.size} 個 port 全數唯一`);
+  '
 }
 if [ "${1:-}" = "cross" ]; then
   BROWSER="${2:-chromium}"
-  gen_config emulator/firebase.json 19101 18081 emulator/firebase-shard1.json
-  gen_config emulator/firebase.json 19102 18082 emulator/firebase-shard2.json
-  gen_config emulator/firebase-dialogue.json 19103 18083 emulator/firebase-dialogue-shard.json
+  gen_config emulator/firebase.json 19101 18081 14401 14501 19201 emulator/firebase-shard1.json
+  gen_config emulator/firebase.json 19102 18082 14402 14502 19202 emulator/firebase-shard2.json
+  gen_config emulator/firebase-dialogue.json 19103 18083 14403 14503 19203 emulator/firebase-dialogue-shard.json
+  check_ports || exit 1
+  check_shards "$BROWSER" || exit 1
   EMU_PROJECT=demo-yinian-s1 EMU_AUTH_PORT=19101 EMU_FS_PORT=18081 PW_SHARD_SUFFIX=-s1 \
     "$FB" emulators:exec --config emulator/firebase-shard1.json --project demo-yinian-s1 --only firestore,auth \
     "$PW test --config emulator/playwright.config.js --project=$BROWSER --shard=1/2 emulator/cross-browser.spec.js" > /tmp/yinian-cross-s1.log 2>&1 &
