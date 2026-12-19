@@ -30,10 +30,20 @@ for (const [asset, map] of Object.entries(versions)) {
   t('shared/' + asset + ' 檔案存在', fs.existsSync(path.join(BASE, 'shared', asset)));
 }
 // 全站共用資源應八頁都有引用（preset-* 僅四計算機）
-for (const asset of ['common.css', 'theme-init.js', 'announcement.js', 'sidebar.js', 'menu-order.js', 'problem-report.js']) {
+for (const asset of ['common.css', 'theme-init.js', 'announcement.js', 'sidebar.js', 'menu-order.js', 'problem-report.js', 'version.js']) {
   const count = versions[asset] ? [...versions[asset].values()].flat().length : 0;
   t('shared/' + asset + ' 八頁皆引用', count === 8);
 }
+// 版本號一致性：shared/version.js 為唯一來源，八頁不得寫死版本號
+const versionJs = fs.readFileSync(path.join(BASE, 'shared/version.js'), 'utf8');
+const vm = versionJs.match(/var V='(v\d+)'/);
+t('version.js 有版本號', !!vm);
+for (const p of pages) {
+  const s = fs.readFileSync(p, 'utf8');
+  t(path.relative(BASE, p) + ' 未寫死測試版版本號', !/測試版 v\d+/.test(s));
+}
+console.log('測試版版本: ' + (vm && vm[1]));
 console.log(`通過 ${pass} / 失敗 ${fail} / 總計 ${pass + fail}`);
 if (failures.length) console.log('失敗項目:\n- ' + failures.join('\n- '));
 process.exit(fail ? 1 : 0);
+
