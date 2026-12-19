@@ -61,6 +61,26 @@ function t(name, cond) { if (cond) { pass++; console.log('ok -', name); } else {
   await assertFails(setDoc(doc(alice, 'feedback-test/f2'), { text: 'x', createdAt: 'now', email: 'alice@example.test' })); t('回饋 createdAt 非 number 被拒', true);
   await assertFails(setDoc(doc(alice, 'feedback-test/f3'), { text: 'x', email: 'alice@example.test' })); t('回饋缺 createdAt 被拒', true);
 
+
+  // v24 權限矩陣
+  const unverified = env.authenticatedContext('u-uid', { email: 'u@example.test', email_verified: false }).firestore();
+  const adminUnverified = env.authenticatedContext('au-uid', { email: 'jerry10655156@gmail.com', email_verified: false }).firestore();
+  await assertFails(setDoc(doc(anon, 'feedback-test/x1'), { text:'x', createdAt:1, email:'a@b.c' })); t('未登入送回報被拒', true);
+  await assertFails(setDoc(doc(unverified, 'feedback-test/x2'), { text:'x', createdAt:1, email:'u@example.test' })); t('未驗證email送回報被拒', true);
+  await assertFails(getDoc(doc(anon, 'feedback-test/f1'))); t('未登入讀回報被拒', true);
+  await assertSucceeds(getDoc(doc(alice, 'feedback-test/f1'))); t('本人讀自己回報', true);
+  await assertFails(updateDoc(doc(alice, 'feedback-test/f1'), { status:'已結案' })); t('一般使用者改狀態被拒', true);
+  await assertFails(updateDoc(doc(adminUnverified, 'feedback-test/f1'), { status:'已結案' })); t('未驗證管理員改狀態被拒', true);
+  await assertSucceeds(updateDoc(doc(admin, 'feedback-test/f1'), { status:'處理中', fixVersion:'v24', handledAt:2 })); t('管理員改允許欄位', true);
+  await assertFails(updateDoc(doc(admin, 'feedback-test/f1'), { text:'tamper' })); t('管理員改原文被拒', true);
+  await assertFails(updateDoc(doc(admin, 'feedback-test/f1'), { email:'evil@example.test' })); t('管理員改所有者被拒', true);
+  await assertFails(updateDoc(doc(admin, 'feedback-test/f1'), { status:'亂填' })); t('管理員狀態列舉外被拒', true);
+  await assertFails(updateDoc(doc(admin, 'feedback-test/f1'), { adminNote:'secret' })); t('備註寫主文件被拒', true);
+  await assertSucceeds(setDoc(doc(admin, 'feedback-test/f1/admin/private'), { adminNote:'secret', updatedAt:3 })); t('管理員寫私人備註子集合', true);
+  await assertFails(getDoc(doc(alice, 'feedback-test/f1/admin/private'))); t('回報者讀不到私人備註', true);
+  await assertFails(getDoc(doc(bob, 'feedback-test/f1/admin/private'))); t('其他帳號讀不到私人備註', true);
+  await assertFails(getDoc(doc(anon, 'feedback-test/f1/admin/private'))); t('未登入讀不到私人備註', true);
+
   await env.cleanup();
   console.log(`\n通過 ${pass} / 失敗 ${fail}`);
   process.exit(fail ? 1 : 0);

@@ -751,3 +751,26 @@ test('v19 離線取消排序不標已同步不更新時間、連線取消亦然�
   await expect.poll(async () => (await syncIconState(page)).state).toBe('synced');
   expect(await lastSyncAt(page, 'uidA')).toBeGreaterThan(syncedAt);
 });
+
+test('問題回報實際操作：連點防重複、冪等文件、未登入提示', async ({ page }) => {
+  await page.goto(BASE);
+  await page.click('#pr-btn');
+  await expect(page.locator('#pr-panel')).toBeVisible();
+  await page.selectOption('#pr-type', '計算結果錯誤');
+  await page.fill('#pr-text', '測試回報內容');
+  await page.evaluate(() => {
+    window.__prCalls = [];
+    window.firebase = { apps: [{}], auth: () => ({ currentUser: { email: 'a@example.test', uid: 'u1' } }),
+      firestore: () => ({ collection: () => ({ doc: id => ({ set: d => { window.__prCalls.push({ id, d }); return new Promise(r => setTimeout(r, 300)); } }) }) }) };
+  });
+  await page.click('#pr-send'); await page.click('#pr-send', { force: true }).catch(() => {});
+  await expect(page.locator('#pr-note')).toHaveText('已送出，謝謝回報！');
+  expect(await page.evaluate(() => window.__prCalls.length)).toBe(1);
+  const call = await page.evaluate(() => window.__prCalls[0]);
+  expect(call.id).toMatch(/^u1-/); expect(call.d.text).toContain('測試回報內容'); expect(call.d.text.length).toBeLessThanOrEqual(1000);
+  await page.fill('#pr-text', '測試回報內容'); await page.click('#pr-send');
+  await expect(page.locator('#pr-note')).toHaveText('這則已送出，請勿重複提交。');
+  await page.evaluate(() => { window.firebase.auth = () => ({ currentUser: null }); });
+  await page.fill('#pr-text', '另一則'); await page.click('#pr-send');
+  await expect(page.locator('#pr-note')).toHaveText('請先登入才能送出問題回報。');
+});

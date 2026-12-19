@@ -60,12 +60,33 @@ service cloud.firestore {
         && resource.data.email == request.auth.token.email);
       allow update, delete: if isAdmin();
     }
+    // v24 提案：僅 feedback-test，正式 feedback 不變
     match /feedback-test/{id} {
       allow create: if request.auth != null && validFeedback();
       allow read: if isAdmin() || (request.auth != null
         && request.auth.token.email_verified == true
         && resource.data.email == request.auth.token.email);
-      allow update, delete: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status','fixVersion','handledAt','reply','replyAt'])
+        && request.resource.data.text == resource.data.text
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.email == resource.data.email
+        && (!('status' in request.resource.data) || request.resource.data.status in ['待處理','處理中','已修復','已結案'])
+        && (!('fixVersion' in request.resource.data) || (request.resource.data.fixVersion is string && request.resource.data.fixVersion.size() <= 50))
+        && (!('handledAt' in request.resource.data) || request.resource.data.handledAt is number)
+        && (!('reply' in request.resource.data) || (request.resource.data.reply is string && request.resource.data.reply.size() <= 1000))
+        && (!('replyAt' in request.resource.data) || request.resource.data.replyAt is number);
+      allow delete: if isAdmin();
+      match /admin/{doc} {
+        allow read: if isAdmin() && doc == 'private';
+        allow create, update: if isAdmin() && doc == 'private'
+          && request.resource.data.keys().hasOnly(['adminNote','updatedAt'])
+          && request.resource.data.adminNote is string
+          && request.resource.data.adminNote.size() <= 1000
+          && request.resource.data.updatedAt is number;
+        allow delete: if isAdmin();
+      }
     }
   }
 }

@@ -433,7 +433,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     var __fbUnsub=null;firebase.auth().onAuthStateChanged(function(user){if(__fbUnsub){__fbUnsub();__fbUnsub=null;}
       var cached='';try{cached=__store.getItem('shuaguai.authEmail.v1')||'';}catch(e){} var isOwner=!!((user&&user.email==='jerry10655156@gmail.com')||(!user&&cached==='jerry10655156@gmail.com'));
       if(box)box.hidden=!isOwner; if(!box||!list)return;
-      if(!isOwner)return;
+      if(!isOwner||!user){list.innerHTML='';var pp=document.getElementById('pr-pending');if(pp)pp.textContent='';return;}
       __fbUnsub=firebase.firestore().collection('feedback-test').orderBy('createdAt','desc').limit(50).onSnapshot(function(snap){
         list.innerHTML='';
         if(snap.empty){list.textContent='目前沒有回饋。';return;}
@@ -454,10 +454,10 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
           send.style.cssText='margin-top:6px;margin-right:8px;color:var(--accent);border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:700';
           send.addEventListener('click',function(){doc.ref.update({reply:ta.value.trim(),replyAt:Date.now()}).catch(function(){window.__saveError&&window.__saveError('回覆送出失敗');});});
           var st=document.createElement('select');['待處理','處理中','已修復','已結案'].forEach(function(x){var o=document.createElement('option');o.textContent=x;st.appendChild(o);});st.value=d.status||'待處理';
-          var note=document.createElement('input');note.placeholder='管理員備註';note.value=d.adminNote||'';
+          var note=document.createElement('input');note.placeholder='管理員備註';note.value='';doc.ref.collection('admin').doc('private').get().then(function(x){if(x.exists)note.value=x.data().adminNote||'';}).catch(function(){});
           var fv=document.createElement('input');fv.placeholder='修復版本';fv.value=d.fixVersion||'';
           var save=document.createElement('button');save.type='button';save.textContent='儲存處理狀態';
-          save.addEventListener('click',function(){doc.ref.update({status:st.value,adminNote:note.value,fixVersion:fv.value,handledAt:Date.now()}).catch(function(){window.__saveError&&window.__saveError('狀態更新失敗');});});
+          save.addEventListener('click',function(){Promise.all([doc.ref.update({status:st.value,fixVersion:fv.value,handledAt:Date.now()}),doc.ref.collection('admin').doc('private').set({adminNote:note.value,updatedAt:Date.now()})]).catch(function(){window.__saveError&&window.__saveError('狀態更新失敗');});});
           row.appendChild(st);row.appendChild(note);row.appendChild(fv);row.appendChild(save);
           row.appendChild(ta);row.appendChild(send);row.appendChild(del);list.appendChild(row);
         });
@@ -497,7 +497,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 </script>
 
 
-<script src="../../shared/problem-report.js?v=20261219l"></script><script>(function(){function f(){var t=document.getElementById('pr-f-type'),st=document.getElementById('pr-f-status'),pg=document.getElementById('pr-f-page'),dt=document.getElementById('pr-f-date'),rows=document.querySelectorAll('#feedback-list > div'),pending=0;rows.forEach(function(r){if(r.dataset.status==='待處理')pending++;var ok=(!t.value||r.dataset.type===t.value)&&(!st.value||r.dataset.status===st.value)&&(!pg.value||(r.dataset.page||'').includes(pg.value))&&(!dt.value||r.dataset.date===dt.value);r.style.display=ok?'':'none';});var p=document.getElementById('pr-pending');if(p)p.textContent='待處理：'+pending+' 件';}
+<script src="../../shared/problem-report.js?v=20261219m"></script><script>(function(){function f(){var t=document.getElementById('pr-f-type'),st=document.getElementById('pr-f-status'),pg=document.getElementById('pr-f-page'),dt=document.getElementById('pr-f-date'),rows=document.querySelectorAll('#feedback-list > div'),pending=0;rows.forEach(function(r){if(r.dataset.status==='待處理')pending++;var ok=(!t.value||r.dataset.type===t.value)&&(!st.value||r.dataset.status===st.value)&&(!pg.value||(r.dataset.page||'').includes(pg.value))&&(!dt.value||r.dataset.date===dt.value);r.style.display=ok?'':'none';});var p=document.getElementById('pr-pending');if(p)p.textContent='最近50筆中待處理：'+pending+' 件';}
 ['pr-f-type','pr-f-status','pr-f-page','pr-f-date'].forEach(function(id){var e=document.getElementById(id);if(e)e.addEventListener('input',f);});
 var sel=document.getElementById('pr-f-type');if(sel&&window.__problemReport)window.__problemReport.types.forEach(function(t){var o=document.createElement('option');o.textContent=t;sel.appendChild(o);});
 new MutationObserver(f).observe(document.getElementById('feedback-list'),{childList:true});})();</script></body>

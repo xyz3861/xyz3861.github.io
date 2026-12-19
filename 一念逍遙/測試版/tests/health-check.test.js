@@ -97,7 +97,7 @@ const pr=fs.readFileSync(path.join(BASE,'shared/problem-report.js'),'utf8');
 t('問題回報六類型', ['計算結果錯誤','儲存或同步異常','畫面或操作問題','登入問題','功能建議','其他問題'].every(x=>pr.includes(x)));
 t('問題回報防重複', pr.includes('請勿重複提交')&&pr.includes('sending'));
 t('問題回報不收集方案', !pr.includes('presets')&&pr.includes('不會附帶方案內容'));
-for(const rel of Object.keys(formalHref)) t(rel+' 問題回報載入', src[rel].includes('problem-report.js?v=20261219l'));
+for(const rel of Object.keys(formalHref)) t(rel+' 問題回報載入', src[rel].includes('problem-report.js?v=20261219m'));
 t('管理改名', src['管理員/接收的回饋/index.html'].includes('問題回報管理')&&src['管理員/index.html'].includes('返回正式版'));
 t('管理狀態篩選', ['待處理','處理中','已修復','已結案','pr-f-type','adminNote','fixVersion'].every(x=>src['管理員/接收的回饋/index.html'].includes(x)));
 console.log(`通過 ${pass} / 失敗 ${fail} / 總計 ${pass + fail}`);
