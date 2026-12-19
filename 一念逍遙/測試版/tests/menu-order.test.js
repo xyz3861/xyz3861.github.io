@@ -89,7 +89,7 @@ const pages = [
 pages.forEach(function (rel) {
   const s = fs.readFileSync(path.join(root, rel), "utf8");
   const depth = rel.split("/").length - 1;
-  const expectSrc = "../".repeat(depth) + "shared/menu-order.js?v=20261219k";
+  const expectSrc = "../".repeat(depth) + "shared/menu-order.js?v=20261219l";
   t(rel + " 載入 menu-order", s.includes('src="' + expectSrc + '"'));
   t(rel + " menuOrder 列入私有鍵（UID 隔離）", s.includes("presetOpen|authEmail|menuOrder"));
   t(rel + " 管理員入口仍在", s.includes("admin-only"));

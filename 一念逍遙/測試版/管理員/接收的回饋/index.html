@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="一念逍遙計算機目錄：刷怪計算機、萬妖果計算機、星痕計算機。">
 <link rel="icon" href="data:,">
-<title>接收的回饋｜一念逍遙</title>
+<title>問題回報管理｜一念逍遙</title>
 <script>
 /* 舊刷怪分享連結（#s=…）自動轉到刷怪計算機新位置 */
 if (/^#s=/.test(location.hash)) {
@@ -172,8 +172,8 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 /* sync status icon */
 </style>
-<link rel="stylesheet" href="../../shared/common.css?v=20261219k">
-<script src="../../shared/theme-init.js?v=20261219k"></script>
+<link rel="stylesheet" href="../../shared/common.css?v=20261219l">
+<script src="../../shared/theme-init.js?v=20261219l"></script>
 <link rel="stylesheet" href="../../../bg.css"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('test:currentUid')||'guest';}catch(e){}
@@ -292,27 +292,27 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 <body>
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
-<nav class="sidebar" id="sidebar"><div class="brand">一念逍遙 <span class="test-badge">測試版</span></div><button type="button" class="btn-collapse" id="btn-collapse" aria-label="收合側欄">◀</button><a href="../../">目錄</a><a href="../../刷怪計算機/" class="sub">刷怪計算機</a><a href="../../萬妖果計算機/" class="sub">萬妖果計算機</a><a href="../../星痕計算機/" class="sub">星痕計算機</a><a href="../../寵物計算機/" class="sub">寵物計算機</a><a href="../" class="admin-only" hidden>管理員</a><a href="../公告設定/" class="sub admin-only" hidden>公告設定</a><a href="" class="sub active admin-only" hidden>接收的回饋</a><a href="../../../" class="sub admin-only" target="_blank" rel="noopener" hidden>返回正式版 ↗</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
-<script src="../../shared/menu-order.js?v=20261219k"></script>
+<nav class="sidebar" id="sidebar"><div class="brand">一念逍遙 <span class="test-badge">測試版</span></div><button type="button" class="btn-collapse" id="btn-collapse" aria-label="收合側欄">◀</button><a href="../../">目錄</a><a href="../../刷怪計算機/" class="sub">刷怪計算機</a><a href="../../萬妖果計算機/" class="sub">萬妖果計算機</a><a href="../../星痕計算機/" class="sub">星痕計算機</a><a href="../../寵物計算機/" class="sub">寵物計算機</a><a href="../" class="admin-only" hidden>管理員</a><a href="../公告設定/" class="sub admin-only" hidden>公告設定</a><a href="" class="sub active admin-only" hidden>問題回報管理</a><a href="../../../" class="sub admin-only" target="_blank" rel="noopener" hidden>返回正式版 ↗</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
+<script src="../../shared/menu-order.js?v=20261219l"></script>
 
 
 <div class="wrap">
   <header class="page-head">
-    <h1>接收的回饋</h1>
+    <h1>問題回報管理</h1>
     <p>在這裡看與回覆收到的回饋。</p>
   <div class="head-auth"><span id="auth-status">未登入</span><button type="button" id="btn-side-login">使用 Google 登入</button><button type="button" id="btn-side-logout" hidden>登出</button></div><script>(function(){try{var e=__store.getItem("shuaguai.authEmail.v1");if(e){document.getElementById("auth-status").textContent=e;document.getElementById("btn-side-login").hidden=true;document.getElementById("btn-side-logout").hidden=false;}}catch(err){}})();</script>
   </header>
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="../../shared/announcement.js?v=20261219k"></script>
+  </div><script src="../../shared/announcement.js?v=20261219l"></script>
 
 
   <nav class="list">
               </nav>
   <section class="card" id="feedback-inbox" hidden>
-  <h2>接收的回饋</h2>
-  <div id="feedback-list"></div>
+  <h2>問題回報管理</h2>
+  <p id="pr-pending" class="hint"></p><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="pr-f-type"><option value="">全部類型</option></select><select id="pr-f-status"><option value="">全部狀態</option><option>待處理</option><option>處理中</option><option>已修復</option><option>已結案</option></select><input id="pr-f-page" placeholder="計算機/頁面"><input id="pr-f-date" type="date"></div><div id="feedback-list"></div>
 </section>
 </div>
 
@@ -336,7 +336,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 })();
 </script>
 
-<script src="../../shared/sidebar.js?v=20261219k"></script>
+<script src="../../shared/sidebar.js?v=20261219l"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -441,8 +441,8 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
           var d=doc.data(),row=document.createElement('div');
           row.style.cssText='border-top:1px solid var(--line);padding:10px 0';
           var meta=document.createElement('div');meta.className='hint';
-          meta.textContent=new Date(d.createdAt).toLocaleString('zh-TW')+(d.email?'・'+d.email:'・未登入');
-          var body=document.createElement('div');body.textContent=d.text||'';
+          var parsed=window.__problemReport?window.__problemReport.parse(d.text):{type:'其他問題',body:d.text};row.dataset.type=parsed.type;row.dataset.status=d.status||'待處理';row.dataset.page=parsed.page||'';row.dataset.date=new Date(d.createdAt).toISOString().slice(0,10);meta.textContent=new Date(d.createdAt).toLocaleString('zh-TW')+(d.email?'・'+d.email:'')+'・'+parsed.type+'・'+(parsed.page||'舊回饋')+'・'+(d.status||'待處理');
+          var body=document.createElement('div');body.textContent=parsed.body||'';
           var del=document.createElement('button');del.type='button';del.textContent='刪除';
           del.style.cssText='margin-top:6px;color:var(--bad);border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:4px 10px;cursor:pointer';
           del.addEventListener('click',function(){if(del.textContent!=='確認刪除'){del.textContent='確認刪除';return;}doc.ref.delete().catch(function(){window.__saveError&&window.__saveError('刪除回饋失敗');});});
@@ -453,6 +453,12 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
           var send=document.createElement('button');send.type='button';send.textContent='送出回覆';
           send.style.cssText='margin-top:6px;margin-right:8px;color:var(--accent);border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:700';
           send.addEventListener('click',function(){doc.ref.update({reply:ta.value.trim(),replyAt:Date.now()}).catch(function(){window.__saveError&&window.__saveError('回覆送出失敗');});});
+          var st=document.createElement('select');['待處理','處理中','已修復','已結案'].forEach(function(x){var o=document.createElement('option');o.textContent=x;st.appendChild(o);});st.value=d.status||'待處理';
+          var note=document.createElement('input');note.placeholder='管理員備註';note.value=d.adminNote||'';
+          var fv=document.createElement('input');fv.placeholder='修復版本';fv.value=d.fixVersion||'';
+          var save=document.createElement('button');save.type='button';save.textContent='儲存處理狀態';
+          save.addEventListener('click',function(){doc.ref.update({status:st.value,adminNote:note.value,fixVersion:fv.value,handledAt:Date.now()}).catch(function(){window.__saveError&&window.__saveError('狀態更新失敗');});});
+          row.appendChild(st);row.appendChild(note);row.appendChild(fv);row.appendChild(save);
           row.appendChild(ta);row.appendChild(send);row.appendChild(del);list.appendChild(row);
         });
       },function(){list.textContent='讀取回饋失敗。';});
@@ -491,5 +497,8 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 </script>
 
 
-</body>
+<script src="../../shared/problem-report.js?v=20261219l"></script><script>(function(){function f(){var t=document.getElementById('pr-f-type'),st=document.getElementById('pr-f-status'),pg=document.getElementById('pr-f-page'),dt=document.getElementById('pr-f-date'),rows=document.querySelectorAll('#feedback-list > div'),pending=0;rows.forEach(function(r){if(r.dataset.status==='待處理')pending++;var ok=(!t.value||r.dataset.type===t.value)&&(!st.value||r.dataset.status===st.value)&&(!pg.value||(r.dataset.page||'').includes(pg.value))&&(!dt.value||r.dataset.date===dt.value);r.style.display=ok?'':'none';});var p=document.getElementById('pr-pending');if(p)p.textContent='待處理：'+pending+' 件';}
+['pr-f-type','pr-f-status','pr-f-page','pr-f-date'].forEach(function(id){var e=document.getElementById(id);if(e)e.addEventListener('input',f);});
+var sel=document.getElementById('pr-f-type');if(sel&&window.__problemReport)window.__problemReport.types.forEach(function(t){var o=document.createElement('option');o.textContent=t;sel.appendChild(o);});
+new MutationObserver(f).observe(document.getElementById('feedback-list'),{childList:true});})();</script></body>
 </html>
