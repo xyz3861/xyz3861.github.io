@@ -879,7 +879,7 @@ test('UI併入 問題回報面板：點外/再點按鈕/Esc收合、內部不誤
     for (let i = 0; i < 25; i++) items.push({ id: 'r' + i, text: '回報' + i, createdAt: 1000 + i, email: 'a@example.test', reply: i === 0 ? '舊回覆' : '', replyAt: i === 0 ? 5000 : 0 });
     const mock = { apps: [{}],
       auth: () => ({ currentUser: { email: 'a@example.test', uid: 'u-ui' }, onAuthStateChanged: cb => { cb({ email: 'a@example.test', uid: 'u-ui' }); return () => {}; } }),
-      firestore: () => ({ collection: () => ({ where: () => ({ orderBy: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: f => items.forEach(d => f({ id: d.id, data: () => ({ ...d }) })) }); return () => {}; } }) }) }) }) }) };
+      firestore: () => ({ collection: () => ({ where: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: f => items.forEach(d => f({ id: d.id, data: () => ({ ...d }) })) }); return () => {}; } }), orderBy: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: f => items.forEach(d => f({ id: d.id, data: () => ({ ...d }) })) }); return () => {}; } }) }) }) }) }) };
     Object.defineProperty(window, 'firebase', { value: mock, writable: false, configurable: true });
   });
   for (const vp of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
@@ -1223,7 +1223,7 @@ test('v34 使用者對話：雲端未讀徽章、歷史合併、展開已讀歸�
       } : { doc: party => ({ path: 'reads/' + party, get: () => Promise.resolve({ exists: true, data: () => ({ lastReadSeq: 0 }) }) }) },
     });
     const firestore = () => ({
-      collection: () => ({ where: () => ({ orderBy: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: f => f({ id: item.id, data: () => ({ ...item }) }) }); return () => {}; } }) }) }), doc: docRef }),
+      collection: () => ({ where: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: f => f({ id: item.id, data: () => ({ ...item }) }) }); return () => {}; } }), orderBy: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: f => f({ id: item.id, data: () => ({ ...item }) }) }); return () => {}; } }) }) }), doc: docRef }),
       batch: () => { const ops = []; return {
         set: (ref, data) => ops.push({ kind: 'batch-set', path: ref.path, data }),
         update: (ref, data) => ops.push({ kind: 'batch-update', path: ref.path, data }),
@@ -1281,7 +1281,7 @@ test('v34 對話未啟用降級：展開與送訊息顯示等待Rules部署、�
       } : { doc: party => ({ path: 'reads/' + party, get: () => Promise.reject(denied()) }) },
     });
     const firestore = () => ({
-      collection: () => ({ where: () => ({ orderBy: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: f => f({ id: item.id, data: () => ({ ...item }) }) }); return () => {}; } }) }) }), doc: docRef }),
+      collection: () => ({ where: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: f => f({ id: item.id, data: () => ({ ...item }) }) }); return () => {}; } }), orderBy: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: f => f({ id: item.id, data: () => ({ ...item }) }) }); return () => {}; } }) }) }), doc: docRef }),
       batch: () => ({ set: () => {}, update: () => {}, commit: () => Promise.reject(denied()) }),
     });
     firestore.FieldValue = { serverTimestamp: () => ({ __serverTimestamp: true }) };
@@ -1375,4 +1375,28 @@ test('v34 管理員對話：未讀/重新開啟標記、送訊息、狀態新欄
   expect(kinds).toContain('batch-delete:feedback-test/a1/admin/private');
   const tomb = await page.evaluate(() => window.__calls.find(c => c.kind === 'update' && c.data.deleting === true));
   expect(tomb).toBeTruthy();
+});
+
+
+test('v35 舊Rules我的回報：sortAt缺索引失敗仍顯示主查詢紀錄、雙路失敗顯示讀取失敗非沒有紀錄', async ({ page }) => {
+  await page.addInitScript(() => {
+    const item = { id: 'x111', text: '[問題回報|其他問題|/測試版/|v35|Chrome|電腦|2026-12-20T00:00:00.000Z]\n111', createdAt: 2000, email: 'a@example.test' };
+    const noIndex = () => { const e = new Error('index'); e.code = 'failed-precondition'; return e; };
+    window.__failMain = false;
+    const firestore = () => ({ collection: () => ({ where: () => ({
+      limit: () => ({ onSnapshot: (cb, errCb) => { if (window.__failMain) errCb(noIndex()); else cb({ forEach: f => f({ id: item.id, data: () => ({ ...item }) }) }); return () => {}; } }),
+      orderBy: () => ({ limit: () => ({ onSnapshot: (cb, errCb) => { errCb(noIndex()); return () => {}; } }) }),
+    }) }) });
+    firestore.FieldValue = { serverTimestamp: () => ({ __serverTimestamp: true }) };
+    const mock = { apps: [{}], auth: () => ({ currentUser: { email: 'a@example.test', uid: 'u35x' }, onAuthStateChanged: cb => { window.__authCb35 = cb; cb({ email: 'a@example.test', uid: 'u35x' }); return () => {}; } }), firestore };
+    Object.defineProperty(window, 'firebase', { value: mock, writable: false, configurable: true });
+  });
+  await page.goto(BASE);
+  await page.click('#pr-btn');
+  await expect(page.locator('.pr-my-item')).toContainText('111');
+  await expect(page.locator('#pr-my-list')).not.toContainText('目前沒有回報紀錄');
+  // 雙路皆失敗：必須顯示讀取失敗，不得誤報沒有紀錄
+  await page.evaluate(() => { window.__failMain = true; window.__authCb35({ email: 'a@example.test', uid: 'u35x' }); });
+  await expect(page.locator('#pr-my-list')).toContainText('讀取自己的回報失敗');
+  await expect(page.locator('#pr-my-list')).not.toContainText('目前沒有回報紀錄');
 });

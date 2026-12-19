@@ -100,7 +100,7 @@ t('問題回報透明遮罩阻擋背景', pr.includes('pr-overlay')&&pr.includes
 t('問題回報下拉共用樣式', css.includes('.pr-select,.pr-filters select')&&css.includes('color-scheme:dark')&&pr.includes('class="pr-select"'));
 t('問題回報防重複', pr.includes('randomUUID')&&pr.includes('pending')&&pr.includes('sending'));
 t('問題回報不收集方案', !pr.includes('presets')&&pr.includes('不會附帶方案內容'));
-for(const rel of Object.keys(formalHref)) t(rel+' 問題回報載入', src[rel].includes('problem-report.js?v=20261220e'));
+for(const rel of Object.keys(formalHref)) t(rel+' 問題回報載入', src[rel].includes('problem-report.js?v=20261220f'));
 t('對話輸入重繪保留節點與焦點', pr.includes('preservedTa')&&pr.includes('pendingFocusTa.focus()'));
 t('管理員對話輸入重繪保留節點與焦點', src['管理員/接收的回饋/index.html'].includes('preservedTa')&&src['管理員/接收的回饋/index.html'].includes('pendingFocusTa.focus()'));
 t('管理改名', src['管理員/接收的回饋/index.html'].includes('問題回報管理')&&src['管理員/index.html'].includes('返回正式版'));
@@ -144,6 +144,8 @@ t('v35私人備註衝突合併保留', adminPage.includes('ns.conflict')&&adminP
 t('v35新Rules真實網站整合', fs.existsSync(path.join(BASE,'tests/emulator/dialogue-site.spec.js'))&&fs.existsSync(path.join(BASE,'tests/emulator/firebase-dialogue.json'))&&fs.readFileSync(path.join(BASE,'tests/emulator/run.sh'),'utf8').includes('firebase-dialogue.json'));
 t('v35權限permission-denied明確驗證', fs.readFileSync(path.join(BASE,'tests/emulator/dialogue-rules.test.js'),'utf8').includes("e.code === 'permission-denied'")&&!fs.readFileSync(path.join(BASE,'tests/emulator/dialogue-rules.test.js'),'utf8').includes('bobList'));
 t('v35 workflow備份與優化範本', fs.existsSync(path.join(BASE,'tests/emulator/workflow-actual-backup.yml'))&&fs.readFileSync(path.join(BASE,'tests/emulator/github-actions.yml'),'utf8').includes('actions/cache'));
+t('v35舊Rules我的回報主查詢免複合索引', pr.includes("where('email','==',user.email).limit(200)")&&!pr.includes("orderBy('createdAt','desc').limit(100)"));
+t('v35讀取失敗與沒有紀錄區分', pr.includes('myLoaded')&&pr.includes('myError')&&pr.includes('讀取中…')&&pr.includes('讀取自己的回報失敗'));
 console.log(`通過 ${pass} / 失敗 ${fail} / 總計 ${pass + fail}`);
 if (failures.length) console.log('失敗項目:\n- ' + failures.join('\n- '));
 process.exit(fail ? 1 : 0);

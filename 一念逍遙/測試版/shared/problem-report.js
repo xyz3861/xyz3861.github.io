@@ -11,7 +11,7 @@ var sel=panel.querySelector('#pr-type');var ph=document.createElement('option');
 // 我的問題回報：僅查 email==本人 主文件；絕不讀 admin/private，舊 adminNote 不顯示
 // v34 雙向對話：展開才訂閱該筆 messages（同時一筆）；雲端未讀計數優先，舊文件 fallback localStorage 已讀
 // 線上 Rules 尚未部署雙向對話時優雅降級：新回報 fallback 舊三欄位、對話送訊息顯示尚未啟用且保留草稿
-var myUnsub=null,myUnsub2=null,myUid=null,myItems=[],myShown=20,mySortSeen=null;
+var myUnsub=null,myUnsub2=null,myUid=null,myItems=[],myShown=20,mySortSeen=null,myLoaded=false,myError='';
 var conv={id:null,unsub:null,msgs:[],older:[],hasMore:false,error:'',readsSeq:null,marking:false};
 var convDrafts={},convNotes={},convSending={},clearedStatus={};
 var preservedTa=null,preservedFocus=false,preservedSel=null,pendingFocusTa=null;
@@ -70,7 +70,7 @@ function renderMy(){
   preservedSel=preservedTa?[preservedTa.selectionStart,preservedTa.selectionEnd]:null;
   pendingFocusTa=null;
   box.innerHTML='';
-  if(!list.length){box.textContent='目前沒有回報紀錄。';return;}
+  if(!list.length){box.textContent=myError?myError:(!myLoaded?'讀取中…':'目前沒有回報紀錄。');return;}
   var shown=list.slice(0,myShown);
   shown.forEach(function(d){
     var parsed=parse(d.text),item=document.createElement('div');item.className='pr-my-item';item.setAttribute('data-report-id',d.id);
@@ -217,29 +217,33 @@ function watchMy(){
   firebase.auth().onAuthStateChanged(function(user){
     if(myUnsub){myUnsub();myUnsub=null;}if(myUnsub2){myUnsub2();myUnsub2=null;}
     closeConv();convDrafts={};convNotes={};convSending={};clearedStatus={};
-    myItems=[];myShown=20;mySortSeen=null;myUid=user?user.uid:null;renderMy();
+    myItems=[];myShown=20;mySortSeen=null;myLoaded=false;myError='';myUid=user?user.uid:null;renderMy();
     if(!user||!user.email){resetBadge();return;}
     var uid=user.uid;
-    // 兩路合併避免舊回報新訊息被 createdAt 上限擠掉：最新建立 100 + 最近活動(sortAt) 100，去重後本機未讀優先排序。
-    // 舊文件缺 sortAt 不會出現在第二路，但第一路涵蓋；新文件兩路皆有。任一路失敗不吞錯：保留另一路並提示。
-    var byCreated={},bySort={},sortFailed=false;
+    // 主查詢不加 orderBy：where(email)+orderBy 需要複合索引，索引未建（舊 Rules/未部署）時整路失敗，
+    // 會讓使用者看不到自己剛送的回報。主路 where(email).limit(200) 本機排序，舊文件缺 sortAt 也涵蓋；
+    // sortAt 路僅補最近活動，失敗只降級提示，不得覆蓋主路結果或誤報「沒有紀錄」。
+    var byMain={},bySort={},mainOk=false,sortOk=false,sortFailed=false;
     function mergeMy(){
       if(myUid!==uid)return;
-      var map={};Object.keys(byCreated).forEach(function(k){map[k]=byCreated[k];});
+      var map={};Object.keys(byMain).forEach(function(k){map[k]=byMain[k];});
       Object.keys(bySort).forEach(function(k){map[k]=bySort[k];});
       myItems=Object.keys(map).map(function(k){return map[k];});
+      myLoaded=mainOk||sortOk;
+      myError=(!mainOk&&!sortOk&&(sortFailed||mainFailed))?'讀取自己的回報失敗，請稍後再試。':'';
       if(panel.hidden)mySortSeen=null;
       renderMy();
-      if(sortFailed){var box=panel.querySelector('#pr-my-list');if(box){var warn=document.createElement('p');warn.className='pr-conv-note';warn.textContent='最近活動排序讀取失敗（可能缺索引），目前顯示最新建立的回報。';box.appendChild(warn);}}
+      if(sortFailed&&mainOk){var box=panel.querySelector('#pr-my-list');if(box){var warn=document.createElement('p');warn.className='pr-conv-note';warn.textContent='最近活動排序讀取失敗（可能缺索引），目前顯示已讀取的回報。';box.appendChild(warn);}}
       if(!panel.hidden){markSeen();updateBadge();markConvRead();}
     }
+    var mainFailed=false;
     function collect(snap){var m={};snap.forEach(function(doc){var d=doc.data();delete d.adminNote;d.id=doc.id;m[doc.id]=d;});return m;}
-    myUnsub=firebase.firestore().collection('feedback-test').where('email','==',user.email).orderBy('createdAt','desc').limit(100).onSnapshot(function(snap){
-      byCreated=collect(snap);mergeMy();
-    },function(){var box=panel.querySelector('#pr-my-list');if(box&&myUid===uid)box.textContent='讀取自己的回報失敗，請稍後再試。';});
+    myUnsub=firebase.firestore().collection('feedback-test').where('email','==',user.email).limit(200).onSnapshot(function(snap){
+      byMain=collect(snap);mainOk=true;mainFailed=false;mergeMy();
+    },function(){mainOk=false;mainFailed=true;mergeMy();});
     myUnsub2=firebase.firestore().collection('feedback-test').where('email','==',user.email).orderBy('sortAt','desc').limit(100).onSnapshot(function(snap){
-      bySort=collect(snap);sortFailed=false;mergeMy();
-    },function(){sortFailed=true;mergeMy();});
+      bySort=collect(snap);sortOk=true;sortFailed=false;mergeMy();
+    },function(){sortOk=false;sortFailed=true;mergeMy();});
   });
 }
 watchMy();
