@@ -24,7 +24,7 @@ cp -r emulator "$TMP/"
 ln -s "$PWD/node_modules" "$TMP/node_modules"
 cd "$TMP"
 if [ "${1:-}" = "cross" ]; then
-  CMD="$OLDPWD/node_modules/.bin/playwright test --config emulator/playwright.config.js"
+  CMD="$OLDPWD/node_modules/.bin/playwright test --config emulator/playwright.config.js --project=${2:-chromium}"
 else
   CMD="node emulator/emulator.test.js"
 fi
@@ -33,7 +33,7 @@ set +e
 STATUS=$?
 set -e
 # 失敗紀錄保存：Trace/截圖/HTML 報告帶回 tests/，供本機查看與 CI Artifacts 上傳
-for d in test-results playwright-report emulator/test-results emulator/playwright-report; do
+for d in test-results-* playwright-report-* emulator/test-results-* emulator/playwright-report-*; do
   if [ -d "$d" ]; then mkdir -p "$OLDPWD/$(dirname "$d")"; cp -r "$d" "$OLDPWD/$d" 2>/dev/null || true; fi
 done
 exit $STATUS

@@ -1,8 +1,13 @@
-name: emulator-tests
-on: [push, pull_request]
+name: 一念逍遙自動化驗收
+on: [push, pull_request, workflow_dispatch]
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    name: test (${{ matrix.browser }})
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -11,32 +16,35 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - run: npm install
         working-directory: 一念逍遙/測試版/tests
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
         working-directory: 一念逍遙/測試版/tests
       - name: ESLint
+        if: matrix.browser == 'chromium'
         run: npm run lint
         working-directory: 一念逍遙/測試版/tests
       - name: Node 自動化測試（含 fast-check）
+        if: matrix.browser == 'chromium'
         run: npm test
         working-directory: 一念逍遙/測試版/tests
-      - name: Playwright 瀏覽器測試
-        run: npm run test:ui
+      - name: Playwright UI 測試（${{ matrix.browser }}）
+        run: npm run test:ui:${{ matrix.browser }}
         working-directory: 一念逍遙/測試版/tests
       - name: Firebase Emulator 測試
+        if: matrix.browser == 'chromium'
         run: npm run test:emulator
         working-directory: 一念逍遙/測試版/tests
-      - name: Firebase 跨裝置整合測試
-        run: npm run test:cross
+      - name: Firebase 跨裝置整合測試（${{ matrix.browser }}）
+        run: npm run test:cross:${{ matrix.browser }}
         working-directory: 一念逍遙/測試版/tests
-      - name: 保存失敗紀錄（Trace/截圖/報告）
+      - name: 保存失敗紀錄（${{ matrix.browser }}）
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: test-failure-records
+          name: test-failure-records-${{ matrix.browser }}
           retention-days: 14
           if-no-files-found: ignore
           path: |
-            一念逍遙/測試版/tests/test-results
-            一念逍遙/測試版/tests/playwright-report
-            一念逍遙/測試版/tests/emulator/test-results
-            一念逍遙/測試版/tests/emulator/playwright-report
+            一念逍遙/測試版/tests/test-results-*
+            一念逍遙/測試版/tests/playwright-report-*
+            一念逍遙/測試版/tests/emulator/test-results-*
+            一念逍遙/測試版/tests/emulator/playwright-report-*

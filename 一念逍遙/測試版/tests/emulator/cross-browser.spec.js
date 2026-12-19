@@ -33,9 +33,7 @@ const CALCS = [
 ];
 
 test.setTimeout(240000);
-test.use({ launchOptions: { args: [
-  '--disable-features=BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights,LocalNetworkAccessChecks',
-] } });
+// Chromium 專屬 launch args 在 playwright.config.js 的 chromium project 設定，Firefox/WebKit 不套用。
 
 let server, base;
 const externalAttempts = [];

@@ -1,7 +1,7 @@
 {
   "name": "yinian-test-version-tests",
   "private": true,
-  "version": "0.21.0",
+  "version": "0.22.0",
   "description": "一念逍遙測試版自動化測試（靜態健檢 + 方案同步回歸），不連 Firebase、無任何憑證",
   "scripts": {
     "test": "node health-check.test.js && node preset-sync.test.js && node ui-regression.test.js && node storage-failure.test.js && node menu-order.test.js && node property.test.js",
@@ -10,7 +10,13 @@
     "test:all": "npm run lint && npm test && npm run test:ui && npm run test:emulator && npm run test:cross",
     "test:cross": "bash emulator/run.sh cross",
     "lint": "cd .. && tests/node_modules/.bin/eslint shared/*.js tests/*.js tests/emulator/*.js",
-    "test:property": "node property.test.js"
+    "test:property": "node property.test.js",
+    "test:ui:chromium": "PW_BROWSER=chromium playwright test ui-playwright.spec.js --project=chromium",
+    "test:ui:firefox": "PW_BROWSER=firefox playwright test ui-playwright.spec.js --project=firefox",
+    "test:ui:webkit": "PW_BROWSER=webkit playwright test ui-playwright.spec.js --project=webkit",
+    "test:cross:chromium": "PW_BROWSER=chromium bash emulator/run.sh cross chromium",
+    "test:cross:firefox": "PW_BROWSER=firefox bash emulator/run.sh cross firefox",
+    "test:cross:webkit": "PW_BROWSER=webkit bash emulator/run.sh cross webkit"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^3.0.0",
