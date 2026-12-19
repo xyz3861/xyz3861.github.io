@@ -188,7 +188,8 @@ service cloud.firestore {
           && (('sortAt' in resource.data)
               ? request.resource.data.sortAt == resource.data.sortAt
                 || request.resource.data.get('status', '待處理') != resource.data.get('status', '待處理')
-              : request.resource.data.sortAt ==
+              : !('sortAt' in request.resource.data)
+                || request.resource.data.sortAt ==
                   timestamp.date(1970, 1, 1) + duration.value(resource.data.createdAt, 'ms'))
           && (('statusSeq' in resource.data)
               ? true : request.resource.data.get('statusSeq', 0) == 0)
