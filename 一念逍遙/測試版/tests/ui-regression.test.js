@@ -126,7 +126,7 @@ t('CSS 收合按鈕40x40共用置中', /\.sidebar \.btn-collapse\{position:absol
 t('CSS 遮罩淡入淡出', css.includes('.side-backdrop.show{opacity:1;visibility:visible') && css.includes('transition:opacity .22s'));
 t('CSS 手機防返回手勢與垂直捲動', css.includes('overscroll-behavior-x:none') && css.includes('touch-action:pan-y'));
 const sidebarJs = fs.readFileSync(path.join(BASE, 'shared/sidebar.js'), 'utf8');
-t('側欄左緣手勢與方向鎖定', sidebarJs.includes('EDGE=28') && sidebarJs.includes('"touchstart"') && sidebarJs.includes('"touchmove"') && sidebarJs.includes('Math.abs(dy)>=Math.abs(dx)'));
+t('側欄左緣手勢與方向鎖定', sidebarJs.includes('EDGE=56') && sidebarJs.includes('"touchstart"') && sidebarJs.includes('"touchmove"') && sidebarJs.includes('Math.abs(dy)>=Math.abs(dx)'));
 t('側欄手勢避開輸入/橫滑容器', sidebarJs.includes('interactive(e.target)') && sidebarJs.includes('hScrollable(e.target)'));
 t('側欄拖曳後抑制合成click', sidebarJs.includes('suppressClickUntil'));
 const prJs = fs.readFileSync(path.join(BASE, 'shared/problem-report.js'), 'utf8');

@@ -17,8 +17,8 @@ s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);})
    方向鎖定：垂直為主放行捲動；水平為主才接管並跟手拖曳，放開以距離/速度決定開合。
    左緣起手若落在輸入/滑桿/按鈕/連結/可橫滑容器（表格）上不接管，避免衝突；
    overscroll-behavior-x:none（common.css）降低與瀏覽器返回手勢衝突。 */
-var EDGE=28,drag=null,suppressClickUntil=0;
-function interactive(t){return !!(t&&t.closest&&t.closest("input,select,textarea,button,a,[contenteditable]"));}
+var EDGE=56,drag=null,suppressClickUntil=0;
+function interactive(t){return !!(t&&t.closest&&t.closest("input,select,textarea,[contenteditable]"));}
 function hScrollable(t){for(var el=t;el&&el!==document.body;el=el.parentElement){if(el.scrollWidth>el.clientWidth+1){var ox=getComputedStyle(el).overflowX;if(ox==="auto"||ox==="scroll")return true;}}return false;}
 function clearDragStyle(){s.classList.remove("dragging");s.style.transform="";d.style.opacity="";d.style.visibility="";d.style.pointerEvents="";}
 document.addEventListener("touchstart",function(e){
@@ -50,7 +50,7 @@ function endDrag(cancelled){
   for(var i=0;i<g.pts.length;i++)if(now-g.pts[i].t<=120){ref=g.pts[i];break;}
   var v=ref?(g.x-ref.x)/Math.max(now-ref.t,1):0;
   clearDragStyle();suppressClickUntil=now+350;
-  var open=cancelled?g.open:(g.open?!(dx<-g.w*0.35||v<-0.35):(dx>g.w*0.35||v>0.35));
+  var open=cancelled?g.open:(g.open?!(dx<-60||v<-0.3):(dx>60||v>0.3));
   setOpen(open);
 }
 document.addEventListener("touchend",function(){endDrag(false);},{passive:true});

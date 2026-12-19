@@ -185,7 +185,7 @@ html[data-theme="dark"] .pr-note-status.error{color:#ff9a8f}
 @media (max-width:899px){
   .sidebar .btn-collapse{display:none}
   html,body{overscroll-behavior-x:none}
-  .sidebar,.side-backdrop{touch-action:pan-y}
+  body{touch-action:pan-y pinch-zoom}.sidebar,.side-backdrop{touch-action:pan-y}
 }
 @media (prefers-reduced-motion:reduce){.sidebar,.side-backdrop{transition:none}}
 
