@@ -25,4 +25,4 @@ Firestore Security Rules **不是篩選器**：query 為 all-or-nothing，依潛
 
 ## 測試數量核對
 
-`dialogue-rules.test.js`：v34 靜態 `t('` 呼叫點 72（含迴圈內 1 處執行 3 次，執行期應為 74），報告寫 72、ChatGPT 重跑 70，三者不一致。v35 改為：孤立子集合聚合為 1 項、新增 2 項 permission-denied 明確驗證（共用 helper 內 1 個呼叫點執行 2 次）；靜態呼叫點 71、執行期斷言 72。以 CI log「通過 N / 失敗 0」為準。
+`dialogue-rules.test.js`：v34 以裸子字串 `t('` 計得 72，其中 4 個是 `authenticatedContext('` 誤計；真正呼叫點 68，孤立子集合迴圈 1 處執行 3 次，執行期 70，與 ChatGPT 重跑一致，報告 72 為誤計。v35：孤立子集合聚合為 1 項、新增 2 項 permission-denied 明確驗證（helper 內 1 呼叫點執行 2 次）；以詞邊界 `\bt\('` 計呼叫點 67、執行期斷言 68。以 CI log「通過 N / 失敗 0」為準。
