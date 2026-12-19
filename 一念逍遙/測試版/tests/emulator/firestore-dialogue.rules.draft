@@ -1,0 +1,332 @@
+rules_version = '2';
+// 草案 v3（未部署）：以現行線上 Rules 為基準，僅 feedback-test 新增雙向對話；正式 feedback 不變。
+// 補正：送訊息不推進自己已讀、狀態變更提醒、刪除墓碑不可解除且主文件刪除須先有墓碑、sortAt 排序欄位。
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'jerry10655156@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+    function validShare() {
+      return request.resource.data.keys().hasOnly(['settings', 'ownerUid', 'createdAt'])
+        && request.resource.data.keys().hasAll(['settings', 'ownerUid', 'createdAt'])
+        && request.resource.data.settings is map
+        && request.resource.data.ownerUid is string
+        && request.resource.data.createdAt is number;
+    }
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    match /users-test/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    match /public/announcement {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /public/announcement-test {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /shares/{code} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.auth != null && validShare()
+        && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if request.auth != null && validShare()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if request.auth != null
+        && resource.data.ownerUid == request.auth.uid;
+    }
+    match /shares-test/{code} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.auth != null && validShare()
+        && request.resource.data.ownerUid == request.auth.uid;
+      allow update: if request.auth != null && validShare()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if request.auth != null
+        && resource.data.ownerUid == request.auth.uid;
+    }
+    match /feedback/{id} {
+      allow create: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly(['text', 'createdAt', 'email'])
+        && request.resource.data.keys().hasAll(['text', 'createdAt', 'email'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 1
+        && request.resource.data.text.size() <= 1000
+        && request.resource.data.createdAt is number;
+      allow read: if request.auth != null
+        && request.auth.token.email_verified == true
+        && (isAdmin() || resource.data.email == request.auth.token.email);
+      allow update, delete: if isAdmin();
+    }
+
+    match /feedback-test/{id} {
+      function parentPath() {
+        return /databases/$(database)/documents/feedback-test/$(id);
+      }
+      function isOwner() {
+        return request.auth != null
+          && request.auth.token.email_verified == true
+          && resource.data.email == request.auth.token.email;
+      }
+      // 主文件與「同批次新建的訊息」原子綁定：
+      // lastMessageId 指向本批次新建訊息，getAfter 驗證其身分/時間/序號，
+      // 且該訊息寫入前不存在（冪等重試不會重複累加未讀）。
+      function validMessageBatch(role) {
+        let after = request.resource.data;
+        let msgPath = /databases/$(database)/documents/feedback-test/$(id)/messages/$(after.lastMessageId);
+        let msg = getAfter(msgPath).data;
+        return after.diff(resource.data).affectedKeys().hasOnly(
+            ['messageSeq', 'lastMessageId', 'lastMessageAt', 'lastSenderRole',
+             'userUnreadCount', 'adminUnreadCount', 'reopenRequested', 'sortAt'])
+          && after.text == resource.data.text
+          && after.createdAt == resource.data.createdAt
+          && after.email == resource.data.email
+          && after.get('status', '待處理') == resource.data.get('status', '待處理')
+          && after.get('fixVersion', '') == resource.data.get('fixVersion', '')
+          && after.get('handledAt', 0) == resource.data.get('handledAt', 0)
+          && after.get('statusSeq', 0) == resource.data.get('statusSeq', 0)
+          && after.get('userStatusUnread', false) == resource.data.get('userStatusUnread', false)
+          && after.sortAt == request.time
+          && resource.data.get('deleting', false) == false
+          && !exists(msgPath)
+          && msg.role == role
+          && msg.senderUid == request.auth.uid
+          && msg.createdAt == request.time
+          && after.lastMessageAt == request.time
+          && after.lastSenderRole == role
+          && after.messageSeq == resource.data.get('messageSeq', 0) + 1
+          && msg.seq == after.messageSeq
+          && (role == 'user'
+            ? after.adminUnreadCount == resource.data.get('adminUnreadCount', 0) + 1
+              && after.userUnreadCount == resource.data.get('userUnreadCount', 0)
+              // 已修復/已結案時使用者訊息只能申請重新開啟，不得改 status
+              && after.get('reopenRequested', false) ==
+                   (resource.data.get('status', '待處理') in ['已修復', '已結案']
+                     ? true : resource.data.get('reopenRequested', false))
+            : after.userUnreadCount == resource.data.get('userUnreadCount', 0) + 1
+              && after.adminUnreadCount == resource.data.get('adminUnreadCount', 0)
+              && after.get('reopenRequested', false) == resource.data.get('reopenRequested', false));
+      }
+
+      allow create: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly(['text', 'createdAt', 'email', 'sortAt',
+             'messageSeq', 'userUnreadCount', 'adminUnreadCount', 'statusSeq', 'userStatusUnread'])
+        && request.resource.data.keys().hasAll(['text', 'createdAt', 'email', 'sortAt',
+             'messageSeq', 'userUnreadCount', 'adminUnreadCount', 'statusSeq', 'userStatusUnread'])
+        && !exists(/databases/$(database)/documents/feedback-test-deleted/$(id))
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 1
+        && request.resource.data.text.size() <= 1000
+        && request.resource.data.createdAt is number
+        && request.resource.data.sortAt == request.time
+        && request.resource.data.messageSeq == 0
+        && request.resource.data.userUnreadCount == 0
+        && request.resource.data.adminUnreadCount == 1
+        && request.resource.data.statusSeq == 0
+        && request.resource.data.userStatusUnread == false;
+      allow read: if isAdmin() || isOwner();
+
+      // 標記已讀：與 reads/{party} 同批次，且已讀到最新序號才可歸零未讀數。
+      // 並行新訊息會使序號/計數驗證失敗而整批拒絕，客戶端重讀後重試，不會遺失未讀。
+      function validMarkRead(role) {
+        let readPath = /databases/$(database)/documents/feedback-test/$(id)/reads/$(role);
+        return resource.data.get('deleting', false) == false
+          && getAfter(readPath).data.lastReadSeq == resource.data.get('messageSeq', 0)
+          && (role == 'user'
+            ? request.resource.data.diff(resource.data).affectedKeys().hasOnly(['userUnreadCount'])
+              && request.resource.data.userUnreadCount == 0
+            : request.resource.data.diff(resource.data).affectedKeys().hasOnly(['adminUnreadCount'])
+              && request.resource.data.adminUnreadCount == 0);
+      }
+      // 使用者：只能以「新訊息批次」或「標記已讀批次」更新主文件彙總欄位
+      // 使用者清除狀態變更提醒：只能把 userStatusUnread 由 true 改 false，實際查看後才呼叫
+      function validClearStatusUnread() {
+        return request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['userStatusUnread', 'userStatusReadSeq'])
+          && resource.data.get('userStatusUnread', false) == true
+          && request.resource.data.userStatusUnread == false
+          && request.resource.data.userStatusReadSeq == resource.data.get('statusSeq', 0)
+          && resource.data.get('deleting', false) == false;
+      }
+      allow update: if isOwner() && (validMessageBatch('user') || validMarkRead('user')
+        || validClearStatusUnread());
+      // 管理員：新訊息批次，或狀態管理（不可改原文/所有者/未讀彙總）
+      allow update: if isAdmin() && (
+        validMessageBatch('admin') || validMarkRead('admin')
+        || (
+          request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'fixVersion', 'handledAt', 'reply', 'replyAt',
+                      'adminNote', 'reopenRequested', 'deleting', 'sortAt',
+                      'statusSeq', 'lastStatusAt', 'userStatusUnread', 'sortAt', 'messageSeq',
+                      'userUnreadCount', 'adminUnreadCount'])
+          && !('adminNote' in request.resource.data)
+          && request.resource.data.text == resource.data.text
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.email == resource.data.email
+          // 回填（遷移）僅限欄位缺失時補預設值；已有值不得改。sortAt 依舊 createdAt 換算
+          && (('messageSeq' in resource.data)
+              ? request.resource.data.messageSeq == resource.data.messageSeq
+              : request.resource.data.get('messageSeq', 0) == 0)
+          && (('userUnreadCount' in resource.data)
+              ? request.resource.data.userUnreadCount == resource.data.userUnreadCount
+              : request.resource.data.get('userUnreadCount', 0) in [0, 1])
+          && (('adminUnreadCount' in resource.data)
+              ? request.resource.data.adminUnreadCount == resource.data.adminUnreadCount
+              : request.resource.data.get('adminUnreadCount', 0) in [0, 1])
+          && (('sortAt' in resource.data)
+              ? request.resource.data.sortAt == resource.data.sortAt
+                || request.resource.data.get('status', '待處理') != resource.data.get('status', '待處理')
+              : request.resource.data.sortAt ==
+                  timestamp.date(1970, 1, 1) + duration.value(resource.data.createdAt, 'ms'))
+          && (('statusSeq' in resource.data)
+              ? true : request.resource.data.get('statusSeq', 0) == 0)
+          && (('userStatusUnread' in resource.data)
+              ? true : request.resource.data.get('userStatusUnread', false) == false)
+          && (!('status' in request.resource.data)
+              || request.resource.data.status in ['待處理', '處理中', '已修復', '已結案'])
+          && (!('fixVersion' in request.resource.data)
+              || (request.resource.data.fixVersion is string
+                  && request.resource.data.fixVersion.size() <= 50))
+          && (!('handledAt' in request.resource.data)
+              || request.resource.data.handledAt is number)
+          && (('reply' in resource.data)
+              ? request.resource.data.get('reply', '') == resource.data.reply
+                || !('reply' in request.resource.data)
+              : (!('reply' in request.resource.data)
+                  || (resource.data.get('messageSeq', 0) == 0
+                      && request.resource.data.reply is string
+                      && request.resource.data.reply.size() <= 1000)))
+          && (('replyAt' in resource.data)
+              ? request.resource.data.get('replyAt', 0) == resource.data.replyAt
+                || !('replyAt' in request.resource.data)
+              : (!('replyAt' in request.resource.data)
+                  || (request.resource.data.replyAt is number
+                      && request.resource.data.replyAt <= request.time.toMillis())))
+          && (!('reopenRequested' in request.resource.data)
+              || request.resource.data.reopenRequested is bool)
+          && (!('deleting' in request.resource.data)
+              || request.resource.data.deleting is bool)
+          // 刪除墓碑不可解除：deleting 一旦 true 永遠 true，直到主文件被刪
+          && (resource.data.get('deleting', false) == false
+              || request.resource.data.get('deleting', false) == true)
+          // 狀態變更提醒原子綁定：status 真的改變時 statusSeq+1、伺服器時間、使用者未讀=true；
+          // status 未變時三欄位不得變動（防偽造/防漏通知）
+          && (request.resource.data.get('status', '待處理') != resource.data.get('status', '待處理')
+            ? request.resource.data.get('statusSeq', 0) == resource.data.get('statusSeq', 0) + 1
+              && request.resource.data.lastStatusAt == request.time
+              && request.resource.data.userStatusUnread == true
+              && request.resource.data.sortAt == request.time
+            : request.resource.data.get('statusSeq', 0) == resource.data.get('statusSeq', 0)
+              && request.resource.data.get('userStatusUnread', false)
+                   == resource.data.get('userStatusUnread', false)
+              && (!('sortAt' in request.resource.data)
+                  || !('sortAt' in resource.data)
+                  || request.resource.data.sortAt == resource.data.sortAt))
+        )
+      );
+      // 主文件刪除必須先有墓碑：舊版程式直接刪主文件會被拒，避免孤立子集合
+      allow delete: if isAdmin() && resource.data.get('deleting', false) == true
+        && exists(/databases/$(database)/documents/feedback-test-deleted/$(id));
+
+      match /messages/{messageId} {
+        function parent() { return get(parentPath()).data; }
+        function parentAfter() { return getAfter(parentPath()).data; }
+        allow read: if isAdmin()
+          || (request.auth != null
+              && request.auth.token.email_verified == true
+              && parent().email == request.auth.token.email);
+        // 建立必須與主文件彙總更新同批次（getAfter 雙向驗證），時間為伺服器時間
+        allow create: if request.auth != null
+          && request.auth.token.email_verified == true
+          && request.resource.data.keys().hasOnly(['role', 'senderUid', 'text', 'createdAt', 'seq'])
+          && request.resource.data.keys().hasAll(['role', 'senderUid', 'text', 'createdAt', 'seq'])
+          && request.resource.data.senderUid == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1
+          && request.resource.data.text.size() <= 1000
+          && request.resource.data.createdAt == request.time
+          && parent().get('deleting', false) == false
+          && parentAfter().lastMessageId == messageId
+          && parentAfter().lastMessageAt == request.time
+          && parentAfter().sortAt == request.time
+          && parentAfter().messageSeq == parent().get('messageSeq', 0) + 1
+          && request.resource.data.seq == parentAfter().messageSeq
+          && (
+            (request.resource.data.role == 'user'
+              && parent().email == request.auth.token.email
+              && parentAfter().lastSenderRole == 'user'
+              && parentAfter().adminUnreadCount == parent().get('adminUnreadCount', 0) + 1
+              && parentAfter().userUnreadCount == parent().get('userUnreadCount', 0))
+            || (request.resource.data.role == 'admin' && isAdmin()
+              && parentAfter().lastSenderRole == 'admin'
+              && parentAfter().userUnreadCount == parent().get('userUnreadCount', 0) + 1
+              && parentAfter().adminUnreadCount == parent().get('adminUnreadCount', 0))
+          );
+        allow update: if false;
+        allow delete: if isAdmin() && parent().get('deleting', false) == true;
+      }
+
+      // 雙方獨立已讀進度（雲端同步）：只能讀寫自己那一份，單調遞增
+      match /reads/{party} {
+        function mine() {
+          return (party == 'user' && request.auth != null
+                  && request.auth.token.email_verified == true
+                  && get(parentPath()).data.email == request.auth.token.email)
+              || (party == 'admin' && isAdmin());
+        }
+        allow read: if mine();
+        allow create, update: if mine()
+          && get(parentPath()).data.get('deleting', false) == false
+          && request.resource.data.keys().hasOnly(['lastReadSeq', 'updatedAt', 'uid'])
+          && request.resource.data.keys().hasAll(['lastReadSeq', 'updatedAt', 'uid'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.lastReadSeq is int
+          && request.resource.data.lastReadSeq >= 0
+          && request.resource.data.lastReadSeq
+               <= getAfter(parentPath()).data.get('messageSeq', 0)
+          && (resource == null
+              || request.resource.data.lastReadSeq >= resource.data.lastReadSeq);
+        allow delete: if isAdmin()
+          && get(parentPath()).data.get('deleting', false) == true;
+      }
+
+      match /admin/{doc} {
+        allow read: if isAdmin() && doc == 'private';
+        allow create, update: if isAdmin() && doc == 'private'
+          && exists(parentPath())
+          && get(parentPath()).data.get('deleting', false) == false
+          && !exists(/databases/$(database)/documents/feedback-test-deleted/$(id))
+          && request.resource.data.keys().hasOnly(['adminNote', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['adminNote', 'updatedAt'])
+          && request.resource.data.adminNote is string
+          && request.resource.data.adminNote.size() <= 1000
+          && request.resource.data.updatedAt is number;
+        allow delete: if isAdmin() && doc == 'private'
+          && get(parentPath()).data.get('deleting', false) == true;
+      }
+    }
+    // 永久刪除識別紀錄：主文件刪除前由管理員建立，禁止同 ID 重建與殘留子集合被讀
+    match /feedback-test-deleted/{id} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['deletedAt'])
+        && request.resource.data.deletedAt == request.time
+        && exists(/databases/$(database)/documents/feedback-test/$(id))
+        && get(/databases/$(database)/documents/feedback-test/$(id)).data.get('deleting', false) == true;
+      allow update, delete: if false;
+    }
+  }
+}

@@ -26,7 +26,7 @@ cd "$TMP"
 if [ "${1:-}" = "cross" ]; then
   CMD="$OLDPWD/node_modules/.bin/playwright test --config emulator/playwright.config.js --project=${2:-chromium}"
 else
-  CMD="node emulator/emulator.test.js"
+  CMD="node emulator/emulator.test.js && node emulator/dialogue-rules.test.js"
 fi
 set +e
 "$OLDPWD/node_modules/.bin/firebase" emulators:exec --config emulator/firebase.json --project demo-yinian-test --only firestore,auth "$CMD"
