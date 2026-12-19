@@ -10,7 +10,7 @@ var sel=panel.querySelector('#pr-type');TYPES.forEach(function(t){var o=document
 
 // 我的問題回報：僅查 email==本人 主文件；絕不讀 admin/private，舊 adminNote 不顯示
 // 已讀以「每筆 id -> 已看更新時間」保存，未顯示分頁絕不標已讀；未讀優先排序
-var myUnsub=null,myUid=null,myItems=[],myShown=20;
+var myUnsub=null,myUid=null,myItems=[],myShown=20,frozenSeen=null;
 function seenKey(uid){return 'test:problemReport.seen.v2:'+uid;}
 function getSeenMap(uid){try{var x=JSON.parse(localStorage.getItem(seenKey(uid))||'null');if(x&&typeof x==='object')return x;var old=Number(localStorage.getItem('test:problemReport.seen.v1:'+uid))||0;return old?{'__baseline':old}:{};}catch(e){return {};}}
 function updAt(d){return Math.max(d.replyAt||0,d.handledAt||0);}
@@ -20,7 +20,7 @@ function resetBadge(){var badge=btn.querySelector('#pr-badge');badge.textContent
 function renderMy(){
   var box=panel.querySelector('#pr-my-list');
   if(!myUid){box.textContent='登入後可查看自己的回報。';resetBadge();return;}
-  var seen=getSeenMap(myUid),list=sortedMy(seen),unread=list.filter(function(d){return isUnread(d,seen);}).length,badge=btn.querySelector('#pr-badge');
+  var seen=frozenSeen||getSeenMap(myUid),actual=getSeenMap(myUid),list=sortedMy(seen),unread=list.filter(function(d){return isUnread(d,actual);}).length,badge=btn.querySelector('#pr-badge');
   badge.textContent=unread?String(unread):'';badge.style.display=unread?'inline-block':'none';
   btn.setAttribute('aria-label','問題回報'+(unread?'，'+unread+' 則未讀更新':''));
   box.innerHTML='';
@@ -38,12 +38,12 @@ function renderMy(){
   if(list.length>myShown){var more=document.createElement('button');more.type='button';more.id='pr-my-more';more.textContent='顯示更多（已顯示 '+myShown+' / '+list.length+' 筆）';more.onclick=function(){myShown+=20;renderMy();markSeen();setTimeout(renderMy,0);};box.appendChild(more);}
 }
 // 只標記目前實際顯示的筆數
-function markSeen(){if(!myUid)return;var seen=getSeenMap(myUid),list=sortedMy(seen).slice(0,myShown),changed=false;list.forEach(function(d){var u=updAt(d);if(u>(seen[d.id]||0)){seen[d.id]=u;changed=true;}});if(changed)try{localStorage.setItem(seenKey(myUid),JSON.stringify(seen));}catch(e){}}
+function markSeen(){if(!myUid)return;var seen=getSeenMap(myUid),list=sortedMy(seen).slice(0,myShown),changed=false;list.forEach(function(d){var u=updAt(d);if(u>(seen[d.id]||0)){seen[d.id]=u;changed=true;}});if(changed)try{localStorage.setItem(seenKey(myUid),JSON.stringify(seen));}catch(e){}var unread=myItems.filter(function(d){return isUnread(d,seen);}).length,badge=btn.querySelector('#pr-badge');badge.textContent=unread?String(unread):'';badge.style.display=unread?'inline-block':'none';btn.setAttribute('aria-label','問題回報'+(unread?'，'+unread+' 則未讀更新':''));}
 function watchMy(){
   if(!window.firebase||!firebase.apps.length||!firebase.auth().onAuthStateChanged){setTimeout(watchMy,500);return;}
   firebase.auth().onAuthStateChanged(function(user){
     if(myUnsub){myUnsub();myUnsub=null;}
-    myItems=[];myShown=20;myUid=user?user.uid:null;renderMy();
+    myItems=[];myShown=20;frozenSeen=null;myUid=user?user.uid:null;renderMy();
     if(!user||!user.email){resetBadge();return;}
     var uid=user.uid;
     // 單一監聽（已移除舊 feedback-my-replies 重複監聽）；上限 200 筆避免無界讀取
@@ -56,7 +56,7 @@ function watchMy(){
   });
 }
 watchMy();
-btn.onclick=function(){panel.hidden=!panel.hidden;if(!panel.hidden){renderMy();markSeen();setTimeout(renderMy,0);}};panel.querySelector('#pr-cancel').onclick=function(){panel.hidden=true;};
+btn.onclick=function(){panel.hidden=!panel.hidden;if(!panel.hidden){frozenSeen=getSeenMap(myUid);renderMy();markSeen();}else frozenSeen=null;};panel.querySelector('#pr-cancel').onclick=function(){panel.hidden=true;frozenSeen=null;};
 var sending=false,memPending={};
 function newId(){return (window.crypto&&window.crypto.randomUUID)?window.crypto.randomUUID():'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,12);}
 // 待提交依 uid 隔離；localStorage 失敗時保留記憶體副本供同頁重試
