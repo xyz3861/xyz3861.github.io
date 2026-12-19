@@ -11,16 +11,21 @@ var sel=panel.querySelector('#pr-type');var ph=document.createElement('option');
 // 我的問題回報：僅查 email==本人 主文件；絕不讀 admin/private，舊 adminNote 不顯示
 // v34 雙向對話：展開才訂閱該筆 messages（同時一筆）；雲端未讀計數優先，舊文件 fallback localStorage 已讀
 // 線上 Rules 尚未部署雙向對話時優雅降級：新回報 fallback 舊三欄位、對話送訊息顯示尚未啟用且保留草稿
-var myUnsub=null,myUid=null,myItems=[],myShown=20,mySortSeen=null;
-var conv={id:null,unsub:null,msgs:[],older:[],hasMore:false,error:'',readsSeq:null};
+var myUnsub=null,myUnsub2=null,myUid=null,myItems=[],myShown=20,mySortSeen=null;
+var conv={id:null,unsub:null,msgs:[],older:[],hasMore:false,error:'',readsSeq:null,marking:false};
 var convDrafts={},convNotes={},convSending={},clearedStatus={};
+function convPendKey(uid,id){return 'test:problemReport.convPending.v1:'+uid+':'+id;}
+function loadConvPend(uid,id,text){try{var x=JSON.parse(localStorage.getItem(convPendKey(uid,id))||'null');if(x&&x.text===text&&x.clientId)return x;}catch(e){}return null;}
+function saveConvPend(uid,id,x){try{localStorage.setItem(convPendKey(uid,id),JSON.stringify(x));}catch(e){}}
+function clearConvPend(uid,id){try{localStorage.removeItem(convPendKey(uid,id));}catch(e){}}
 function seenKey(uid){return 'test:problemReport.seen.v2:'+uid;}
 function getSeenMap(uid){try{var x=JSON.parse(localStorage.getItem(seenKey(uid))||'null');if(x&&typeof x==='object')return x;var old=Number(localStorage.getItem('test:problemReport.seen.v1:'+uid))||0;return old?{'__baseline':old}:{};}catch(e){return {};}}
 function tsMs(v){if(typeof v==='number')return v;if(v&&typeof v.toMillis==='function')return v.toMillis();if(v&&typeof v.seconds==='number')return v.seconds*1000+Math.floor((v.nanoseconds||0)/1e6);return 0;}
 function updAt(d){return Math.max(d.replyAt||0,d.handledAt||0,tsMs(d.lastMessageAt),tsMs(d.lastStatusAt));}
-function sortKey(d){return tsMs(d.sortAt)||Math.max(d.replyAt||0,d.createdAt||0);}
+function sortKey(d){return Math.max(tsMs(d.sortAt),tsMs(d.lastMessageAt),tsMs(d.lastStatusAt),d.replyAt||0,d.handledAt||0,d.createdAt||0);}
+function clampUnread(v,d){var n=Math.floor(Number(v)||0);if(n<0)n=0;var seq=Math.floor(Number(d&&d.messageSeq)||0);if(seq>0&&n>seq)n=seq;return n;}
 function hasCloud(d){return ('userUnreadCount' in d)||('userStatusUnread' in d);}
-function cloudUnread(d){return (Number(d.userUnreadCount)||0)+(d.userStatusUnread?1:0);}
+function cloudUnread(d){return clampUnread(d.userUnreadCount,d)+(d.userStatusUnread?1:0);}
 function isUnread(d,seen){if(hasCloud(d))return cloudUnread(d)>0;var u=updAt(d);return u>0&&u>Math.max(seen[d.id]||0,seen.__baseline||0);}
 function sortedMy(seen){return myItems.slice().sort(function(a,b){var ua=isUnread(a,seen)?1:0,ub=isUnread(b,seen)?1:0;if(ua!==ub)return ub-ua;return sortKey(b)-sortKey(a);});}
 function findItem(id){for(var i=0;i<myItems.length;i++)if(myItems[i].id===id)return myItems[i];return null;}
@@ -83,20 +88,20 @@ function clearStatusUnread(d){
   if(clearedStatus[key])return;
   clearedStatus[key]=true;
   firebase.firestore().collection('feedback-test').doc(d.id)
-    .update({userStatusUnread:false,userStatusReadSeq:d.statusSeq||0}).catch(function(){});
+    .update({userStatusUnread:false,userStatusReadSeq:d.statusSeq||0}).catch(function(){delete clearedStatus[key];});
 }
 // 只標記目前實際顯示的筆數（舊文件本機已讀）
 function markSeen(){if(!myUid)return;var seen=getSeenMap(myUid),list=sortedMy(mySortSeen||seen).slice(0,myShown),changed=false;list.forEach(function(d){if(hasCloud(d))return;var u=updAt(d);if(u>(seen[d.id]||0)){seen[d.id]=u;changed=true;}});if(changed)try{localStorage.setItem(seenKey(myUid),JSON.stringify(seen));}catch(e){}}
-function closeConv(){if(conv.unsub){conv.unsub();conv.unsub=null;}conv.id=null;conv.msgs=[];conv.older=[];conv.hasMore=false;conv.error='';conv.readsSeq=null;}
+function closeConv(){if(conv.unsub){conv.unsub();conv.unsub=null;}conv.id=null;conv.msgs=[];conv.older=[];conv.hasMore=false;conv.error='';conv.readsSeq=null;conv.marking=false;}
 function toggleConv(id){
   if(conv.id===id){closeConv();renderMy();return;}
   closeConv();conv.id=id;
   var ref=firebase.firestore().collection('feedback-test').doc(id);
   // 展開才訂閱：最新 50 筆（seq desc 反轉顯示）；同時只訂閱一筆
-  conv.unsub=ref.collection('messages').orderBy('seq','desc').limit(50).onSnapshot(function(snap){
+  conv.unsub=ref.collection('messages').orderBy('seq','desc').limit(51).onSnapshot(function(snap){
     if(conv.id!==id)return;
     var arr=[];snap.forEach(function(doc){var m=doc.data();m.id=doc.id;arr.push(m);});
-    conv.hasMore=arr.length>=50;
+    conv.hasMore=arr.length>50;if(conv.hasMore)arr=arr.slice(0,50);
     conv.msgs=arr.reverse();
     conv.error='';
     renderMy();markConvRead();
@@ -109,7 +114,7 @@ function toggleConv(id){
     if(conv.id!==id)return;
     conv.readsSeq=snap.exists?(snap.data().lastReadSeq||0):0;
     markConvRead();
-  }).catch(function(){if(conv.id===id){conv.readsSeq=0;markConvRead();}});
+  }).catch(function(){if(conv.id===id){conv.readsSeq=null;if(!conv.error)conv.error='已讀進度讀取失敗，未讀保留，請重新展開對話。';renderMy();}});
   renderMy();
 }
 function loadEarlier(id){
@@ -117,10 +122,10 @@ function loadEarlier(id){
   var all=conv.older.concat(conv.msgs);
   var minSeq=Math.min.apply(null,all.map(function(m){return m.seq;}));
   firebase.firestore().collection('feedback-test').doc(id).collection('messages')
-    .where('seq','<',minSeq).orderBy('seq','desc').limit(50).get().then(function(snap){
+    .where('seq','<',minSeq).orderBy('seq','desc').limit(51).get().then(function(snap){
       if(conv.id!==id)return;
       var arr=[];snap.forEach(function(doc){var m=doc.data();m.id=doc.id;arr.push(m);});
-      conv.hasMore=arr.length>=50;
+      conv.hasMore=arr.length>50;if(conv.hasMore)arr=arr.slice(0,50);
       conv.older=arr.reverse().concat(conv.older);
       renderMy();markConvRead();
     }).catch(function(){conv.error='讀取更早訊息失敗，請稍後再試。';renderMy();});
@@ -133,13 +138,17 @@ function markConvRead(){
   var shown={};conv.older.concat(conv.msgs).forEach(function(m){shown[m.seq]=true;});
   var cur=conv.readsSeq||0;
   while(shown[cur+1])cur++;
+  if(conv.marking)return;
   if(cur<=(conv.readsSeq||0)&&!(cur>=latest&&(item.userUnreadCount||0)>0))return;
-  conv.readsSeq=cur;
-  var ref=firebase.firestore().collection('feedback-test').doc(conv.id);
+  conv.marking=true;
+  var targetId=conv.id,prevSeq=conv.readsSeq||0;
+  var ref=firebase.firestore().collection('feedback-test').doc(targetId);
   var batch=firebase.firestore().batch();
   batch.set(ref.collection('reads').doc('user'),{lastReadSeq:cur,updatedAt:serverTs(),uid:myUid});
   if(cur>=latest)batch.update(ref,{userUnreadCount:0});
-  batch.commit().catch(function(){});
+  batch.commit().then(function(){if(conv.id===targetId)conv.readsSeq=Math.max(prevSeq,cur);}).catch(function(){
+    if(conv.id===targetId){convNotes[targetId]='已讀同步失敗，未讀保留，重新連線後會再試。';renderMy();}
+  }).finally(function(){conv.marking=false;});
 }
 function sendConv(id){
   if(convSending[id])return;
@@ -150,7 +159,9 @@ function sendConv(id){
   if(!user||user.uid!==myUid){convNotes[id]='請先登入才能送出訊息。';renderMy();return;}
   var item=findItem(id);if(!item)return;
   convSending[id]=true;convNotes[id]='';renderMy();
-  var clientId=newId();
+  var pendConv=loadConvPend(user.uid,id,text);
+  var clientId=pendConv?pendConv.clientId:newId();
+  saveConvPend(user.uid,id,{clientId:clientId,text:text});
   var ref=firebase.firestore().collection('feedback-test').doc(id);
   var attempts=0;
   function tryOnce(main){
@@ -183,7 +194,7 @@ function sendConv(id){
     });
   }
   attempt(item).then(function(){
-    convDrafts[id]='';convNotes[id]='訊息已送出。';
+    clearConvPend(user.uid,id);convDrafts[id]='';convNotes[id]='訊息已送出。';
   }).catch(function(err){
     convNotes[id]=(err&&err.code==='permission-denied')
       ?'雙向對話尚未啟用（等待 Rules 部署），草稿已保留，未送出。'
@@ -193,22 +204,35 @@ function sendConv(id){
 function watchMy(){
   if(!window.firebase||!firebase.apps.length||!firebase.auth().onAuthStateChanged){setTimeout(watchMy,500);return;}
   firebase.auth().onAuthStateChanged(function(user){
-    if(myUnsub){myUnsub();myUnsub=null;}
+    if(myUnsub){myUnsub();myUnsub=null;}if(myUnsub2){myUnsub2();myUnsub2=null;}
     closeConv();convDrafts={};convNotes={};convSending={};clearedStatus={};
     myItems=[];myShown=20;mySortSeen=null;myUid=user?user.uid:null;renderMy();
     if(!user||!user.email){resetBadge();return;}
     var uid=user.uid;
-    // 單一監聽（已移除舊 feedback-my-replies 重複監聽）；上限 200 筆避免無界讀取
-    myUnsub=firebase.firestore().collection('feedback-test').where('email','==',user.email).limit(200).onSnapshot(function(snap){
+    // 兩路合併避免舊回報新訊息被 createdAt 上限擠掉：最新建立 100 + 最近活動(sortAt) 100，去重後本機未讀優先排序。
+    // 舊文件缺 sortAt 不會出現在第二路，但第一路涵蓋；新文件兩路皆有。任一路失敗不吞錯：保留另一路並提示。
+    var byCreated={},bySort={},sortFailed=false;
+    function mergeMy(){
       if(myUid!==uid)return;
-      myItems=[];snap.forEach(function(doc){var d=doc.data();delete d.adminNote;d.id=doc.id;myItems.push(d);});
+      var map={};Object.keys(byCreated).forEach(function(k){map[k]=byCreated[k];});
+      Object.keys(bySort).forEach(function(k){map[k]=bySort[k];});
+      myItems=Object.keys(map).map(function(k){return map[k];});
       if(panel.hidden)mySortSeen=null;
       renderMy();
+      if(sortFailed){var box=panel.querySelector('#pr-my-list');if(box){var warn=document.createElement('p');warn.className='pr-conv-note';warn.textContent='最近活動排序讀取失敗（可能缺索引），目前顯示最新建立的回報。';box.appendChild(warn);}}
       if(!panel.hidden){markSeen();updateBadge();markConvRead();}
+    }
+    function collect(snap){var m={};snap.forEach(function(doc){var d=doc.data();delete d.adminNote;d.id=doc.id;m[doc.id]=d;});return m;}
+    myUnsub=firebase.firestore().collection('feedback-test').where('email','==',user.email).orderBy('createdAt','desc').limit(100).onSnapshot(function(snap){
+      byCreated=collect(snap);mergeMy();
     },function(){var box=panel.querySelector('#pr-my-list');if(box&&myUid===uid)box.textContent='讀取自己的回報失敗，請稍後再試。';});
+    myUnsub2=firebase.firestore().collection('feedback-test').where('email','==',user.email).orderBy('sortAt','desc').limit(100).onSnapshot(function(snap){
+      bySort=collect(snap);sortFailed=false;mergeMy();
+    },function(){sortFailed=true;mergeMy();});
   });
 }
 watchMy();
+window.addEventListener('online',function(){clearedStatus={};if(!panel.hidden){renderMy();markConvRead();}updateBadge();});
 var savedOverflow=null;
 function setPanel(open){panel.hidden=!open;overlay.hidden=!open;btn.setAttribute('aria-expanded',open?'true':'false');document.body.classList.toggle('pr-open',open);
 if(open){if(savedOverflow===null){savedOverflow=document.documentElement.style.overflow;document.documentElement.style.overflow='hidden';}}

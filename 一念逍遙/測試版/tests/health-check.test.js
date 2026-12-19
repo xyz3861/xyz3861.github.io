@@ -100,7 +100,7 @@ t('問題回報透明遮罩阻擋背景', pr.includes('pr-overlay')&&pr.includes
 t('問題回報下拉共用樣式', css.includes('.pr-select,.pr-filters select')&&css.includes('color-scheme:dark')&&pr.includes('class="pr-select"'));
 t('問題回報防重複', pr.includes('randomUUID')&&pr.includes('pending')&&pr.includes('sending'));
 t('問題回報不收集方案', !pr.includes('presets')&&pr.includes('不會附帶方案內容'));
-for(const rel of Object.keys(formalHref)) t(rel+' 問題回報載入', src[rel].includes('problem-report.js?v=20261220c'));
+for(const rel of Object.keys(formalHref)) t(rel+' 問題回報載入', src[rel].includes('problem-report.js?v=20261220d'));
 t('管理改名', src['管理員/接收的回饋/index.html'].includes('問題回報管理')&&src['管理員/index.html'].includes('返回正式版'));
 t('管理狀態篩選', ['待處理','處理中','已修復','已結案','pr-f-type','adminNote','fixVersion'].every(x=>src['管理員/接收的回饋/index.html'].includes(x)));
 t('v26首次不先get', pr.includes('pend.attempted?verifyServer()')&&pr.includes("get({source:'server'})"));
@@ -117,9 +117,9 @@ t('v28管理統一風格手機', css.includes('.pr-filters')&&css.includes('.pr-
 t('v28私人備註失敗提示重試', adminPage.includes('重新讀取私人備註')&&adminPage.includes('已禁止儲存以免覆蓋'));
 
 // v34 雙向對話：完整欄位+降級、展開訂閱、雲端未讀、已讀連續推進、冪等/衝突重試、管理員墓碑刪除
-t('v34版本', fs.readFileSync(path.join(BASE,'shared/version.js'),'utf8').includes("var V='v34'"));
+t('v35版本', fs.readFileSync(path.join(BASE,'shared/version.js'),'utf8').includes("var V='v35'"));
 t('v34新回報完整欄位與fallback', ['sortAt:serverTs()','messageSeq:0','userUnreadCount:0','adminUnreadCount:1','statusSeq:0','userStatusUnread:false',"err.code==='permission-denied'"].every(x=>pr.includes(x)));
-t('v34對話展開訂閱50分頁', pr.includes("orderBy('seq','desc').limit(50)")&&pr.includes('顯示更早訊息')&&pr.includes("where('seq','<',minSeq)"));
+t('v34對話展開訂閱50分頁', pr.includes("orderBy('seq','desc').limit(51)")&&pr.includes('顯示更早訊息')&&pr.includes("where('seq','<',minSeq)"));
 t('v34歷史合併原始舊回覆訊息', pr.includes("convEntry('使用者',d.createdAt")&&pr.includes("convEntry('管理員',d.replyAt")&&adminPage.includes("convEntry('使用者',d.createdAt"));
 t('v34雲端未讀優先舊fallback', pr.includes('hasCloud')&&pr.includes('cloudUnread')&&pr.includes('getSeenMap'));
 t('v34已讀連續推進歸零', pr.includes('while(shown[cur+1])cur++')&&pr.includes("collection('reads').doc('user')")&&adminPage.includes("collection('reads').doc('admin')"));
@@ -132,6 +132,16 @@ t('v34管理員未讀與重新開啟標記', adminPage.includes('未讀 '+'' )||
 t('v34管理員狀態新欄位fallback', adminPage.includes('upd.statusSeq=(d.statusSeq||0)+1')&&adminPage.includes('upd.userStatusUnread=true')&&adminPage.includes('makeBatch(oldUpd)'));
 t('v34管理員刪除墓碑全流程', adminPage.includes('deleting:true')&&adminPage.includes('feedback-test-deleted')&&adminPage.includes("clearSub('messages')")&&adminPage.includes('oldFlow()'));
 t('v34對話樣式', css.includes('.pr-conv-msg')&&css.includes('.pr-conv-who'));
+// v35 未讀/已讀/排序/權限/效率
+t('v35未讀夾限防異常計數', pr.includes('clampUnread')&&adminPage.includes('clampUnread')&&adminPage.includes('function adminUnread'));
+t('v35已讀失敗不吞錯不假推進', pr.includes('已讀同步失敗，未讀保留')&&adminPage.includes('已讀同步失敗，未讀保留')&&!pr.includes('batch.commit().catch(function(){});')&&!adminPage.includes('batch.commit().catch(function(){});'));
+t('v35送訊息冪等持久化', pr.includes('convPending.v1')&&adminPage.includes('adminConvPending.v1'));
+t('v35排序兩路合併去重', pr.includes("orderBy('sortAt','desc').limit(100)")&&adminPage.includes("orderBy('sortAt','desc').limit(50)"));
+t('v35歷史分頁51判hasMore', pr.includes('arr.length>50')&&adminPage.includes('arr.length>50'));
+t('v35私人備註衝突合併保留', adminPage.includes('ns.conflict')&&adminPage.includes('舊主文件備註，遷移前保留'));
+t('v35新Rules真實網站整合', fs.existsSync(path.join(BASE,'tests/emulator/dialogue-site.spec.js'))&&fs.existsSync(path.join(BASE,'tests/emulator/firebase-dialogue.json'))&&fs.readFileSync(path.join(BASE,'tests/emulator/run.sh'),'utf8').includes('firebase-dialogue.json'));
+t('v35權限permission-denied明確驗證', fs.readFileSync(path.join(BASE,'tests/emulator/dialogue-rules.test.js'),'utf8').includes("e.code === 'permission-denied'")&&!fs.readFileSync(path.join(BASE,'tests/emulator/dialogue-rules.test.js'),'utf8').includes('bobList'));
+t('v35 workflow備份與優化範本', fs.existsSync(path.join(BASE,'tests/emulator/workflow-actual-backup.yml'))&&fs.readFileSync(path.join(BASE,'tests/emulator/github-actions.yml'),'utf8').includes('actions/cache'));
 console.log(`通過 ${pass} / 失敗 ${fail} / 總計 ${pass + fail}`);
 if (failures.length) console.log('失敗項目:\n- ' + failures.join('\n- '));
 process.exit(fail ? 1 : 0);

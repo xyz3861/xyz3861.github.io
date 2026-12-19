@@ -250,7 +250,8 @@ service cloud.firestore {
       match /messages/{messageId} {
         function parent() { return get(parentPath()).data; }
         function parentAfter() { return getAfter(parentPath()).data; }
-        allow read: if isAdmin()
+        // get/list 分開寫明：list 為 all-or-nothing，他人 query 必須 permission-denied（Rules 不是篩選器）
+        allow get, list: if isAdmin()
           || (request.auth != null
               && request.auth.token.email_verified == true
               && parent().email == request.auth.token.email);

@@ -1,42 +1,91 @@
 name: 一念逍遙自動化驗收
-on: [push, pull_request, workflow_dispatch]
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - '一念逍遙/測試版/**'
+      - '.github/workflows/emulator-tests.yml'
+
+permissions:
+  contents: read
+
 jobs:
   test:
+    name: test (${{ matrix.browser }})
     runs-on: ubuntu-latest
+    timeout-minutes: 35
+
     strategy:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit]
-    name: test (${{ matrix.browser }})
+
+    defaults:
+      run:
+        working-directory: 一念逍遙/測試版/tests
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
-        with: { node-version: 20 }
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: 一念逍遙/測試版/tests/package-lock.json
+
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
-      - run: npm install
-        working-directory: 一念逍遙/測試版/tests
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
-        working-directory: 一念逍遙/測試版/tests
-      - name: ESLint
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: 安裝測試套件
+        run: npm ci
+
+      - name: ESLint 程式碼檢測
         if: matrix.browser == 'chromium'
         run: npm run lint
-        working-directory: 一念逍遙/測試版/tests
+
       - name: Node 自動化測試（含 fast-check）
         if: matrix.browser == 'chromium'
         run: npm test
-        working-directory: 一念逍遙/測試版/tests
-      - name: Playwright UI 測試（${{ matrix.browser }}）
-        run: npm run test:ui:${{ matrix.browser }}
-        working-directory: 一念逍遙/測試版/tests
+
+      - name: 快取 Playwright 瀏覽器
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ hashFiles('一念逍遙/測試版/tests/package-lock.json') }}
+      - name: 快取 Firebase Emulator
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ runner.os }}-${{ hashFiles('一念逍遙/測試版/tests/package-lock.json') }}
+      - name: 安裝 ${{ matrix.browser }}
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Playwright 瀏覽器測試
+        env:
+          BASE_URL: http://127.0.0.1:8765/一念逍遙/測試版/
+        run: |
+          python3 -m http.server 8765 \
+            --bind 127.0.0.1 \
+            --directory "$GITHUB_WORKSPACE" \
+            > /tmp/yinian-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          curl --fail --retry 5 --retry-connrefused http://127.0.0.1:8765/
+          npm run test:ui:${{ matrix.browser }}
+
       - name: Firebase Emulator 測試
         if: matrix.browser == 'chromium'
         run: npm run test:emulator
-        working-directory: 一念逍遙/測試版/tests
-      - name: Firebase 跨裝置整合測試（${{ matrix.browser }}）
+
+      - name: Firebase 跨裝置整合測試
         run: npm run test:cross:${{ matrix.browser }}
-        working-directory: 一念逍遙/測試版/tests
-      - name: 保存失敗紀錄（${{ matrix.browser }}）
+
+      - name: 保存測試失敗紀錄
         if: failure()
         uses: actions/upload-artifact@v4
         with:
@@ -48,3 +97,4 @@ jobs:
             一念逍遙/測試版/tests/playwright-report-*
             一念逍遙/測試版/tests/emulator/test-results-*
             一念逍遙/測試版/tests/emulator/playwright-report-*
+            /tmp/yinian-server.log

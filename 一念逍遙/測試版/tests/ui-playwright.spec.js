@@ -823,7 +823,7 @@ test('v29 我的回報：未讀優先、分頁不誤標已讀、登出重設徽�
     window.__authCb = null; window.__snapCb = null; window.__whereCalls = 0;
     const mock = { apps: [{}],
       auth: () => ({ currentUser: { email: 'a@example.test', uid: 'u29' }, onAuthStateChanged: cb => { window.__authCb = cb; cb({ email: 'a@example.test', uid: 'u29' }); return () => {}; } }),
-      firestore: () => ({ collection: () => ({ where: () => { window.__whereCalls++; return { limit: () => ({ onSnapshot: cb => { window.__snapCb = cb; cb({ forEach: f => items.forEach(d => f({ id: d.id, data: () => ({ ...d }) })) }); return () => {}; } }) }; } }) }) };
+      firestore: () => ({ collection: () => ({ where: () => { window.__whereCalls++; return { orderBy: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: f => items.forEach(d => f({ id: d.id, data: () => ({ ...d }) })) }); return () => {}; } }) }), limit: () => ({ onSnapshot: cb => { window.__snapCb = cb; cb({ forEach: f => items.forEach(d => f({ id: d.id, data: () => ({ ...d }) })) }); return () => {}; } }) }; } }) }) };
     Object.defineProperty(window, 'firebase', { value: mock, writable: false, configurable: true });
   });
   await page.goto(BASE);
@@ -879,7 +879,7 @@ test('UI併入 問題回報面板：點外/再點按鈕/Esc收合、內部不誤
     for (let i = 0; i < 25; i++) items.push({ id: 'r' + i, text: '回報' + i, createdAt: 1000 + i, email: 'a@example.test', reply: i === 0 ? '舊回覆' : '', replyAt: i === 0 ? 5000 : 0 });
     const mock = { apps: [{}],
       auth: () => ({ currentUser: { email: 'a@example.test', uid: 'u-ui' }, onAuthStateChanged: cb => { cb({ email: 'a@example.test', uid: 'u-ui' }); return () => {}; } }),
-      firestore: () => ({ collection: () => ({ where: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: f => items.forEach(d => f({ id: d.id, data: () => ({ ...d }) })) }); return () => {}; } }) }) }) }) };
+      firestore: () => ({ collection: () => ({ where: () => ({ orderBy: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: f => items.forEach(d => f({ id: d.id, data: () => ({ ...d }) })) }); return () => {}; } }) }) }) }) }) };
     Object.defineProperty(window, 'firebase', { value: mock, writable: false, configurable: true });
   });
   for (const vp of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
@@ -1223,7 +1223,7 @@ test('v34 使用者對話：雲端未讀徽章、歷史合併、展開已讀歸�
       } : { doc: party => ({ path: 'reads/' + party, get: () => Promise.resolve({ exists: true, data: () => ({ lastReadSeq: 0 }) }) }) },
     });
     const firestore = () => ({
-      collection: () => ({ where: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: f => f({ id: item.id, data: () => ({ ...item }) }) }); return () => {}; } }) }), doc: docRef }),
+      collection: () => ({ where: () => ({ orderBy: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: f => f({ id: item.id, data: () => ({ ...item }) }) }); return () => {}; } }) }) }), doc: docRef }),
       batch: () => { const ops = []; return {
         set: (ref, data) => ops.push({ kind: 'batch-set', path: ref.path, data }),
         update: (ref, data) => ops.push({ kind: 'batch-update', path: ref.path, data }),
@@ -1281,7 +1281,7 @@ test('v34 對話未啟用降級：展開與送訊息顯示等待Rules部署、�
       } : { doc: party => ({ path: 'reads/' + party, get: () => Promise.reject(denied()) }) },
     });
     const firestore = () => ({
-      collection: () => ({ where: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: f => f({ id: item.id, data: () => ({ ...item }) }) }); return () => {}; } }) }), doc: docRef }),
+      collection: () => ({ where: () => ({ orderBy: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: f => f({ id: item.id, data: () => ({ ...item }) }) }); return () => {}; } }) }) }), doc: docRef }),
       batch: () => ({ set: () => {}, update: () => {}, commit: () => Promise.reject(denied()) }),
     });
     firestore.FieldValue = { serverTimestamp: () => ({ __serverTimestamp: true }) };
@@ -1303,8 +1303,8 @@ test('v34 對話未啟用降級：展開與送訊息顯示等待Rules部署、�
 
 test('v34 管理員對話：未讀/重新開啟標記、送訊息、狀態新欄位、刪除墓碑全流程', async ({ page }) => {
   await page.addInitScript(() => {
-    const item = { id: 'a1', text: '[問題回報|其他問題|/測試版/|v34|Chrome|電腦|2026-12-19T00:00:00.000Z]\n管理員看的問題', createdAt: 1000, email: 'a@example.test', status: '處理中', messageSeq: 1, userUnreadCount: 0, adminUnreadCount: 2, statusSeq: 1, userStatusUnread: false, reopenRequested: true };
-    const msgs = [{ id: 'm1', role: 'user', senderUid: 'u1', text: '使用者補充', seq: 1, createdAt: { toMillis: () => 5000 } }];
+    const item = { id: 'a1', text: '[問題回報|其他問題|/測試版/|v34|Chrome|電腦|2026-12-19T00:00:00.000Z]\n管理員看的問題', createdAt: 1000, email: 'a@example.test', status: '處理中', messageSeq: 2, userUnreadCount: 0, adminUnreadCount: 2, statusSeq: 1, userStatusUnread: false, reopenRequested: true };
+    const msgs = [{ id: 'm2', role: 'user', senderUid: 'u1', text: '使用者補充二', seq: 2, createdAt: { toMillis: () => 5500 } }, { id: 'm1', role: 'user', senderUid: 'u1', text: '使用者補充', seq: 1, createdAt: { toMillis: () => 5000 } }];
     window.__calls = [];
     const subDoc = path => ({ path, get: () => Promise.resolve({ exists: true, data: () => path.endsWith('admin/private') ? { adminNote: '私人備註內容', updatedAt: 1 } : { lastReadSeq: 0 } }) });
     const docRef = id => ({
@@ -1351,7 +1351,7 @@ test('v34 管理員對話：未讀/重新開啟標記、送訊息、狀態新欄
   await row.locator('.pr-conv-send').click();
   await expect(row.locator('.pr-conv-note').last()).toHaveText('訊息已送出。');
   const sent = await page.evaluate(() => window.__calls.filter(c => c.kind === 'batch-set' && c.path.includes('/messages/')));
-  expect(sent.length).toBe(1); expect(sent[0].data.role).toBe('admin'); expect(sent[0].data.seq).toBe(2);
+  expect(sent.length).toBe(1); expect(sent[0].data.role).toBe('admin'); expect(sent[0].data.seq).toBe(3);
   const upd = await page.evaluate(() => window.__calls.filter(c => c.kind === 'batch-update' && c.data.lastSenderRole === 'admin'));
   expect(upd[0].data.userUnreadCount).toBe(1); expect(upd[0].data.adminUnreadCount).toBe(2);
   // 狀態改變帶新欄位 + 私人備註同批次

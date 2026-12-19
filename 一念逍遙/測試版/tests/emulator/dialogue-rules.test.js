@@ -164,9 +164,17 @@ function t(name, cond) { if (cond) { pass++; console.log('ok -', name); } else {
   await assertSucceeds(goodZero.commit()); t('讀到最新歸零成功', true);
   await assertFails(setDoc(doc(alice, 'feedback-test/r2/reads/user'),
     { lastReadSeq: 1, updatedAt: serverTimestamp(), uid: 'alice-uid' })); t('已讀進度不可倒退', true);
-  // 他人列表查詢不得取得任何訊息（Emulator 對此查詢回空集合而非拒絕，以結果為空驗證無洩漏）
-  const bobList = await getDocs(collection(bob, 'feedback-test/r2/messages')).catch(() => null);
-  t('他人列不到訊息', bobList === null || bobList.empty);
+  // Rules 不是篩選器（官方 rules-query）：query 為 all-or-nothing，他人 list 必須整體 permission-denied，
+  // 不得以空結果或吞掉錯誤假裝通過；錯誤碼必須明確為 permission-denied，其他錯誤直接拋出使測試失敗。
+  async function expectPermissionDenied(promise, name) {
+    try { await promise; } catch (e) {
+      if (e && e.code === 'permission-denied') { t(name, true); return; }
+      throw e;
+    }
+    t(name, false);
+  }
+  await expectPermissionDenied(getDocs(collection(bob, 'feedback-test/r2/messages')), '他人 list 訊息 permission-denied');
+  await expectPermissionDenied(getDocs(collection(bob, 'feedback-test')), '他人無條件 list 回報 permission-denied');
 
   // 新回報強制完整欄位；舊版缺 sortAt 被拒
   await assertFails(setDoc(doc(alice, 'feedback-test/new1'), { text: 'x', createdAt: 1, email: 'alice@example.test' })); t('缺 sortAt 新回報被拒', true);
@@ -199,10 +207,12 @@ function t(name, cond) { if (cond) { pass++; console.log('ok -', name); } else {
   // v34：刪除全流程無孤立子集合（以停用 Rules 視角查證）
   await env.withSecurityRulesDisabled(async (ctx) => {
     const disabledDb = ctx.firestore();
+    let orphanFree = true;
     for (const sub of ['messages', 'reads', 'admin']) {
       const snap = await getDocs(collection(disabledDb, 'feedback-test/r1/' + sub));
-      t('刪除後無孤立 ' + sub, snap.empty);
+      if (!snap.empty) orphanFree = false;
     }
+    t('刪除後無孤立子集合(messages/reads/admin)', orphanFree);
   });
   const delRec = await getDoc(doc(admin, 'feedback-test-deleted/r1'));
   t('永久刪除紀錄存在', delRec.exists());

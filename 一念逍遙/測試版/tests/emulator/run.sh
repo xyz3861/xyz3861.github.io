@@ -23,14 +23,19 @@ export SITE_ROOT="$(cd .. && pwd)"
 cp -r emulator "$TMP/"
 ln -s "$PWD/node_modules" "$TMP/node_modules"
 cd "$TMP"
-if [ "${1:-}" = "cross" ]; then
-  CMD="$OLDPWD/node_modules/.bin/playwright test --config emulator/playwright.config.js --project=${2:-chromium}"
-else
-  CMD="node emulator/emulator.test.js && node emulator/dialogue-rules.test.js"
-fi
 set +e
-"$OLDPWD/node_modules/.bin/firebase" emulators:exec --config emulator/firebase.json --project demo-yinian-test --only firestore,auth "$CMD"
-STATUS=$?
+if [ "${1:-}" = "cross" ]; then
+  # 舊 Rules 跨裝置（降級行為）+ 新 Rules 草案真實網站對話，依序執行、任一失敗整體失敗
+  "$OLDPWD/node_modules/.bin/firebase" emulators:exec --config emulator/firebase.json --project demo-yinian-test --only firestore,auth "$OLDPWD/node_modules/.bin/playwright test --config emulator/playwright.config.js --project=${2:-chromium} emulator/cross-browser.spec.js"
+  STATUS=$?
+  if [ $STATUS -eq 0 ]; then
+    "$OLDPWD/node_modules/.bin/firebase" emulators:exec --config emulator/firebase-dialogue.json --project demo-yinian-test --only firestore,auth "$OLDPWD/node_modules/.bin/playwright test --config emulator/playwright.config.js --project=${2:-chromium} emulator/dialogue-site.spec.js"
+    STATUS=$?
+  fi
+else
+  "$OLDPWD/node_modules/.bin/firebase" emulators:exec --config emulator/firebase.json --project demo-yinian-test --only firestore,auth "node emulator/emulator.test.js && node emulator/dialogue-rules.test.js"
+  STATUS=$?
+fi
 set -e
 # 失敗紀錄保存：Trace/截圖/HTML 報告帶回 tests/，供本機查看與 CI Artifacts 上傳
 for d in test-results-* playwright-report-* emulator/test-results-* emulator/playwright-report-*; do

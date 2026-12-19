@@ -1,0 +1,88 @@
+name: 一念逍遙自動化驗收
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - '一念逍遙/測試版/**'
+      - '.github/workflows/emulator-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+
+    defaults:
+      run:
+        working-directory: 一念逍遙/測試版/tests
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: 安裝測試套件
+        run: npm ci
+
+      - name: ESLint 程式碼檢測
+        if: matrix.browser == 'chromium'
+        run: npm run lint
+
+      - name: Node 自動化測試（含 fast-check）
+        if: matrix.browser == 'chromium'
+        run: npm test
+
+      - name: 安裝 ${{ matrix.browser }}
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Playwright 瀏覽器測試
+        env:
+          BASE_URL: http://127.0.0.1:8765/一念逍遙/測試版/
+        run: |
+          python3 -m http.server 8765 \
+            --bind 127.0.0.1 \
+            --directory "$GITHUB_WORKSPACE" \
+            > /tmp/yinian-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          curl --fail --retry 5 --retry-connrefused http://127.0.0.1:8765/
+          npm run test:ui:${{ matrix.browser }}
+
+      - name: Firebase Emulator 測試
+        if: matrix.browser == 'chromium'
+        run: npm run test:emulator
+
+      - name: Firebase 跨裝置整合測試
+        run: npm run test:cross:${{ matrix.browser }}
+
+      - name: 保存測試失敗紀錄
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-failure-records-${{ matrix.browser }}
+          retention-days: 14
+          if-no-files-found: ignore
+          path: |
+            一念逍遙/測試版/tests/test-results-*
+            一念逍遙/測試版/tests/playwright-report-*
+            一念逍遙/測試版/tests/emulator/test-results-*
+            一念逍遙/測試版/tests/emulator/playwright-report-*
+            /tmp/yinian-server.log
