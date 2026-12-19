@@ -6,9 +6,9 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const AUTH = 'http://127.0.0.1:19099';
-const FS = 'http://127.0.0.1:18080';
-const PROJECT = 'demo-yinian-test';
+const AUTH = 'http://127.0.0.1:' + (process.env.EMU_AUTH_PORT || '19099');
+const FS = 'http://127.0.0.1:' + (process.env.EMU_FS_PORT || '18080');
+const PROJECT = process.env.EMU_PROJECT || 'demo-yinian-test';
 const SITE_ROOT = process.env.SITE_ROOT || path.resolve(__dirname, '..', '..');
 const STATIC_ROOT = path.dirname(SITE_ROOT);
 const SITE_NAME = path.basename(SITE_ROOT);
@@ -72,7 +72,7 @@ function rewriteHtml(html) {
       '$1<script>(function(){var o=firebase.initializeApp.bind(firebase);' +
       'firebase.initializeApp=function(c,n){var app=o(c,n);' +
       'firebase.auth().useEmulator("' + AUTH + '",{disableWarnings:true});' +
-      'firebase.firestore().useEmulator("127.0.0.1",18080);' +
+      'firebase.firestore().useEmulator("127.0.0.1",' + (process.env.EMU_FS_PORT || '18080') + ');' +
       'window.__emuWired=app.options.projectId;return app;};})();</script>');
   if (!out.includes('__emuWired')) throw new Error('useEmulator 注入失敗，中止');
   return out;

@@ -119,7 +119,7 @@ t('v28管理統一風格手機', css.includes('.pr-filters')&&css.includes('.pr-
 t('v28私人備註失敗提示重試', adminPage.includes('重新讀取私人備註')&&adminPage.includes('已禁止儲存以免覆蓋'));
 
 // v34 雙向對話：完整欄位+降級、展開訂閱、雲端未讀、已讀連續推進、冪等/衝突重試、管理員墓碑刪除
-t('v35版本', fs.readFileSync(path.join(BASE,'shared/version.js'),'utf8').includes("var V='v35'"));
+t('v36版本', fs.readFileSync(path.join(BASE,'shared/version.js'),'utf8').includes("var V='v36'"));
 t('v34新回報完整欄位與fallback', ['sortAt:serverTs()','messageSeq:0','userUnreadCount:0','adminUnreadCount:1','statusSeq:0','userStatusUnread:false',"err.code==='permission-denied'"].every(x=>pr.includes(x)));
 t('v34對話展開訂閱50分頁', pr.includes("orderBy('seq','desc').limit(51)")&&pr.includes('顯示更早訊息')&&pr.includes("where('seq','<',minSeq)"));
 t('v34歷史合併原始舊回覆訊息', pr.includes("convEntry('使用者',d.createdAt")&&pr.includes("convEntry('管理員',d.replyAt")&&adminPage.includes("convEntry('使用者',d.createdAt"));
@@ -146,6 +146,15 @@ t('v35權限permission-denied明確驗證', fs.readFileSync(path.join(BASE,'test
 t('v35 workflow備份與優化範本', fs.existsSync(path.join(BASE,'tests/emulator/workflow-actual-backup.yml'))&&fs.readFileSync(path.join(BASE,'tests/emulator/github-actions.yml'),'utf8').includes('actions/cache'));
 t('v35舊Rules我的回報主查詢免複合索引', pr.includes("where('email','==',user.email).limit(200)")&&!pr.includes("orderBy('createdAt','desc').limit(100)"));
 t('v35讀取失敗與沒有紀錄區分', pr.includes('myLoaded')&&pr.includes('myError')&&pr.includes('讀取中…')&&pr.includes('讀取自己的回報失敗'));
+// v36 效率優化
+const wf36=fs.readFileSync(path.join(BASE,'tests/emulator/github-actions.yml'),'utf8');
+const run36=fs.readFileSync(path.join(BASE,'tests/emulator/run.sh'),'utf8');
+t('v36 UI workers=2 fullyParallel', fs.readFileSync(path.join(BASE,'tests/playwright.config.js'),'utf8').includes('workers: 2, fullyParallel: true'));
+t('v36 cross獨立Emulator分片隔離', run36.includes('demo-yinian-s1')&&run36.includes('demo-yinian-s2')&&run36.includes('--shard=1/2')&&run36.includes('firebase-dialogue-shard'));
+t('v36三輪九Job與彙總', wf36.includes("fromJSON('[1,2,3]')")&&wf36.includes('驗收彙總')&&wf36.includes('test-failure-records-round'));
+t('v36快取與concurrency', wf36.includes('cache: npm')&&wf36.includes('ms-playwright')&&wf36.includes('manual-acceptance-'));
+t('v36 npm audit僅報告', wf36.includes('continue-on-error: true')&&wf36.includes('npm audit'));
+
 console.log(`通過 ${pass} / 失敗 ${fail} / 總計 ${pass + fail}`);
 if (failures.length) console.log('失敗項目:\n- ' + failures.join('\n- '));
 process.exit(fail ? 1 : 0);

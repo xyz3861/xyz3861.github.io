@@ -24,16 +24,34 @@ cp -r emulator "$TMP/"
 ln -s "$PWD/node_modules" "$TMP/node_modules"
 cd "$TMP"
 set +e
+FB="$OLDPWD/node_modules/.bin/firebase"
+PW="$OLDPWD/node_modules/.bin/playwright"
+# v36：每分片獨立 Emulator 程序/port/專案/設定檔，beforeEach 全清互不干擾；舊新 Rules 分開設定檔隔離。
+gen_config() { # $1=來源 $2=authPort $3=fsPort $4=輸出
+  sed -e "s/\"port\": 19099/\"port\": $2/" -e "s/\"port\": 18080/\"port\": $3/" "$1" > "$4"
+}
 if [ "${1:-}" = "cross" ]; then
-  # 舊 Rules 跨裝置（降級行為）+ 新 Rules 草案真實網站對話，依序執行、任一失敗整體失敗
-  "$OLDPWD/node_modules/.bin/firebase" emulators:exec --config emulator/firebase.json --project demo-yinian-test --only firestore,auth "$OLDPWD/node_modules/.bin/playwright test --config emulator/playwright.config.js --project=${2:-chromium} emulator/cross-browser.spec.js"
-  STATUS=$?
-  if [ $STATUS -eq 0 ]; then
-    "$OLDPWD/node_modules/.bin/firebase" emulators:exec --config emulator/firebase-dialogue.json --project demo-yinian-test --only firestore,auth "$OLDPWD/node_modules/.bin/playwright test --config emulator/playwright.config.js --project=${2:-chromium} emulator/dialogue-site.spec.js"
-    STATUS=$?
-  fi
+  BROWSER="${2:-chromium}"
+  gen_config emulator/firebase.json 19101 18081 emulator/firebase-shard1.json
+  gen_config emulator/firebase.json 19102 18082 emulator/firebase-shard2.json
+  gen_config emulator/firebase-dialogue.json 19103 18083 emulator/firebase-dialogue-shard.json
+  EMU_PROJECT=demo-yinian-s1 EMU_AUTH_PORT=19101 EMU_FS_PORT=18081 PW_SHARD_SUFFIX=-s1 \
+    "$FB" emulators:exec --config emulator/firebase-shard1.json --project demo-yinian-s1 --only firestore,auth \
+    "$PW test --config emulator/playwright.config.js --project=$BROWSER --shard=1/2 emulator/cross-browser.spec.js" > /tmp/yinian-cross-s1.log 2>&1 &
+  P1=$!
+  EMU_PROJECT=demo-yinian-s2 EMU_AUTH_PORT=19102 EMU_FS_PORT=18082 PW_SHARD_SUFFIX=-s2 \
+    "$FB" emulators:exec --config emulator/firebase-shard2.json --project demo-yinian-s2 --only firestore,auth \
+    "$PW test --config emulator/playwright.config.js --project=$BROWSER --shard=2/2 emulator/cross-browser.spec.js" > /tmp/yinian-cross-s2.log 2>&1 &
+  P2=$!
+  EMU_PROJECT=demo-yinian-d1 EMU_AUTH_PORT=19103 EMU_FS_PORT=18083 PW_SHARD_SUFFIX=-d1 \
+    "$FB" emulators:exec --config emulator/firebase-dialogue-shard.json --project demo-yinian-d1 --only firestore,auth \
+    "$PW test --config emulator/playwright.config.js --project=$BROWSER emulator/dialogue-site.spec.js" > /tmp/yinian-dialogue.log 2>&1 &
+  P3=$!
+  STATUS=0
+  for pid in $P1 $P2 $P3; do wait $pid || STATUS=1; done
+  cat /tmp/yinian-cross-s1.log /tmp/yinian-cross-s2.log /tmp/yinian-dialogue.log
 else
-  "$OLDPWD/node_modules/.bin/firebase" emulators:exec --config emulator/firebase.json --project demo-yinian-test --only firestore,auth "node emulator/emulator.test.js && node emulator/dialogue-rules.test.js"
+  "$FB" emulators:exec --config emulator/firebase.json --project demo-yinian-test --only firestore,auth "node emulator/emulator.test.js && node emulator/dialogue-rules.test.js"
   STATUS=$?
 fi
 set -e
