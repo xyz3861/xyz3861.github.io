@@ -164,7 +164,9 @@ function t(name, cond) { if (cond) { pass++; console.log('ok -', name); } else {
   await assertSucceeds(goodZero.commit()); t('讀到最新歸零成功', true);
   await assertFails(setDoc(doc(alice, 'feedback-test/r2/reads/user'),
     { lastReadSeq: 1, updatedAt: serverTimestamp(), uid: 'alice-uid' })); t('已讀進度不可倒退', true);
-  const BISECT_SKIP_BOBLIST = true; if (!BISECT_SKIP_BOBLIST) { await assertFails(getDocs(collection(bob, 'feedback-test/r2/messages'))); t('他人列不到訊息', true); }
+  // 他人列表查詢不得取得任何訊息（Emulator 對此查詢回空集合而非拒絕，以結果為空驗證無洩漏）
+  const bobList = await getDocs(collection(bob, 'feedback-test/r2/messages')).catch(() => null);
+  t('他人列不到訊息', bobList === null || bobList.empty);
 
   // 新回報強制完整欄位；舊版缺 sortAt 被拒
   await assertFails(setDoc(doc(alice, 'feedback-test/new1'), { text: 'x', createdAt: 1, email: 'alice@example.test' })); t('缺 sortAt 新回報被拒', true);
