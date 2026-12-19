@@ -14,8 +14,14 @@ permissions:
 
 jobs:
   test:
+    name: test (${{ matrix.browser }})
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
+
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
 
     defaults:
       run:
@@ -37,13 +43,15 @@ jobs:
         run: npm ci
 
       - name: ESLint 程式碼檢測
+        if: matrix.browser == 'chromium'
         run: npm run lint
 
       - name: Node 自動化測試（含 fast-check）
+        if: matrix.browser == 'chromium'
         run: npm test
 
-      - name: 安裝 Chromium
-        run: npx playwright install --with-deps chromium
+      - name: 安裝 ${{ matrix.browser }}
+        run: npx playwright install --with-deps ${{ matrix.browser }}
 
       - name: Playwright 瀏覽器測試
         env:
@@ -56,24 +64,25 @@ jobs:
           SERVER_PID=$!
           trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
           curl --fail --retry 5 --retry-connrefused http://127.0.0.1:8765/
-          npm run test:ui
+          npm run test:ui:${{ matrix.browser }}
 
       - name: Firebase Emulator 測試
+        if: matrix.browser == 'chromium'
         run: npm run test:emulator
 
       - name: Firebase 跨裝置整合測試
-        run: npm run test:cross
+        run: npm run test:cross:${{ matrix.browser }}
 
       - name: 保存測試失敗紀錄
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: test-failure-records
+          name: test-failure-records-${{ matrix.browser }}
           retention-days: 14
           if-no-files-found: ignore
           path: |
-            一念逍遙/測試版/tests/test-results
-            一念逍遙/測試版/tests/playwright-report
-            一念逍遙/測試版/tests/emulator/test-results
-            一念逍遙/測試版/tests/emulator/playwright-report
+            一念逍遙/測試版/tests/test-results-*
+            一念逍遙/測試版/tests/playwright-report-*
+            一念逍遙/測試版/tests/emulator/test-results-*
+            一念逍遙/測試版/tests/emulator/playwright-report-*
             /tmp/yinian-server.log
