@@ -845,3 +845,176 @@ test('v29 我的回報：未讀優先、分頁不誤標已讀、登出重設徽�
   await expect(page.locator('#pr-btn')).toHaveAttribute('aria-label', '問題回報');
   expect(await page.locator('#feedback-my-replies').count()).toBe(0);
 });
+
+// ---- UI併入回歸：問題回報收合 / 三角形顏色 / 版本徽章 / 收合按鈕 / 手機側欄手勢 ----
+async function swipe(page, x1, y1, x2, y2, opts) {
+  opts = opts || {};
+  await page.evaluate(async ({ x1, y1, x2, y2, sel, delay }) => {
+    const target = sel ? document.querySelector(sel) : (document.elementFromPoint(x1, y1) || document.body);
+    const fire = (type, x, y) => {
+      const e = new Event(type, { bubbles: true, cancelable: true });
+      const t = { identifier: 1, clientX: x, clientY: y, target };
+      e.touches = type === 'touchend' || type === 'touchcancel' ? [] : [t];
+      e.changedTouches = [t];
+      target.dispatchEvent(e);
+    };
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    fire('touchstart', x1, y1);
+    const steps = 6;
+    for (let i = 1; i <= steps; i++) {
+      if (delay) await sleep(delay);
+      fire('touchmove', x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps);
+    }
+    fire('touchend', x2, y2);
+  }, { x1, y1, x2, y2, sel: opts.sel || null, delay: opts.delay || 0 });
+  await page.waitForTimeout(320); // 等開合動畫與拖曳後 click 抑制窗結束
+}
+
+test('UI併入 問題回報面板：點外/再點按鈕/Esc收合、內部不誤觸、保留草稿類型、不誤送不誤標已讀（電腦+手機）', async ({ page }) => {
+  await page.addInitScript(() => {
+    const items = [];
+    for (let i = 0; i < 25; i++) items.push({ id: 'r' + i, text: '回報' + i, createdAt: 1000 + i, email: 'a@example.test', reply: i === 0 ? '舊回覆' : '', replyAt: i === 0 ? 5000 : 0 });
+    const mock = { apps: [{}],
+      auth: () => ({ currentUser: { email: 'a@example.test', uid: 'u-ui' }, onAuthStateChanged: cb => { cb({ email: 'a@example.test', uid: 'u-ui' }); return () => {}; } }),
+      firestore: () => ({ collection: () => ({ where: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: f => items.forEach(d => f({ id: d.id, data: () => ({ ...d }) })) }); return () => {}; } }) }) }) }) };
+    Object.defineProperty(window, 'firebase', { value: mock, writable: false, configurable: true });
+  });
+  for (const vp of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(vp);
+    await page.goto(BASE);
+    await page.evaluate(() => localStorage.removeItem('test:problemReport.seen.v2:u-ui'));
+    await page.reload();
+    await expect(page.locator('#pr-badge')).toHaveText('1');
+    await page.click('#pr-btn');
+    await expect(page.locator('#pr-panel')).toBeVisible();
+    await expect(page.locator('#pr-btn')).toHaveAttribute('aria-expanded', 'true');
+    await page.selectOption('#pr-type', '登入問題');
+    await page.fill('#pr-text', '草稿不要消失');
+    // 內部點擊不誤觸收合（含會重繪的顯示更多）
+    await page.click('#pr-panel h3');
+    await page.click('#pr-text');
+    await page.click('#pr-my-more');
+    await expect(page.locator('#pr-panel')).toBeVisible();
+    const seenBefore = await page.evaluate(() => localStorage.getItem('test:problemReport.seen.v2:u-ui'));
+    // 點外收合：草稿/類型保留、不送出、不清除、不多標已讀
+    await page.click('h1');
+    await expect(page.locator('#pr-panel')).toBeHidden();
+    await expect(page.locator('#pr-btn')).toHaveAttribute('aria-expanded', 'false');
+    expect(await page.evaluate(() => localStorage.getItem('test:problemReport.seen.v2:u-ui'))).toBe(seenBefore);
+    expect(await page.evaluate(() => Object.keys(localStorage).filter(k => k.includes('problemReport.pending')))).toEqual([]);
+    await page.click('#pr-btn');
+    await expect(page.locator('#pr-panel')).toBeVisible();
+    await expect(page.locator('#pr-text')).toHaveValue('草稿不要消失');
+    await expect(page.locator('#pr-type')).toHaveValue('登入問題');
+    await expect(page.locator('#pr-note')).toHaveText('');
+    // Esc 收合，草稿仍在
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#pr-panel')).toBeHidden();
+    await page.click('#pr-btn');
+    await expect(page.locator('#pr-text')).toHaveValue('草稿不要消失');
+    // 再點按鈕收合
+    await page.click('#pr-btn');
+    await expect(page.locator('#pr-panel')).toBeHidden();
+    await page.click('#pr-btn');
+    await expect(page.locator('#pr-text')).toHaveValue('草稿不要消失');
+    await expect(page.locator('#pr-type')).toHaveValue('登入問題');
+  }
+});
+
+test('UI併入 三角形紅色（亮#B91C1C/暗#F87171）、版本徽章在標題下方金色完整、收合按鈕40x40置中對齊', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  for (const [theme, rgb] of [['light', 'rgb(185, 28, 28)'], ['dark', 'rgb(248, 113, 113)']]) {
+    await page.goto(BASE);
+    await page.evaluate(t => localStorage.setItem('test:shuaguai.theme.v1', t), theme);
+    await page.reload();
+    const warn = await page.locator('#pr-btn .pr-warn').evaluate(el => getComputedStyle(el).color);
+    expect(warn).toBe(rgb);
+    await expect(page.locator('#pr-btn')).toContainText('問題回報');
+  }
+  for (const url of [BASE, BASE + encodeURIComponent('刷怪計算機') + '/']) {
+    await page.goto(url);
+    const m = await page.evaluate(() => {
+      const brand = document.querySelector('.sidebar .brand');
+      const badge = brand.querySelector('.test-badge');
+      const range = document.createRange();
+      range.selectNodeContents(brand.firstChild);
+      const btn = document.getElementById('btn-collapse');
+      const cs = getComputedStyle(btn);
+      const bb = btn.getBoundingClientRect(), sb = document.getElementById('sidebar').getBoundingClientRect();
+      return { titleBottom: range.getBoundingClientRect().bottom, badgeTop: badge.getBoundingClientRect().top,
+        badgeText: badge.textContent.trim(), badgeColor: getComputedStyle(badge).color, brandColor: getComputedStyle(brand).color,
+        w: bb.width, h: bb.height, display: cs.display, align: cs.alignItems, justify: cs.justifyContent,
+        rightGap: sb.right - bb.right, topGap: bb.top - sb.top };
+    });
+    expect(m.badgeTop).toBeGreaterThanOrEqual(m.titleBottom - 1);
+    expect(m.badgeText).toMatch(/^測試版 v\d+$/);
+    expect(m.badgeColor).toBe(m.brandColor); // 與金色標題同色
+    expect(m.w).toBe(40); expect(m.h).toBe(40);
+    expect(m.display).toBe('flex'); expect(m.align).toBe('center'); expect(m.justify).toBe('center');
+    expect(Math.round(m.rightGap)).toBe(12); expect(Math.round(m.topGap)).toBe(12);
+  }
+});
+
+test('UI併入 手機側欄：左緣右滑開、左滑關、遮罩關、漢堡保留、防垂直/中段/滑桿/輸入/橫滑表格誤觸；桌面不變', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE);
+  const sidebar = page.locator('#sidebar'), backdrop = page.locator('#side-backdrop');
+  await expect(sidebar).not.toHaveClass(/open/);
+  await expect(page.locator('#btn-menu')).toBeVisible();
+  // 垂直滑動不開
+  await swipe(page, 10, 300, 34, 540);
+  await expect(sidebar).not.toHaveClass(/open/);
+  // 非左緣右滑不開
+  await swipe(page, 200, 300, 350, 300);
+  await expect(sidebar).not.toHaveClass(/open/);
+  // 左緣起手在滑桿/輸入/可橫滑表格容器上不開
+  await page.evaluate(() => {
+    const mk = (tag, id, css) => { const el = document.createElement(tag); el.id = id; el.style.cssText = css; document.body.appendChild(el); return el; };
+    mk('input', 'ui-range', 'position:fixed;left:0;top:300px;width:120px;z-index:999').type = 'range';
+    mk('input', 'ui-text', 'position:fixed;left:0;top:360px;width:120px;z-index:999').type = 'text';
+    const box = mk('div', 'ui-hscroll', 'position:fixed;left:0;top:420px;width:160px;height:60px;overflow-x:auto;z-index:999');
+    box.innerHTML = '<div style="width:600px;height:40px"></div>';
+  });
+  await swipe(page, 10, 308, 170, 308, { sel: '#ui-range' });
+  await expect(sidebar).not.toHaveClass(/open/);
+  await swipe(page, 10, 368, 170, 368, { sel: '#ui-text' });
+  await expect(sidebar).not.toHaveClass(/open/);
+  await swipe(page, 10, 440, 170, 440, { sel: '#ui-hscroll' });
+  await expect(sidebar).not.toHaveClass(/open/);
+  await page.evaluate(() => ['ui-range', 'ui-text', 'ui-hscroll'].forEach(id => document.getElementById(id).remove()));
+  // 慢速小幅右滑回彈不開
+  await swipe(page, 8, 300, 42, 302, { delay: 60 });
+  await expect(sidebar).not.toHaveClass(/open/);
+  // 左緣右滑開
+  await swipe(page, 8, 300, 190, 306);
+  await expect(sidebar).toHaveClass(/open/);
+  await expect(backdrop).toHaveClass(/show/);
+  await expect(page.locator('#btn-menu')).toHaveAttribute('aria-expanded', 'true');
+  // 開啟時慢速小幅左滑回彈不關
+  await swipe(page, 180, 300, 148, 302, { delay: 60 });
+  await expect(sidebar).toHaveClass(/open/);
+  // 左滑關（起手在連結區也不得誤觸導航）
+  const urlBefore = page.url();
+  await swipe(page, 180, 300, 24, 306);
+  await expect(sidebar).not.toHaveClass(/open/);
+  await expect(backdrop).not.toHaveClass(/show/);
+  expect(page.url()).toBe(urlBefore);
+  // 漢堡開、遮罩關
+  await page.click('#btn-menu');
+  await expect(sidebar).toHaveClass(/open/);
+  await page.mouse.click(362, 420);
+  await expect(sidebar).not.toHaveClass(/open/);
+  // 漢堡再點關
+  await page.click('#btn-menu');
+  await expect(sidebar).toHaveClass(/open/);
+  await page.evaluate(() => document.getElementById('btn-menu').click());
+  await expect(sidebar).not.toHaveClass(/open/);
+  // 桌面：手勢不作用、側欄常駐、無遮罩
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(BASE);
+  await swipe(page, 8, 300, 190, 306);
+  await expect(sidebar).not.toHaveClass(/open/);
+  await expect(backdrop).not.toHaveClass(/show/);
+  const tx = await sidebar.evaluate(el => el.getBoundingClientRect().left);
+  expect(tx).toBe(0);
+});

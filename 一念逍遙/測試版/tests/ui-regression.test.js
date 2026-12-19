@@ -118,6 +118,21 @@ t('CSS current 綠框淡綠底', /\.preset-row\.current\{border-color:#14713F;ba
 t('CSS current 名稱綠', css.includes('.preset-row.current .pname{color:#14713F}'));
 t('CSS 無固定全綠提示', !/\.preset-notice,#preset-notice\{color:#14713F\}/.test(css));
 
+
+// ---- UI併入：徽章/收合按鈕/側欄手勢/問題回報收合與三角形顏色（靜態定義）----
+t('CSS 徽章在標題下方（brand 直向排列）', /\.sidebar \.brand\{display:flex;flex-direction:column/.test(css));
+t('CSS 徽章金色完整不換行', /\.test-badge\{[^}]*white-space:nowrap[^}]*color:var\(--gold\)/.test(css));
+t('CSS 收合按鈕40x40共用置中', /\.sidebar \.btn-collapse\{position:absolute;top:12px;right:11px;[^}]*width:40px;height:40px[^}]*display:flex;align-items:center;justify-content:center/.test(css));
+t('CSS 遮罩淡入淡出', css.includes('.side-backdrop.show{opacity:1;visibility:visible') && css.includes('transition:opacity .22s'));
+t('CSS 手機防返回手勢與垂直捲動', css.includes('overscroll-behavior-x:none') && css.includes('touch-action:pan-y'));
+const sidebarJs = fs.readFileSync(path.join(BASE, 'shared/sidebar.js'), 'utf8');
+t('側欄左緣手勢與方向鎖定', sidebarJs.includes('EDGE=28') && sidebarJs.includes('"touchstart"') && sidebarJs.includes('"touchmove"') && sidebarJs.includes('Math.abs(dy)>=Math.abs(dx)'));
+t('側欄手勢避開輸入/橫滑容器', sidebarJs.includes('interactive(e.target)') && sidebarJs.includes('hScrollable(e.target)'));
+t('側欄拖曳後抑制合成click', sidebarJs.includes('suppressClickUntil'));
+const prJs = fs.readFileSync(path.join(BASE, 'shared/problem-report.js'), 'utf8');
+t('問題回報點外/Esc收合', prJs.includes('closePanel') && prJs.includes("e.key!=='Escape'") && prJs.includes('panel.contains(e.target)'));
+t('問題回報三角形紅色亮暗', prJs.includes('#pr-btn .pr-warn{color:#B91C1C}') && prJs.includes('#F87171'));
+
 console.log(`通過 ${pass} / 失敗 ${fail} / 總計 ${pass + fail}`);
 if (failures.length) console.log('失敗項目:\n- ' + failures.join('\n- '));
 process.exit(fail ? 1 : 0);
