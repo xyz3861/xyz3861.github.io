@@ -94,13 +94,13 @@ t('admin-only依管理員顯示',fs.readFileSync(path.join(BASE,'shared/sidebar.
 t('test-badge樣式',css.includes('.test-badge'));
 
 const pr=fs.readFileSync(path.join(BASE,'shared/problem-report.js'),'utf8');
-t('問題回報七類型與舊分類相容', ['計算結果錯誤','資料或數值錯誤','儲存或同步異常','畫面或操作問題','帳號或登入問題','功能建議','其他問題'].every(x=>pr.includes(x))&&pr.includes("LEGACY_TYPES=['登入問題']")&&src['管理員/接收的回饋/index.html'].includes('legacyTypes'));
+t('問題回報七類型與舊分類映射', ['計算結果錯誤','資料或數值錯誤','儲存或同步異常','畫面或操作問題','帳號或登入問題','功能建議','其他問題'].every(x=>pr.includes(x))&&pr.includes("LEGACY_TYPE_MAP={'登入問題':'帳號或登入問題'}")&&pr.includes('LEGACY_TYPE_MAP[m[1]]||m[1]')&&!src['管理員/接收的回饋/index.html'].includes('舊分類')&&!src['管理員/接收的回饋/index.html'].includes('legacyTypes'));
 t('問題回報預設請選擇且未選不得送出', pr.includes('請選擇問題類型')&&pr.includes("if(!sel.value)")&&pr.includes('請先選擇問題類型'));
 t('問題回報透明遮罩阻擋背景', pr.includes('pr-overlay')&&pr.includes('background:transparent')&&pr.includes('overlay.hidden=!open'));
 t('問題回報下拉共用樣式', css.includes('.pr-select,.pr-filters select')&&css.includes('color-scheme:dark')&&pr.includes('class="pr-select"'));
 t('問題回報防重複', pr.includes('randomUUID')&&pr.includes('pending')&&pr.includes('sending'));
 t('問題回報不收集方案', !pr.includes('presets')&&pr.includes('不會附帶方案內容'));
-for(const rel of Object.keys(formalHref)) t(rel+' 問題回報載入', src[rel].includes('problem-report.js?v=20261219z'));
+for(const rel of Object.keys(formalHref)) t(rel+' 問題回報載入', src[rel].includes('problem-report.js?v=20261220a'));
 t('管理改名', src['管理員/接收的回饋/index.html'].includes('問題回報管理')&&src['管理員/index.html'].includes('返回正式版'));
 t('管理狀態篩選', ['待處理','處理中','已修復','已結案','pr-f-type','adminNote','fixVersion'].every(x=>src['管理員/接收的回饋/index.html'].includes(x)));
 t('v26首次不先get', pr.includes('pend.attempted?verifyServer()')&&pr.includes("get({source:'server'})"));

@@ -1161,3 +1161,19 @@ test('v33 回報開啟禁側欄手勢/背景捲動/鍵盤；568x320面板不裁�
   expect(box.y).toBeGreaterThanOrEqual(8);
   expect(box.y + box.height).toBeLessThanOrEqual(320);
 });
+
+test('v33 舊分類登入問題映射帳號或登入問題、管理篩選僅七項', async ({ page }) => {
+  await page.goto(BASE + encodeURIComponent('管理員') + '/' + encodeURIComponent('接收的回饋') + '/');
+  const opts = await page.locator('#pr-f-type option').allTextContents();
+  expect(opts).toEqual(['全部類型','計算結果錯誤','資料或數值錯誤','儲存或同步異常','畫面或操作問題','帳號或登入問題','功能建議','其他問題']);
+  const parsed = await page.evaluate(() => {
+    const legacy = window.__problemReport.parse('[問題回報|登入問題|/測試版/|v29|Chrome|手機|2026-12-19T00:00:00.000Z]\n舊回報內容');
+    const current = window.__problemReport.parse('[問題回報|帳號或登入問題|/測試版/|v33|Chrome|手機|2026-12-19T00:00:00.000Z]\n新回報內容');
+    return { legacyType: legacy.type, legacyBody: legacy.body, currentType: current.type, types: window.__problemReport.types };
+  });
+  expect(parsed.legacyType).toBe('帳號或登入問題');
+  expect(parsed.legacyBody).toBe('舊回報內容');
+  expect(parsed.currentType).toBe('帳號或登入問題');
+  expect(parsed.types).toHaveLength(7);
+  expect(parsed.types).not.toContain('登入問題');
+});
