@@ -812,3 +812,34 @@ test('問題回報實際操作：首次直接create、連點防重複、失敗�
   await page.fill('#pr-text', '另一則'); await page.click('#pr-send');
   await expect(page.locator('#pr-note')).toHaveText('請先登入才能送出問題回報。');
 });
+
+test('v29 我的回報：未讀優先、分頁不誤標已讀、登出重設徽章', async ({ page }) => {
+  await page.addInitScript(() => {
+    const items = [];
+    for (let i = 0; i < 25; i++) items.push({ id: 'r' + i, text: '回報' + i, createdAt: 1000 + i, email: 'a@example.test', reply: i === 0 ? '舊回覆' : '', replyAt: i === 0 ? 5000 : 0 });
+    window.__authCb = null; window.__snapCb = null; window.__whereCalls = 0;
+    const mock = { apps: [{}],
+      auth: () => ({ currentUser: { email: 'a@example.test', uid: 'u29' }, onAuthStateChanged: cb => { window.__authCb = cb; cb({ email: 'a@example.test', uid: 'u29' }); return () => {}; } }),
+      firestore: () => ({ collection: () => ({ where: () => { window.__whereCalls++; return { limit: () => ({ onSnapshot: cb => { window.__snapCb = cb; cb({ forEach: f => items.forEach(d => f({ id: d.id, data: () => ({ ...d }) })) }); return () => {}; } }) }; } }) }) };
+    Object.defineProperty(window, 'firebase', { value: mock, writable: false, configurable: true });
+  });
+  await page.goto(BASE);
+  await expect(page.locator('#pr-badge')).toHaveText('1');
+  await expect(page.locator('#pr-btn')).toHaveAttribute('aria-label', /1 則未讀/);
+  await page.click('#pr-btn');
+  // 未讀的最舊回報 r0 排第一且可見
+  await expect(page.locator('.pr-my-item').first()).toHaveAttribute('data-report-id', 'r0');
+  await expect(page.locator('.pr-my-item')).toHaveCount(20);
+  await expect(page.locator('#pr-my-more')).toBeVisible();
+  const seen = await page.evaluate(() => JSON.parse(localStorage.getItem('test:problemReport.seen.v2:u29') || '{}'));
+  expect(seen.r0).toBe(5000);
+  expect(Object.keys(seen).length).toBeLessThanOrEqual(20);
+  await page.click('#pr-my-more');
+  await expect(page.locator('.pr-my-item')).toHaveCount(25);
+  // 登出：徽章與 aria-label 完整重設
+  await page.evaluate(() => window.__authCb(null));
+  await expect(page.locator('#pr-badge')).toBeHidden();
+  await expect(page.locator('#pr-badge')).toHaveText('');
+  await expect(page.locator('#pr-btn')).toHaveAttribute('aria-label', '問題回報');
+  expect(await page.locator('#feedback-my-replies').count()).toBe(0);
+});

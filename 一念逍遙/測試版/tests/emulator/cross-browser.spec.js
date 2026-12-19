@@ -603,3 +603,26 @@ test('v26 問題回報 Emulator 整合：首次/重試/隔離/私人備註/批�
   expect(orphan.status).toBe(404);
   await a.context.close(); await m.context.close();
 });
+
+test('v29 我的回報 Emulator：25筆未讀優先分頁、登出重設', async ({ browser }) => {
+  const user = await makeUser('v29@example.test'); await verifyEmail(user.uid);
+  for (let i = 0; i < 25; i++) {
+    const fields = { text: { stringValue: 'v29回報' + i }, createdAt: { integerValue: String(1000 + i) }, email: { stringValue: 'v29@example.test' } };
+    if (i === 0) { fields.reply = { stringValue: '舊回覆' }; fields.replyAt = { integerValue: '5000' }; }
+    const r = await fetch(`${FS}/v1/projects/${PROJECT}/databases/(default)/documents/feedback-test?documentId=v29r${i}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' }, body: JSON.stringify({ fields }) });
+    if (!r.ok) throw new Error('seed 失敗 ' + r.status + ' ' + await r.text());
+  }
+  const a = await newDevice(browser);
+  await a.page.goto(base); await signIn(a.page, user);
+  await expect(a.page.locator('#pr-badge')).toHaveText('1', { timeout: 30000 });
+  await a.page.click('#pr-btn');
+  await expect(a.page.locator('.pr-my-item').first()).toHaveAttribute('data-report-id', 'v29r0');
+  await expect(a.page.locator('.pr-my-item')).toHaveCount(20);
+  await a.page.click('#pr-my-more');
+  await expect(a.page.locator('.pr-my-item')).toHaveCount(25);
+  await a.page.evaluate(async () => { await firebase.auth().signOut(); });
+  await expect(a.page.locator('#pr-badge')).toBeHidden();
+  await expect(a.page.locator('#pr-btn')).toHaveAttribute('aria-label', '問題回報');
+  await a.context.close();
+});
