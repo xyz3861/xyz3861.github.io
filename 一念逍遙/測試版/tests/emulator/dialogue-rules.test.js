@@ -131,7 +131,6 @@ function t(name, cond) { if (cond) { pass++; console.log('ok -', name); } else {
   await assertFails(getDoc(doc(eve, 'feedback-test/r1'))); t('未驗證 email 讀不到回報', true);
   await assertFails(setDoc(doc(eve, 'feedback-test/eve1'), { text: 'x', createdAt: 1, email: 'alice@example.test', sortAt: serverTimestamp(), messageSeq: 0, userUnreadCount: 0, adminUnreadCount: 1, statusSeq: 0, userStatusUnread: false })); t('未驗證 email 不可建回報', true);
 
-  if (false) { // 暫時二分定位，定位後移除
   // v34：並行 seq 衝突（同 seq 兩批只有一成）→ 重讀後以新 seq 重試；歷史依 seq；部分已讀不歸零
   await assertSucceeds(setDoc(doc(alice, 'feedback-test/r2'), { text: '第二筆', createdAt: 10, email: 'alice@example.test', sortAt: serverTimestamp(), messageSeq: 0, userUnreadCount: 0, adminUnreadCount: 1, statusSeq: 0, userStatusUnread: false }));
   t('第二筆完整欄位建立', true);
@@ -166,7 +165,6 @@ function t(name, cond) { if (cond) { pass++; console.log('ok -', name); } else {
   await assertFails(setDoc(doc(alice, 'feedback-test/r2/reads/user'),
     { lastReadSeq: 1, updatedAt: serverTimestamp(), uid: 'alice-uid' })); t('已讀進度不可倒退', true);
   await assertFails(getDocs(collection(bob, 'feedback-test/r2/messages'))); t('他人列不到訊息', true);
-  }
 
   // 新回報強制完整欄位；舊版缺 sortAt 被拒
   await assertFails(setDoc(doc(alice, 'feedback-test/new1'), { text: 'x', createdAt: 1, email: 'alice@example.test' })); t('缺 sortAt 新回報被拒', true);
@@ -198,8 +196,9 @@ function t(name, cond) { if (cond) { pass++; console.log('ok -', name); } else {
 
   // v34：刪除全流程無孤立子集合（以停用 Rules 視角查證）
   await env.withSecurityRulesDisabled(async (ctx) => {
+    const disabledDb = ctx.firestore();
     for (const sub of ['messages', 'reads', 'admin']) {
-      const snap = await getDocs(collection(ctx.firestore(), 'feedback-test/r1/' + sub));
+      const snap = await getDocs(collection(disabledDb, 'feedback-test/r1/' + sub));
       t('刪除後無孤立 ' + sub, snap.empty);
     }
   });
