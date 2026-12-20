@@ -22,6 +22,14 @@ const { doc, setDoc, getDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp,
 
 let pass = 0, fail = 0;
 const EXPECTED_TOTAL = 125; // 直接斷言 99 + denied 26，逐項清單見斷言數量核對報告
+// 逾時守衛：任一 await 卡住（如環境初始化失敗後連線未釋放）不得讓 CI
+// 掛到 Job timeout；逾時印 JSON 並以非零退出（不計入 125 項斷言）。
+const watchdog = setTimeout(() => {
+  console.error('FAIL - 測試逾時守衛觸發（180s），強制退出');
+  console.log(JSON.stringify({ total: pass + fail, passed: pass, failed: fail, expectedTotal: EXPECTED_TOTAL }));
+  process.exit(1);
+}, 180000);
+const envs = []; // 三階段環境全部保留至結尾統一 cleanup（見下方說明）
 function t(name, cond) { if (cond) { pass++; console.log('ok -', name); } else { fail++; console.log('FAIL -', name); } }
 async function denied(promise, name) {
   try { await promise; } catch (e) {
@@ -52,6 +60,7 @@ const nine = (email) => ({ text: '回報', createdAt: 1000, email, sortAt: serve
     projectId: 'demo-formal-feedback',
     firestore: { rules: formalRules, host: '127.0.0.1', port: 18280 },
   });
+  envs.push(env);
   await env.clearFirestore();
   const alice = env.authenticatedContext('alice-uid', { email: 'alice@example.test', email_verified: true }).firestore();
   const bob = env.authenticatedContext('bob-uid', { email: 'bob@example.test', email_verified: true }).firestore();
@@ -221,13 +230,17 @@ const nine = (email) => ({ text: '回報', createdAt: 1000, email, sortAt: serve
     await setDoc(doc(db, 'feedback/frozen1/admin/private'), { adminNote: '私人備註', updatedAt: 2 });
     await setDoc(doc(db, 'feedback/frozenLegacy'), { text: '舊筆', createdAt: 1000, email: 'alice@example.test', adminNote: '殘留私人備註' });
   });
-  await env.cleanup();
+  // 不在此 cleanup：同 projectId 環境 cleanup 後重新 initializeTestEnvironment
+  // 會重用已啟動的 Firestore 實例並拋 failed-precondition（settings can no
+  // longer be changed，#80 實測卡死）；比照 maintenance-rules.test.js，
+  // 前一環境保留至結尾統一 cleanup，資料亦跨階段保留。
 
   // 案例11：正式凍結版行為
   const env2 = await initializeTestEnvironment({
     projectId: 'demo-formal-feedback',
     firestore: { rules: maintRules, host: '127.0.0.1', port: 18280 },
   });
+  envs.push(env2);
   const alice2 = env2.authenticatedContext('alice-uid', { email: 'alice@example.test', email_verified: true }).firestore();
   const bob2 = env2.authenticatedContext('bob-uid', { email: 'bob@example.test', email_verified: true }).firestore();
   const admin2 = env2.authenticatedContext('admin-uid', { email: 'jerry10655156@gmail.com', email_verified: true }).firestore();
@@ -264,19 +277,21 @@ const nine = (email) => ({ text: '回報', createdAt: 1000, email, sortAt: serve
   await env2.withSecurityRulesDisabled(async (ctx) => {
     await updateDoc(doc(ctx.firestore(), 'feedback/frozenLegacy'), { adminNote: deleteField() });
   });
-  await env2.cleanup();
+  // 同上：env2 保留至結尾統一 cleanup。
 
   // 案例11 解凍恢復
   const env3 = await initializeTestEnvironment({
     projectId: 'demo-formal-feedback',
     firestore: { rules: formalRules, host: '127.0.0.1', port: 18280 },
   });
+  envs.push(env3);
   const alice3 = env3.authenticatedContext('alice-uid', { email: 'alice@example.test', email_verified: true }).firestore();
   const recovered = await getDoc(doc(alice3, 'feedback/frozenLegacy'));
   t('案例11 解凍：本人 get 恢復且無 adminNote', recovered.exists() && !('adminNote' in recovered.data()));
   t('案例11 解凍：本人 list 恢復', (await getDocs(query(collection(alice3, 'feedback'), where('email', '==', 'alice@example.test')))).size >= 3);
   await denied(getDoc(doc(alice3, 'feedback/frozen1/admin/private')), '案例11 解凍：私人備註本人仍 permission-denied');
-  await env3.cleanup();
+  for (const e of envs.reverse()) { try { await e.cleanup(); } catch (_) { /* 結尾清理失敗不掩蓋斷言結果 */ } }
+  clearTimeout(watchdog);
 
   const total = pass + fail;
   console.log(JSON.stringify({ total, passed: pass, failed: fail, expectedTotal: EXPECTED_TOTAL }));
@@ -285,8 +300,11 @@ const nine = (email) => ({ text: '回報', createdAt: 1000, email, sortAt: serve
     process.exitCode = 1;
   }
   if (fail) process.exitCode = 1;
-})().catch((err) => {
+})().catch(async (err) => {
   console.error(err);
   console.log(JSON.stringify({ total: pass + fail, passed: pass, failed: fail, expectedTotal: EXPECTED_TOTAL }));
-  process.exitCode = 1;
+  for (const e of envs.reverse()) { try { await e.cleanup(); } catch (_) { /* 例外路徑清理失敗不掩蓋原錯誤 */ } }
+  // 未釋放的 Firestore 連線會讓事件迴圈不退出（#80 卡死 15 分鐘）；
+  // 例外路徑明確 exit 非零，不得只設 exitCode 等待自然結束。
+  process.exit(1);
 });
