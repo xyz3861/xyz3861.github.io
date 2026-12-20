@@ -210,6 +210,20 @@ t('migration-src副本存在', ['core.js','operations.js','live.js'].every(f=>fs
 const testsPkg=JSON.parse(fs.readFileSync(path.join(BASE,'tests/package.json'),'utf8'));
 t('firebase-admin測試依賴宣告', !!(testsPkg.devDependencies&&testsPkg.devDependencies['firebase-admin']));
 
+// 正式 feedback Rules Emulator 串接鎖定（R3）：草案雜湊、斷言數量
+// （直接 t() 99＋denied 26＝125）、formal port 組唯一、run.sh 第四段。
+const formalCand=fs.readFileSync(path.join(BASE,'tests/emulator/firestore.rules.formal-candidate'));
+t('正式feedback候選RulesSHA256鎖定', crypto.createHash('sha256').update(formalCand).digest('hex')==='1742897760382a06721402c19c208b0cd8b26d2d11e99883eb3c86a607a554de');
+const formalMaint=fs.readFileSync(path.join(BASE,'tests/emulator/firestore.rules.formal-maintenance-candidate'));
+t('正式feedback凍結RulesSHA256鎖定', crypto.createHash('sha256').update(formalMaint).digest('hex')==='75f2c667032f126189e90aa7ae7779143f7417be22445e2727621c145e4e97f1');
+const formalTest=fs.readFileSync(path.join(BASE,'tests/emulator/formal-feedback-rules.test.js'),'utf8');
+const formalDirect=(formalTest.match(/(?<![A-Za-z_.])t\('/g)||[]).length;
+const formalDenied=(formalTest.match(/await denied\(/g)||[]).length;
+t('正式feedback斷言數量鎖定125', formalDirect===99&&formalDenied===26&&formalTest.includes('EXPECTED_TOTAL = 125'));
+const formalCfg=JSON.parse(fs.readFileSync(path.join(BASE,'tests/emulator/firebase-formal.json'),'utf8'));
+t('正式feedback port組鎖定', formalCfg.firestore.rules==='firestore.rules.formal-candidate'&&formalCfg.emulators.firestore.port===18280&&formalCfg.emulators.auth.port===19299&&formalCfg.emulators.hub.port===14700&&formalCfg.emulators.logging.port===14800&&formalCfg.emulators.firestore.websocketPort===19400);
+t('正式feedback測試串入run.sh', runSh.includes('formal-feedback-preflight.js')&&runSh.includes('formal-feedback-rules.test.js')&&runSh.includes('demo-formal-feedback')&&runSh.includes('firebase-formal.json'));
+
 console.log(`通過 ${pass} / 失敗 ${fail} / 總計 ${pass + fail}`);
 if (failures.length) console.log('失敗項目:\n- ' + failures.join('\n- '));
 process.exit(fail ? 1 : 0);

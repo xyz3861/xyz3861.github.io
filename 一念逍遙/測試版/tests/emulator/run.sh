@@ -60,11 +60,11 @@ check_shards() { # $1=browser
     echo "錯誤：分片覆蓋不完整（s1+s2 應等於 total=$total）" >&2; return 1
   fi
 }
-# 三組 Emulator 設定 port 全數唯一檢查（15 個 port），衝突即失敗。
+# 三組 Emulator 設定 port 全數唯一檢查（15 個 port）＋formal 組，衝突即失敗。
 check_ports() {
   node -e '
     const fs = require("fs");
-    const files = ["emulator/firebase-shard1.json", "emulator/firebase-shard2.json", "emulator/firebase-dialogue-shard.json"];
+    const files = ["emulator/firebase-shard1.json", "emulator/firebase-shard2.json", "emulator/firebase-dialogue-shard.json", "emulator/firebase-formal.json"];
     const seen = new Map();
     for (const f of files) {
       const e = JSON.parse(fs.readFileSync(f, "utf8")).emulators;
@@ -118,6 +118,14 @@ else
   if [ "$STATUS" -eq 0 ]; then
     echo "=== live.js Emulator 整合測試（demo-yinian-live-migration）==="
     "$FB" emulators:exec --config emulator/firebase-live.json --project demo-yinian-live-migration --only firestore "node emulator/live-migration.integration.test.js"
+    STATUS=$?
+  fi
+  # 正式 feedback Rules Emulator 驗證（R3）：先 preflight 路徑/雜湊/斷言數
+  # 檢查，再以 demo 專案實跑 125 項斷言；失敗 STATUS 非零使 Job 失敗。
+  if [ "$STATUS" -eq 0 ]; then
+    echo "=== 正式 feedback Rules 測試（demo-formal-feedback）==="
+    node emulator/formal-feedback-preflight.js && \
+    "$FB" emulators:exec --config emulator/firebase-formal.json --project demo-formal-feedback --only firestore,auth "node emulator/formal-feedback-rules.test.js"
     STATUS=$?
   fi
 fi
