@@ -191,6 +191,25 @@ for(const rel of ['管理員/index.html','管理員/公告設定/index.html','�
 t('v37管理員欄位統一去重複', src['管理員/公告設定/index.html'].includes('class="pr-field" id="announce-input"')&&src['管理員/公告設定/index.html'].includes('class="pr-btn" id="btn-announce-publish"')&&!src['管理員/公告設定/index.html'].includes('<h2>公告管理</h2>')&&css.includes('.announce-edit textarea.pr-field'));
 t('v37私人備註失敗禁止儲存重試', adminPage.includes('save.disabled=!ns.loaded||ns.failed')&&adminPage.includes('重新讀取私人備註')&&adminPage.includes('ns.conflict'));
 
+// Rules 候選檔雜湊鎖定：測試草案、交付候選檔、預定部署檔必須同一份（P0 補正，防 v3/v4/測試版漂移）
+// 變更 Rules 時須同步更新此雜湊、交付候選檔與遷移方案，並重新審查；不得只改一處。
+const crypto=require('crypto');
+const rulesDraft=fs.readFileSync(path.join(BASE,'tests/emulator/firestore-dialogue.rules.draft'));
+t('Rules候選檔SHA256鎖定', crypto.createHash('sha256').update(rulesDraft).digest('hex')==='d05a7250ce59beb5f3b3631f245a0142da4b88634721b367006778db27fb4e2f');
+const maintenanceDraft=fs.readFileSync(path.join(BASE,'tests/emulator/firestore-maintenance.rules.draft'));
+t('中介維護RulesSHA256鎖定', crypto.createHash('sha256').update(maintenanceDraft).digest('hex')==='cddbc48e59daa725076f77932b63f387f52241e7ad233291cab1bd371a4fa1dc');
+
+// R3 閘門補正：live.js Emulator 整合測試正式串入 run.sh（每輪 cross
+// chromium 一次），失敗使 Job 失敗；demo 專案守衛與依賴鎖定防漂移。
+const runSh=fs.readFileSync(path.join(BASE,'tests/emulator/run.sh'),'utf8');
+t('live整合測試串入run.sh', runSh.includes('live-migration.integration.test.js')&&runSh.includes('demo-yinian-live-migration')&&runSh.includes('firebase-live.json'));
+t('維護Rules測試串入run.sh', runSh.includes('maintenance-rules.test.js')&&runSh.includes('demo-yinian-maintenance'));
+const liveTest=fs.readFileSync(path.join(BASE,'tests/emulator/live-migration.integration.test.js'),'utf8');
+t('live整合測試demo守衛', liveTest.includes('FIRESTORE_EMULATOR_HOST')&&liveTest.includes("startsWith('demo-')"));
+t('migration-src副本存在', ['core.js','operations.js','live.js'].every(f=>fs.existsSync(path.join(BASE,'tests/emulator/migration-src',f))));
+const testsPkg=JSON.parse(fs.readFileSync(path.join(BASE,'tests/package.json'),'utf8'));
+t('firebase-admin測試依賴宣告', !!(testsPkg.devDependencies&&testsPkg.devDependencies['firebase-admin']));
+
 console.log(`通過 ${pass} / 失敗 ${fail} / 總計 ${pass + fail}`);
 if (failures.length) console.log('失敗項目:\n- ' + failures.join('\n- '));
 process.exit(fail ? 1 : 0);

@@ -26,6 +26,7 @@
     "eslint": "^9.39.5",
     "fast-check": "^3.23.2",
     "firebase": "^10.14.1",
+    "firebase-admin": "^12.7.0",
     "firebase-tools": "^13.0.0"
   }
 }

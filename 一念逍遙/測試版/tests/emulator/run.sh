@@ -102,8 +102,24 @@ if [ "${1:-}" = "cross" ]; then
   for pid in $P1 $P2 $P3; do wait $pid || STATUS=1; done
   cat /tmp/yinian-cross-s1.log /tmp/yinian-cross-s2.log /tmp/yinian-dialogue.log
 else
+  echo "=== Emulator Rules 測試（demo-yinian-test）==="
   "$FB" emulators:exec --config emulator/firebase.json --project demo-yinian-test --only firestore,auth "node emulator/emulator.test.js && node emulator/dialogue-rules.test.js"
   STATUS=$?
+  # 第二輪 item 1/7：中介維護 Rules 凍結行為（獨立設定/port/專案，R3 執行）
+  if [ "$STATUS" -eq 0 ]; then
+    echo "=== 中介維護 Rules 測試（demo-yinian-maintenance）==="
+    "$FB" emulators:exec --config emulator/firebase-maintenance.json --project demo-yinian-maintenance --only firestore,auth "node emulator/maintenance-rules.test.js"
+    STATUS=$?
+  fi
+  # R3 閘門補正：live.js 交易/修復整合測試正式串入（獨立設定/port/
+  # demo 專案、虛構資料、無真實憑證）。既有 Workflow cross chromium
+  # Job 每輪經 npm run test:emulator 執行一次（R3 三輪共三次），
+  # 不跨三瀏覽器重複純 Node 測試；失敗 STATUS 非零使 Job 失敗，不吞錯。
+  if [ "$STATUS" -eq 0 ]; then
+    echo "=== live.js Emulator 整合測試（demo-yinian-live-migration）==="
+    "$FB" emulators:exec --config emulator/firebase-live.json --project demo-yinian-live-migration --only firestore "node emulator/live-migration.integration.test.js"
+    STATUS=$?
+  fi
 fi
 set -e
 # 失敗紀錄保存：Trace/截圖/HTML 報告帶回 tests/，供本機查看與 CI Artifacts 上傳

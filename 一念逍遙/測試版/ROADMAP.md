@@ -6,7 +6,7 @@
 
 ## 正式開發順序（固定）
 
-v35 雙向回報（已結案）→ v36 效率優化（已驗收、已結案封存）→ v37 介面優化（已實作，待 ChatGPT 獨立驗收及使用者確認，未結案） → Rules 部署及遷移 → Lighthouse CI → axe-core → Link Checker → 正式發布
+v35 雙向回報（已結案）→ v36 效率優化（已驗收、已結案封存）→ v37 介面優化（已驗收、正式結案及封存） → Rules 部署及遷移（R3 閘門補正 G1–G5，R3 三輪驗收後待 ChatGPT 最終驗收，未經使用者同意不部署、不遷移） → Lighthouse CI → axe-core → Link Checker → 正式發布
 
 正式發布前依序完成：正式版相容性檢查、版本管理及發布保護 → 資料備份、回滾準備及最終驗收 → 經使用者同意後發布正式版。
 
@@ -14,9 +14,9 @@ v35 雙向回報（已結案）→ v36 效率優化（已驗收、已結案封�
 
 - v34：封存驗收通過（Actions #52–#56 連續全綠、ZIP 47 檔與最終 Commit `b764e240bde1d031f0c13e67e39e605a1b2ba257` 一致）；功能驗收待修正事項移交 v35，不重跑 v34。
 - v35：封存驗收通過、正式結案，為穩定基準。最終 Commit `01752e14f1d0cc694a63bc04a1636ef246c6efd5`；ChatGPT 獨立確認三項修正（messageSeq=0 首筆未讀歸零、草稿依 UID+reportId 隔離、新舊私人備註並存不遺失）、Node 774、ESLint、專項 Playwright、真實網站搭配 Emulator、ZIP 一致性及 Actions #65～#67 三輪平行全綠。正式版 v19 不變、不部署 Rules、不遷移線上資料。
-- v36：已驗收、已結案封存（ChatGPT 最終審查通過，2026-12-20）。最終 Commit `50eb90273bba6b706fcfcebffb54b00a45006ee1`；Actions #75 原始 Run/Jobs JSON 已核對且 SHA-256 完全吻合（run75.json `18cb2affbd947f2d27b8cfbfd91aad3153ea99abfe0d94324c8bf932b9c0ab14`、jobs75.json `10305a0fdd02927fd3544c9bce42e246777bc6f6f1fba16c4c13f34d72bda087`），20/20 Job 成功，三輪完整驗收牆鐘 5m45s，達成 3～6 分鐘目標，累計 Job 執行時間 67m47s。不再進行效率優化、不重跑 Actions、不重新抓取 #75 JSON，原定重複抓取排程已取消。下一步 v37 介面優化已實作，待 ChatGPT 獨立驗收及使用者確認，未結案。基準更正：v35 三輪平行牆鐘 15m05s；UI 84 項、cross 25 項、dialogue-site 1 項覆蓋保留。已實作量測彙總、npm/Playwright/Emulator 快取、UI workers=2、cross 獨立 Emulator 程序/port/專案分片平行（舊新 Rules 隔離）、三輪九 Job 一次啟動與彙總、過時 push 取消（手動驗收獨立 concurrency group）、Fail-fast 半自動、npm audit 僅報告。前置審查四項已修正：cross fullyParallel:true 分片 13/12、分片非空與覆蓋完整性檢查、報告目錄掃描排除、三組 Emulator 五種 port 全數隔離。第二次審查修正 check_shards：四計數逐一驗證正整數、清單指令失敗立即退出並補異常情境回歸。新版 workflow 已由使用者更新；第一階段目標 6～8 分鐘、進階 3～6 分鐘以實測為準。#71 單輪全綠 11m44s；#72 三輪九 Job 全綠牆鐘 10m10s，相較 v35 15m05s 縮短 32.6%（ChatGPT 獨立確認），功能驗收通過但當時未達 6～8 分鐘目標，故續行第二階段（其後已結案，見本項開頭）。第二階段方案經 ChatGPT 審查准予實作方案 A＋部分方案 D，已實作：UI 與 cross 拆獨立平行 Job（rounds=3 共 18 個測試 Job＋checks＋彙總，最多 19 個並行，在免費方案上限 20 內）、UI 移除 Java/Firebase 初始化、ESLint 與 npm audit 只執行一次、Node 與 Emulator Rules 維持每輪 chromium 執行、維持 npm ci＋npm 快取不直接快取 node_modules、暫不實作方案 B/C；每輪每瀏覽器 UI 84 項（含既有跳過）/cross 25 項/dialogue-site 1 項不變。新版 YAML 經 ChatGPT 獨立審查後已由使用者手動更新（Commit `50eb90273bba6b706fcfcebffb54b00a45006ee1`；程式 Commit `f9af4977d8a85e80c9a0701a50c315c312f73c67`）。#74 單輪（checks＋UI/cross 各三瀏覽器＋彙總共 8 Job）全綠 5m37s，較 #71 11m44s 縮短 52.1%；#75 同 Commit rounds=3 三輪十八 Job＋checks＋彙總共 20 Job 全綠，牆鐘 5m45s，達成 3～6 分鐘目標，較 v35 15m05s 縮短 61.9%、較 #72 10m10s 縮短 43.4%，覆蓋不變、零額外費用。#75 全部 20 Job 個別耗時、排隊與 Runner 總使用時間 67m47s 已補齊於交付報告；快取實際命中與 WebKit 逐項測試耗時在 Job log 內、未取得，不推估。瓶頸為 WebKit cross 測試執行（最慢 5m27s），非排隊/setup。沿用現行 Workflow，無須更新。效率比較基準統一：v35 三輪平行驗收 15m05s、v36 第一階段（#72 九 Job）10m10s（縮短 32.6%）、v36 最終（#75 十八測試 Job）5m45s（較 v35 縮短 61.9%、較 #72 縮短 43.4%）。v36 技術驗收已結案，不因文件狀態同步而重新開啟；正式版維持 v19。
+- v36：已驗收、已結案封存（ChatGPT 最終審查通過，2026-12-20）。最終 Commit `50eb90273bba6b706fcfcebffb54b00a45006ee1`；Actions #75 原始 Run/Jobs JSON 已核對且 SHA-256 完全吻合（run75.json `18cb2affbd947f2d27b8cfbfd91aad3153ea99abfe0d94324c8bf932b9c0ab14`、jobs75.json `10305a0fdd02927fd3544c9bce42e246777bc6f6f1fba16c4c13f34d72bda087`），20/20 Job 成功，三輪完整驗收牆鐘 5m45s，達成 3～6 分鐘目標，累計 Job 執行時間 67m47s。不再進行效率優化、不重跑 Actions、不重新抓取 #75 JSON，原定重複抓取排程已取消。下一步 v37 介面優化已驗收、正式結案及封存（見 v37 項）。基準更正：v35 三輪平行牆鐘 15m05s；UI 84 項、cross 25 項、dialogue-site 1 項覆蓋保留。已實作量測彙總、npm/Playwright/Emulator 快取、UI workers=2、cross 獨立 Emulator 程序/port/專案分片平行（舊新 Rules 隔離）、三輪九 Job 一次啟動與彙總、過時 push 取消（手動驗收獨立 concurrency group）、Fail-fast 半自動、npm audit 僅報告。前置審查四項已修正：cross fullyParallel:true 分片 13/12、分片非空與覆蓋完整性檢查、報告目錄掃描排除、三組 Emulator 五種 port 全數隔離。第二次審查修正 check_shards：四計數逐一驗證正整數、清單指令失敗立即退出並補異常情境回歸。新版 workflow 已由使用者更新；第一階段目標 6～8 分鐘、進階 3～6 分鐘以實測為準。#71 單輪全綠 11m44s；#72 三輪九 Job 全綠牆鐘 10m10s，相較 v35 15m05s 縮短 32.6%（ChatGPT 獨立確認），功能驗收通過但當時未達 6～8 分鐘目標，故續行第二階段（其後已結案，見本項開頭）。第二階段方案經 ChatGPT 審查准予實作方案 A＋部分方案 D，已實作：UI 與 cross 拆獨立平行 Job（rounds=3 共 18 個測試 Job＋checks＋彙總，最多 19 個並行，在免費方案上限 20 內）、UI 移除 Java/Firebase 初始化、ESLint 與 npm audit 只執行一次、Node 與 Emulator Rules 維持每輪 chromium 執行、維持 npm ci＋npm 快取不直接快取 node_modules、暫不實作方案 B/C；每輪每瀏覽器 UI 84 項（含既有跳過）/cross 25 項/dialogue-site 1 項不變。新版 YAML 經 ChatGPT 獨立審查後已由使用者手動更新（Commit `50eb90273bba6b706fcfcebffb54b00a45006ee1`；程式 Commit `f9af4977d8a85e80c9a0701a50c315c312f73c67`）。#74 單輪（checks＋UI/cross 各三瀏覽器＋彙總共 8 Job）全綠 5m37s，較 #71 11m44s 縮短 52.1%；#75 同 Commit rounds=3 三輪十八 Job＋checks＋彙總共 20 Job 全綠，牆鐘 5m45s，達成 3～6 分鐘目標，較 v35 15m05s 縮短 61.9%、較 #72 10m10s 縮短 43.4%，覆蓋不變、零額外費用。#75 全部 20 Job 個別耗時、排隊與 Runner 總使用時間 67m47s 已補齊於交付報告；快取實際命中與 WebKit 逐項測試耗時在 Job log 內、未取得，不推估。瓶頸為 WebKit cross 測試執行（最慢 5m27s），非排隊/setup。沿用現行 Workflow，無須更新。效率比較基準統一：v35 三輪平行驗收 15m05s、v36 第一階段（#72 九 Job）10m10s（縮短 32.6%）、v36 最終（#75 十八測試 Job）5m45s（較 v35 縮短 61.9%、較 #72 縮短 43.4%）。v36 技術驗收已結案，不因文件狀態同步而重新開啟；正式版維持 v19。
 
-- v37：介面優化已實作（共用下拉展開、電腦側欄永久展開、公開五頁 OG、管理員/回報整理與新增/我的回報分頁），待 ChatGPT 獨立驗收及使用者確認，未結案。風險分級 R1（純介面）一輪完整 Actions 8 Job；未改公式/同步/Rules/資料，正式版 v19 不變。補充條件：下拉外部點擊只關下拉、Esc 最上層優先、新增回報預設分頁且我的回報顯示未讀數並保留草稿、私人備註讀取失敗/未完成禁止儲存覆蓋且重試成功才恢復、OG 絕對網址逐頁核對、899/900px 邊界與手機橫向小高度/深淺色/鍵盤觸控。更新日誌彈窗與 OCR 僅文件通過、不實作，維持正式發布後待辦。
+- v37：介面優化已驗收、正式結案及封存（ChatGPT 最終驗收通過，2026-12-20；共用下拉展開、電腦側欄永久展開、公開五頁 OG、管理員/回報整理與新增/我的回報分頁）。最終 Commit `616a0beedc06904763ac71441b6ef9952c295014`，Actions #76 全綠 5m57s（8/8），ZIP `測試版_v37.zip` SHA-256 `00d11c4d094e4beb931948a9a1131e083ffd8014eb2597ff2ddb0ba55731b5f5`。風險分級 R1（純介面）一輪完整 Actions 8 Job；未改公式/同步/Rules/資料，正式版 v19 不變。不修改程式、不重跑 Actions、不重新打包、不補拍截圖。下一階段 Rules 部署及資料遷移，方案第二輪補正版待 ChatGPT 複審，未經使用者同意不部署、不遷移。補充條件：下拉外部點擊只關下拉、Esc 最上層優先、新增回報預設分頁且我的回報顯示未讀數並保留草稿、私人備註讀取失敗/未完成禁止儲存覆蓋且重試成功才恢復、OG 絕對網址逐頁核對、899/900px 邊界與手機橫向小高度/深淺色/鍵盤觸控。更新日誌彈窗與 OCR 僅文件通過、不實作，維持正式發布後待辦。
 
 ## v36 效率優化（已驗收、已結案封存）
 
@@ -41,7 +41,9 @@ v35 雙向回報（已結案）→ v36 效率優化（已驗收、已結案封�
 - 優化前後比較：各階段與三瀏覽器耗時、Actions 總時間及節省比例、Runner 使用分鐘數、資源消耗、測試數量與覆蓋範圍、穩定性；不以單純增加運算資源換速度。
 - 既有檢測待辦整合評估：程式碼測試覆蓋率、記憶體洩漏與監聽器殘留、Firebase 讀寫效率與免費額度（依實際效益、維護成本、執行時間評估，不盲目新增工具）。
 
-## v37 介面優化（已實作，待 ChatGPT 獨立驗收及使用者確認，未結案；不得自行結案或進下一階段）
+## v37 介面優化（已驗收、正式結案及封存）
+
+交付紀錄（2026-12-20）：Commit `616a0beedc06904763ac71441b6ef9952c295014`，Actions #76（R1 一輪，8 Job：checks＋UI 三瀏覽器＋cross 三瀏覽器＋彙總）全數成功，牆鐘 5m57s（https://github.com/xyz3861/xyz3861.github.io/actions/runs/50566237042）；Pages 部署成功，線上測試版已核對 v37／快取參數 20261220h／公開五頁 OG 測試版文案／管理員頁無 og 加 noindex。本機 Node 803 通過／0 失敗、ESLint 0、Playwright UI Chromium 83 通過／1 跳過／0 失敗（84 項）。ChatGPT 最終驗收通過（2026-12-20），正式結案及封存，保留上述 Commit，ZIP `測試版_v37.zip` SHA-256 `00d11c4d094e4beb931948a9a1131e083ffd8014eb2597ff2ddb0ba55731b5f5`；不修改程式、不重跑 Actions、不重新打包、不補拍截圖；不改公式、未部署 Rules、未遷移資料、正式版維持 v19、沿用現行 Workflow。下一階段 Rules 部署及資料遷移，方案 P0 補正修正版待 ChatGPT 複審，未經使用者同意不部署、不遷移。更新日誌彈窗與 OCR 僅文件、不提前開發。v08/v01 判讀已接受不再追查。文件為交付同步版：程式與 Commit 一致，ROADMAP/CHANGELOG 本段為推送後同步，ZIP 內文件同此版、與 Commit 內文件僅差本段交付紀錄。
 
 - 問題類型下拉沿用刷怪計算機「境界／地圖／怪點」共用下拉元件及展開樣式，統一全站體驗；「請選擇問題類型」僅預設提示、非有效選項；七分類文字不變。
 - 電腦版側欄：移除右上角收合箭頭、永久展開、不再讀取舊收合狀態；保留寬度、配色、導覽樣式。手機版保留漢堡選單及展開/收合與滑動手勢。共用側欄元件統一調整（首頁、四計算機、所有管理員頁面），確認不同寬度及深淺色，補 Playwright 回歸。
@@ -55,12 +57,13 @@ v35 雙向回報（已結案）→ v36 效率優化（已驗收、已結案封�
 - 浮動按鈕遮擋檢查（回報按鈕、跳轉按鈕不遮擋內容與重要結果，保留安全距離）。
 - 不影響使用者資料、計算公式、Firebase Rules 及同步機制；僅測試版，完成後依既定格式回報、等待獨立驗收。
 
-## Rules 部署及資料遷移（v37 後，須使用者同意）
+## Rules 部署及資料遷移（v37 已結案；R3 閘門補正版，R3 三輪後待 ChatGPT 最終驗收，須使用者同意）
 
-部署前重新確認：複合索引必要性（逐一核對實際查詢是否仍需要五個索引，避免建立不必要索引）及遷移期間舊資料相容性（舊回報缺 sortAt/未讀欄位、舊 adminNote 殘留、舊版客戶端寫入在新 Rules 下的行為）。
-
-順序：備份 → 還原驗證 → 盤點舊私人備註 → 建立經確認必要的複合索引（候選：email+sortAt、email+userUnreadCount+sortAt、email+userStatusUnread+sortAt、adminUnreadCount+sortAt、status+sortAt）→ 使用者親自部署 Rules → 管理員腳本回填舊回報欄位＋adminNote 遷移至 admin/private → 驗證殘留 0 → 線上雙帳號測試與雙向對話驗收。回滾方案見 MIGRATION.md；部署前線上維持降級行為。維持 Spark 免費方案。
-
+Muse 無 Firebase 線上管理權限，僅負責草案/方案/腳本/隔離測試；建立服務帳號與最小 IAM、取得線上 Rules 全文、建索引、部署 Rules、執行備份/遷移腳本、維護窗口皆使用者親自操作（逐步指引見 your_files/rules-migration/使用者操作指引.md），不得要求使用者提供憑證/私人資料。
+候選 Rules 唯一基準 SHA-256 d05a7250ce59beb5f3b3631f245a0142da4b88634721b367006778db27fb4e2f（測試版草案=交付候選檔=v37 ZIP 同一份，health-check 雜湊鎖定；v3/v4 舊檔已取代不得部署）。中介維護 Rules SHA-256 cddbc48e59daa725076f77932b63f387f52241e7ad233291cab1bd371a4fa1dc（凍結測試寫入、一般使用者主文件 get+list 暫停僅管理員、正式集合逐字不變，雜湊鎖定）。線上 Rules 全文尚未取得，部署前使用者主控台取得並與本機 v27 基準逐字 diff。
+決策已定：①保留補充查詢，僅規劃 email ASC+sortAt DESC 一個索引，其餘四候選不建；②未讀保留既有、判定表推導缺失；③僅備份受影響測試集合/子集合/刪除紀錄/Rules/索引設定，不碰正式資料；④維護窗口台灣時間 02:00～04:00 未授權，中介維護 Rules 凍結寫入；⑤獨立本機 Node.js 腳本預設 dry-run、冪等、進度保存、中斷續跑、逐筆還原，最小 IAM 雙 SA 分離，備份拒寫工作區。
+順序（第二輪 item 1）：盤點→索引啟用→維護凍結+傳播評估（既有監聽器官方可能 10 分鐘、快取分開，不能只等 2 分鐘）/生效驗證→備份預演/執行（含孤立子集合與刪除紀錄指紋）→隔離還原驗證→回填預演/帶權杖執行（凍結中 Admin SDK；sortAt=createdAt、adminNote 原子合併、超長 halt、同次讀取交易版本核對、狀態機續跑、舊進度不略過）→check-unfreeze 共同判定通過→使用者部署候選 Rules 解凍+驗證→雙帳號驗收→刪金鑰停用 SA。凍結持續至解凍判定通過，不得提前部署候選解凍。線上還原欄位級不倒退修復，完整替換僅限隔離。回滾期間禁止刪除（舊流程孤立子集合）。
+R3 閘門補正 G1–G5：解凍證明逐筆涵蓋、預演權杖綁定資料指紋、private 非字串整筆停手、scoped 只依現存子集合推導、同版已讀證據優先；live.js 整合測試串入 run.sh（cross chromium 每輪一次）。本機局部：check-r3-gates 6/6、R3 對照 5/5、health-check 238、模擬 18/18、第二輪回歸 13/13、check-r2 14/14、verify-restore ok、ESLint 通過；本機 Emulator 沙箱限制失敗，CI 為準。R3 同一 Commit 三輪（20 Job）結果見交付 ZIP，完成後待 ChatGPT 最終驗收、不自行結案；其後 R4 遷移驗收。維持 Spark 免費、正式版 v19、未部署未遷移。
 ## 檢測工具導入（依序）
 
 1. Lighthouse CI
@@ -116,6 +119,7 @@ v35 雙向回報（已結案）→ v36 效率優化（已驗收、已結案封�
 
 ### 交付規範
 每次完成版本後統一提供：版本及完整 Commit ID、測試版網址、更新重點及修改檔案、測試通過/失敗/跳過/重試數量、Actions 連結及耗時、已知問題/風險/未完成事項、Firebase/公式/同步/正式版影響、ZIP 備份及必要介面截圖。未取得資料明確標示，不推估、不虛報；報告精簡、可驗證、避免重複。
+- 截圖驗收：需要截圖時，先由 ChatGPT 詢問使用者是否已有截圖或已實際確認，避免重複驗收；使用者已實際確認的事項不重複要求補拍截圖。
 - Workflow YAML 交付：只有實際需要修改 GitHub Actions Workflow 時，才提供完整新版 YAML，並說明修改原因、差異及影響，經 ChatGPT 審查後由使用者手動更新；YAML 無異動時，交付報告僅註明「沿用現行 Workflow，無須更新」，不重複提供獨立 YAML 檔案。ZIP 仍須保留正確的現行 Workflow 備份（workflow-actual-backup.yml 須與實際執行版本一致），以供還原。
 
 ### 任務交付閉環
@@ -145,7 +149,8 @@ v35 雙向回報（已結案）→ v36 效率優化（已驗收、已結案封�
 - v34 雙向問題回報封存驗收通過（Actions #52–#56 連續全綠，ZIP 獨立驗收一致）；功能驗收待修正事項移交 v35。
 - v33 封存為穩定基準（Actions #45 全綠，ZIP 獨立驗收通過）。
 - v32 封存（Actions #43 全綠，獨立驗收通過）。
-- 問題回報七分類（v31 首次導入，v33 舊分類映射）、透明遮罩（v31，v33 背景操作阻擋/橫向裁切修正）、共用下拉樣式（v31 關閉狀態、v37 展開清單已實作待獨立驗收）、浮動按鈕垂直排列（v32）、手機側欄手勢（v30，左緣放寬 56px 與 suppressClick 修正隨 v32 交付）。
+- v37 介面優化已驗收、正式結案及封存（最終 Commit `616a0beedc06904763ac71441b6ef9952c295014`，Actions #76 全綠 5m57s，ZIP SHA-256 `00d11c4d094e4beb931948a9a1131e083ffd8014eb2597ff2ddb0ba55731b5f5`）；不修改程式、不重跑 Actions、不重新打包、不補拍截圖。下一階段 Rules 部署及資料遷移，方案待 ChatGPT 審查。
+- 問題回報七分類（v31 首次導入，v33 舊分類映射）、透明遮罩（v31，v33 背景操作阻擋/橫向裁切修正）、共用下拉樣式（v31 關閉狀態、v37 展開清單已驗收結案）、浮動按鈕垂直排列（v32）、手機側欄手勢（v30，左緣放寬 56px 與 suppressClick 修正隨 v32 交付）。
 - 快取版本一致性自動檢測、測試版版本號共用顯示。
 - v22 Firefox/WebKit Actions #16 三組全綠；ESLint/fast-check/Emulator/跨裝置；三輪全綠 #12 #13 #14；根目錄清理與轉址。
 - 雙向對話 Rules 草案九項安全修正與 Emulator 測試（未部署）。
