@@ -1,0 +1,4 @@
+// 正式版共用版本設定：全站唯一來源（快取版本參數同步更新）。正式版本 v38（2026-12-20 定案）。
+(function(){'use strict';var V='v38';window.__FORMAL_VERSION=V;
+function apply(){document.querySelectorAll('.test-badge').forEach(function(el){el.textContent='正式版 '+V;});}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply);else apply();})();

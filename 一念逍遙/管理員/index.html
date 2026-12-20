@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="一念逍遙計算機目錄：刷怪計算機、萬妖果計算機、星痕計算機。">
+<meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="data:,">
+<link rel="preconnect" href="https://www.gstatic.com">
 <title>管理員｜一念逍遙</title>
 <script>
 /* 舊刷怪分享連結（#s=…）自動轉到刷怪計算機新位置 */
@@ -86,10 +87,8 @@ button{font:inherit;color:inherit}
 .card h2{font-family:"Songti TC","PMingLiU","Noto Serif TC",serif;font-size:1.12rem;font-weight:900;margin:0 0 10px}
 .card[hidden]{display:none}
 
-.btn-collapse{position:absolute;top:14px;right:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--muted);border-radius:8px;width:32px;height:32px;cursor:pointer;line-height:1;font-size:.9rem}
 @media (min-width:900px){
 }
-@media (max-width:899px){.btn-collapse{display:none}}
 @media (min-width:600px) and (max-width:899px){body{padding-left:72px}}
 @media (min-width:900px){.wrap{max-width:880px;padding:0 28px 28px}}
 
@@ -109,7 +108,6 @@ button{font:inherit;color:inherit}
   header h1{white-space:nowrap}
 }
 
-@import url('https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=LXGW+WenKai+TC&display=swap');
 :root{--bg:#0a1024;--surface:rgba(18,24,52,.82);--surface-2:rgba(28,36,72,.78);--ink:#f0ead6;--muted:#a9b4d4;--line:#4a5a94;--accent:#d9b45b;--accent-ink:#241a05;--gold:#e3c878;--gold-soft:#2c2a18;--input-bg:rgba(10,16,38,.85)}
 :root[data-theme="light"]{--bg:#dfe7f2;--surface:rgba(255,255,255,.86);--surface-2:rgba(238,243,250,.85);--ink:#1c2440;--muted:#55618a;--line:#9aa8cc;--accent:#8a6a1c;--accent-ink:#ffffff;--gold:#9a7414;--gold-soft:#f6ecd2;--input-bg:rgba(255,255,255,.92)}
 body{background:radial-gradient(1200px 600px at 80% -10%,rgba(217,180,91,.20),transparent 60%),radial-gradient(900px 500px at 10% 110%,rgba(64,160,150,.18),transparent 60%),linear-gradient(180deg,#0a1024,#101a3e 55%,#0a1024);background-attachment:fixed}
@@ -172,20 +170,20 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 /* sync status icon */
 </style>
-<link rel="stylesheet" href="../shared/common.css?v=20261219j">
-<script src="../shared/theme-init.js?v=20261219j"></script>
-<link rel="stylesheet" href="../bg.css"><script>/* storage module: formal namespace, UID isolation, no legacy import */
+<link rel="stylesheet" href="../shared/common.css?v=20261220j">
+<script src="../shared/theme-init.js?v=20261219l"></script>
+<link rel="stylesheet" href="../bg.css?v=20261220j"><script>/* formal namespace storage module:, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('currentUid')||'guest';}catch(e){}
   window.__authUid=uid; window.__authSessionVersion=0;
   var PRIV=/^(shuaguai\.(autosave|presets|deviceId|updatedAt|activePresetId|baselineState|deletedPresets|presetsBackup|presetOpen|authEmail|menuOrder)|wanyaoguo\.|xinghen\.|chongwu\.)/;
-  function key(k){return PRIV.test(k)?uid+':'+k:k;}
+  function key(k){return PRIV.test(k)?''+uid+':'+k:''+k;}
   window.__saveError=function(msg){try{console.error(msg);}catch(e){}
     try{var d=document.getElementById('save-error-tip');if(!d){d=document.createElement('div');d.id='save-error-tip';d.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9999;background:#5a1f1f;color:#fff;padding:8px 12px;border-radius:8px;font-size:.85rem;max-width:80vw';document.body.appendChild(d);}
     d.textContent=msg;d.hidden=false;clearTimeout(d._t);d._t=setTimeout(function(){d.hidden=true;},5000);}catch(e){}};
   var __syncState='hidden',__syncText='',__syncLast=0,__syncTipTimer=0,__syncManual=false;
   function __syncLoggedIn(){try{var st=document.getElementById('auth-status'),auth=document.querySelector('.head-auth'),out=auth?auth.querySelector('[id$="-logout"]'):null;return !!((window.__authUid&&window.__authUid!=='guest')||(st&&/@/.test(st.textContent||''))||(out&&!out.hidden));}catch(e){return false;}}
-  /* v09 同步時間隔離：正式版命名空間，依計算機+UID 分開保存。
+  /* v09 同步時間隔離：正式版專屬命名空間，依計算機+UID 分開保存。
      首頁/管理員用 home，不讀計算機的紀錄，避免誤導為全部已同步。 */
   function __syncCalcId(){var p=decodeURIComponent(location.pathname);
     if(p.indexOf('刷怪計算機')>=0)return 'shuaguai';
@@ -253,7 +251,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       else if(__syncState==='hidden'){try{__syncLast=Number(localStorage.getItem(__syncKey(window.__authUid)))||0;}catch(e){}__syncState=__syncAwaiting()?'syncing':(__syncLast?'synced':'unknown');__syncText=__syncState==='syncing'?'同步中…':(__syncState==='synced'?'已同步':'尚無同步紀錄');}
       __renderSyncIcon();}
     if(window.MutationObserver){var mo=new MutationObserver(authChanged);if(st)mo.observe(st,{childList:true,characterData:true,subtree:true});if(out)mo.observe(out,{attributes:true,attributeFilter:['hidden']});}
-    document.addEventListener('auth-changed',function(e){var next=e&&e.detail?e.detail.uid:'guest';
+    document.addEventListener('test-auth-changed',function(e){var next=e&&e.detail?e.detail.uid:'guest';
       if(!next||next==='guest'){__syncState='hidden';__syncText='';__syncLast=0;}
       else{try{__syncLast=Number(localStorage.getItem(__syncKey(next)))||0;}catch(err){__syncLast=0;}
         __syncState=__syncAwaiting()?'syncing':(__syncLast?'synced':'unknown');__syncText=__syncState==='syncing'?'同步中…':(__syncState==='synced'?'已同步':'尚無同步紀錄');}
@@ -272,7 +270,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       if(next!==uid){uid=next;window.__authUid=next;window.__authSessionVersion++;
         try{localStorage.setItem('currentUid',next);}catch(e){}
         if(window.__clearWriteTimer)window.__clearWriteTimer();
-        document.dispatchEvent(new CustomEvent('auth-changed',{detail:{uid:next,session:window.__authSessionVersion}}));
+        document.dispatchEvent(new CustomEvent('test-auth-changed',{detail:{uid:next,session:window.__authSessionVersion}}));
         if(window.__onAuthSwitch)window.__onAuthSwitch(next);
       }
     });
@@ -292,28 +290,28 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 <body>
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
-<nav class="sidebar" id="sidebar"><div class="brand">一念逍遙</div><button type="button" class="btn-collapse" id="btn-collapse" aria-label="收合側欄">◀</button><a href="../">目錄</a><a href="../刷怪計算機/" class="sub">刷怪計算機</a><a href="../萬妖果計算機/" class="sub">萬妖果計算機</a><a href="../星痕計算機/" class="sub">星痕計算機</a><a href="../寵物計算機/" class="sub">寵物計算機</a><a href="" class="active admin-only" hidden>管理員</a><a href="公告設定/" class="sub admin-only" hidden>公告設定</a><a href="接收的回饋/" class="sub admin-only" hidden>接收的回饋</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
-<script src="../shared/menu-order.js?v=20261219j"></script>
+<nav class="sidebar" id="sidebar" aria-label="主要導覽"><div class="brand">一念逍遙 <span class="test-badge">正式版</span></div><a href="../">目錄</a><a href="../刷怪計算機/" class="sub">刷怪計算機</a><a href="../萬妖果計算機/" class="sub">萬妖果計算機</a><a href="../星痕計算機/" class="sub">星痕計算機</a><a href="../寵物計算機/" class="sub">寵物計算機</a><a href="" class="active admin-only" hidden>管理員</a><a href="公告設定/" class="sub admin-only" hidden>公告設定</a><a href="接收的回饋/" class="sub admin-only" hidden>問題回報管理</a><a href="../測試版/" class="sub admin-only" target="_blank" rel="noopener" hidden>前往測試版 ↗</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
+<script src="../shared/menu-order.js?v=20261219l" defer></script>
 
 
-<div class="wrap">
+<main class="wrap">
   <header class="page-head">
     <h1>管理員</h1>
-    <p>公告設定與接收的回饋。</p>
+    <p>公告設定與問題回報管理。</p>
   <div class="head-auth"><span id="auth-status">未登入</span><button type="button" id="btn-side-login">使用 Google 登入</button><button type="button" id="btn-side-logout" hidden>登出</button></div><script>(function(){try{var e=__store.getItem("shuaguai.authEmail.v1");if(e){document.getElementById("auth-status").textContent=e;document.getElementById("btn-side-login").hidden=true;document.getElementById("btn-side-logout").hidden=false;}}catch(err){}})();</script>
   </header>
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="../shared/announcement.js?v=20261219j"></script>
+  </div><script src="../shared/announcement.js?v=20261219l"></script>
 
 
-  <nav class="list">
+  <nav class="list" aria-label="管理員目錄">
 <a class="tool" href="公告設定/"><h2>公告設定</h2><p>發布或清除全站公告。</p><span class="open">開啟 →</span></a>
-<a class="tool" href="接收的回饋/"><h2>接收的回饋</h2><p>看與回覆收到的回饋。</p><span class="open">開啟 →</span></a>
+<a class="tool admin-only" hidden href="../../" target="_blank" rel="noopener"><h2>返回正式版 ↗</h2><p>管理員專屬，另開分頁。</p><span class="open">開啟 →</span></a><!--返回正式版卡--><a class="tool" href="接收的回饋/"><h2>問題回報管理</h2><p>看與回覆收到的回饋。</p><span class="open">開啟 →</span></a>
 
               </nav>
-  </div>
+  </main>
 
 <script>
 (function () {
@@ -335,7 +333,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 })();
 </script>
 
-<script src="../shared/sidebar.js?v=20261219j"></script>
+<script src="../shared/version.js?v=20261220j"></script><script src="../shared/sidebar.js?v=20261220j"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -461,34 +459,5 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 })();
 </script>
 
-<script>
-(function(){
-  function init(){
-    if(!window.firebase||!firebase.apps.length){setTimeout(init,500);return;}
-    var box=document.getElementById('feedback-my-replies');
-    var __fbUnsub2=null;firebase.auth().onAuthStateChanged(function(user){if(__fbUnsub2){__fbUnsub2();__fbUnsub2=null;}
-      if(!user||!user.email){box.innerHTML='';return;}
-      __fbUnsub2=firebase.firestore().collection('feedback').where('email','==',user.email).onSnapshot(function(snap){
-        var items=[];
-        snap.forEach(function(doc){var d=doc.data();if(d.reply)items.push(d);});
-        items.sort(function(a,b){return (b.replyAt||0)-(a.replyAt||0);});
-        box.innerHTML='';
-        if(!items.length)return;
-        var h=document.createElement('h4');h.textContent='管理員回覆';h.style.margin='12px 0 6px';box.appendChild(h);
-        items.slice(0,5).forEach(function(d){
-          var div=document.createElement('div');
-          div.style.cssText='border-top:1px solid var(--line);padding:8px 0;font-size:.9rem';
-          div.textContent='你說：'+d.text+'\n管理員：'+d.reply;
-          div.style.whiteSpace='pre-line';
-          box.appendChild(div);
-        });
-      },function(){});
-    });
-  }
-  init();
-})();
-</script>
-
-
-</body>
+<script src="../shared/problem-report.js?v=20261220j"></script></body>
 </html>

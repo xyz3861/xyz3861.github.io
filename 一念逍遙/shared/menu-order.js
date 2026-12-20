@@ -119,7 +119,7 @@
   var sortingOwnerUid = null, sortingOwnerSession = null;
 
   /* 帳號/工作階段狀態：activeUid 是本模組已確認（本機命名空間已切換）的帳號。
-     Firebase callback 可能早於 auth-changed；此時只取消編輯與同步並記
+     Firebase callback 可能早於 test-auth-changed；此時只取消編輯與同步並記
      pendingAuthUid，等事件確認命名空間與 session 後才載入/訂閱新帳號。 */
   var activeUid = window.__authUid || "guest";
   var activeSession = Number(window.__authSessionVersion) || 0;
@@ -715,7 +715,7 @@
       applyAll(current);
       buildToolbar();
     }
-    document.addEventListener("auth-changed", function (e) {
+    document.addEventListener("test-auth-changed", function (e) {
       handleAuthEvent(e && e.detail);
     });
     window.addEventListener("offline", function () {
