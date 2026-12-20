@@ -222,7 +222,7 @@ const formalDenied=(formalTest.match(/await denied\(/g)||[]).length;
 t('正式feedback斷言數量鎖定125', formalDirect===99&&formalDenied===26&&formalTest.includes('EXPECTED_TOTAL = 125'));
 const formalCfg=JSON.parse(fs.readFileSync(path.join(BASE,'tests/emulator/firebase-formal.json'),'utf8'));
 t('正式feedback port組鎖定', formalCfg.firestore.rules==='firestore.rules.formal-candidate'&&formalCfg.emulators.firestore.port===18280&&formalCfg.emulators.auth.port===19299&&formalCfg.emulators.hub.port===14700&&formalCfg.emulators.logging.port===14800&&formalCfg.emulators.firestore.websocketPort===19400);
-t('正式feedback測試串入run.sh', runSh.includes('formal-feedback-preflight.js')&&runSh.includes('formal-feedback-rules.test.js')&&runSh.includes('demo-formal-feedback')&&runSh.includes('firebase-formal.json'));
+t('正式feedback測試串入run.sh', runSh.includes('formal-feedback-watchdog.js')&&runSh.includes('formal-feedback-preflight.js')&&runSh.includes('formal-feedback-rules.test.js')&&runSh.includes('demo-formal-feedback')&&runSh.includes('firebase-formal.json'));
 
 console.log(`通過 ${pass} / 失敗 ${fail} / 總計 ${pass + fail}`);
 if (failures.length) console.log('失敗項目:\n- ' + failures.join('\n- '));

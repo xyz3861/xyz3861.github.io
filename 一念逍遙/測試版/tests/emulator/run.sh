@@ -124,8 +124,7 @@ else
   # 檢查，再以 demo 專案實跑 125 項斷言；失敗 STATUS 非零使 Job 失敗。
   if [ "$STATUS" -eq 0 ]; then
     echo "=== 正式 feedback Rules 測試（demo-formal-feedback）==="
-    node emulator/formal-feedback-preflight.js && \
-    "$FB" emulators:exec --config emulator/firebase-formal.json --project demo-formal-feedback --only firestore,auth "node emulator/formal-feedback-rules.test.js"
+    FB="$FB" node emulator/formal-feedback-watchdog.js bash -c 'node emulator/formal-feedback-preflight.js && "$FB" emulators:exec --config emulator/firebase-formal.json --project demo-formal-feedback --only firestore,auth "node emulator/formal-feedback-rules.test.js"' 
     STATUS=$?
   fi
 fi

@@ -216,14 +216,16 @@ const nine = (email) => ({ text: '回報', createdAt: 1000, email, sortAt: serve
   await denied(getDoc(doc(alice, 'feedback-deleted/del2')), '案例9 本人讀墓碑 permission-denied');
   t('案例9 管理員讀墓碑成功', (await getDoc(doc(admin, 'feedback-deleted/del2'))).exists());
   await env.withSecurityRulesDisabled(async (ctx) => {
+    // 只取得一次 Firestore 實例共用：重複 ctx.firestore() 會重複設定
+    // settings 並拋 failed-precondition（#80 第 93 項後卡死根因）。
+    const db = ctx.firestore();
     let orphanFree = true;
     for (const sub of ['messages', 'reads', 'admin']) {
-      const snap = await getDocs(collection(ctx.firestore(), 'feedback/del2/' + sub));
+      const snap = await getDocs(collection(db, 'feedback/del2/' + sub));
       if (!snap.empty) orphanFree = false;
     }
     t('案例9 刪除後無孤立子集合', orphanFree);
-    // 凍結階段種子
-    const db = ctx.firestore();
+    // 凍結階段種子（共用上方 db）
     await setDoc(doc(db, 'feedback/frozen1'), { text: '凍結筆', createdAt: 1000, email: 'alice@example.test', sortAt: new Date(1000), messageSeq: 1, userUnreadCount: 0, adminUnreadCount: 1, statusSeq: 0, userStatusUnread: false });
     await setDoc(doc(db, 'feedback/frozen1/messages/m1'), { role: 'user', senderUid: 'alice-uid', text: '訊息', createdAt: new Date(1000), seq: 1 });
     await setDoc(doc(db, 'feedback/frozen1/reads/user'), { lastReadSeq: 1, updatedAt: new Date(1000), uid: 'alice-uid' });
@@ -275,7 +277,8 @@ const nine = (email) => ({ text: '回報', createdAt: 1000, email, sortAt: serve
   await assertSucceeds(setDoc(doc(admin2, 'public/announcement'), { text: '維護公告', updatedAt: 5 })); t('案例11 凍結：正式公告管理員可寫', true);
   await assertSucceeds(setDoc(doc(alice2, 'users/alice-uid'), { settings: { a: 1 } })); t('案例11 凍結：users 本人寫入不受影響', true);
   await env2.withSecurityRulesDisabled(async (ctx) => {
-    await updateDoc(doc(ctx.firestore(), 'feedback/frozenLegacy'), { adminNote: deleteField() });
+    const db = ctx.firestore();
+    await updateDoc(doc(db, 'feedback/frozenLegacy'), { adminNote: deleteField() });
   });
   // 同上：env2 保留至結尾統一 cleanup。
 
