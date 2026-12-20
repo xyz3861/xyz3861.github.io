@@ -617,6 +617,7 @@ test('v29 我的回報 Emulator：25筆未讀優先分頁、登出重設', async
   await a.page.goto(base); await signIn(a.page, user);
   await expect(a.page.locator('#pr-badge')).toHaveText('1', { timeout: 30000 });
   await a.page.click('#pr-btn');
+  await a.page.click('#pr-tab-my');
   await expect(a.page.locator('.pr-my-item').first()).toHaveAttribute('data-report-id', 'v29r0');
   await expect(a.page.locator('.pr-my-item')).toHaveCount(20);
   await a.page.click('#pr-my-more');
@@ -640,6 +641,7 @@ test('v34 對話降級 Emulator（舊Rules）：新回報fallback、展開歷史
   const mine = docs.filter(d => d.fields.email === 'v34@example.test');
   expect(mine.length).toBe(1);
   expect(Object.keys(mine[0].fields).sort()).toEqual(['createdAt', 'email', 'text']);
+  await a.page.click('#pr-tab-my');
   const item = a.page.locator('.pr-my-item').first();
   await expect(item).toContainText('v34降級回報', { timeout: 30000 });
   await item.locator('.pr-conv-toggle').click();

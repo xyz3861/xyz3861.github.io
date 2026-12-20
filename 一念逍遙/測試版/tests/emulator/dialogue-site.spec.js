@@ -116,6 +116,7 @@ test('v35 新Rules真實網站：雙向對話/未讀歸零/他人permission-deni
   await a.page.fill('#pr-text', 'v35雙向回報');
   await a.page.click('#pr-send');
   await expect(a.page.locator('#pr-note')).toHaveText('已送出，謝謝回報！', { timeout: 30000 });
+  await a.page.click('#pr-tab-my');
   const item = a.page.locator('.pr-my-item').first();
   await expect(item).toContainText('v35雙向回報', { timeout: 30000 });
   const docId = await item.getAttribute('data-report-id');

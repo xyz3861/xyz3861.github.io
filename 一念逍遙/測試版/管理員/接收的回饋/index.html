@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="一念逍遙計算機目錄：刷怪計算機、萬妖果計算機、星痕計算機。">
+<meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="data:,">
-<title>問題回報管理｜一念逍遙</title>
+<title>問題回報管理（測試版）｜一念逍遙</title>
 <script>
 /* 舊刷怪分享連結（#s=…）自動轉到刷怪計算機新位置 */
 if (/^#s=/.test(location.hash)) {
@@ -86,10 +86,8 @@ button{font:inherit;color:inherit}
 .card h2{font-family:"Songti TC","PMingLiU","Noto Serif TC",serif;font-size:1.12rem;font-weight:900;margin:0 0 10px}
 .card[hidden]{display:none}
 
-.btn-collapse{position:absolute;top:14px;right:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--muted);border-radius:8px;width:32px;height:32px;cursor:pointer;line-height:1;font-size:.9rem}
 @media (min-width:900px){
 }
-@media (max-width:899px){.btn-collapse{display:none}}
 @media (min-width:600px) and (max-width:899px){body{padding-left:72px}}
 @media (min-width:900px){.wrap{max-width:880px;padding:0 28px 28px}}
 
@@ -172,7 +170,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 /* sync status icon */
 </style>
-<link rel="stylesheet" href="../../shared/common.css?v=20261219y">
+<link rel="stylesheet" href="../../shared/common.css?v=20261220h">
 <script src="../../shared/theme-init.js?v=20261219l"></script>
 <link rel="stylesheet" href="../../../bg.css"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
 (function(){
@@ -292,7 +290,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 <body>
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
-<nav class="sidebar" id="sidebar"><div class="brand">一念逍遙 <span class="test-badge">測試版</span></div><button type="button" class="btn-collapse" id="btn-collapse" aria-label="收合側欄">◀</button><a href="../../">目錄</a><a href="../../刷怪計算機/" class="sub">刷怪計算機</a><a href="../../萬妖果計算機/" class="sub">萬妖果計算機</a><a href="../../星痕計算機/" class="sub">星痕計算機</a><a href="../../寵物計算機/" class="sub">寵物計算機</a><a href="../" class="admin-only" hidden>管理員</a><a href="../公告設定/" class="sub admin-only" hidden>公告設定</a><a href="" class="sub active admin-only" hidden>問題回報管理</a><a href="../../../" class="sub admin-only" target="_blank" rel="noopener" hidden>返回正式版 ↗</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
+<nav class="sidebar" id="sidebar"><div class="brand">一念逍遙 <span class="test-badge">測試版</span></div><a href="../../">目錄</a><a href="../../刷怪計算機/" class="sub">刷怪計算機</a><a href="../../萬妖果計算機/" class="sub">萬妖果計算機</a><a href="../../星痕計算機/" class="sub">星痕計算機</a><a href="../../寵物計算機/" class="sub">寵物計算機</a><a href="../" class="admin-only" hidden>管理員</a><a href="../公告設定/" class="sub admin-only" hidden>公告設定</a><a href="" class="sub active admin-only" hidden>問題回報管理</a><a href="../../../" class="sub admin-only" target="_blank" rel="noopener" hidden>返回正式版 ↗</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
 <script src="../../shared/menu-order.js?v=20261219l"></script>
 
 
@@ -335,7 +333,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 })();
 </script>
 
-<script src="../../shared/version.js?v=20261220c"></script><script src="../../shared/sidebar.js?v=20261219z"></script>
+<script src="../../shared/version.js?v=20261220h"></script><script src="../../shared/sidebar.js?v=20261220h"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -622,10 +620,13 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       var meta=document.createElement('div');meta.className='pr-meta';
       var parsed=window.__problemReport?window.__problemReport.parse(d.text):{type:'其他問題',body:d.text};
       row.dataset.type=parsed.type;row.dataset.status=d.status||'待處理';row.dataset.page=parsed.page||'';row.dataset.date=new Date(d.createdAt).toISOString().slice(0,10);
-      meta.textContent=new Date(d.createdAt).toLocaleString('zh-TW')+(d.email?'・'+d.email:'')+'・'+parsed.type+'・'+(parsed.page||'舊回饋')+'・'+(d.status||'待處理')
-        +(adminUnread(d)>0?'・未讀 '+adminUnread(d):'')
-        +(d.reopenRequested?'・申請重新開啟':'')
-        +(d.deleting?'・刪除中':'');
+      // v37 回報資訊分行：回報者/時間/類型/頁面版本/狀態各一行
+      [['回報者：'+(d.email||'（未記錄）')],
+       ['時間：'+new Date(d.createdAt).toLocaleString('zh-TW')],
+       ['類型：'+parsed.type],
+       ['頁面：'+(parsed.page||'舊回饋')+(parsed.version?'・版本 '+parsed.version:'')],
+       ['狀態：'+(d.status||'待處理')+(d.fixVersion?'・修復版本 '+d.fixVersion:'')+(adminUnread(d)>0?'・未讀 '+adminUnread(d):'')+(d.reopenRequested?'・申請重新開啟':'')+(d.deleting?'・刪除中':'')]
+      ].forEach(function(x){var line=document.createElement('span');line.className='pr-meta-line';line.textContent=x[0];meta.appendChild(line);});
       var body=document.createElement('div');body.className='pr-body';body.textContent=parsed.body||'';
       var del=document.createElement('button');del.type='button';del.textContent='刪除';
       del.className='pr-btn danger';
@@ -663,7 +664,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
         save.disabled=!ns.loaded||ns.failed;
       }
       function loadNote(){
-        if(ns.loaded||ns.loading)return;
+        if(ns.loaded||ns.loading||ns.failed)return; // 失敗後不因重繪自動重試，須按重試鈕，成功才恢復儲存
         ns.loading=true;ns.failed=false;paintNote();
         Promise.all([doc.ref.collection('admin').doc('private').get({source:'server'}),doc.ref.get({source:'server'})]).then(function(rs){
           var x=rs[0],main=rs[1].exists?rs[1].data():d;
@@ -676,7 +677,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
         }).catch(function(){ns.loading=false;ns.failed=true;if(document.contains(note))paintNote();else renderList(list);});
       }
       note.addEventListener('input',function(){ns.value=note.value;ns.dirty=true;});
-      noteRetry.addEventListener('click',function(){ns.loaded=false;loadNote();});
+      noteRetry.addEventListener('click',function(){ns.loaded=false;ns.failed=false;loadNote();});
       paintNote();loadNote();
       save.addEventListener('click',function(){
         if(!ns.loaded||ns.failed){if(window.__saveError)window.__saveError('私人備註尚未讀取完成，禁止儲存');return;}
@@ -755,7 +756,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 })();
 </script>
 
-<script src="../../shared/problem-report.js?v=20261220g"></script><script>(function(){function f(){var t=document.getElementById('pr-f-type'),st=document.getElementById('pr-f-status'),pg=document.getElementById('pr-f-page'),dt=document.getElementById('pr-f-date'),rows=document.querySelectorAll('#feedback-list > div'),pending=0;rows.forEach(function(r){if(r.dataset.status==='待處理')pending++;var ok=(!t.value||r.dataset.type===t.value)&&(!st.value||r.dataset.status===st.value)&&(!pg.value||(r.dataset.page||'').includes(pg.value))&&(!dt.value||r.dataset.date===dt.value);r.style.display=ok?'':'none';});var p=document.getElementById('pr-pending');if(p)p.textContent='最近50筆中待處理：'+pending+' 件';}
+<script src="../../shared/problem-report.js?v=20261220h"></script><script>(function(){function f(){var t=document.getElementById('pr-f-type'),st=document.getElementById('pr-f-status'),pg=document.getElementById('pr-f-page'),dt=document.getElementById('pr-f-date'),rows=document.querySelectorAll('#feedback-list > div'),pending=0;rows.forEach(function(r){if(r.dataset.status==='待處理')pending++;var ok=(!t.value||r.dataset.type===t.value)&&(!st.value||r.dataset.status===st.value)&&(!pg.value||(r.dataset.page||'').includes(pg.value))&&(!dt.value||r.dataset.date===dt.value);r.style.display=ok?'':'none';});var p=document.getElementById('pr-pending');if(p)p.textContent='最近50筆中待處理：'+pending+' 件';}
 ['pr-f-type','pr-f-status','pr-f-page','pr-f-date'].forEach(function(id){var e=document.getElementById(id);if(e)e.addEventListener('input',f);});
 var sel=document.getElementById('pr-f-type');if(sel&&window.__problemReport)window.__problemReport.types.forEach(function(t){var o=document.createElement('option');o.value=t;o.textContent=t;sel.appendChild(o);});
 new MutationObserver(f).observe(document.getElementById('feedback-list'),{childList:true});})();</script></body>

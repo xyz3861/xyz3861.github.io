@@ -1,12 +1,105 @@
 (function(){'use strict';var TYPES=['計算結果錯誤','資料或數值錯誤','儲存或同步異常','畫面或操作問題','帳號或登入問題','功能建議','其他問題'],LEGACY_TYPE_MAP={'登入問題':'帳號或登入問題'};
 function parse(t){var m=/^\[問題回報\|([^|]*)\|([^|]*)\|([^|]*)\|([^|]*)\|([^|]*)\|([^\]]*)\]\n?([\s\S]*)$/.exec(t||'');return m?{type:LEGACY_TYPE_MAP[m[1]]||m[1],page:m[2],version:m[3],browser:m[4],device:m[5],time:m[6],body:m[7]}:{type:'其他問題',page:'',body:t||''};}
 window.__problemReport={types:TYPES,legacyTypeMap:LEGACY_TYPE_MAP,parse:parse,encode:function(type,body){var ua=navigator.userAgent,browser=/Firefox/.test(ua)?'Firefox':/Edg/.test(ua)?'Edge':/Chrome/.test(ua)?'Chrome':/Safari/.test(ua)?'Safari':'其他',device=/Mobi|Android|iPhone/.test(ua)?'手機':/iPad|Tablet/.test(ua)?'平板':'電腦';return '[問題回報|'+type+'|'+decodeURIComponent(location.pathname)+'|'+(window.__TEST_VERSION||'test')+'|'+browser+'|'+device+'|'+new Date().toISOString()+']\n'+body;}};
-var style=document.createElement('style');style.textContent='body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}#pr-btn{position:fixed;right:var(--float-right,calc(12px + env(safe-area-inset-right,0px)));bottom:var(--float-bottom,calc(12px + env(safe-area-inset-bottom,0px)));z-index:70;height:var(--float-btn-h,40px);min-height:var(--float-btn-h,40px);max-height:var(--float-btn-h,40px);box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:999px;padding:0 13px;font:inherit;font-weight:700;line-height:1;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.18)}#pr-overlay{position:fixed;inset:0;z-index:65;background:transparent}#pr-overlay[hidden]{display:none}#pr-badge{display:none;background:#b42318;color:#fff;border-radius:999px;padding:0 6px;font-size:.75rem;line-height:1.5}#pr-panel{position:fixed;right:var(--float-right,calc(12px + env(safe-area-inset-right,0px)));bottom:calc(var(--float-bottom,calc(12px + env(safe-area-inset-bottom,0px))) + var(--float-btn-h,40px) + var(--float-gap,12px));z-index:70;width:min(360px,calc(100vw - 24px));max-height:min(78dvh,640px);overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px;box-sizing:border-box}#pr-panel textarea{width:100%;box-sizing:border-box;margin:6px 0;background:var(--input-bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;font:inherit}#pr-panel .pr-select{margin:6px 0}#pr-panel button{border:1px solid var(--line);background:var(--surface-2);color:var(--accent);border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer;min-height:2.5rem}#pr-panel button:disabled{opacity:.55;cursor:not-allowed}.pr-my{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.pr-my h4{margin:0 0 6px}.pr-my-item{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:8px;background:var(--surface-2);overflow-wrap:anywhere}.pr-my-meta{font-size:.8rem;color:var(--muted);line-height:1.5}.pr-unread{color:#b42318;font-weight:900}.pr-my-reply{margin-top:6px;padding:6px 8px;border-left:3px solid var(--accent);white-space:pre-wrap}@media(max-width:719px){#pr-btn{padding:0 11px;font-size:.9rem}body:has(.jump-btn){padding-bottom:calc(128px + env(safe-area-inset-bottom,0px))}body:has(.jump-btn) #pr-panel{bottom:calc(var(--float-bottom,calc(12px + env(safe-area-inset-bottom,0px))) + (var(--float-btn-h,40px) + var(--float-gap,12px)) * 2);max-height:min(68dvh,640px)}}#pr-btn .pr-warn{color:#B91C1C}.pr-conv{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}.pr-conv-msg{margin:6px 0;padding:6px 8px;border-radius:8px;background:var(--surface);white-space:pre-wrap;overflow-wrap:anywhere}.pr-conv-msg.admin{border-left:3px solid var(--accent)}.pr-conv-who{font-size:.78rem;color:var(--muted);margin-bottom:2px}.pr-conv-note{font-size:.85rem;color:var(--muted);margin:6px 0}.pr-conv textarea{width:100%;box-sizing:border-box}html[data-theme="dark"] #pr-btn .pr-warn{color:#F87171}@media(max-height:480px){#pr-panel{top:calc(8px + env(safe-area-inset-top,0px));max-height:none}}@media(prefers-color-scheme:dark){html:not([data-theme]) #pr-btn .pr-warn{color:#F87171}}';document.head.appendChild(style);
+var style=document.createElement('style');style.textContent='body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}#pr-btn{position:fixed;right:var(--float-right,calc(12px + env(safe-area-inset-right,0px)));bottom:var(--float-bottom,calc(12px + env(safe-area-inset-bottom,0px)));z-index:70;height:var(--float-btn-h,40px);min-height:var(--float-btn-h,40px);max-height:var(--float-btn-h,40px);box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:999px;padding:0 13px;font:inherit;font-weight:700;line-height:1;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.18)}#pr-overlay{position:fixed;inset:0;z-index:65;background:transparent}#pr-overlay[hidden]{display:none}#pr-badge{display:none;background:#b42318;color:#fff;border-radius:999px;padding:0 6px;font-size:.75rem;line-height:1.5}#pr-panel{position:fixed;right:var(--float-right,calc(12px + env(safe-area-inset-right,0px)));bottom:calc(var(--float-bottom,calc(12px + env(safe-area-inset-bottom,0px))) + var(--float-btn-h,40px) + var(--float-gap,12px));z-index:70;width:min(360px,calc(100vw - 24px));max-height:min(78dvh,640px);overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px;box-sizing:border-box}#pr-panel textarea{width:100%;box-sizing:border-box;margin:6px 0;background:var(--input-bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;font:inherit}#pr-panel .pr-select{margin:6px 0}#pr-panel button{border:1px solid var(--line);background:var(--surface-2);color:var(--accent);border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer;min-height:2.5rem}#pr-panel button:disabled{opacity:.55;cursor:not-allowed}.pr-my{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.pr-my h4{margin:0 0 6px}.pr-my-item{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:8px;background:var(--surface-2);overflow-wrap:anywhere}.pr-my-meta{font-size:.8rem;color:var(--muted);line-height:1.5}.pr-unread{color:#b42318;font-weight:900}.pr-my-reply{margin-top:6px;padding:6px 8px;border-left:3px solid var(--accent);white-space:pre-wrap}@media(max-width:719px){#pr-btn{padding:0 11px;font-size:.9rem}body:has(.jump-btn){padding-bottom:calc(128px + env(safe-area-inset-bottom,0px))}body:has(.jump-btn) #pr-panel{bottom:calc(var(--float-bottom,calc(12px + env(safe-area-inset-bottom,0px))) + (var(--float-btn-h,40px) + var(--float-gap,12px)) * 2);max-height:min(68dvh,640px)}}#pr-btn .pr-warn{color:#B91C1C}.pr-conv{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}.pr-conv-msg{margin:6px 0;padding:6px 8px;border-radius:8px;background:var(--surface);white-space:pre-wrap;overflow-wrap:anywhere}.pr-conv-msg.admin{border-left:3px solid var(--accent)}.pr-conv-who{font-size:.78rem;color:var(--muted);margin-bottom:2px}.pr-conv-note{font-size:.85rem;color:var(--muted);margin:6px 0}.pr-conv textarea{width:100%;box-sizing:border-box}html[data-theme="dark"] #pr-btn .pr-warn{color:#F87171}@media(max-height:480px){#pr-panel{top:calc(8px + env(safe-area-inset-top,0px));max-height:none}}@media(prefers-color-scheme:dark){html:not([data-theme]) #pr-btn .pr-warn{color:#F87171}}.pr-tabs{display:flex;gap:8px;margin:0 0 10px}.pr-tabs [role=tab]{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px}.pr-tabs [role=tab][aria-selected=true]{background:var(--accent);color:var(--accent-ink,#fff);border-color:var(--accent)}#pr-tab-badge{display:none;background:#b42318;color:#fff;border-radius:999px;padding:0 6px;font-size:.75rem;line-height:1.5}#pr-pane-new[hidden],#pr-pane-my[hidden]{display:none}.pr-my{border-top:none;margin-top:0;padding-top:0}';document.head.appendChild(style);
 var btn=document.createElement('button');btn.id='pr-btn';btn.type='button';btn.innerHTML='<span class="pr-warn" aria-hidden="true">⚠︎</span> 問題回報<span id="pr-badge"></span>';btn.setAttribute('aria-label','問題回報');btn.setAttribute('aria-expanded','false');btn.setAttribute('aria-controls','pr-panel');
 var panel=document.createElement('div');panel.id='pr-panel';panel.hidden=true;panel.setAttribute('role','region');panel.setAttribute('aria-label','問題回報面板');
-panel.innerHTML='<h3 style="margin:0 0 8px">問題回報</h3><label>問題類型<select id="pr-type" class="pr-select" required aria-label="問題類型"></select></label><textarea id="pr-text" rows="4" maxlength="700" placeholder="請描述問題（不會附帶方案內容）"></textarea><div style="display:flex;gap:8px;justify-content:flex-end"><button id="pr-cancel" type="button">取消</button><button id="pr-send" type="button">送出</button></div><p id="pr-note" class="hint" role="status"></p><section class="pr-my" aria-label="我的問題回報"><h4>我的問題回報</h4><div id="pr-my-list">登入後可查看自己的回報。</div></section>';
+panel.innerHTML='<h3 style="margin:0 0 8px">問題回報</h3>'
++'<div class="pr-tabs" role="tablist" aria-label="問題回報分頁"><button id="pr-tab-new" type="button" role="tab" aria-selected="true" aria-controls="pr-pane-new">新增回報</button><button id="pr-tab-my" type="button" role="tab" aria-selected="false" aria-controls="pr-pane-my" tabindex="-1">我的回報<span id="pr-tab-badge"></span></button></div>'
++'<section id="pr-pane-new" role="tabpanel" aria-labelledby="pr-tab-new"><label>問題類型<span class="pr-type-wrap"><select id="pr-type" class="pr-select" required aria-label="問題類型" aria-haspopup="listbox" aria-expanded="false" aria-controls="pr-type-list"></select><span id="pr-type-list" class="pr-listbox" role="listbox" aria-label="問題類型" hidden></span></span></label><textarea id="pr-text" rows="4" maxlength="700" placeholder="請描述問題（不會附帶方案內容）"></textarea><div style="display:flex;gap:8px;justify-content:flex-end"><button id="pr-cancel" type="button">取消</button><button id="pr-send" type="button">送出</button></div><p id="pr-note" class="hint" role="status"></p></section>'
++'<section id="pr-pane-my" class="pr-my" role="tabpanel" aria-labelledby="pr-tab-my" aria-label="我的問題回報" hidden><div id="pr-my-list">登入後可查看自己的回報。</div></section>';
 var overlay=document.createElement('div');overlay.id='pr-overlay';overlay.hidden=true;overlay.setAttribute('aria-hidden','true');document.body.appendChild(overlay);document.body.appendChild(btn);document.body.appendChild(panel);
 var sel=panel.querySelector('#pr-type');var ph=document.createElement('option');ph.value='';ph.textContent='請選擇問題類型';ph.selected=true;sel.appendChild(ph);TYPES.forEach(function(t){var o=document.createElement('option');o.value=t;o.textContent=t;sel.appendChild(o);});sel.value='';
+
+// v37 問題類型共用下拉展開：原生 select 保留值/焦點/表單語意，展開清單改共用樣式 listbox
+// 「請選擇問題類型」僅提示（disabled，不可選）；七分類不變；未選 sel.value='' 不可送出
+var ddList=panel.querySelector('#pr-type-list'),ddOpen=false,ddActive=-1,prTab='new',mySeenThisOpen=false;
+function ddPaint(){
+  Array.prototype.forEach.call(ddList.children,function(el,i){
+    var idx=i-1; // 第 0 個為提示
+    el.classList.toggle('active',idx===ddActive);
+    if(idx>=0)el.setAttribute('aria-selected',TYPES[idx]===sel.value?'true':'false');
+  });
+  if(ddOpen&&ddActive>=0)sel.setAttribute('aria-activedescendant','pr-type-opt-'+ddActive);
+  else sel.removeAttribute('aria-activedescendant');
+  var act=ddList.children[ddActive+1];
+  if(ddOpen&&act&&act.scrollIntoView)act.scrollIntoView({block:'nearest'});
+}
+function ddFit(){
+  var r=sel.getBoundingClientRect(),pr=panel.getBoundingClientRect();
+  var below=pr.bottom-r.bottom-14,above=r.top-pr.top-14;
+  var up=below<170&&above>below;
+  ddList.classList.toggle('up',up);
+  ddList.style.maxHeight=Math.max(96,Math.min(320,up?above:below))+'px';
+}
+function openDropdown(idx){
+  if(sel.disabled)return;
+  ddOpen=true;ddList.hidden=false;sel.setAttribute('aria-expanded','true');
+  ddActive=(typeof idx==='number')?idx:Math.max(0,TYPES.indexOf(sel.value));
+  ddFit();ddPaint();
+}
+function closeDropdown(){ddOpen=false;ddList.hidden=true;sel.setAttribute('aria-expanded','false');sel.removeAttribute('aria-activedescendant');}
+function chooseType(i){sel.value=TYPES[i];sel.dispatchEvent(new Event('change',{bubbles:true}));closeDropdown();sel.focus();}
+(function buildDropdown(){
+  var phEl=document.createElement('span');phEl.className='pr-option disabled';phEl.setAttribute('role','option');phEl.setAttribute('aria-disabled','true');phEl.setAttribute('aria-selected','false');phEl.textContent='請選擇問題類型';ddList.appendChild(phEl);
+  TYPES.forEach(function(t,i){
+    var o=document.createElement('span');o.className='pr-option';o.id='pr-type-opt-'+i;o.setAttribute('role','option');o.setAttribute('aria-selected','false');o.textContent=t;
+    o.addEventListener('mouseenter',function(){ddActive=i;ddPaint();});
+    o.addEventListener('mousedown',function(e){e.preventDefault();});
+    o.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();chooseType(i);});
+    ddList.appendChild(o);
+  });
+})();
+sel.addEventListener('mousedown',function(e){if(sel.disabled)return;e.preventDefault();sel.focus();if(ddOpen)closeDropdown();else openDropdown();});
+sel.addEventListener('click',function(e){e.preventDefault();});
+sel.addEventListener('keydown',function(e){
+  if(sel.disabled)return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    e.preventDefault();
+    var d=e.key==='ArrowDown'?1:-1;
+    if(!ddOpen)openDropdown(Math.max(0,TYPES.indexOf(sel.value)));
+    else{ddActive=(ddActive+d+TYPES.length)%TYPES.length;ddPaint();}
+  }else if(e.key==='Enter'||e.key===' '){
+    e.preventDefault();
+    if(!ddOpen)openDropdown();else if(ddActive>=0)chooseType(ddActive);
+  }else if(ddOpen&&e.key==='Home'){e.preventDefault();ddActive=0;ddPaint();}
+  else if(ddOpen&&e.key==='End'){e.preventDefault();ddActive=TYPES.length-1;ddPaint();}
+  else if(ddOpen&&e.key==='Tab'){closeDropdown();}
+  else if(e.key&&e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+    var start=ddOpen?ddActive+1:0,found=-1;
+    for(var i=0;i<TYPES.length;i++){var j=(start+i)%TYPES.length;if(TYPES[j].charAt(0)===e.key){found=j;break;}}
+    if(found>=0){e.preventDefault();if(ddOpen){ddActive=found;ddPaint();}else chooseType(found);}
+  }
+});
+panel.addEventListener('click',function(e){
+  if(ddOpen&&!e.target.closest('.pr-type-wrap')&&!e.target.closest('#pr-send'))closeDropdown();
+});
+window.addEventListener('resize',function(){if(ddOpen)ddFit();});
+// v37 新增回報／我的回報分頁：預設新增；切換保留草稿（表單 DOM 不重建、對話草稿依 UID+reportId 隔離）
+function setTab(name){
+  var curTa=panel.querySelector('.pr-conv-text');
+  if(curTa&&curTa.dataset.reportId)convDrafts[(curTa.dataset.uid||'')+':'+curTa.dataset.reportId]=curTa.value;
+  prTab=name;
+  var isNew=name==='new';
+  panel.querySelector('#pr-pane-new').hidden=!isNew;
+  panel.querySelector('#pr-pane-my').hidden=isNew;
+  var tn=panel.querySelector('#pr-tab-new'),tm=panel.querySelector('#pr-tab-my');
+  tn.setAttribute('aria-selected',isNew?'true':'false');tn.tabIndex=isNew?0:-1;
+  tm.setAttribute('aria-selected',isNew?'false':'true');tm.tabIndex=isNew?-1:0;
+  if(isNew)closeDropdown();
+  if(!isNew&&!panel.hidden){
+    if(!mySeenThisOpen){mySortSeen=null;mySeenThisOpen=true;}
+    renderMy();markSeen();updateBadge();markConvRead();
+  }
+}
+panel.querySelector('#pr-tab-new').addEventListener('click',function(){setTab('new');});
+panel.querySelector('#pr-tab-my').addEventListener('click',function(){setTab('my');});
+panel.querySelector('.pr-tabs').addEventListener('keydown',function(e){
+  if(['ArrowLeft','ArrowRight','Home','End'].indexOf(e.key)<0)return;
+  e.preventDefault();
+  var name=(e.key==='Home')?'new':(e.key==='End')?'my':(prTab==='new'?'my':'new');
+  setTab(name);panel.querySelector(name==='new'?'#pr-tab-new':'#pr-tab-my').focus();
+});
 
 // 我的問題回報：僅查 email==本人 主文件；絕不讀 admin/private，舊 adminNote 不顯示
 // v34 雙向對話：展開才訂閱該筆 messages（同時一筆）；雲端未讀計數優先，舊文件 fallback localStorage 已讀
@@ -31,9 +124,9 @@ function cloudUnread(d){return clampUnread(d.userUnreadCount,d)+(d.userStatusUnr
 function isUnread(d,seen){if(hasCloud(d))return cloudUnread(d)>0;var u=updAt(d);return u>0&&u>Math.max(seen[d.id]||0,seen.__baseline||0);}
 function sortedMy(seen){return myItems.slice().sort(function(a,b){var ua=isUnread(a,seen)?1:0,ub=isUnread(b,seen)?1:0;if(ua!==ub)return ub-ua;return sortKey(b)-sortKey(a);});}
 function findItem(id){for(var i=0;i<myItems.length;i++)if(myItems[i].id===id)return myItems[i];return null;}
-function resetBadge(){var badge=btn.querySelector('#pr-badge');badge.textContent='';badge.style.display='none';btn.setAttribute('aria-label','問題回報');}
+function resetBadge(){var badge=btn.querySelector('#pr-badge');badge.textContent='';badge.style.display='none';btn.setAttribute('aria-label','問題回報');var tb=panel.querySelector('#pr-tab-badge');if(tb){tb.textContent='';tb.style.display='none';}var tm=panel.querySelector('#pr-tab-my');if(tm)tm.removeAttribute('aria-label');}
 // 徽章：雲端計數文件以 userUnreadCount+狀態提醒為準（跨裝置）；舊文件以本機已讀計 1
-function updateBadge(){if(!myUid){resetBadge();return;}var seen=getSeenMap(myUid),unread=0;myItems.forEach(function(d){unread+=hasCloud(d)?cloudUnread(d):(isUnread(d,seen)?1:0);});var badge=btn.querySelector('#pr-badge');badge.textContent=unread?String(unread):'';badge.style.display=unread?'inline-block':'none';btn.setAttribute('aria-label','問題回報'+(unread?'，'+unread+' 則未讀更新':''));}
+function updateBadge(){if(!myUid){resetBadge();return;}var seen=getSeenMap(myUid),unread=0;myItems.forEach(function(d){unread+=hasCloud(d)?cloudUnread(d):(isUnread(d,seen)?1:0);});var badge=btn.querySelector('#pr-badge');badge.textContent=unread?String(unread):'';badge.style.display=unread?'inline-block':'none';btn.setAttribute('aria-label','問題回報'+(unread?'，'+unread+' 則未讀更新':''));var tb=panel.querySelector('#pr-tab-badge');tb.textContent=unread?String(unread):'';tb.style.display=unread?'inline-block':'none';panel.querySelector('#pr-tab-my').setAttribute('aria-label','我的回報'+(unread?'，'+unread+' 則未讀更新':''));}
 function serverTs(){return firebase.firestore.FieldValue.serverTimestamp();}
 function fmtTime(ms){return ms?new Date(ms).toLocaleString('zh-TW'):'';}
 function convEntry(who,ms,text,role){var e=document.createElement('div');e.className='pr-conv-msg'+(role==='admin'?' admin':'');var w=document.createElement('div');w.className='pr-conv-who';w.textContent=who+(ms?'・'+fmtTime(ms):'');var b=document.createElement('div');b.textContent=text||'';e.appendChild(w);e.appendChild(b);return e;}
@@ -76,9 +169,13 @@ function renderMy(){
   shown.forEach(function(d){
     var parsed=parse(d.text),item=document.createElement('div');item.className='pr-my-item';item.setAttribute('data-report-id',d.id);
     var meta=document.createElement('div');meta.className='pr-my-meta';
-    meta.textContent=new Date(d.createdAt).toLocaleString('zh-TW')+'・'+parsed.type+'・'+(d.status||'待處理')+(d.fixVersion?'・修復版本 '+d.fixVersion:'')+(d.handledAt?'・處理 '+new Date(d.handledAt).toLocaleString('zh-TW'):'');
-    if(isUnread(d,seen)){var u=document.createElement('span');u.className='pr-unread';var n=hasCloud(d)?cloudUnread(d):1;u.textContent=' 未讀'+(n>1?' '+n:'');meta.appendChild(u);}
-    if(d.reopenRequested){var rp=document.createElement('span');rp.className='pr-unread';rp.textContent=' 已申請重新開啟';meta.appendChild(rp);}
+    // v37 回報資訊分行：時間/類型/狀態各一行
+    [['時間：'+new Date(d.createdAt).toLocaleString('zh-TW')],
+     ['類型：'+parsed.type],
+     ['狀態：'+(d.status||'待處理')+(d.fixVersion?'・修復版本 '+d.fixVersion:'')+(d.handledAt?'・處理 '+new Date(d.handledAt).toLocaleString('zh-TW'):'')]
+    ].forEach(function(x){var line=document.createElement('span');line.className='pr-meta-line';line.textContent=x[0];meta.appendChild(line);});
+    if(isUnread(d,seen)){var u=document.createElement('span');u.className='pr-meta-line pr-unread';var n=hasCloud(d)?cloudUnread(d):1;u.textContent='未讀'+(n>1?' '+n:'');meta.appendChild(u);}
+    if(d.reopenRequested){var rp=document.createElement('span');rp.className='pr-meta-line pr-unread';rp.textContent='已申請重新開啟';meta.appendChild(rp);}
     var body=document.createElement('div');body.textContent=parsed.body||'';
     item.appendChild(meta);item.appendChild(body);
     if(d.reply&&conv.id!==d.id){var rpv=document.createElement('div');rpv.className='pr-my-reply';rpv.textContent='管理員回覆：'+d.reply;item.appendChild(rpv);}
@@ -90,9 +187,9 @@ function renderMy(){
   });
   if(list.length>myShown){var more=document.createElement('button');more.type='button';more.id='pr-my-more';more.textContent='顯示更多（已顯示 '+myShown+' / '+list.length+' 筆）';more.onclick=function(){myShown+=20;renderMy();markSeen();updateBadge();};box.appendChild(more);}
   // 面板開啟且狀態實際顯示後，才清除狀態提醒（綁 statusSeq，舊裝置誤清會被 Rules 拒）
-  if(pendingFocusTa&&document.contains(pendingFocusTa)){pendingFocusTa.focus();try{pendingFocusTa.setSelectionRange(preservedSel[0],preservedSel[1]);}catch(e){}}
+  if(pendingFocusTa&&prTab==='my'&&document.contains(pendingFocusTa)){pendingFocusTa.focus();try{pendingFocusTa.setSelectionRange(preservedSel[0],preservedSel[1]);}catch(e){}}
   pendingFocusTa=null;preservedTa=null;preservedFocus=false;
-  if(!panel.hidden)shown.forEach(function(d){clearStatusUnread(d);});
+  if(!panel.hidden&&prTab==='my')shown.forEach(function(d){clearStatusUnread(d);});
 }
 function clearStatusUnread(d){
   if(!d.userStatusUnread)return;
@@ -146,7 +243,7 @@ function loadEarlier(id){
 }
 // 已讀：只推進到「自舊進度起連續實際顯示」的最大 seq；讀到最新才同批次歸零 userUnreadCount
 function markConvRead(){
-  if(!conv.id||panel.hidden||!myUid||conv.readsSeq===null)return;
+  if(!conv.id||panel.hidden||prTab!=='my'||!myUid||conv.readsSeq===null)return;
   var item=findItem(conv.id);if(!item)return;
   var latest=item.messageSeq||0;
   var shown={};conv.older.concat(conv.msgs).forEach(function(m){shown[m.seq]=true;});
@@ -237,7 +334,7 @@ function watchMy(){
       if(panel.hidden)mySortSeen=null;
       renderMy();
       if(sortFailed&&mainOk){var box=panel.querySelector('#pr-my-list');if(box){var warn=document.createElement('p');warn.className='pr-conv-note';warn.textContent='最近活動排序讀取失敗（可能缺索引），目前顯示已讀取的回報。';box.appendChild(warn);}}
-      if(!panel.hidden){markSeen();updateBadge();markConvRead();}
+      if(!panel.hidden&&prTab==='my'){markSeen();updateBadge();markConvRead();}else updateBadge();
     }
     var mainFailed=false;
     function collect(snap){var m={};snap.forEach(function(doc){var d=doc.data();delete d.adminNote;d.id=doc.id;m[doc.id]=d;});return m;}
@@ -250,19 +347,19 @@ function watchMy(){
   });
 }
 watchMy();
-window.addEventListener('online',function(){clearedStatus={};if(!panel.hidden){renderMy();markConvRead();}updateBadge();});
+window.addEventListener('online',function(){clearedStatus={};if(!panel.hidden){renderMy();if(prTab==='my')markConvRead();}updateBadge();});
 var savedOverflow=null;
 function setPanel(open){panel.hidden=!open;overlay.hidden=!open;btn.setAttribute('aria-expanded',open?'true':'false');document.body.classList.toggle('pr-open',open);
 if(open){if(savedOverflow===null){savedOverflow=document.documentElement.style.overflow;document.documentElement.style.overflow='hidden';}}
 else if(savedOverflow!==null){document.documentElement.style.overflow=savedOverflow;savedOverflow=null;}}
-function closePanel(){if(!panel.hidden)setPanel(false);}
-btn.onclick=function(){if(panel.hidden){setPanel(true);mySortSeen=null;renderMy();markSeen();updateBadge();markConvRead();}else closePanel();};
+function closePanel(){closeDropdown();if(!panel.hidden)setPanel(false);}
+btn.onclick=function(){if(panel.hidden){mySeenThisOpen=false;setPanel(true);setTab('new');renderMy();updateBadge();}else if(ddOpen){closeDropdown();sel.focus();}else closePanel();};
 panel.querySelector('#pr-cancel').onclick=closePanel;
 // 點外 / Esc 收合（電腦手機共用）：只隱藏面板，保留草稿與類型，不送出、不清除、不標已讀。
 // 用 capture 判斷，避免面板內按鈕重繪後 target 已脫離 DOM 而誤判為點外。
-overlay.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();closePanel();});
+overlay.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();if(ddOpen){closeDropdown();sel.focus();return;}closePanel();});
 ['wheel','touchmove'].forEach(function(ev){overlay.addEventListener(ev,function(e){e.preventDefault();},{passive:false});});
-document.addEventListener('keydown',function(e){if(panel.hidden||e.isComposing)return;var ae=document.activeElement;if(e.key!=='Escape'&&ae!==btn&&!panel.contains(ae)){e.preventDefault();e.stopPropagation();btn.focus();return;}if(e.key==='Escape'){closePanel();btn.focus();return;}if(e.key!=='Tab')return;var f=[btn].concat(Array.prototype.slice.call(panel.querySelectorAll('button:not(:disabled),select:not(:disabled),textarea:not(:disabled),input:not(:disabled),a[href]'))).filter(function(x){return x.offsetParent!==null;});if(!f.length)return;var i=f.indexOf(document.activeElement);if(e.shiftKey&&(i<=0)){e.preventDefault();f[f.length-1].focus();}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus();}});
+document.addEventListener('keydown',function(e){if(panel.hidden||e.isComposing)return;var ae=document.activeElement;if(e.key!=='Escape'&&ae!==btn&&!panel.contains(ae)){e.preventDefault();e.stopPropagation();btn.focus();return;}if(e.key==='Escape'){if(ddOpen){e.preventDefault();e.stopPropagation();closeDropdown();sel.focus();return;}closePanel();btn.focus();return;}if(e.key!=='Tab')return;var f=[btn].concat(Array.prototype.slice.call(panel.querySelectorAll('button:not(:disabled),select:not(:disabled),textarea:not(:disabled),input:not(:disabled),a[href]'))).filter(function(x){return x.offsetParent!==null;});if(!f.length)return;var i=f.indexOf(document.activeElement);if(e.shiftKey&&(i<=0)){e.preventDefault();f[f.length-1].focus();}else if(!e.shiftKey&&i===f.length-1){e.preventDefault();f[0].focus();}});
 var sending=false,memPending={};
 function newId(){return (window.crypto&&window.crypto.randomUUID)?window.crypto.randomUUID():'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,12);}
 // 待提交依 uid 隔離；localStorage 失敗時保留記憶體副本供同頁重試
@@ -270,14 +367,14 @@ function pkey(uid){return 'test:problemReport.pending.v2:'+uid;}
 function loadPending(uid){if(memPending[uid])return memPending[uid];try{var x=JSON.parse(localStorage.getItem(pkey(uid))||'null');if(x&&!Array.isArray(x)&&x.uid===uid)x=[x];if(Array.isArray(x)){x=x.filter(function(y){return y&&y.uid===uid;});memPending[uid]=x;return x;}}catch(e){}return [];}
 function savePending(x){var list=loadPending(x.uid).filter(function(y){return y.id!==x.id;});list.push(x);memPending[x.uid]=list;try{localStorage.setItem(pkey(x.uid),JSON.stringify(list));return true;}catch(e){return false;}}
 function clearPending(uid,id){var list=loadPending(uid).filter(function(y){return y.id!==id;});memPending[uid]=list;try{if(list.length)localStorage.setItem(pkey(uid),JSON.stringify(list));else localStorage.removeItem(pkey(uid));}catch(e){}}
-panel.querySelector('#pr-send').onclick=function(){var note=panel.querySelector('#pr-note'),text=panel.querySelector('#pr-text'),v=text.value.trim();if(sending)return;if(!sel.value){note.textContent='請先選擇問題類型。';sel.focus();return;}if(!v){note.textContent='請先填寫問題內容。';return;}
+panel.querySelector('#pr-send').onclick=function(){var note=panel.querySelector('#pr-note'),text=panel.querySelector('#pr-text'),v=text.value.trim();if(sending)return;if(!sel.value){note.textContent='請先選擇問題類型。';sel.focus();openDropdown();return;}if(!v){note.textContent='請先填寫問題內容。';return;}
 if(!window.firebase||!firebase.apps.length){note.textContent='登入系統載入中，請稍後再試。';return;}
 var user=firebase.auth().currentUser;if(!user){note.textContent='請先登入才能送出問題回報。';return;}
 // 同一筆未確認提交（同帳號、同類型、同原文）沿用原ID/原payload/原時間；encode含即時時間戳不得作為新筆判斷
 var pend=loadPending(user.uid).filter(function(y){return y.type===sel.value&&y.raw===v;})[0];
 if(!pend){var payload=window.__problemReport.encode(sel.value,v);if(payload.length>1000){note.textContent='內容太長（上限約700字），請縮短後再送，未送出。';return;}pend={id:newId(),uid:user.uid,type:sel.value,raw:v,payload:payload,createdAt:Date.now(),email:user.email,attempted:false};}
 var stored=savePending(pend);
-sending=true;panel.querySelector('#pr-send').disabled=true;text.disabled=true;sel.disabled=true;panel.querySelector('#pr-cancel').disabled=true;
+sending=true;closeDropdown();panel.querySelector('#pr-send').disabled=true;text.disabled=true;sel.disabled=true;panel.querySelector('#pr-cancel').disabled=true;
 var ref=firebase.firestore().collection('feedback-test').doc(user.uid+'-'+pend.id);
 function done(){clearPending(user.uid,pend.id);if(text.value.trim()===pend.raw)text.value='';note.textContent='已送出，謝謝回報！';}
 function fail(){note.textContent='送出失敗，請稍後再試（重試會沿用同一筆，不會重複）。'+(stored?'':'（本機儲存失敗，請勿關閉此頁再重試）');}

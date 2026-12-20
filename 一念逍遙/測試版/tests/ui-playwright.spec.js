@@ -830,6 +830,13 @@ test('v29 我的回報：未讀優先、分頁不誤標已讀、登出重設徽�
   await expect(page.locator('#pr-badge')).toHaveText('1');
   await expect(page.locator('#pr-btn')).toHaveAttribute('aria-label', /1 則未讀/);
   await page.click('#pr-btn');
+  // v37 預設新增回報分頁：未實際顯示我的回報前不標已讀，未讀數顯示於分頁
+  await expect(page.locator('#pr-tab-new')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#pr-pane-new')).toBeVisible();
+  await expect(page.locator('#pr-pane-my')).toBeHidden();
+  await expect(page.locator('#pr-tab-badge')).toHaveText('1');
+  await expect(page.locator('#pr-badge')).toHaveText('1');
+  await page.click('#pr-tab-my');
   // 未讀的最舊回報 r0 排第一且可見
   await expect(page.locator('.pr-my-item').first()).toHaveAttribute('data-report-id', 'r0');
   await expect(page.locator('.pr-my-item')).toHaveCount(20);
@@ -896,8 +903,13 @@ test('UI併入 問題回報面板：點外/再點按鈕/Esc收合、內部不誤
     // 內部點擊不誤觸收合（含會重繪的顯示更多）
     await page.click('#pr-panel h3');
     await page.click('#pr-text');
+    // v37 分頁切換保留新增草稿/類型，顯示更多重繪不誤觸收合
+    await page.click('#pr-tab-my');
     await page.click('#pr-my-more');
     await expect(page.locator('#pr-panel')).toBeVisible();
+    await page.click('#pr-tab-new');
+    await expect(page.locator('#pr-text')).toHaveValue('草稿不要消失');
+    await expect(page.locator('#pr-type')).toHaveValue('帳號或登入問題');
     const seenBefore = await page.evaluate(() => localStorage.getItem('test:problemReport.seen.v2:u-ui'));
     // 點外收合：草稿/類型保留、不送出、不清除、不多標已讀
     await expect(page.locator('#pr-overlay')).toBeVisible();
@@ -926,7 +938,7 @@ test('UI併入 問題回報面板：點外/再點按鈕/Esc收合、內部不誤
   }
 });
 
-test('UI併入 三角形紅色（亮#B91C1C/暗#F87171）、版本徽章在標題下方金色完整、收合按鈕40x40置中對齊', async ({ page }) => {
+test('UI併入 三角形紅色（亮#B91C1C/暗#F87171）、版本徽章在標題下方金色完整、v37電腦側欄永久展開無收合箭頭899/900邊界', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   for (const [theme, rgb] of [['light', 'rgb(185, 28, 28)'], ['dark', 'rgb(248, 113, 113)']]) {
     await page.goto(BASE);
@@ -943,21 +955,34 @@ test('UI併入 三角形紅色（亮#B91C1C/暗#F87171）、版本徽章在標�
       const badge = brand.querySelector('.test-badge');
       const range = document.createRange();
       range.selectNodeContents(brand.firstChild);
-      const btn = document.getElementById('btn-collapse');
-      const cs = getComputedStyle(btn);
-      const bb = btn.getBoundingClientRect(), sb = document.getElementById('sidebar').getBoundingClientRect();
+      const sb = document.getElementById('sidebar').getBoundingClientRect();
       return { titleBottom: range.getBoundingClientRect().bottom, badgeTop: badge.getBoundingClientRect().top,
         badgeText: badge.textContent.trim(), badgeColor: getComputedStyle(badge).color, brandColor: getComputedStyle(brand).color,
-        w: bb.width, h: bb.height, display: cs.display, align: cs.alignItems, justify: cs.justifyContent,
-        rightGap: sb.right - bb.right, topGap: bb.top - sb.top };
+        collapseCount: document.querySelectorAll('#btn-collapse,.btn-collapse').length,
+        sidebarLeft: sb.left, sidebarWidth: sb.width,
+        menuDisplay: getComputedStyle(document.getElementById('btn-menu')).display };
     });
     expect(m.badgeTop).toBeGreaterThanOrEqual(m.titleBottom - 1);
     expect(m.badgeText).toMatch(/^測試版 v\d+$/);
     expect(m.badgeColor).toBe(m.brandColor); // 與金色標題同色
-    expect(m.w).toBe(40); expect(m.h).toBe(40);
-    expect(m.display).toBe('flex'); expect(m.align).toBe('center'); expect(m.justify).toBe('center');
-    expect(Math.round(m.rightGap)).toBe(12); expect(Math.round(m.topGap)).toBe(12);
+    expect(m.collapseCount).toBe(0);
+    expect(m.sidebarLeft).toBe(0); expect(m.sidebarWidth).toBe(220);
+    expect(m.menuDisplay).toBe('none');
   }
+  // 舊 collapsed 值載入即展開；899 手機漢堡、900 電腦永久展開
+  await page.goto(BASE);
+  await page.evaluate(() => localStorage.setItem('shuaguai.sidebar.v1', 'collapsed'));
+  await page.setViewportSize({ width: 900, height: 800 });
+  await page.reload();
+  await expect(page.locator('#btn-collapse')).toHaveCount(0);
+  await expect(page.locator('#btn-menu')).toBeHidden();
+  expect(await page.locator('#sidebar').evaluate(el => el.getBoundingClientRect().left)).toBe(0);
+  expect(await page.evaluate(() => document.body.classList.contains('side-collapsed'))).toBe(false);
+  await page.setViewportSize({ width: 899, height: 800 });
+  await expect(page.locator('#btn-menu')).toBeVisible();
+  await expect.poll(() => page.locator('#sidebar').evaluate(el => el.getBoundingClientRect().right)).toBeLessThanOrEqual(1);
+  await page.click('#btn-menu');
+  await expect(page.locator('#sidebar')).toHaveClass(/open/);
 });
 
 test('UI併入 手機側欄：左緣右滑開、左滑關、遮罩關、漢堡保留、防垂直/中段/滑桿/輸入/橫滑表格誤觸；桌面不變', async ({ page }) => {
@@ -1043,9 +1068,36 @@ test('v31 問題類型七項預設請選擇、未選不得送出、透明遮罩�
     await expect(page.locator('#pr-type')).toHaveClass(/pr-select/);
     const style = await page.locator('#pr-type').evaluate(el => { const c = getComputedStyle(el); return { radius: c.borderRadius, appearance: c.appearance, cursor: c.cursor }; });
     expect(style.radius).toBe('10px'); expect(style.appearance).toBe('none'); expect(style.cursor).toBe('pointer');
+    // v37 共用下拉展開：提示不可選、七分類、鍵盤/點選、Esc與外部點擊只關下拉
+    await page.click('#pr-type');
+    await expect(page.locator('#pr-type-list')).toBeVisible();
+    await expect(page.locator('#pr-type')).toHaveAttribute('aria-expanded', 'true');
+    const ddOpts = await page.locator('#pr-type-list .pr-option').allTextContents();
+    expect(ddOpts).toEqual(['請選擇問題類型','計算結果錯誤','資料或數值錯誤','儲存或同步異常','畫面或操作問題','帳號或登入問題','功能建議','其他問題']);
+    await expect(page.locator('#pr-type-list .pr-option').first()).toHaveAttribute('aria-disabled', 'true');
+    await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');
+    await expect(page.locator('#pr-type')).toHaveAttribute('aria-activedescendant', 'pr-type-opt-2');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#pr-type-list')).toBeHidden();
+    await expect(page.locator('#pr-panel')).toBeVisible();
+    await expect(page.locator('#pr-type')).toHaveValue('');
+    await page.click('#pr-type');
+    await page.locator('#pr-type-opt-3').click();
+    await expect(page.locator('#pr-type')).toHaveValue('畫面或操作問題');
+    await expect(page.locator('#pr-type-list')).toBeHidden();
+    await page.click('#pr-type');
+    await expect(page.locator('#pr-type-list')).toBeVisible();
+    await page.mouse.click(20, 20);
+    await expect(page.locator('#pr-type-list')).toBeHidden();
+    await expect(page.locator('#pr-panel')).toBeVisible();
+    await page.selectOption('#pr-type', '');
     await page.fill('#pr-text', '未選類型草稿');
     await page.click('#pr-send');
     await expect(page.locator('#pr-note')).toHaveText('請先選擇問題類型。');
+    await expect(page.locator('#pr-panel')).toBeVisible();
+    await expect(page.locator('#pr-type-list')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#pr-type-list')).toBeHidden();
     await expect(page.locator('#pr-panel')).toBeVisible();
     // 點背景第一張工具卡位置：只關閉，不跳轉、不觸發連結
     const card = page.locator('.list a.tool').first();
@@ -1163,6 +1215,15 @@ test('v33 回報開啟禁側欄手勢/背景捲動/鍵盤；568x320面板不裁�
   const box = await page.locator('#pr-panel').boundingBox();
   expect(box.y).toBeGreaterThanOrEqual(8);
   expect(box.y + box.height).toBeLessThanOrEqual(320);
+  await page.click('#pr-type');
+  await expect(page.locator('#pr-type-list')).toBeVisible();
+  const dd = await page.locator('#pr-type-list').boundingBox();
+  expect(dd.y).toBeGreaterThanOrEqual(0);
+  expect(dd.y + dd.height).toBeLessThanOrEqual(320);
+  expect(dd.x).toBeGreaterThanOrEqual(0);
+  expect(dd.x + dd.width).toBeLessThanOrEqual(568);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pr-panel')).toBeVisible();
 });
 
 test('v33 舊分類登入問題映射帳號或登入問題、管理篩選僅七項', async ({ page }) => {
@@ -1239,7 +1300,11 @@ test('v34 使用者對話：雲端未讀徽章、歷史合併、展開已讀歸�
   await page.goto(BASE);
   await expect(page.locator('#pr-badge')).toHaveText('3'); // userUnreadCount 2 + 狀態提醒 1
   await page.click('#pr-btn');
+  await expect(page.locator('#pr-tab-badge')).toHaveText('3');
+  expect(await page.evaluate(() => window.__calls.filter(c => c.kind === 'update' && c.data.userStatusUnread === false).length)).toBe(0);
+  await page.click('#pr-tab-my');
   await expect(page.locator('.pr-my-item')).toContainText('未讀 3');
+  await expect(page.locator('.pr-my-item .pr-meta-line').first()).toContainText('時間：');
   // 狀態實際顯示後清除提醒（綁 statusSeq）
   await expect.poll(() => page.evaluate(() => window.__calls.filter(c => c.kind === 'update' && c.data.userStatusUnread === false && c.data.userStatusReadSeq === 1).length)).toBe(1);
   await page.click('.pr-conv-toggle');
@@ -1292,6 +1357,7 @@ test('v34 對話未啟用降級：展開與送訊息顯示等待Rules部署、�
   });
   await page.goto(BASE);
   await page.click('#pr-btn');
+  await page.click('#pr-tab-my');
   await page.click('.pr-conv-toggle');
   await expect(page.locator('.pr-conv')).toContainText('舊回報內容');
   await expect(page.locator('.pr-conv')).toContainText('雙向對話尚未啟用（等待 Rules 部署）');
@@ -1393,6 +1459,7 @@ test('v35 舊Rules我的回報：sortAt缺索引失敗仍顯示主查詢紀錄�
   });
   await page.goto(BASE);
   await page.click('#pr-btn');
+  await page.click('#pr-tab-my');
   await expect(page.locator('.pr-my-item')).toContainText('111');
   await expect(page.locator('#pr-my-list')).not.toContainText('目前沒有回報紀錄');
   // 雙路皆失敗：必須顯示讀取失敗，不得誤報沒有紀錄
@@ -1420,7 +1487,7 @@ test('v35修正 使用者：messageSeq=0未讀歸零、草稿依report隔離切�
     const mock = { apps: [{}], auth: () => ({ currentUser: { email: 'a@example.test', uid: 'u35s' }, onAuthStateChanged: cb => { cb({ email: 'a@example.test', uid: 'u35s' }); return () => {}; } }), firestore };
     Object.defineProperty(window, 'firebase', { value: mock, writable: false, configurable: true });
   });
-  await page.goto(BASE); await page.click('#pr-btn');
+  await page.goto(BASE); await page.click('#pr-btn'); await page.click('#pr-tab-my');
   const r1 = page.locator('.pr-my-item[data-report-id="s1"]'), r2 = page.locator('.pr-my-item[data-report-id="s2"]');
   await r1.locator('.pr-conv-toggle').click();
   await expect.poll(() => page.evaluate(() => window.__calls.filter(c => c.kind === 'batch-update' && c.path === 'feedback-test/s1' && c.data.userUnreadCount === 0).length)).toBe(1);
@@ -1437,10 +1504,15 @@ test('v35修正 管理員：messageSeq=0未讀歸零、草稿隔離/非當前送
     const items = [
       { id: 'a1', text: '首筆', createdAt: 2000, email: 'a@example.test', status: '待處理', messageSeq: 0, userUnreadCount: 0, adminUnreadCount: 1, statusSeq: 0, userStatusUnread: false, adminNote: '舊備註一' },
       { id: 'a2', text: '第二筆', createdAt: 1000, email: 'a@example.test', status: '待處理', messageSeq: 0, userUnreadCount: 0, adminUnreadCount: 1, statusSeq: 0, userStatusUnread: false, adminNote: '舊備註二' },
+      { id: 'a3', text: '第三筆', createdAt: 500, email: 'a@example.test', status: '待處理', messageSeq: 0, userUnreadCount: 0, adminUnreadCount: 0, statusSeq: 0, userStatusUnread: false },
     ];
-    const priv = { a1: '', a2: '新備註二' };
+    const priv = { a1: '', a2: '新備註二', a3: '備註三' };
+    window.__noteFailOnce = true;
     window.__calls = []; window.__release = null;
-    const subDoc = path => ({ path, get: () => Promise.resolve({ exists: true, data: () => path.endsWith('admin/private') ? { adminNote: priv[path.split('/')[1]], updatedAt: 1 } : { lastReadSeq: 0 } }) });
+    const subDoc = path => ({ path, get: () => {
+      if (path === 'feedback-test/a3/admin/private' && window.__noteFailOnce) { window.__noteFailOnce = false; const e = new Error('net'); e.code = 'unavailable'; return Promise.reject(e); }
+      return Promise.resolve({ exists: true, data: () => path.endsWith('admin/private') ? { adminNote: priv[path.split('/')[1]], updatedAt: 1 } : { lastReadSeq: 0 } });
+    } });
     const docRef = id => ({ path: 'feedback-test/' + id,
       update: u => { window.__calls.push({ kind: 'update', path: 'feedback-test/' + id, data: u }); return Promise.resolve(); },
       delete: () => Promise.resolve(),
@@ -1479,4 +1551,15 @@ test('v35修正 管理員：messageSeq=0未讀歸零、草稿隔離/非當前送
   await expect.poll(() => page.evaluate(() => window.__calls.filter(c => c.kind === 'batch-set' && c.path === 'feedback-test/a1/admin/private').length)).toBeGreaterThan(0);
   const saved = await page.evaluate(() => window.__calls.filter(c => c.kind === 'batch-set' && c.path === 'feedback-test/a1/admin/private').pop());
   expect(saved.data.adminNote).toContain('舊備註一');
+  // v37 私人備註讀取失敗：禁止儲存覆蓋、明確提示；重試成功才恢復；回報資訊分行
+  const r3 = page.locator('.pr-row[data-report-id="a3"]');
+  await expect(r3.locator('.pr-meta-line')).toHaveCount(5);
+  await expect(r3.locator('.pr-meta-line').first()).toContainText('回報者：');
+  await expect(r3.locator('input[aria-label="管理員私人備註"]')).toBeDisabled();
+  await expect(r3.getByRole('button', { name: '儲存處理狀態' })).toBeDisabled();
+  await expect(r3).toContainText('私人備註讀取失敗，已禁止儲存以免覆蓋既有備註');
+  await r3.getByRole('button', { name: '重新讀取私人備註' }).click();
+  await expect(r3.locator('input[aria-label="管理員私人備註"]')).toHaveValue('備註三');
+  await expect(r3.locator('input[aria-label="管理員私人備註"]')).toBeEnabled();
+  await expect(r3.getByRole('button', { name: '儲存處理狀態' })).toBeEnabled();
 });

@@ -3,14 +3,12 @@
 function isMobile(){return window.innerWidth<900;}
 function setOpen(open){s.classList.toggle("open",open);d.classList.toggle("show",open);b.setAttribute("aria-expanded",open?"true":"false");}
 function close(){setOpen(false);}
-try{if(__store.getItem("shuaguai.sidebar.v1")==="collapsed")document.body.classList.add("side-collapsed");}catch(e){}
+/* v37 電腦版側欄永久展開：忽略舊 shuaguai.sidebar.v1 收合值，不讀不寫 */
+document.body.classList.remove("side-collapsed");
 b.setAttribute("aria-expanded","false");b.setAttribute("aria-controls","sidebar");
 b.addEventListener("click",function(){
-  if(!isMobile()){document.body.classList.remove("side-collapsed");try{__store.setItem("shuaguai.sidebar.v1","open");}catch(e){}}
-  else setOpen(!s.classList.contains("open"));
+  if(isMobile())setOpen(!s.classList.contains("open"));
 });
-var cb=document.getElementById("btn-collapse");
-if(cb)cb.addEventListener("click",function(){document.body.classList.add("side-collapsed");try{__store.setItem("shuaguai.sidebar.v1","collapsed");}catch(e){}});
 d.addEventListener("click",close);
 s.querySelectorAll("a").forEach(function(a){a.addEventListener("click",close);});
 /* 手機側欄手勢（<900px，桌面不變）：左緣右滑開、開啟時左滑關、遮罩點按關（上方 click）。

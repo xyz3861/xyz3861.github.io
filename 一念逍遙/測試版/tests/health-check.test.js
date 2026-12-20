@@ -17,7 +17,7 @@ for (const [rel, s] of Object.entries(src)) {
   t(rel + ' JS語法', ok);
   const ids = [...s.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
   t(rel + ' 無重複id', new Set(ids).size === ids.length);
-  t(rel + ' 共用CSS快取版本統一', s.includes('common.css?v=20261219y'));
+  t(rel + ' 共用CSS快取版本統一', s.includes('common.css?v=20261220h'));
   t(rel + ' 無Storage.prototype覆寫', !s.includes('Storage.prototype'));
   t(rel + ' 無eval/document.write', !/eval\(|document\.write/.test(s));
   // 測試版資料隔離：不得出現正式集合寫入（users/ 需排除 users-test）
@@ -100,7 +100,7 @@ t('問題回報透明遮罩阻擋背景', pr.includes('pr-overlay')&&pr.includes
 t('問題回報下拉共用樣式', css.includes('.pr-select,.pr-filters select')&&css.includes('color-scheme:dark')&&pr.includes('class="pr-select"'));
 t('問題回報防重複', pr.includes('randomUUID')&&pr.includes('pending')&&pr.includes('sending'));
 t('問題回報不收集方案', !pr.includes('presets')&&pr.includes('不會附帶方案內容'));
-for(const rel of Object.keys(formalHref)) t(rel+' 問題回報載入', src[rel].includes('problem-report.js?v=20261220g'));
+for(const rel of Object.keys(formalHref)) t(rel+' 問題回報載入', src[rel].includes('problem-report.js?v=20261220h'));
 t('對話輸入重繪保留節點與焦點', pr.includes('preservedTa')&&pr.includes('pendingFocusTa.focus()'));
 t('管理員對話輸入重繪保留節點與焦點', src['管理員/接收的回饋/index.html'].includes('preservedTa')&&src['管理員/接收的回饋/index.html'].includes('pendingFocusTa.focus()'));
 t('管理改名', src['管理員/接收的回饋/index.html'].includes('問題回報管理')&&src['管理員/index.html'].includes('返回正式版'));
@@ -119,7 +119,7 @@ t('v28管理統一風格手機', css.includes('.pr-filters')&&css.includes('.pr-
 t('v28私人備註失敗提示重試', adminPage.includes('重新讀取私人備註')&&adminPage.includes('已禁止儲存以免覆蓋'));
 
 // v34 雙向對話：完整欄位+降級、展開訂閱、雲端未讀、已讀連續推進、冪等/衝突重試、管理員墓碑刪除
-t('v36版本', fs.readFileSync(path.join(BASE,'shared/version.js'),'utf8').includes("var V='v36'"));
+t('v37版本', fs.readFileSync(path.join(BASE,'shared/version.js'),'utf8').includes("var V='v37'"));
 t('v34新回報完整欄位與fallback', ['sortAt:serverTs()','messageSeq:0','userUnreadCount:0','adminUnreadCount:1','statusSeq:0','userStatusUnread:false',"err.code==='permission-denied'"].every(x=>pr.includes(x)));
 t('v34對話展開訂閱50分頁', pr.includes("orderBy('seq','desc').limit(51)")&&pr.includes('顯示更早訊息')&&pr.includes("where('seq','<',minSeq)"));
 t('v34歷史合併原始舊回覆訊息', pr.includes("convEntry('使用者',d.createdAt")&&pr.includes("convEntry('管理員',d.replyAt")&&adminPage.includes("convEntry('使用者',d.createdAt"));
@@ -164,6 +164,32 @@ const shardRun=mode=>spawnSync('bash',['-c',shardStub],{env:{...process.env,MODE
 t('v36 check_shards異常情境', shardFn.length>0&&shardRun('normal')===0&&shardRun('fail-dialogue')!==0&&shardRun('empty-dialogue')!==0&&shardRun('zero-dialogue')!==0&&shardRun('fail-total')!==0);
 t('v36報告目錄掃描排除', /function walk[\s\S]{0,200}startsWith\('test-results'\)[\s\S]{0,80}startsWith\('playwright-report'\)/.test(fs.readFileSync(__filename,'utf8'))&&fs.readFileSync(path.join(BASE,'tests/cache-version.test.js'),'utf8').includes("e.name.startsWith('test-results')")&&fs.readFileSync(path.join(BASE,'tests/cache-version.test.js'),'utf8').includes("e.name.startsWith('playwright-report')"));
 t('v36 Emulator五種port隔離', run36.includes('check_ports')&&['firebase.json','firebase-dialogue.json'].every(f=>{const e=JSON.parse(fs.readFileSync(path.join(BASE,'tests/emulator',f),'utf8')).emulators;return e.hub.port===14400&&e.logging.port===14500&&e.firestore.websocketPort===19200;}));
+
+// v37 介面優化：共用下拉展開/側欄永久展開/OG/管理員整理/分頁
+const sidebar37=fs.readFileSync(path.join(BASE,'shared/sidebar.js'),'utf8');
+t('v37電腦側欄無收合按鈕且忽略舊值', Object.values(src).every(x=>!x.includes('btn-collapse'))&&!css.includes('btn-collapse')&&!css.includes('side-collapsed')&&sidebar37.includes('忽略舊 shuaguai.sidebar.v1')&&!sidebar37.includes('setItem("shuaguai.sidebar.v1"')&&sidebar37.includes('EDGE=56')&&sidebar37.includes('suppressClick'));
+t('v37問題類型共用下拉展開', pr.includes('pr-listbox')&&pr.includes("aria-haspopup=\"listbox\"")&&pr.includes('aria-activedescendant')&&css.includes('.pr-listbox{')&&css.includes('.pr-option[aria-selected="true"]')&&pr.includes("phEl.setAttribute('aria-disabled','true')"));
+t('v37下拉Esc與外部點擊優先', pr.includes('if(ddOpen){e.preventDefault();e.stopPropagation();closeDropdown();sel.focus();return;}')&&pr.includes('if(ddOpen){closeDropdown();sel.focus();return;}closePanel();'));
+t('v37新增我的回報分頁預設新增未讀數', pr.includes('id="pr-tab-new"')&&pr.includes('id="pr-tab-my"')&&pr.includes('id="pr-tab-badge"')&&pr.includes("setTab('new')")&&pr.includes("prTab==='my'"));
+t('v37回報資訊分行使用者管理員', pr.includes('pr-meta-line')&&adminPage.includes('pr-meta-line')&&adminPage.includes('回報者：')&&pr.includes('時間：'));
+const ogPages={'index.html':'','刷怪計算機/index.html':'刷怪計算機/','萬妖果計算機/index.html':'萬妖果計算機/','星痕計算機/index.html':'星痕計算機/','寵物計算機/index.html':'寵物計算機/'};
+const ogTitles=new Set(),ogDescs=new Set();
+for(const [rel,sub] of Object.entries(ogPages)){
+  const x=src[rel];
+  const title=(x.match(/<title>([^<]*)<\/title>/)||[])[1];
+  const desc=(x.match(/<meta name="description" content="([^"]*)">/)||[])[1];
+  const ogt=(x.match(/<meta property="og:title" content="([^"]*)">/)||[])[1];
+  const ogd=(x.match(/<meta property="og:description" content="([^"]*)">/)||[])[1];
+  const ogu=(x.match(/<meta property="og:url" content="([^"]*)">/)||[])[1];
+  ogTitles.add(ogt);ogDescs.add(ogd);
+  t(rel+' v37 OG靜態正確', !!title&&title.includes('測試版')&&ogt===title&&ogd===desc&&desc.includes('測試版')&&decodeURIComponent(ogu)==='https://xyz3861.github.io/一念逍遙/測試版/'+sub);
+}
+t('v37 OG五頁文案互異', ogTitles.size===5&&ogDescs.size===5);
+for(const rel of ['管理員/index.html','管理員/公告設定/index.html','管理員/接收的回饋/index.html']){
+  t(rel+' v37管理員無誤導預覽', !src[rel].includes('og:')&&src[rel].includes('noindex,nofollow')&&!src[rel].includes('一念逍遙計算機目錄'));
+}
+t('v37管理員欄位統一去重複', src['管理員/公告設定/index.html'].includes('class="pr-field" id="announce-input"')&&src['管理員/公告設定/index.html'].includes('class="pr-btn" id="btn-announce-publish"')&&!src['管理員/公告設定/index.html'].includes('<h2>公告管理</h2>')&&css.includes('.announce-edit textarea.pr-field'));
+t('v37私人備註失敗禁止儲存重試', adminPage.includes('save.disabled=!ns.loaded||ns.failed')&&adminPage.includes('重新讀取私人備註')&&adminPage.includes('ns.conflict'));
 
 console.log(`通過 ${pass} / 失敗 ${fail} / 總計 ${pass + fail}`);
 if (failures.length) console.log('失敗項目:\n- ' + failures.join('\n- '));

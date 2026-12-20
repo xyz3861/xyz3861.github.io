@@ -122,7 +122,8 @@ t('CSS 無固定全綠提示', !/\.preset-notice,#preset-notice\{color:#14713F\}
 // ---- UI併入：徽章/收合按鈕/側欄手勢/問題回報收合與三角形顏色（靜態定義）----
 t('CSS 徽章在標題下方（brand 直向排列）', /\.sidebar \.brand\{display:flex;flex-direction:column/.test(css));
 t('CSS 徽章金色完整不換行', /\.test-badge\{[^}]*white-space:nowrap[^}]*color:var\(--gold\)/.test(css));
-t('CSS 收合按鈕40x40共用置中', /\.sidebar \.btn-collapse\{position:absolute;top:12px;right:11px;[^}]*width:40px;height:40px[^}]*display:flex;align-items:center;justify-content:center/.test(css));
+t('v37 CSS無收合按鈕/收合樣式', !css.includes('btn-collapse')&&!css.includes('side-collapsed'));
+t('v37 CSS共用下拉展開清單', css.includes('.pr-listbox{')&&css.includes('.pr-option.active')&&css.includes('min-height:40px'));
 t('CSS 遮罩淡入淡出', css.includes('.side-backdrop.show{opacity:1;visibility:visible') && css.includes('transition:opacity .22s'));
 t('CSS 手機防返回手勢與垂直捲動', css.includes('overscroll-behavior-x:none') && css.includes('touch-action:pan-y'));
 const sidebarJs = fs.readFileSync(path.join(BASE, 'shared/sidebar.js'), 'utf8');

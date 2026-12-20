@@ -4,9 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="一念逍遙計算機目錄：刷怪計算機、萬妖果計算機、星痕計算機、寵物計算機。">
+<meta name="description" content="一念逍遙計算機測試版目錄：刷怪、萬妖果、星痕、寵物四個計算機，功能先行驗證中。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="一念逍遙計算機（測試版）">
+<meta property="og:description" content="一念逍遙計算機測試版目錄：刷怪、萬妖果、星痕、寵物四個計算機，功能先行驗證中。">
+<meta property="og:url" content="https://xyz3861.github.io/%E4%B8%80%E5%BF%B5%E9%80%8D%E9%81%99/%E6%B8%AC%E8%A9%A6%E7%89%88/">
 <link rel="icon" href="data:,">
-<title>一念逍遙計算機</title>
+<title>一念逍遙計算機（測試版）</title>
 <script>
 /* 舊刷怪分享連結（#s=…）自動轉到刷怪計算機新位置 */
 if (/^#s=/.test(location.hash)) {
@@ -86,10 +90,8 @@ button{font:inherit;color:inherit}
 .card h2{font-family:"Songti TC","PMingLiU","Noto Serif TC",serif;font-size:1.12rem;font-weight:900;margin:0 0 10px}
 .card[hidden]{display:none}
 
-.btn-collapse{position:absolute;top:14px;right:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--muted);border-radius:8px;width:32px;height:32px;cursor:pointer;line-height:1;font-size:.9rem}
 @media (min-width:900px){
 }
-@media (max-width:899px){.btn-collapse{display:none}}
 @media (min-width:600px) and (max-width:899px){body{padding-left:72px}}
 @media (min-width:900px){.wrap{max-width:880px;padding:0 28px 28px}}
 
@@ -172,7 +174,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 /* sync status icon */
 </style>
-<link rel="stylesheet" href="shared/common.css?v=20261219y">
+<link rel="stylesheet" href="shared/common.css?v=20261220h">
 <script src="shared/theme-init.js?v=20261219l"></script>
 <link rel="stylesheet" href="../bg.css"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
 (function(){
@@ -292,7 +294,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 <body>
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
-<nav class="sidebar" id="sidebar"><div class="brand">一念逍遙 <span class="test-badge">測試版</span></div><button type="button" class="btn-collapse" id="btn-collapse" aria-label="收合側欄">◀</button><a href="" class="active">目錄</a><a href="刷怪計算機/" class="sub">刷怪計算機</a><a href="萬妖果計算機/" class="sub">萬妖果計算機</a><a href="星痕計算機/" class="sub">星痕計算機</a><a href="寵物計算機/" class="sub">寵物計算機</a><a href="管理員/" class="admin-only" hidden>管理員</a><a href="管理員/公告設定/" class="sub admin-only" hidden>公告設定</a><a href="管理員/接收的回饋/" class="sub admin-only" hidden>問題回報管理</a><a href="../" class="sub admin-only" target="_blank" rel="noopener" hidden>返回正式版 ↗</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
+<nav class="sidebar" id="sidebar"><div class="brand">一念逍遙 <span class="test-badge">測試版</span></div><a href="" class="active">目錄</a><a href="刷怪計算機/" class="sub">刷怪計算機</a><a href="萬妖果計算機/" class="sub">萬妖果計算機</a><a href="星痕計算機/" class="sub">星痕計算機</a><a href="寵物計算機/" class="sub">寵物計算機</a><a href="管理員/" class="admin-only" hidden>管理員</a><a href="管理員/公告設定/" class="sub admin-only" hidden>公告設定</a><a href="管理員/接收的回饋/" class="sub admin-only" hidden>問題回報管理</a><a href="../" class="sub admin-only" target="_blank" rel="noopener" hidden>返回正式版 ↗</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
 <script src="shared/menu-order.js?v=20261219l"></script>
 
 
@@ -353,7 +355,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 })();
 </script>
 
-<script src="shared/version.js?v=20261220c"></script><script src="shared/sidebar.js?v=20261219z"></script>
+<script src="shared/version.js?v=20261220h"></script><script src="shared/sidebar.js?v=20261220h"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -483,5 +485,5 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 (function(){function apply(u){var c='';try{c=__store.getItem('shuaguai.authEmail.v1')||'';}catch(e){}var owner=!!((u&&u.email==='jerry10655156@gmail.com')||(!u&&c==='jerry10655156@gmail.com'));}
 function init(){if(!window.firebase||!firebase.apps.length){setTimeout(init,400);return;}firebase.auth().onAuthStateChanged(apply);}apply(null);init();})();
 </script>
-<script src="shared/problem-report.js?v=20261220g"></script></body>
+<script src="shared/problem-report.js?v=20261220h"></script></body>
 </html>

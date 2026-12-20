@@ -4,9 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="寵物計算機：填三隻靈獸目前與目標的血脈、三靈等級和背包數量，全部重置後算出精魄還剩或還缺多少。">
+<meta name="description" content="測試版寵物計算機：填三隻靈獸目前與目標的血脈、三靈等級和背包數量，全部重置後算出精魄還剩或還缺多少。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="寵物計算機（測試版）｜一念逍遙">
+<meta property="og:description" content="測試版寵物計算機：填三隻靈獸目前與目標的血脈、三靈等級和背包數量，全部重置後算出精魄還剩或還缺多少。">
+<meta property="og:url" content="https://xyz3861.github.io/%E4%B8%80%E5%BF%B5%E9%80%8D%E9%81%99/%E6%B8%AC%E8%A9%A6%E7%89%88/%E5%AF%B5%E7%89%A9%E8%A8%88%E7%AE%97%E6%A9%9F/">
 <link rel="icon" href="data:,">
-<title>寵物計算機</title>
+<title>寵物計算機（測試版）｜一念逍遙</title>
 <style>
 :root{
   color-scheme:light dark;
@@ -109,10 +113,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .announce-edit button{border:1px solid var(--line);background:var(--surface-2);color:var(--accent);border-radius:10px;font-weight:700;font-size:.9rem;cursor:pointer;padding:8px 14px;min-height:2.5rem}
 .announce-edit .notice{color:var(--muted);font-size:.85rem;margin:8px 0 0}
 
-.btn-collapse{position:absolute;top:14px;right:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--muted);border-radius:8px;width:32px;height:32px;cursor:pointer;line-height:1;font-size:.9rem}
 @media (min-width:900px){
 }
-@media (max-width:899px){.btn-collapse{display:none}}
 @media (min-width:600px) and (max-width:899px){body{padding-left:72px}}
 
 /* 儲存方案與同步 */
@@ -223,7 +225,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 /* sync status icon */
 </style>
-<link rel="stylesheet" href="../shared/common.css?v=20261219y">
+<link rel="stylesheet" href="../shared/common.css?v=20261220h">
 <script src="../shared/theme-init.js?v=20261219l"></script>
 <script src="../shared/preset-compare.js?v=20261219l"></script>
 <script src="../shared/preset-notice.js?v=20261219l"></script><script src="../shared/preset-tx.js?v=20261219l"></script>
@@ -338,7 +340,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   var __lockTimer=null, __lockUid=null, __prevDisabled=[], __lockObs=null;
   function __lockEls(){
     return Array.prototype.slice.call(document.querySelectorAll('input,select,textarea,button')).filter(function(el){
-      if(el.id==='btn-head-login'||el.id==='btn-head-logout'||el.id==='btn-menu'||el.id==='btn-collapse'||el.id==='btn-theme'||el.id==='announce-close')return false;
+      if(el.id==='btn-head-login'||el.id==='btn-head-logout'||el.id==='btn-menu'||el.id==='btn-theme'||el.id==='announce-close')return false;
       if(el.closest&&el.closest('.sidebar'))return false;
       if(el.id==='cloud-lock-retry'||el.id==='cloud-lock-offline')return false;
       return true;
@@ -417,7 +419,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 <body>
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
-<nav class="sidebar" id="sidebar"><div class="brand">一念逍遙 <span class="test-badge">測試版</span></div><button type="button" class="btn-collapse" id="btn-collapse" aria-label="收合側欄">◀</button><a href="../">目錄</a><a href="../刷怪計算機/" class="sub">刷怪計算機</a><a href="../萬妖果計算機/" class="sub">萬妖果計算機</a><a href="../星痕計算機/" class="sub">星痕計算機</a><a href="../寵物計算機/" class="sub active">寵物計算機</a><a href="../管理員/" class="admin-only" hidden>管理員</a><a href="../管理員/公告設定/" class="sub admin-only" hidden>公告設定</a><a href="../管理員/接收的回饋/" class="sub admin-only" hidden>問題回報管理</a><a href="../../" class="sub admin-only" target="_blank" rel="noopener" hidden>返回正式版 ↗</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
+<nav class="sidebar" id="sidebar"><div class="brand">一念逍遙 <span class="test-badge">測試版</span></div><a href="../">目錄</a><a href="../刷怪計算機/" class="sub">刷怪計算機</a><a href="../萬妖果計算機/" class="sub">萬妖果計算機</a><a href="../星痕計算機/" class="sub">星痕計算機</a><a href="../寵物計算機/" class="sub active">寵物計算機</a><a href="../管理員/" class="admin-only" hidden>管理員</a><a href="../管理員/公告設定/" class="sub admin-only" hidden>公告設定</a><a href="../管理員/接收的回饋/" class="sub admin-only" hidden>問題回報管理</a><a href="../../" class="sub admin-only" target="_blank" rel="noopener" hidden>返回正式版 ↗</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
 <script src="../shared/menu-order.js?v=20261219l"></script>
 
 <div class="wrap">
@@ -603,7 +605,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 })();
 </script>
 
-<script src="../shared/version.js?v=20261220c"></script><script src="../shared/sidebar.js?v=20261219z"></script>
+<script src="../shared/version.js?v=20261220h"></script><script src="../shared/sidebar.js?v=20261220h"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -1186,5 +1188,5 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 
 
-<script src="../shared/problem-report.js?v=20261220g"></script></body>
+<script src="../shared/problem-report.js?v=20261220h"></script></body>
 </html>
