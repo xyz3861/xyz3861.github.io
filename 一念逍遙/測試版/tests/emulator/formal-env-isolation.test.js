@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { initializeTestEnvironment, assertSucceeds, assertFails } = require(process.env.RUT_MODULE || '@firebase/rules-unit-testing');
-const { doc, setDoc, getDoc, updateDoc } = require(process.env.FS_MODULE || 'firebase/firestore');
+const { doc, setDoc, getDoc, updateDoc, serverTimestamp } = require(process.env.FS_MODULE || 'firebase/firestore');
 
 const EXPECTED = 14;
 let pass = 0, fail = 0;
@@ -55,9 +55,9 @@ const t = async (name, fn) => { try { await fn(); pass++; console.log('ok - ' + 
   });
   // 正式 feedback：建立/隔離/管理員
   await t('正式 feedback 建立（完整欄位）', () => assertSucceeds(setDoc(doc(A, 'feedback/r1'), {
-    text: '測試回報', createdAt: 1000, email: 'a@example.com', uid: 'uidA', status: '待處理',
-    messageSeq: 0, sortAt: 1000, lastMessageAt: 1000, lastStatusAt: 1000, statusSeq: 0,
-    userUnreadCount: 0, adminUnreadCount: 1, userStatusUnread: false, userStatusReadSeq: 0, reopenRequested: false,
+    text: '測試回報', createdAt: 1000, email: 'a@example.com',
+    sortAt: serverTimestamp(), messageSeq: 0, userUnreadCount: 0,
+    adminUnreadCount: 1, statusSeq: 0, userStatusUnread: false,
   })));
   await t('正式 feedback：B 讀 A 回報被拒', () => assertFails(getDoc(doc(B, 'feedback/r1'))));
   await t('正式 feedback：管理員可讀', () => assertSucceeds(getDoc(doc(admin, 'feedback/r1'))));
