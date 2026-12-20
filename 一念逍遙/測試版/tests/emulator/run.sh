@@ -127,6 +127,20 @@ else
     FB="$FB" node emulator/formal-feedback-watchdog.js bash -c 'node emulator/formal-feedback-preflight.js && "$FB" emulators:exec --config emulator/firebase-formal.json --project demo-formal-feedback --only firestore,auth "node emulator/formal-feedback-rules.test.js"' 
     STATUS=$?
   fi
+  # 正式候選 Emulator 隔離 14 項（v38 R4）：users 同步、UID 隔離、正式/測試環境隔離、
+  # feedback/shares；候選 Rules 雜湊鎖定，watchdog 保護，失敗 STATUS 非零使 Job 失敗。
+  if [ "$STATUS" -eq 0 ]; then
+    echo "=== 正式候選 Emulator 隔離測試（demo-formal-candidate）==="
+    FB="$FB" node emulator/formal-feedback-watchdog.js bash -c '"$FB" emulators:exec --config emulator/firebase-formal.json --project demo-formal-candidate --only firestore,auth "node emulator/formal-env-isolation.test.js"'
+    STATUS=$?
+  fi
+  # 正式候選回歸（v38 R4）：靜態 62 項＋功能 15 項實際操作正式候選樹（repo 根 一念逍遙/），
+  # 本機靜態伺服器、封鎖外部網路；失敗 STATUS 非零使 Job 失敗。log 驗證 JSON kind=static/functional。
+  if [ "$STATUS" -eq 0 ]; then
+    echo "=== 正式候選回歸測試（static+functional）==="
+    ( cd "$OLDPWD" && node formal-candidate-static.test.js && (STATIC_ROOT="$(cd ../../.. && pwd)" node static-server.js >/tmp/formal-static-server.log 2>&1 & echo $! > /tmp/formal-static-server.pid; sleep 1; BASE="http://127.0.0.1:8931" node formal-candidate-functional.spec.js; S=$?; kill "$(cat /tmp/formal-static-server.pid)" 2>/dev/null; exit $S) )
+    STATUS=$?
+  fi
 fi
 set -e
 # 失敗紀錄保存：Trace/截圖/HTML 報告帶回 tests/，供本機查看與 CI Artifacts 上傳

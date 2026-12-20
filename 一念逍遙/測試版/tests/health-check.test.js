@@ -17,7 +17,7 @@ for (const [rel, s] of Object.entries(src)) {
   t(rel + ' JS語法', ok);
   const ids = [...s.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
   t(rel + ' 無重複id', new Set(ids).size === ids.length);
-  t(rel + ' 共用CSS快取版本統一', s.includes('common.css?v=20261220h'));
+  t(rel + ' 共用CSS快取版本統一', s.includes('common.css?v=20261220j'));
   t(rel + ' 無Storage.prototype覆寫', !s.includes('Storage.prototype'));
   t(rel + ' 無eval/document.write', !/eval\(|document\.write/.test(s));
   // 測試版資料隔離：不得出現正式集合寫入（users/ 需排除 users-test）
@@ -100,7 +100,7 @@ t('問題回報透明遮罩阻擋背景', pr.includes('pr-overlay')&&pr.includes
 t('問題回報下拉共用樣式', css.includes('.pr-select,.pr-filters select')&&css.includes('color-scheme:dark')&&pr.includes('class="pr-select"'));
 t('問題回報防重複', pr.includes('randomUUID')&&pr.includes('pending')&&pr.includes('sending'));
 t('問題回報不收集方案', !pr.includes('presets')&&pr.includes('不會附帶方案內容'));
-for(const rel of Object.keys(formalHref)) t(rel+' 問題回報載入', src[rel].includes('problem-report.js?v=20261220h'));
+for(const rel of Object.keys(formalHref)) t(rel+' 問題回報載入', src[rel].includes('problem-report.js?v=20261220j'));
 t('對話輸入重繪保留節點與焦點', pr.includes('preservedTa')&&pr.includes('pendingFocusTa.focus()'));
 t('管理員對話輸入重繪保留節點與焦點', src['管理員/接收的回饋/index.html'].includes('preservedTa')&&src['管理員/接收的回饋/index.html'].includes('pendingFocusTa.focus()'));
 t('管理改名', src['管理員/接收的回饋/index.html'].includes('問題回報管理')&&src['管理員/index.html'].includes('返回正式版'));

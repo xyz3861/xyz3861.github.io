@@ -1,0 +1,38 @@
+{
+ "formal": {
+  "一念逍遙/bg-mobile.jpg": "d7641889a629acb6d3c05746568347139f7088c55f770279055e1d81c8b0fe64",
+  "一念逍遙/bg.css": "12d6de084fddfcc611a3766c6073198e6f9929d6e80138ddc21b6fb31fb13127",
+  "一念逍遙/bg.jpg": "d39958a4bd1176999051a860614104e117246e3ce6b6341ba39030ef1e72280e",
+  "一念逍遙/index.html": "7d9e607e3c12377cd6d03894550b4f2d48525c6ca8c0ad28c2ab5fbd5470548f",
+  "一念逍遙/shared/announcement.js": "254030d0c270fc37df150240025415ed2f4ef43364534be6f048fd344af46450",
+  "一念逍遙/shared/common.css": "f9f55f8c4c7ec31858747ce008abafb35685b5a578ad37ba8e52a21ddc4d4d8d",
+  "一念逍遙/shared/menu-order.js": "ca5991ca52e005ebc7d724005503640397d1bd74969a10e98791bb7c4ca9aa83",
+  "一念逍遙/shared/preset-compare.js": "139d6998f3487aeb2b595458fe910dde6bfc98baa9db3709a9c91277b6bd485c",
+  "一念逍遙/shared/preset-notice.js": "12fe09d9258a9ba5ba9cce1c6f78d076cdc8356817c072ec805e4504deb23827",
+  "一念逍遙/shared/preset-tx.js": "ce5e5197a8869760421d1a4f8b492618cc0add0222a36cda91302b0d226b8a15",
+  "一念逍遙/shared/problem-report.js": "1305f25c0940c33842a700aa7d80fce5171bdccec0669e0a663c7dfa000ee786",
+  "一念逍遙/shared/sidebar.js": "f7e57ca05e2048b0260a5893df4b99144fa40a5c3254f237f87cb5b8ecfff8ca",
+  "一念逍遙/shared/theme-init.js": "49a08a7598a080b9a53b97e980a787f7cd20aca57d24f3674fa857158d4250b3",
+  "一念逍遙/shared/version.js": "bd2017de69f2e6a89a80e85f30e0c64b668b71f344311049eac2c7a3f64c7545",
+  "一念逍遙/刷怪計算機/index.html": "b4558e6f8176c90f4d65970cb5625f052233f6fe54e11189b98575d7f3ff1fe9",
+  "一念逍遙/寵物計算機/index.html": "dc9b26a65852015f7d299e78e332122a2ae2c2fc9a2cd359f66305ca34b8eb81",
+  "一念逍遙/星痕計算機/index.html": "bfc7e26a6f74877aa62cc6c50751e6e7d82af18e0d2d6eb03fd4ac6d49ce82b3",
+  "一念逍遙/管理員/index.html": "78cce633944645e2004a51643de69204791208bc5a3efa35211f85f79aaeb882",
+  "一念逍遙/管理員/公告設定/index.html": "0efbf85775a8992fb39387a9e445ed6faa4bce9798b01a3b6408930864a366dc",
+  "一念逍遙/管理員/接收的回饋/index.html": "2449bf7a445014ae295fd4e779f32c24d9d41a7781be03b2744f32a5cd48c3ee",
+  "一念逍遙/萬妖果計算機/index.html": "d3c6b8750f76caef8f582689f3904d1c08d83c3f15c9f88ec9921536bda9b33b"
+ },
+ "testIsolation": {
+  "一念逍遙/測試版/bg-mobile.jpg": "d7641889a629acb6d3c05746568347139f7088c55f770279055e1d81c8b0fe64",
+  "一念逍遙/測試版/bg.css": "12d6de084fddfcc611a3766c6073198e6f9929d6e80138ddc21b6fb31fb13127",
+  "一念逍遙/測試版/bg.jpg": "d39958a4bd1176999051a860614104e117246e3ce6b6341ba39030ef1e72280e",
+  "一念逍遙/測試版/index.html": "119c2eabb4750fdc9b8f3e9c767ce28ee02fb60c9a9273f8566a6915d83c47b1",
+  "一念逍遙/測試版/刷怪計算機/index.html": "aeab4649b9031b23b3cccd765aacac0cb39bb18d9e4c16d9d66555b2761b2257",
+  "一念逍遙/測試版/寵物計算機/index.html": "ee06e0f49a4cc423d501c911b5486a70a8a3e760935dca58381310fd0509f875",
+  "一念逍遙/測試版/星痕計算機/index.html": "ce01fcaa77463ecc3c58db234a679f3e16aa20fbfd3422a5c8242513be0f6df0",
+  "一念逍遙/測試版/管理員/index.html": "3589fc3291867bc6c9233ea3e293f40633fe163f6402070de9c8e9e34a8236a2",
+  "一念逍遙/測試版/管理員/公告設定/index.html": "9a5d1a970d250cd3324489a3724170b3b5ecb843fa1b231d3e04e5a6ad291187",
+  "一念逍遙/測試版/管理員/接收的回饋/index.html": "051d5d28c3aeabe5819929d2c2902907c77b90c5594fd942f27dbb2ed735cc28",
+  "一念逍遙/測試版/萬妖果計算機/index.html": "6f4c049df3717cfa3e0c88b6c0d3777407795046f8c2c439cbd3729c82c85225"
+ }
+}
