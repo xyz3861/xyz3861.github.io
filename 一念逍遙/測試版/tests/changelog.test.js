@@ -387,10 +387,10 @@ const input = (v, popup) => ({ version: v, title: "標題", items: [{ category: 
   const histData = require(path.join(root, "shared", "changelog-history-data.js"));
   const mergedHist = api.mergeHistory(histData, [], []);
   const testVers = mergedHist.filter((e) => e.env === "test").map((e) => e.version);
-  t("歷史含 v1 至 v39.1", testVers.includes("v1") && testVers.includes("v37") &&
+  t("歷史含 v1 至 v39.1.0", testVers.includes("v1") && testVers.includes("v37") &&
     testVers.includes("v39") && testVers[0] === "v39.1");
-  t("歷史新到舊含小版本", api.compareVersion("v39.1", "v39") < 0 &&
-    api.compareVersion("v9", "v10") > 0 && api.compareVersion("v39", "v39.1") > 0);
+  t("歷史新到舊含小版本", api.compareVersion("v39.1.0", "v39") < 0 &&
+    api.compareVersion("v9", "v10") > 0 && api.compareVersion("v39", "v39.1.0") > 0);
   t("正式測試分開", mergedHist.some((e) => e.env === "formal" && e.version === "v38") &&
     mergedHist.some((e) => e.env === "formal" && e.version === "v19"));
   const dedup = api.mergeHistory(histData,
@@ -401,13 +401,70 @@ const input = (v, popup) => ({ version: v, title: "標題", items: [{ category: 
     dedup.every((e) => e.popup === false && e.historical === true));
   t("歷史搜尋版本與關鍵字", api.searchHistory(mergedHist, "v20", "test").length === 1 &&
     api.searchHistory(mergedHist, "寵物", "test").length >= 1 &&
-    api.searchHistory(mergedHist, "v39.1", "formal").length === 0);
+    api.searchHistory(mergedHist, "v39.1.0", "formal").length === 0);
   t("補登驗證白名單", api.validateHistorical({ env: "formal", version: "v38", date: "2026-12-21",
     title: "t", items: [{ category: "優化", text: "x" }] }).ok &&
     !api.validateHistorical({ env: "prod", version: "v1", title: "t",
       items: [{ category: "新增", text: "x" }] }).ok);
   t("永久入口在版本標籤下且標籤可點", js.includes('host.querySelector(".brand")') &&
     js.includes("__changelogBound") && js.includes("查看更新日誌"));
+  /* 主版本圖鑑 v1–v5 歸檔與頻道頁/通知彈窗 */
+  const groups = api.groupMainVersions(api.searchHistory(mergedHist, "", "test"));
+  t("主版本圖鑑最新置頂 v5→v1", JSON.stringify(groups.map((g) => g.id)) ===
+    JSON.stringify(["v5", "v4", "v3", "v2", "v1"]));
+  t("子版本歸主版本", api.mainVersionOf({ version: "v39.1.0" }) === "v5" &&
+    api.mainVersionOf({ version: "v38" }) === "v4" &&
+    api.mainVersionOf({ version: "v7" }) === "v1" &&
+    api.mainVersionOf({ version: "初版" }) === "v1" &&
+    groups[0].entries.some((e) => e.version === "v39.1"));
+  t("五主版本玩家文案與筆數2/5/11/18/10", (() => {
+    const all = api.groupMainVersions(mergedHist);
+    const want = { v5: ["寵物養成與跨版本匯入", 2], v4: ["問題回報可以接著聊", 5],
+      v3: ["追蹤我的回報", 11], v2: ["常用工具排前面", 18], v1: ["從刷怪到四大計算機", 10] };
+    return all.every((g) => want[g.id] && g.name === want[g.id][0] &&
+      g.entries.length === want[g.id][1] && g.summary.length > 0);
+  })());
+  t("v39.1.0已上線狀態", mergedHist.some((e) => e.version === "v39.1" &&
+    e.date === "2026-12-22" && e.title.includes("已上線") && !e.pending));
+  t("v39.1與v39.1.0同環境合併一筆動態優先", (() => {
+    const m = api.mergeHistory(histData,
+      [{ env: "test", version: "v39.1.0", title: "動態", seq: 9, items: [] }], []);
+    const hits = m.filter((e) => e.version === "v39.1" || e.version === "v39.1.0");
+    return hits.length === 1 && hits[0].title === "動態";
+  })());
+  t("正式分頁v4v2v1測試v5-v1", (() => {
+    const f = api.groupMainVersions(api.searchHistory(mergedHist, "", "formal")).map((g) => g.id);
+    const t5 = api.groupMainVersions(api.searchHistory(mergedHist, "", "test")).map((g) => g.id);
+    return JSON.stringify(f) === JSON.stringify(["v4", "v2", "v1"]) &&
+      JSON.stringify(t5) === JSON.stringify(["v5", "v4", "v3", "v2", "v1"]);
+  })());
+  t("已讀僅進詳細列表不標", js.includes("已讀僅進詳細才標") &&
+    js.includes("列表不標已讀") && !js.includes("前往才算已讀"));
+  t("補登與動態同版本保留有效seq不覆蓋", (() => {
+    const m = api.mergeHistory([],
+      [{ env: "test", version: "v39.1.0", title: "動態", seq: 9, publishedAt: 123, items: [] }],
+      [{ env: "test", version: "v39.1", title: "補登", items: [{ category: "新增", text: "y" }] }]);
+    return m.length === 1 && m[0].title === "補登" && m[0].seq === 9 && m[0].publishedAt === 123;
+  })());
+  t("版本別名同環境合併不同環境不合併", (() => {
+    const m = api.mergeHistory(
+      [{ env: "test", version: "v39", title: "靜態", items: [] },
+       { env: "formal", version: "v39.0.0", title: "正式", items: [] }],
+      [{ env: "test", version: "v39.0.0", title: "動態", seq: 5, items: [] }], []);
+    const test = m.filter((e) => e.env === "test");
+    const formal = m.filter((e) => e.env === "formal");
+    return test.length === 1 && test[0].seq === 5 && formal.length === 1 && formal[0].title === "正式";
+  })());
+  t("drawDetail成功渲染後才寫已讀失敗保留未讀", (() => {
+    const seg = js.slice(js.indexOf("function drawDetail"), js.indexOf("function draw()"));
+    return seg.indexOf("renderEntry(inner, en)") < seg.indexOf("advanceRead(Math.max") &&
+      seg.includes("渲染失敗：不切換畫面、不寫已讀") &&
+      seg.includes("未讀狀態保留");
+  })());
+  t("圖鑑時間軸視覺", js.includes(".cl-card-grid::before") && js.includes(".cl-card::before"));
+  t("頻道頁獨立渲染且彈窗僅通知", js.includes("changelog-channel") &&
+    js.includes("前往更新日誌") && js.includes("更新通知") &&
+    js.includes("關閉不消失") && !js.includes("我知道了"));
 
   console.log("\n通過 " + pass + " / 失敗 " + fail);
   process.exit(fail ? 1 : 0);

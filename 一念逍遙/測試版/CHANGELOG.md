@@ -13,6 +13,8 @@
 
 ## 未發布
 
+- 2026-12-22 更新日誌改獨立頻道頁（離線未推送）：側欄永久入口進 `更新日誌/` 頻道頁，主版本圖鑑 v5→v1 最新置頂、點卡看子版本完整內容（分類/搜尋/正式測試切換/載入更多保留）；彈窗僅更新通知，「前往更新日誌」跳頻道詳細才算已讀，關閉不標已讀、紅點與入口保留。寵物三靈同步顯示化1/化2/化3（底層 10/20/30 不變）併入本批。快取版本 20261222b，十頁。未改正式版/Rules/公式/線上資料。
+
 - 2026-12-20 正式 feedback R3 三輪（Actions #83）：同一 Commit `b89e2159d2addb96548a967c4186d342efcbb14c` 以 workflow_dispatch rounds=3 執行，run 50624737013（https://github.com/xyz3861/xyz3861.github.io/actions/runs/50624737013），2026-12-20T12:24:17Z 開始、12:30:03Z 完成 success，牆鐘 5m46s，20/20 Job 全 success（checks＋三輪 UI/cross 共 18＋驗收彙總，累計 Job 70m22s；詳見《R3三輪驗收報告》）。每輪 Emulator 第四段原始 log 已取得並核對 125/125/0（step log 第 592 行 JSON、watchdog code=0，round1 11.2s／round2 11.9s／round3 13.4s，三輪合計 375 項全通過；完整 logs archive SHA-256 1b1459f31e06c0ee96e44dc7881c3f29ef212c36478f2b363e1a5d2a9b5a27fe，證據見《#83三輪第四段證據》）。P0-1 開發完成且三輪 Job 全綠、原始 log 已核對，待 ChatGPT 最終獨立驗收，尚未解除；P0-2～P0-7 維持發布阻斷。未部署 Rules、未建索引、未遷移／讀寫線上資料、未啟動 R4，正式版 v19 不變，沿用現行 Workflow。返回正式版入口與管理員排序保留下一階段介面調整，未實作。
 
 - 2026-12-20 斷言數量核對補正：Emulator 斷言原宣稱 133（107+26）為裸 grep 誤計 authenticatedContext(' 八行之統計錯誤，正確 125（直接 99＋denied 26），無漏測未刪測試；preflight 靜態計數與測試 EXPECTED_TOTAL=125 雙重守衛，數量不足 CI 非零失敗，負向驗證 CI 模擬 27/27。Emulator 125 項未實跑維持未驗證，七項 P0 維持阻斷，未推送/啟動 Actions，停等 ChatGPT 確認。
