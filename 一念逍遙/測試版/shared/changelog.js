@@ -829,8 +829,8 @@ function channelUrl(version) {
     var m = src.match(/^(.*)shared\/changelog\.js(\?|$)/);
     if (m) { prefix = m[1]; break; }
   }
-  return prefix + encodeURIComponent("更新日誌") + "/" +
-    (version ? "?v=" + encodeURIComponent(version) : "");
+  var main = version && /^v(\d+)/.test(version) ? "v" + RegExp.$1 + "/" : "";
+  return prefix + encodeURIComponent("更新日誌") + "/" + main;
 }
 function mountSidebarEntry(container) {
   injectStyle();
@@ -1099,21 +1099,57 @@ function openHistory(opener, channelEl) {
   search.setAttribute("aria-label", "搜尋版本號或關鍵字");
   made.dialog.appendChild(search);
   var tabs = document.createElement("div"); tabs.className = "cl-tabs";
-  /* 主版本獨立 URL 頁面（非 modal）：?env=test&main=v5，可返回上一頁、
-     重新整理與分享；?v=v5.1.0 直達子版本所屬主版本。 */
+  /* 主版本實體別名目錄乾淨網址（非 modal、不轉址）：測試 更新日誌/v5/、
+     正式 更新日誌/正式版/v3/，每目錄皆完整頁面；舊 ?env=&main= 與 ?v=
+     僅相容直達、不作 canonical 連結。可返回上一頁、重新整理與分享。 */
   var params = channelEl ? new URLSearchParams(location.search) : new URLSearchParams("");
-  var env = params.get("env") === "formal" ? "formal"
+  var tail = [];
+  if (channelEl) {
+    try {
+      var segs = decodeURIComponent(location.pathname).split("/").filter(Boolean);
+      var ci = segs.lastIndexOf("更新日誌");
+      if (ci >= 0) tail = segs.slice(ci + 1).filter(function (x) { return x !== "index.html"; });
+    } catch (e) { tail = []; }
+  }
+  var pathEnv = null, pathMain = null;
+  if (tail[0] === "正式版") { pathEnv = "formal"; if (/^v\d+$/.test(tail[1] || "")) pathMain = tail[1]; }
+  else if (/^v\d+$/.test(tail[0] || "")) { pathEnv = "test"; pathMain = tail[0]; }
+  var env = pathEnv || (params.get("env") === "formal" ? "formal"
     : params.get("env") === "test" ? "test"
-    : (CONFIG.env === "formal" ? "formal" : "test");
-  function mainUrl(id) { return "?env=" + env + "&main=" + encodeURIComponent(id); }
-  function listUrl() { return "?env=" + env; }
+    : (CONFIG.env === "formal" ? "formal" : "test"));
+  var rootPrefix = "";
+  for (var ti = 0; ti < tail.length; ti++) rootPrefix += "../";
+  function mainUrl(id) {
+    return rootPrefix + (env === "formal" ? encodeURIComponent("正式版") + "/" : "") +
+      encodeURIComponent(id) + "/";
+  }
+  function listUrl(targetEnv) {
+    var t = targetEnv || env;
+    var u = rootPrefix + (t === "formal" ? encodeURIComponent("正式版") + "/" : "");
+    return u || "./";
+  }
+  var scrollRestored = false;
+  function saveListScroll() {
+    try { sessionStorage.setItem("changelogScroll:" + env, String(window.scrollY || 0)); } catch (e) {}
+  }
+  function restoreListScroll() {
+    if (scrollRestored || pathMain || params.get("main") || params.get("v")) return;
+    scrollRestored = true;
+    try {
+      var y = Number(sessionStorage.getItem("changelogScroll:" + env));
+      if (y > 0) {
+        sessionStorage.removeItem("changelogScroll:" + env);
+        window.requestAnimationFrame(function () { window.scrollTo(0, y); });
+      }
+    } catch (e) {}
+  }
   var tabBtns = {};
   [["test", "測試版"], ["formal", "正式版"]].forEach(function (pair) {
     var b = document.createElement("button");
     b.type = "button"; b.textContent = pair[1];
     b.setAttribute("aria-pressed", env === pair[0] ? "true" : "false");
     b.addEventListener("click", function () {
-      if (channelEl) { location.href = "?env=" + pair[0]; return; }
+      if (channelEl) { location.href = listUrl(pair[0]); return; }
       env = pair[0];
       Object.keys(tabBtns).forEach(function (k) { tabBtns[k].setAttribute("aria-pressed", k === env ? "true" : "false"); });
       draw();
@@ -1188,7 +1224,7 @@ function openHistory(opener, channelEl) {
     note.textContent = "";
     var seqs = group.entries.map(function (e) { return e.seq; }).filter(isInt);
     if (seqs.length) advanceRead(Math.max.apply(null, seqs), { token: token });
-    back.focus();
+    try { back.focus({ preventScroll: true }); } catch (e) { back.focus(); }
   }
   function draw() {
     search.hidden = false; tabs.hidden = false; syncMore();
@@ -1213,11 +1249,13 @@ function openHistory(opener, channelEl) {
       sum.textContent = g.summary || g.latest.title || "內容待確認";
       card.appendChild(ver); card.appendChild(title);
       card.appendChild(meta); card.appendChild(sum);
-      if (!channelEl) card.addEventListener("click", function () { drawDetail(g); });
+      if (channelEl) card.addEventListener("click", saveListScroll);
+      else card.addEventListener("click", function () { drawDetail(g); });
       grid.appendChild(card);
     });
     list.appendChild(grid);
     note.textContent = fromCache ? "目前顯示本機快取與靜態歷史，可能非最新。" : "";
+    restoreListScroll();
   }
   search.addEventListener("input", draw);
 
@@ -1228,7 +1266,7 @@ function openHistory(opener, channelEl) {
       if (!isCurrent(token) || state.historyEl !== made.overlay) return;
       all = mergeHistory(staticList, dynamic, backfill);
       draw();
-      var mainId = channelEl ? params.get("main") : null;
+      var mainId = channelEl ? (pathMain || params.get("main")) : null;
       if (mainId) { /* 獨立 URL 主版本頁：重新整理/分享直達詳細 */
         var mg = groupMainVersions(searchHistory(all, "", env), env)
           .filter(function (g) { return g.id === mainId; })[0];
@@ -1256,7 +1294,7 @@ function openHistory(opener, channelEl) {
     return finish(cachedEntries, [], true);
   }
   function loadDynamic() {
-    if (!channelEl || (!params.get("main") && !params.get("v"))) return listEntries(f.db);
+    if (!channelEl || (!pathMain && !params.get("main") && !params.get("v"))) return listEntries(f.db);
     var acc = [];
     function next(cursor) {
       return listEntries(f.db, cursor).then(function (res) {

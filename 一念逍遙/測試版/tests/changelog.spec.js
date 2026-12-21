@@ -251,8 +251,10 @@ test("首次使用只彈最新版通知，關閉不消失、進詳細才已讀",
   await expect(channel(page)).toContainText("v5");
   await expect(dot(page)).toBeVisible(); /* 只看列表不標已讀 */
   await channel(page).locator(".cl-card").filter({ hasText: "從刷怪到四大計算機" }).click();
+  await expect(page).toHaveURL(/\/v1\/$/);
+  await expect(channel(page).locator(".cl-back")).toBeVisible(); /* 詳細成功渲染 */
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("changelogRead:test"))).toBe("3");
   await expect(dot(page)).toBeHidden(); /* 進詳細才標 */
-  expect(await page.evaluate(() => localStorage.getItem("changelogRead:test"))).toBe("3");
 });
 
 test("popup=false 未讀亮紅點不彈窗，進詳細後消除", async ({ page }) => {
@@ -546,7 +548,7 @@ test("永久入口：訪客版本標籤下更新日誌進頻道頁，主版本�
   const vers = await channel(page).locator(".cl-card-ver").allTextContents();
   expect(vers).toEqual(["v5", "v4", "v3", "v2", "v1"]); /* 主版本最新置頂 */
   await channel(page).locator(".cl-card").first().click(); /* 點卡進獨立 URL 主版本頁（非 modal） */
-  await expect(page).toHaveURL(/env=test&main=v5/);
+  await expect(page).toHaveURL(/\/v5\/$/); expect(page.url()).not.toContain("?");
   await expect(popup(page)).toHaveCount(0);
   await expect(channel(page).locator(".cl-back")).toBeVisible();
   await expect(channel(page)).toContainText("v5.1.0");
@@ -561,10 +563,10 @@ test("永久入口：訪客版本標籤下更新日誌進頻道頁，主版本�
   await expect(channel(page)).toContainText("v5");
   await channel(page).locator(".cl-search").fill("");
   await channel(page).getByRole("button", { name: "正式版" }).click();
-  await expect(page).toHaveURL(/env=formal/);
+  await expect(page).toHaveURL(/%E6%AD%A3%E5%BC%8F%E7%89%88\/$/); expect(page.url()).not.toContain("?");
   await expect(channel(page)).toContainText("v3");
   await channel(page).locator(".cl-card").first().click();
-  await expect(page).toHaveURL(/env=formal&main=v3/);
+  await expect(page).toHaveURL(/%E6%AD%A3%E5%BC%8F%E7%89%88\/v3\/$/); expect(page.url()).not.toContain("?");
   await expect(channel(page)).toContainText("v3.0.0");
   await expect(channel(page)).not.toContainText("原 v38");
   await expect(channel(page)).not.toContainText("v5.1.0");
@@ -602,7 +604,7 @@ test("版本圖鑑分頁：第一批進詳細返回恢復載入更多，再載�
   const heads = await dialog.locator(".cl-ver").allTextContents();
   expect(new Set(heads).size).toBe(heads.length); /* 子版本無重複 */
   await dialog.locator(".cl-back").click(); /* 獨立頁返回圖鑑：分頁回到第一批 */
-  await expect(page).toHaveURL(/env=test$/);
+  await expect(page).toHaveURL(/%E6%9B%B4%E6%96%B0%E6%97%A5%E8%AA%8C\/$/); expect(page.url()).not.toContain("?");
   await expect(card("v1")).toBeVisible();
   await expect(more).toBeVisible();
   await more.click();
@@ -611,7 +613,7 @@ test("版本圖鑑分頁：第一批進詳細返回恢復載入更多，再載�
 
 test("主版本獨立URL：直達分享、重新整理保留、瀏覽器返回圖鑑", async ({ page }) => {
   await open(page, { data: seedEntries(2, false), user: null,
-    local: { "changelogRead:test": "2" } }, CHANNEL_PAGE + "?env=test&main=v5");
+    local: { "changelogRead:test": "2" } }, CHANNEL_PAGE + "v5/");
   await expect(channel(page)).toContainText("v5 寵物養成與跨版本匯入");
   await expect(channel(page)).toContainText("v5.1.0");
   await expect(channel(page)).not.toContainText("原 v39.1");
@@ -619,10 +621,10 @@ test("主版本獨立URL：直達分享、重新整理保留、瀏覽器返回�
   await page.reload();
   await expect(channel(page)).toContainText("v5 寵物養成與跨版本匯入");
   await channel(page).locator(".cl-back").click();
-  await expect(page).toHaveURL(/env=test$/);
+  await expect(page).toHaveURL(/%E6%9B%B4%E6%96%B0%E6%97%A5%E8%AA%8C\/$/); expect(page.url()).not.toContain("?");
   await expect(channel(page).locator(".cl-card").first()).toBeVisible();
   await page.goBack(); /* 瀏覽器上一頁回主版本頁 */
-  await expect(page).toHaveURL(/main=v5/);
+  await expect(page).toHaveURL(/\/v5\/$/);
   await expect(channel(page)).toContainText("v5.1.0");
 });
 
@@ -730,4 +732,39 @@ test("管理員身分：閱讀入口與更新日誌管理並存", async ({ page 
   await expect(page.locator('#sidebar a[data-order-id="changelog-admin"]')).toBeVisible();
   await page.click("#changelog-entry");
   await expect(channel(page)).toContainText("更新日誌");
+});
+
+test("實體別名目錄：乾淨網址不轉址、無404、捲動恢復、已讀證據", async ({ page }) => {
+  const bad = [];
+  page.on("response", (r) => {
+    if (r.status() >= 400 && r.url().startsWith("http://127.0.0.1")) bad.push(r.status() + " " + r.url());
+  });
+  await page.setViewportSize({ width: 390, height: 600 });
+  await open(page, { data: seedEntries(3, false), user: null,
+    local: { "changelogRead:test": "1" } }, CHANNEL_PAGE);
+  await expect(channel(page).locator(".cl-card").first()).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("changelogRead:test"))).toBe("1"); /* 列表不標 */
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const y0 = await page.evaluate(() => window.scrollY);
+  expect(y0).toBeGreaterThan(50);
+  await channel(page).locator(".cl-card").filter({ hasText: "從刷怪到四大計算機" }).click();
+  await expect(page).toHaveURL(/\/v1\/$/); /* 乾淨網址、無 query、不轉址 */
+  expect(page.url()).not.toContain("?");
+  await expect(channel(page).locator(".cl-back")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("changelogRead:test"))).toBe("3"); /* 詳細成功才標 */
+  await channel(page).locator(".cl-back").click();
+  await expect(channel(page).locator(".cl-card").first()).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(50); /* 捲動恢復 */
+  for (const rel of ["v1/","v2/","v3/","v4/","v5/",
+      encodeURIComponent("正式版") + "/",
+      encodeURIComponent("正式版") + "/v1/",
+      encodeURIComponent("正式版") + "/v2/",
+      encodeURIComponent("正式版") + "/v3/"]) {
+    await page.goto(CHANNEL_PAGE + rel);
+    await expect(channel(page)).toBeVisible();
+    expect(page.url()).not.toContain("?");
+    await page.reload();
+    await expect(channel(page)).toBeVisible();
+  }
+  expect(bad).toEqual([]); /* 同源資源零 404 */
 });
