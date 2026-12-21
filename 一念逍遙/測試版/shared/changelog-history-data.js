@@ -1,9 +1,10 @@
-/* 靜態歷史版本資料（v39.1）：來源 DEVELOPMENT_HISTORY/CHANGELOG/交付紀錄，
-   不捏造；無法確認標 pending 待確認。動態日誌與補登以 env+version 去重，動態優先。 */
+/* 靜態歷史版本資料（新編號 v1–v5；version=原版號追溯、newVersion=定案新版號）：來源 DEVELOPMENT_HISTORY/CHANGELOG/交付紀錄，
+   不捏造；初版日期未知（date 留空、顯示日期未知，不標待確認）。動態日誌與補登以 env+version 去重，動態優先。 */
 (function(){var DATA=[
  {
   "env": "test",
   "version": "v1",
+  "newVersion": "v1.0.0",
   "date": "2026-12-18",
   "title": "建立測試版副本，大型修正先在測試版驗證",
   "items": [
@@ -25,6 +26,7 @@
  {
   "env": "test",
   "version": "v2",
+  "newVersion": "v1.0.1",
   "date": "2026-12-18",
   "title": "共用元件統一",
   "items": [
@@ -38,6 +40,7 @@
  {
   "env": "test",
   "version": "v3",
+  "newVersion": "v1.0.2",
   "date": "2026-12-18",
   "title": "路徑結構整理",
   "items": [
@@ -51,6 +54,7 @@
  {
   "env": "test",
   "version": "v4",
+  "newVersion": "v1.1.0",
   "date": "2026-12-18",
   "title": "四計算機儲存方案統一",
   "items": [
@@ -72,6 +76,7 @@
  {
   "env": "test",
   "version": "v5",
+  "newVersion": "v1.1.1",
   "date": "2026-12-18",
   "title": "共用 CSS 微調",
   "items": [
@@ -85,6 +90,7 @@
  {
   "env": "test",
   "version": "v6",
+  "newVersion": "v1.1.2",
   "date": "2026-12-18",
   "title": "方案介面修正",
   "items": [
@@ -98,6 +104,7 @@
  {
   "env": "test",
   "version": "v7",
+  "newVersion": "v1.1.3",
   "date": "2026-12-18",
   "title": "方案介面定版",
   "items": [
@@ -111,6 +118,7 @@
  {
   "env": "test",
   "version": "v8",
+  "newVersion": "v2.0.0",
   "date": "2026-12-19",
   "title": "全站健檢起步",
   "items": [
@@ -124,6 +132,7 @@
  {
   "env": "test",
   "version": "v9",
+  "newVersion": "v2.1.0",
   "date": "2026-12-19",
   "title": "健檢與同步測試",
   "items": [
@@ -153,6 +162,7 @@
  {
   "env": "test",
   "version": "v10",
+  "newVersion": "v2.2.0",
   "date": "2026-12-19",
   "title": "提示系統",
   "items": [
@@ -174,6 +184,7 @@
  {
   "env": "test",
   "version": "v11",
+  "newVersion": "v2.2.1",
   "date": "2026-12-19",
   "title": "Playwright UI 測試",
   "items": [
@@ -195,6 +206,7 @@
  {
   "env": "test",
   "version": "v12",
+  "newVersion": "v2.3.0",
   "date": "2026-12-19",
   "title": "儲存失敗防護",
   "items": [
@@ -220,6 +232,7 @@
  {
   "env": "test",
   "version": "v13",
+  "newVersion": "v2.4.0",
   "date": "2026-12-19",
   "title": "方案交易保護",
   "items": [
@@ -241,6 +254,7 @@
  {
   "env": "test",
   "version": "v14",
+  "newVersion": "v2.4.1",
   "date": "2026-12-19",
   "title": "健檢與同步修正整合",
   "items": [
@@ -262,6 +276,7 @@
  {
   "env": "test",
   "version": "v15",
+  "newVersion": "v2.5.0",
   "date": "2026-12-19",
   "title": "目錄自訂排序",
   "items": [
@@ -287,6 +302,7 @@
  {
   "env": "test",
   "version": "v16",
+  "newVersion": "v2.5.1",
   "date": "2026-12-19",
   "title": "排序同步整合",
   "items": [
@@ -300,6 +316,7 @@
  {
   "env": "test",
   "version": "v17",
+  "newVersion": "v2.6.0",
   "date": "2026-12-19",
   "title": "同步狀態串接",
   "items": [
@@ -321,6 +338,7 @@
  {
   "env": "test",
   "version": "v18",
+  "newVersion": "v2.6.1",
   "date": "2026-12-19",
   "title": "Emulator 環境建立",
   "items": [
@@ -350,6 +368,7 @@
  {
   "env": "test",
   "version": "v19",
+  "newVersion": "v2.6.2",
   "date": "2026-12-19",
   "title": "離線同步修正並正式發布",
   "items": [
@@ -375,6 +394,7 @@
  {
   "env": "test",
   "version": "v20",
+  "newVersion": "v2.7.0",
   "date": "2026-12-19",
   "title": "跨裝置整合測試與同步穩定",
   "items": [
@@ -400,6 +420,7 @@
  {
   "env": "test",
   "version": "v21",
+  "newVersion": "v2.7.1",
   "date": "2026-12-19",
   "title": "測試工具擴充",
   "items": [
@@ -429,6 +450,7 @@
  {
   "env": "test",
   "version": "v22",
+  "newVersion": "v2.7.2",
   "date": "2026-12-19",
   "title": "三瀏覽器 Matrix",
   "items": [
@@ -446,6 +468,7 @@
  {
   "env": "test",
   "version": "v23",
+  "newVersion": "v3.0.0",
   "date": "2026-12-19",
   "title": "問題回報系統",
   "items": [
@@ -471,6 +494,7 @@
  {
   "env": "test",
   "version": "v24",
+  "newVersion": "v3.1.0",
   "date": "2026-12-19",
   "title": "私人備註資料層隔離與 Rules 欄位限制（v23 審查修正）",
   "items": [
@@ -500,6 +524,7 @@
  {
   "env": "test",
   "version": "v25",
+  "newVersion": "v3.2.0",
   "date": "2026-12-19",
   "title": "回報提交冪等與批次原子性（v24 審查修正）",
   "items": [
@@ -529,6 +554,7 @@
  {
   "env": "test",
   "version": "v26",
+  "newVersion": "v3.3.0",
   "date": "2026-12-19",
   "title": "待確認佇列可靠性與私人備註保護（v25 審查修正）",
   "items": [
@@ -558,6 +584,7 @@
  {
   "env": "test",
   "version": "v27",
+  "newVersion": "v3.3.1",
   "date": "2026-12-19",
   "title": "問題回報定版與 Rules 部署",
   "items": [
@@ -579,6 +606,7 @@
  {
   "env": "test",
   "version": "v28",
+  "newVersion": "v3.4.0",
   "date": "2026-12-19",
   "title": "我的問題回報",
   "items": [
@@ -604,6 +632,7 @@
  {
   "env": "test",
   "version": "v29",
+  "newVersion": "v3.4.1",
   "date": "2026-12-19",
   "title": "我的回報未讀/分頁可靠性修正，並提出雙向對話方案（僅提案、未實作）",
   "items": [
@@ -633,6 +662,7 @@
  {
   "env": "test",
   "version": "v30",
+  "newVersion": "v3.5.0",
   "date": "2026-12-19",
   "title": "併入累積的介面/數據修正清單，並完成對話 Rules 草案驗證（70dbba2b「v30 併入清單」）",
   "items": [
@@ -666,6 +696,7 @@
  {
   "env": "test",
   "version": "v31",
+  "newVersion": "v3.6.0",
   "date": "2026-12-19",
   "title": "問題類型定版",
   "items": [
@@ -687,6 +718,7 @@
  {
   "env": "test",
   "version": "v32",
+  "newVersion": "v3.6.1",
   "date": "2026-12-19",
   "title": "浮動按鈕與點擊抑制",
   "items": [
@@ -708,6 +740,7 @@
  {
   "env": "test",
   "version": "v33",
+  "newVersion": "v3.6.2",
   "date": "2026-12-19",
   "title": "背景阻擋與舊分類",
   "items": [
@@ -729,6 +762,7 @@
  {
   "env": "test",
   "version": "v34",
+  "newVersion": "v4.0.0",
   "date": "2026-12-20",
   "title": "雙向對話客戶端",
   "items": [
@@ -758,6 +792,7 @@
  {
   "env": "test",
   "version": "v35",
+  "newVersion": "v4.0.1",
   "date": "2026-12-20",
   "title": "未讀/草稿/備註三項修正",
   "items": [
@@ -787,6 +822,7 @@
  {
   "env": "test",
   "version": "v36",
+  "newVersion": "v4.0.2",
   "date": "2026-12-20",
   "title": "效率優化",
   "items": [
@@ -812,6 +848,7 @@
  {
   "env": "test",
   "version": "v37",
+  "newVersion": "v4.0.3",
   "date": "2026-12-20",
   "title": "介面優化",
   "items": [
@@ -837,6 +874,7 @@
  {
   "env": "test",
   "version": "v39",
+  "newVersion": "v5.0.0",
   "date": "2026-12-21",
   "title": "更新日誌與寵物、排序優化",
   "items": [
@@ -866,6 +904,7 @@
  {
   "env": "test",
   "version": "v39.1",
+  "newVersion": "v5.1.0",
   "date": "2026-12-22",
   "title": "雙向資料匯入與日誌優化（測試版已上線）",
   "items": [
@@ -887,6 +926,7 @@
  {
   "env": "formal",
   "version": "v4",
+  "newVersion": "v1.1.0",
   "date": "2026-12-18",
   "title": "四計算機儲存方案統一",
   "items": [
@@ -908,6 +948,7 @@
  {
   "env": "formal",
   "version": "v7",
+  "newVersion": "v1.1.1",
   "date": "2026-12-18",
   "title": "儲存方案排版定版",
   "items": [
@@ -921,6 +962,7 @@
  {
   "env": "formal",
   "version": "v14",
+  "newVersion": "v2.0.0",
   "date": "2026-12-19",
   "title": "健檢與同步修正整合",
   "items": [
@@ -942,6 +984,7 @@
  {
   "env": "formal",
   "version": "v16",
+  "newVersion": "v2.1.0",
   "date": "2026-12-19",
   "title": "目錄自訂排序",
   "items": [
@@ -955,6 +998,7 @@
  {
   "env": "formal",
   "version": "v19",
+  "newVersion": "v2.1.1",
   "date": "2026-12-19",
   "title": "同步狀態與離線修正",
   "items": [
@@ -980,6 +1024,7 @@
  {
   "env": "formal",
   "version": "v38",
+  "newVersion": "v3.0.0",
   "date": "2026-12-21",
   "title": "問題回報功能升級",
   "items": [
@@ -1001,8 +1046,9 @@
  {
   "env": "formal",
   "version": "初版",
+  "newVersion": "v1.0.0",
   "date": "",
-  "title": "計算機小站建立（版本號待確認）",
+  "title": "計算機小站建立",
   "items": [
    {
     "category": "新增",
@@ -1017,8 +1063,7 @@
     "text": "Google 登入雲端同步與儲存方案"
    }
   ],
-  "source": "DEVELOPMENT_HISTORY最初建立",
-  "pending": true
+  "source": "DEVELOPMENT_HISTORY最初建立"
  }
 ];
 if(typeof module!=="undefined"&&module.exports){module.exports=DATA;return;}

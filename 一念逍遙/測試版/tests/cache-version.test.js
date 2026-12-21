@@ -27,7 +27,7 @@ for (const p of pages) {
 }
 for (const [asset, map] of Object.entries(versions)) {
   t('shared/' + asset + ' 全站單一快取版本', map.size === 1);
-  t('shared/' + asset + ' 快取版本統一20261222d', [...map.keys()].every(v => v === '20261222d'));
+  t('shared/' + asset + ' 快取版本統一20261222g', [...map.keys()].every(v => v === '20261222g'));
   if (map.size > 1) failures.push(asset + ' 版本不一致: ' + [...map.entries()].map(([v, ps]) => v + '=[' + ps.join(',') + ']').join(' '));
   t('shared/' + asset + ' 檔案存在', fs.existsSync(path.join(BASE, 'shared', asset)));
 }
@@ -38,7 +38,7 @@ for (const asset of ['common.css', 'theme-init.js', 'announcement.js', 'sidebar.
 }
 // 版本號一致性：shared/version.js 為唯一來源，十頁不得寫死版本號
 const versionJs = fs.readFileSync(path.join(BASE, 'shared/version.js'), 'utf8');
-const vm = versionJs.match(/var V='(v\d+)'/);
+const vm = versionJs.match(/var V='(v\d+\.\d+\.\d+)'/);
 t('version.js 有版本號', !!vm);
 for (const p of pages) {
   const s = fs.readFileSync(p, 'utf8');

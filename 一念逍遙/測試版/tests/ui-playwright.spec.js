@@ -966,7 +966,7 @@ test('UI併入 三角形紅色（亮#B91C1C/暗#F87171）、版本徽章在標�
         menuDisplay: getComputedStyle(document.getElementById('btn-menu')).display };
     });
     expect(m.badgeTop).toBeGreaterThanOrEqual(m.titleBottom - 1);
-    expect(m.badgeText).toMatch(/^測試版 v\d+$/);
+    expect(m.badgeText).toMatch(/^測試版 v\d+\.\d+\.\d+$/);
     expect(m.badgeColor).toBe(m.brandColor); // 與金色標題同色
     expect(m.collapseCount).toBe(0);
     expect(m.sidebarLeft).toBe(0); expect(m.sidebarWidth).toBe(220);
