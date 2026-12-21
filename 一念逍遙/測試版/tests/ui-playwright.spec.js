@@ -1643,3 +1643,57 @@ test('v35修正 管理員：messageSeq=0未讀歸零、草稿隔離/非當前送
   await expect(r3.locator('input[aria-label="管理員私人備註"]')).toBeEnabled();
   await expect(r3.getByRole('button', { name: '儲存處理狀態' })).toBeEnabled();
 });
+
+// ---- P-BUG-001：正式管理員頁三身分回歸（v3.0.1 候選，未部署正式版）----
+// Firebase 由 isolateOnline 阻擋；身分以既有快取 Email 判定路徑模擬
+// （sidebar.js apply(null)：管理員 Email 才顯示 .admin-only），不連線上資料。
+const FORMAL_ADMIN = new URL('../../', BASE).href
+  + encodeURIComponent('一念逍遙') + '/' + encodeURIComponent('管理員') + '/';
+const P_BUG_IDENTITIES = [
+  { name: '管理員', email: 'jerry10655156@gmail.com', isOwner: true },
+  { name: '一般玩家', email: 'player@example.test', isOwner: false },
+  { name: '訪客', email: '', isOwner: false },
+];
+for (const identity of P_BUG_IDENTITIES) {
+  test('P-BUG-001 正式管理員頁三身分：' + identity.name + '不見返回正式版卡', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.addInitScript(email => {
+      try {
+        // __store 依 UID 命名空間：未登入時實際鍵為 guest:shuaguai.authEmail.v1
+        if (email) {
+          localStorage.setItem('guest:shuaguai.authEmail.v1', email);
+          localStorage.setItem('shuaguai.authEmail.v1', email);
+        } else {
+          localStorage.removeItem('guest:shuaguai.authEmail.v1');
+          localStorage.removeItem('shuaguai.authEmail.v1');
+        }
+      } catch (e) {}
+    }, identity.email);
+    await page.goto(FORMAL_ADMIN);
+    await expect(page.locator('h1')).toHaveText('管理員');
+    // 誤植卡必須完全不存在（非 CSS 隱藏）：三身分皆然
+    await expect(page.getByText('返回正式版')).toHaveCount(0);
+    await expect(page.locator('a.tool[href="../../"]')).toHaveCount(0);
+    // 既有兩張管理卡保留
+    await expect(page.locator('nav.list a.tool')).toHaveCount(2);
+    await expect(page.locator('nav.list a.tool h2')).toHaveText(['公告設定', '問題回報管理']);
+    // 側欄管理員入口與前往測試版：僅管理員可見
+    const toTest = page.locator('#sidebar a[href="../測試版/"]');
+    const adminLinks = page.locator('#sidebar a.admin-only');
+    if (identity.isOwner) {
+      await expect(toTest).toBeVisible();
+      await expect(adminLinks).toHaveCount(4);
+      for (let i = 0; i < 4; i++) await expect(adminLinks.nth(i)).toBeVisible();
+      await expect(page.locator('#auth-status')).toHaveText(identity.email);
+    } else {
+      await expect(toTest).toBeHidden();
+      await expect(adminLinks).toHaveCount(4);
+      for (let i = 0; i < 4; i++) await expect(adminLinks.nth(i)).toBeHidden();
+      await expect(page.locator('#auth-status'))
+        .toHaveText(identity.email ? identity.email : '未登入');
+    }
+    // 無水平溢出
+    const sw = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(sw).toBeLessThanOrEqual(1281);
+  });
+}
