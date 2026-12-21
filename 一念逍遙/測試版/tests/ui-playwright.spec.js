@@ -1123,17 +1123,30 @@ test('v31 問題類型七項預設請選擇、未選不得送出、透明遮罩�
 });
 
 
-test('v32 右下角浮動按鈕：全頁不重疊、刷怪垂直間距12px、安全距離、深淺色與桌面', async ({ page }) => {
-  const paths = ['', '刷怪計算機/', '萬妖果計算機/', '星痕計算機/', '寵物計算機/', '管理員/', '管理員/公告設定/', '管理員/接收的回饋/'];
+// 根因（Firefox 偶發 boundingBox null）：原單測每路徑 goto+reload 共 32 次
+// 導航，完整套件並行負載下 39.3s 超過 30s timeout，逾時中斷導航中
+// boundingBox 回 null（log 同時有 Test timeout 與 null height；單獨重跑
+// 21s 通過）。pr-btn 建立後不重新渲染、不移除，非元素消失或版面競態。
+// 修正：主題存 localStorage 同源跨頁保留，每主題只設定+reload 一次、其餘
+// 路徑直接 goto（導航 32→18 次），並依主題×路徑半拆為四測使每測
+// 導航再減半；不延長等待/重試、不放寬斷言。UI 總數 114→117。
+for (const theme of ['light', 'dark']) {
+for (const chunk of [0, 1]) {
+test('v32 右下角浮動按鈕：全頁不重疊、刷怪垂直間距12px、安全距離、' + theme + '-' + (chunk + 1) + (theme === 'light' && chunk === 1 ? '與桌面' : ''), async ({ page }) => {
+  const paths = ['', '刷怪計算機/', '萬妖果計算機/', '星痕計算機/', '寵物計算機/', '管理員/', '管理員/公告設定/', '管理員/接收的回饋/'].slice(chunk * 4, chunk * 4 + 4);
   const overlap = (a, b) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
-  for (const theme of ['light', 'dark']) {
+  {
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(BASE);
+    await page.evaluate(t => localStorage.setItem('test:shuaguai.theme.v1', t), theme);
+    await page.reload();
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme);
     for (const path of paths) {
       await page.goto(BASE + path.split('/').map(encodeURIComponent).join('/'));
-      await page.evaluate(t => localStorage.setItem('test:shuaguai.theme.v1', t), theme);
-      await page.reload();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       await expect(page.locator('#pr-btn')).toBeVisible();
       const pr = await page.locator('#pr-btn').boundingBox();
+      expect(pr, path + ' pr box').not.toBeNull();
       expect(Math.round(pr.height), path + ' pr height').toBe(40);
       expect(Math.round(390 - pr.x - pr.width), path + ' pr right').toBe(12);
       expect(Math.round(844 - pr.y - pr.height), path + ' pr bottom').toBe(12);
@@ -1141,6 +1154,7 @@ test('v32 右下角浮動按鈕：全頁不重疊、刷怪垂直間距12px、安
       if (path === '刷怪計算機/') {
         await expect(jump).toBeVisible();
         const jb = await jump.boundingBox();
+        expect(jb, 'jump box').not.toBeNull();
         expect(Math.round(jb.height)).toBe(40);
         expect(Math.round(390 - jb.x - jb.width)).toBe(12);
         expect(Math.round(pr.y - (jb.y + jb.height)), 'jump/pr gap').toBe(12);
@@ -1148,12 +1162,14 @@ test('v32 右下角浮動按鈕：全頁不重疊、刷怪垂直間距12px、安
         await jump.click();
         await expect(page.locator('#jump-menu')).toBeVisible();
         const menu = await page.locator('#jump-menu').boundingBox();
+        expect(menu, 'menu box').not.toBeNull();
         expect(Math.round(jb.y - (menu.y + menu.height)), 'menu/jump gap').toBe(12);
         expect(overlap(menu, jb)).toBe(false);
         expect(overlap(menu, pr)).toBe(false);
         await page.click('#pr-btn');
         await expect(page.locator('#pr-panel')).toBeVisible();
         const panel = await page.locator('#pr-panel').boundingBox();
+        expect(panel, 'panel box').not.toBeNull();
         expect(Math.round(jb.y - (panel.y + panel.height)), 'panel/jump gap').toBe(12);
         await page.keyboard.press('Escape');
       } else {
@@ -1161,14 +1177,18 @@ test('v32 右下角浮動按鈕：全頁不重疊、刷怪垂直間距12px、安
       }
     }
   }
+  if (theme !== 'light' || chunk !== 1) return;
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(BASE + encodeURIComponent('刷怪計算機') + '/');
   await expect(page.locator('#jump-btn')).toBeHidden();
   await expect(page.locator('#pr-btn')).toBeVisible();
   const pr = await page.locator('#pr-btn').boundingBox();
+  expect(pr, 'desktop pr box').not.toBeNull();
   expect(Math.round(1280 - pr.x - pr.width)).toBe(12);
   expect(Math.round(800 - pr.y - pr.height)).toBe(12);
 });
+}
+}
 
 test('v33 回報開啟禁側欄手勢/背景捲動/鍵盤；568x320面板不裁切', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
