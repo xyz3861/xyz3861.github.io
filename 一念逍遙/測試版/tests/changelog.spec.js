@@ -601,9 +601,12 @@ test("版本圖鑑分頁：第一批進詳細返回恢復載入更多，再載�
   await expect(dialog).toContainText("標題1");
   const heads = await dialog.locator(".cl-ver").allTextContents();
   expect(new Set(heads).size).toBe(heads.length); /* 子版本無重複 */
-  await dialog.locator(".cl-back").click();
+  await dialog.locator(".cl-back").click(); /* 獨立頁返回圖鑑：分頁回到第一批 */
+  await expect(page).toHaveURL(/env=test$/);
   await expect(card("v1")).toBeVisible();
-  await expect(more).toBeHidden(); /* 無更多時返回仍隱藏，不誤恢復 */
+  await expect(more).toBeVisible();
+  await more.click();
+  await expect(more).toBeHidden(); /* 第二批載完後隱藏 */
 });
 
 test("主版本獨立URL：直達分享、重新整理保留、瀏覽器返回圖鑑", async ({ page }) => {
