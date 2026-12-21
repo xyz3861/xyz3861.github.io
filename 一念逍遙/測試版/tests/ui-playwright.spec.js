@@ -761,8 +761,8 @@ test('問題回報實際操作：首次直接create、連點防重複、失敗�
   await page.evaluate(() => {
     window.__prCalls = []; window.__prGets = 0; window.__prFailFirst = true;
     window.firebase = { apps: [{}], auth: () => ({ currentUser: { email: 'a@example.test', uid: 'u1' } }),
-      firestore: Object.assign(() => ({ collection: () => ({ doc: id => ({
-        get: opts => { window.__prGets++; window.__prGetOpts = opts;
+      firestore: Object.assign(() => ({ collection: name => ({ doc: id => ({
+        get: opts => { if (name === 'feedback-test') { window.__prGets++; window.__prGetOpts = opts; }
           const c = window.__prCalls.find(x => x.id === id && x.ok);
           return Promise.resolve(c ? { exists: true, data: () => c.d } : { exists: false, data: () => ({}) }); },
         set: d => { const rec = { id, d, ok: false }; window.__prCalls.push(rec);
@@ -773,7 +773,7 @@ test('問題回報實際操作：首次直接create、連點防重複、失敗�
       }) }) }), { FieldValue: { serverTimestamp: () => ({ __serverTimestamp: true }) } }) };
   });
   // 首次：直接 set 不先 get；連點只一筆；失敗後 verifyServer 查無
-  await page.click('#pr-send'); await page.click('#pr-send', { force: true }).catch(() => {});
+  await page.evaluate(() => { const b = document.querySelector('#pr-send'); b.click(); b.click(); });
   await expect(page.locator('#pr-note')).toContainText('送出失敗');
   expect(await page.evaluate(() => window.__prCalls.length)).toBe(1);
   const first = await page.evaluate(() => window.__prCalls[0]);
@@ -781,8 +781,9 @@ test('問題回報實際操作：首次直接create、連點防重複、失敗�
   expect(first.d.adminUnreadCount).toBe(1); expect(first.d.statusSeq).toBe(0);
   expect(first.d.userStatusUnread).toBe(false); expect(first.d.sortAt).toEqual({ __serverTimestamp: true });
   // 重試同原文：沿用原 ID/payload/createdAt，先 server get 確認再 set
-  await page.click('#pr-send');
-  await expect(page.locator('#pr-text')).toBeDisabled(); await expect(page.locator('#pr-type')).toBeDisabled();
+  const sendingState = await page.evaluate(() => { document.querySelector('#pr-send').click();
+    return { text: document.querySelector('#pr-text').disabled, type: document.querySelector('#pr-type').disabled }; });
+  expect(sendingState).toEqual({ text: true, type: true });
   await expect.poll(() => page.evaluate(() => window.__prCalls.filter(x=>x.ok).length)).toBe(1);
   await expect(page.locator('#pr-send')).toBeEnabled(); await expect(page.locator('#pr-text')).toBeEnabled();
   await expect(page.locator('#pr-note')).toHaveText('已送出，謝謝回報！');

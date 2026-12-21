@@ -411,11 +411,11 @@ test('首頁目錄排序與同步狀態：雙裝置畫面/本機/Emulator 一致
   const b = await newDevice(browser);
   await a.page.goto(base); await assertEmuWired(a.page); await signIn(a.page, user);
   await a.page.click('#menu-order-start');
-  const firstCard = a.page.locator('.list > a').first();
-  const firstHref = await firstCard.getAttribute('href');
+  const firstCard = a.page.locator('.list .menu-order-item').first();
+  const firstHref = await firstCard.locator('a.tool').getAttribute('href');
   await firstCard.getByRole('button', { name: '下移' }).click();
   await a.page.click('#menu-order-done');
-  const hrefsA = await a.page.locator('.list > a').evaluateAll(els => els.map(e => e.getAttribute('href')));
+  const hrefsA = await a.page.locator('.list .menu-order-item a.tool').evaluateAll(els => els.map(e => e.getAttribute('href')));
   expect(hrefsA[1]).toBe(firstHref);
   const doc = await waitEmu(user.uid, d => Array.isArray(d.testMenuOrder) && d.testMenuOrder.length === 4,
     '目錄排序入庫');
@@ -436,7 +436,7 @@ test('首頁目錄排序與同步狀態：雙裝置畫面/本機/Emulator 一致
   // B 裝置：畫面、本機 order、圖示皆一致
   await b.page.goto(base); await assertEmuWired(b.page); await signIn(b.page, user);
   await expect.poll(async () =>
-    b.page.locator('.list > a').evaluateAll(els => els.map(e => e.getAttribute('href'))),
+    b.page.locator('.list .menu-order-item a.tool').evaluateAll(els => els.map(e => e.getAttribute('href'))),
     { timeout: 30000 }).toEqual(hrefsA);
   await expect.poll(async () => {
     const localB = await b.page.evaluate(u =>

@@ -47,7 +47,7 @@ test('目錄滑鼠拖曳跨位：DOM/側欄/保存一致，拖曳後不跳頁', 
   await dragHandle(page, 0, h * 2 + 24);
   const after = await cardIds(page);
   expect(after[2]).toBe('shuaguai');
-  expect(page.url()).toBe(BASE);
+  expect(decodeURIComponent(page.url())).toBe(decodeURIComponent(BASE));
   await page.click('#menu-order-done');
   expect(await sidebarIds(page, 'calc')).toEqual(after);
   const saved = await page.evaluate(() =>
