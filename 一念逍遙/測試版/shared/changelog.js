@@ -166,14 +166,101 @@
     if (x) return -1; if (y) return 1;
     return String(a).localeCompare(String(b));
   }
-  function historyKey(e) { /* 版本別名同環境合併一筆：v39.1≡v39.1.0、v39≡v39.0.0（尾端 .0 省略） */
-    var v = String(e.version || "").trim().toLowerCase();
+  /* 定案新編號映射（46 筆）：正式原 v38=v3.0.0（修 Bug v3.0.1）、測試原 v39.1=v5.1.0。
+     工程建設（原 v11/v18/v21/v22）不升 minor、修正（原 v29/v35/v36）只升 patch；
+     正式原 v16 目錄自訂排序屬新增功能，分類 v2.1.0（原 v19 修正 v2.1.1）；
+     正式/測試獨立編號、獨立隔離。原版號保留追溯，已讀仍只看 seq。 */
+  var VERSION_MAP = {
+  "test": {
+    "v1": "v1.0.0",
+    "v2": "v1.0.1",
+    "v3": "v1.0.2",
+    "v4": "v1.1.0",
+    "v5": "v1.1.1",
+    "v6": "v1.1.2",
+    "v7": "v1.1.3",
+    "v8": "v2.0.0",
+    "v9": "v2.1.0",
+    "v10": "v2.2.0",
+    "v11": "v2.2.1",
+    "v12": "v2.3.0",
+    "v13": "v2.4.0",
+    "v14": "v2.4.1",
+    "v15": "v2.5.0",
+    "v16": "v2.5.1",
+    "v17": "v2.6.0",
+    "v18": "v2.6.1",
+    "v19": "v2.6.2",
+    "v20": "v2.7.0",
+    "v21": "v2.7.1",
+    "v22": "v2.7.2",
+    "v23": "v3.0.0",
+    "v24": "v3.1.0",
+    "v25": "v3.2.0",
+    "v26": "v3.3.0",
+    "v27": "v3.3.1",
+    "v28": "v3.4.0",
+    "v29": "v3.4.1",
+    "v30": "v3.5.0",
+    "v31": "v3.6.0",
+    "v32": "v3.6.1",
+    "v33": "v3.6.2",
+    "v34": "v4.0.0",
+    "v35": "v4.0.1",
+    "v36": "v4.0.2",
+    "v37": "v4.0.3",
+    "v39": "v5.0.0",
+    "v39.1": "v5.1.0"
+  },
+  "formal": {
+    "初版": "v1.0.0",
+    "v4": "v1.1.0",
+    "v7": "v1.1.1",
+    "v14": "v2.0.0",
+    "v16": "v2.1.0",
+    "v19": "v2.1.1",
+    "v38": "v3.0.0"
+  }
+};
+  function normalizeVersionKey(v) {
     var p = parseVersion(v);
-    if (p) {
-      while (p.length > 1 && p[p.length - 1] === 0) p.pop();
-      v = "v" + p.join(".");
-    }
-    return (e.env || "test") + ":" + v;
+    if (!p) return String(v || "").trim().toLowerCase();
+    while (p.length > 1 && p[p.length - 1] === 0) p.pop();
+    return "v" + p.join(".");
+  }
+  function mappedVersion(env, version) {
+    var table = VERSION_MAP[env === "formal" ? "formal" : "test"] || {};
+    var raw = String(version || "").trim();
+    if (table[raw]) return table[raw];
+    var key = normalizeVersionKey(raw);
+    for (var old in table) if (normalizeVersionKey(old) === key) return table[old];
+    return raw; /* 未來新版號（如 v5.2.0）原樣顯示 */
+  }
+  function legacyVersionOf(entry) {
+    if (!entry) return "";
+    if (entry.legacyVersion) return entry.legacyVersion;
+    var env = entry.env === "formal" ? "formal" : "test";
+    var table = VERSION_MAP[env];
+    var raw = String(entry.version || "").trim();
+    if (table[raw] || Object.keys(table).some(function (o) { return normalizeVersionKey(o) === normalizeVersionKey(raw); })) return raw;
+    var disp = entry.newVersion || raw;
+    for (var old in table) if (normalizeVersionKey(table[old]) === normalizeVersionKey(disp)) return old;
+    return "";
+  }
+  function displayVersion(entry) {
+    if (!entry) return "";
+    return entry.newVersion || mappedVersion(entry.env, entry.version);
+  }
+  function annotateVersion(entry) {
+    var e = Object.assign({}, entry);
+    e.env = e.env === "formal" ? "formal" : "test";
+    e.legacyVersion = legacyVersionOf(e);
+    e.newVersion = e.newVersion || mappedVersion(e.env, e.version);
+    return e;
+  }
+  function historyKey(e) { /* 同環境新舊/別名合併：v39.1=v39.1.0=v5.1.0；不同 env 不合併 */
+    var a = annotateVersion(e || {});
+    return a.env + ":" + normalizeVersionKey(a.newVersion || a.version);
   }
   /* 合併靜態/動態發布/管理員補登：同 env+version（含別名）去重，補登 > 動態 > 靜態；
      不同 env 不合併。補登覆蓋內容時保留動態有效 seq（及 publishedAt），
@@ -185,7 +272,7 @@
       var k = historyKey(e);
       if (!map[k] || rank >= map[k]._rank) {
         var prev = map[k];
-        var next = Object.assign({}, e, { env: e.env || "test", historical: true, popup: false, _rank: rank });
+        var next = Object.assign({}, annotateVersion(e), { historical: true, popup: false, _rank: rank });
         if (prev) {
           if (validSeq(prev.seq) && prev.seq >= 1 &&
               (!validSeq(next.seq) || next.seq < prev.seq)) next.seq = prev.seq;
@@ -203,7 +290,7 @@
     return Object.keys(map).map(function (k) { var e = map[k]; delete e._rank; return e; })
       .sort(function (a, b) {
         if (a.env !== b.env) return a.env === "test" ? -1 : 1;
-        return compareVersion(a.version, b.version);
+        return compareVersion(displayVersion(a), displayVersion(b));
       });
   }
   function searchHistory(list, query, env) {
@@ -211,7 +298,7 @@
     return (list || []).filter(function (e) {
       if (env && e.env !== env) return false;
       if (!q) return true;
-      var hay = [e.version, e.title, e.date].concat((e.items || []).map(function (i) { return i.category + " " + (CATEGORY_LABELS[normalizeCategory(i.category)] || "") + " " + i.text; }))
+      var hay = [e.version, displayVersion(e), legacyVersionOf(e), e.env === "formal" ? "正式版" : "測試版", e.title, e.date].concat((e.items || []).map(function (i) { return i.category + " " + (CATEGORY_LABELS[normalizeCategory(i.category)] || "") + " " + i.text; }))
         .join(" ").toLowerCase();
       return hay.indexOf(q) >= 0;
     });
@@ -222,35 +309,40 @@
      原始紀錄不刪不改，主版本僅為呈現層。 */
   var MAIN_VERSIONS = [
     { id: "v6", name: "重大改版", summary: "下一個重大改版" },
-    { id: "v5", name: "寵物養成與跨版本匯入", badge: "測試版限定", summary: "換版本時，先看兩邊的差異，再決定哪些資料要帶過去。" },
-    { id: "v4", name: "問題回報可以接著聊", badge: "已整合至正式版 v38", summary: "想補充問題時，打開原本的回報就能接著說。" },
-    { id: "v3", name: "追蹤我的回報", badge: "測試版歷程", summary: "回報送出後，隨時回來查看處理進度。" },
-    { id: "v2", name: "常用工具排前面", badge: "正式版 v14、v16、v19", summary: "把最常用的計算機放在最順手的位置。" },
-    { id: "v1", name: "從刷怪到四大計算機", badge: "正式初版、v4、v7", summary: "從刷怪開始，慢慢把四種常用計算放在同一個地方。" }
+    { id: "v5", name: "寵物養成與跨版本匯入", summary: "換版本時，先看兩邊的差異，再決定哪些資料要帶過去。" },
+    { id: "v4", name: "問題回報可以接著聊", summary: "想補充問題時，打開原本的回報就能接著說。" },
+    { id: "v3", name: "追蹤我的回報", summary: "回報送出後，隨時回來查看處理進度。" },
+    { id: "v2", name: "常用工具排前面", summary: "把最常用的計算機放在最順手的位置。" },
+    { id: "v1", name: "從刷怪到四大計算機", summary: "從刷怪開始，慢慢把四種常用計算放在同一個地方。" }
   ];
   function mainVersionOf(entry) {
-    var v = parseVersion(entry && entry.version);
+    var v = parseVersion(displayVersion(entry));
     if (!v) return "v1";
-    var n = v[0];
-    if (n <= 7) return "v1";
-    if (n <= 22) return "v2";
-    if (n <= 33) return "v3";
-    if (n <= 38) return "v4";
-    if (n === 39) return "v5";
-    return "v6";
+    return "v" + Math.max(1, v[0]);
   }
-  function groupMainVersions(list) {
+  function groupMainVersions(list, env) {
     var byId = {};
-    (list || []).forEach(function (e) {
+    /* 環境標示只計當前環境：傳入 env 時先過濾，badge/筆數/最新皆不混另一環境。 */
+    (list || []).filter(function (e) { return !env || e.env === env; }).forEach(function (e) {
       var id = mainVersionOf(e);
       (byId[id] = byId[id] || []).push(e);
     });
     return MAIN_VERSIONS.filter(function (m) { return byId[m.id] && byId[m.id].length; })
       .map(function (m) {
         var entries = byId[m.id].slice().sort(function (a, b) {
-          return compareVersion(a.version, b.version);
+          return compareVersion(displayVersion(a), displayVersion(b));
         });
-        return { id: m.id, name: m.name, badge: m.badge || "", summary: m.summary || "", entries: entries, latest: entries[0] };
+        var formalOnly = entries.every(function (e) { return e.env === "formal"; });
+        var testOnly = entries.every(function (e) { return e.env !== "formal"; });
+        var name = formalOnly && m.id === "v3" ? "問題回報可以接著聊" : m.name;
+        var summary = formalOnly && m.id === "v3" ? "想補充問題時，打開原本的回報就能接著說。" : (m.summary || "");
+        var badge = "";
+        if (formalOnly || testOnly) {
+          var lo = displayVersion(entries[entries.length - 1]);
+          var hi = displayVersion(entries[0]);
+          badge = (formalOnly ? "正式版 " : "測試版 ") + (lo === hi ? hi : lo + "–" + hi);
+        }
+        return { id: m.id, name: name, badge: badge, summary: summary, entries: entries, latest: entries[0] };
       });
   }
   /* 管理員補登驗證：env/version/date/title/items 白名單，popup 強制 false。 */
@@ -599,6 +691,7 @@
     CATEGORY_ALIASES: CATEGORY_ALIASES, normalizeCategory: normalizeCategory, CATEGORY_COLORS: CATEGORY_COLORS,
     groupItems: groupItems, parsePaste: parsePaste, LIMITS: LIMITS,
     parseVersion: parseVersion, compareVersion: compareVersion,
+    VERSION_MAP: VERSION_MAP, mappedVersion: mappedVersion, displayVersion: displayVersion, legacyVersionOf: legacyVersionOf, annotateVersion: annotateVersion,
     mergeHistory: mergeHistory, searchHistory: searchHistory,
     MAIN_VERSIONS: MAIN_VERSIONS, mainVersionOf: mainVersionOf, groupMainVersions: groupMainVersions, validateHistorical: validateHistorical,
     validateInput: validateInput, mergeReadSeq: mergeReadSeq,
@@ -787,8 +880,7 @@ function renderEntry(container, entry) {
   var head = document.createElement("div");
   var ver = document.createElement("span");
   ver.className = "cl-ver";
-  ver.textContent = entry.version || "";
-  head.appendChild(ver);
+  ver.textContent = displayVersion(entry) || ""; head.appendChild(ver); var legacy = legacyVersionOf(entry); if (legacy && normalizeVersionKey(legacy) !== normalizeVersionKey(displayVersion(entry))) { var old = document.createElement("span"); old.className = "cl-meta"; old.textContent = "（原 " + legacy + "）"; head.appendChild(old); }
   head.appendChild(document.createTextNode(" " + (entry.title || "")));
   box.appendChild(head);
   var date = fmtDate(entry.publishedAt);
@@ -934,7 +1026,7 @@ function showPopup(entry, token) {
   made.dialog.appendChild(h);
   var note = document.createElement("p");
   note.className = "cl-note";
-  note.textContent = (entry.version || "") + " " + (entry.title || "") +
+  note.textContent = displayVersion(Object.assign({ env: CONFIG.env }, entry)) + " " + (entry.title || "") +
     " 已發布，前往更新日誌查看完整內容。";
   made.dialog.appendChild(note);
   var actions = document.createElement("div");
@@ -943,7 +1035,7 @@ function showPopup(entry, token) {
   go.type = "button"; go.textContent = "前往更新日誌";
   go.addEventListener("click", function () {
     closeDialog("popup"); /* 前往列表不標已讀，進詳細才標 */
-    location.href = channelUrl(entry.version);
+    location.href = channelUrl(displayVersion(Object.assign({ env: CONFIG.env }, entry)));
   });
   var ok = document.createElement("button");
   ok.type = "button"; ok.textContent = "關閉";
@@ -1046,7 +1138,7 @@ function openHistory(opener, channelEl) {
      點卡看完整分類詳情、返回回列表；未核實標待確認不捏造。
      手機單欄、桌面多欄（CSS grid）。 */
   function entryDate(en) {
-    return en.date || fmtDate(en.publishedAt) || "日期待確認";
+    return en.date || fmtDate(en.publishedAt) || "日期未知";
   }
   function drawDetail(group) {
     /* 已讀僅進詳細才標，且須詳細成功渲染後才寫：先在離線容器完整渲染，
@@ -1092,7 +1184,7 @@ function openHistory(opener, channelEl) {
     if (!rows.length) { note.textContent = "查無符合的更新紀錄。"; return; }
     var grid = document.createElement("div");
     grid.className = "cl-card-grid";
-    groupMainVersions(rows).forEach(function (g) { /* 主版本最新置頂 v5→v1 */
+    groupMainVersions(rows, env).forEach(function (g) { /* 主版本最新置頂 v5→v1 */
       var card = document.createElement("button");
       card.type = "button"; card.className = "cl-card";
       card.setAttribute("aria-label", "查看 " + g.id + " " + g.name + " 子版本");
@@ -1101,7 +1193,7 @@ function openHistory(opener, channelEl) {
       var title = document.createElement("span"); title.className = "cl-card-title";
       title.textContent = g.name;
       var meta = document.createElement("span"); meta.className = "cl-card-meta";
-      meta.textContent = (g.badge ? g.badge + "・" : "") + "最新 " + (g.latest.version || "") + "・" + entryDate(g.latest) +
+      meta.textContent = (g.badge ? g.badge + "・" : "") + "最新 " + displayVersion(g.latest) + "・" + entryDate(g.latest) +
         "・" + g.entries.length + " 個子版本";
       var sum = document.createElement("span"); sum.className = "cl-card-sum";
       sum.textContent = g.summary || g.latest.title || "內容待確認";
@@ -1126,9 +1218,9 @@ function openHistory(opener, channelEl) {
       var focusV = focusM ? decodeURIComponent(focusM[1]) : null;
       if (focusV) { /* 彈窗前往跳轉：直達該子版本所屬主版本詳細 */
         var rows2 = searchHistory(all, "", env);
-        var grp = groupMainVersions(rows2).filter(function (g) {
+        var grp = groupMainVersions(rows2, env).filter(function (g) {
           return g.entries.some(function (e) {
-            return String(e.version).toLowerCase() === focusV.toLowerCase();
+            return [e.version, displayVersion(e), legacyVersionOf(e)].some(function (v) { return String(v).toLowerCase() === focusV.toLowerCase(); });
           });
         })[0];
         if (grp) drawDetail(grp);

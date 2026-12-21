@@ -238,7 +238,7 @@ test("首次使用只彈最新版通知，關閉不消失、進詳細才已讀",
   await open(page, { data: seedEntries(3, true), user: null });
   await expect(popup(page)).toBeVisible();
   await expect(popup(page)).toContainText("更新通知");
-  await expect(popup(page)).toContainText("v3");
+  await expect(popup(page)).toContainText("v1.0.2");
   await expect(popup(page)).not.toContainText("項目3"); /* 彈窗僅通知，不顯示完整內容 */
   await expect(dot(page)).toBeVisible();
   await popup(page).getByRole("button", { name: "關閉" }).click();
@@ -273,7 +273,7 @@ test("popup=false 未讀亮紅點不彈窗，進詳細後消除", async ({ page 
 test("彈窗通知期間發布新版：關閉不標已讀，紅點保留", async ({ page }) => {
   await open(page, { data: seedEntries(2, true), user: null,
     local: { "changelogRead:test": "1" } });
-  await expect(popup(page)).toContainText("v2");
+  await expect(popup(page)).toContainText("v1.0.1");
   /* 閱讀期間他裝置發布 seq3 並重同步（meta 已更新、彈窗仍顯示 v2） */
   await page.evaluate(() => {
     window.__fake.seed("changelog-test/3", { seq: 3, version: "v3", title: "標題3",
@@ -283,7 +283,7 @@ test("彈窗通知期間發布新版：關閉不標已讀，紅點保留", async
     return window.Changelog.sync(true);
   });
   await expect.poll(async () => (await state(page)).meta.latestSeq).toBe(3);
-  await expect(popup(page)).toContainText("v2");
+  await expect(popup(page)).toContainText("v1.0.1");
   await popup(page).getByRole("button", { name: "關閉" }).click();
   await expect(popup(page)).toHaveCount(0);
   expect((await state(page)).readSeq).toBe(1); /* 關閉不標已讀 */
@@ -294,7 +294,7 @@ test("彈窗通知期間發布新版：關閉不標已讀，紅點保留", async
 test("前往更新日誌：跳頻道詳細且只標實際通知版，不誤標新版", async ({ page }) => {
   await open(page, { data: seedEntries(2, true), user: null,
     local: { "changelogRead:test": "1" } });
-  await expect(popup(page)).toContainText("v2");
+  await expect(popup(page)).toContainText("v1.0.1");
   /* meta 已指向 seq3 但條目已被刪除（歷史實際只渲染到 v2） */
   await page.evaluate(() => {
     window.__fake.seed("public/changelog-test-meta", { maxSeq: 3, latestSeq: 3,
@@ -321,7 +321,7 @@ test("問題回報面板開啟中彈窗延後，關閉後再彈（互斥）", as
   await expect(popup(page)).toHaveCount(0);
   await page.evaluate(() => document.body.classList.remove("pr-open"));
   await expect(popup(page)).toBeVisible({ timeout: 4000 });
-  await expect(popup(page)).toContainText("v2");
+  await expect(popup(page)).toContainText("v1.0.1");
 });
 
 test("Esc 逐層：彈窗 Esc 只關通知不標已讀，頻道頁 Esc 不移除", async ({ page }) => {
@@ -345,7 +345,7 @@ test("帳號切換 A→B（彈窗開啟中）：關舊彈窗、不把 A 已讀�
   data["users-test/userB"] = { changelogReadSeq: 2, testPresets: [{ id: "b" }] };
   await open(page, { data, user: { uid: "userA", email: "a@example.com" },
     local: { "changelogRead:test": "1" } });
-  await expect(popup(page)).toContainText("v2");
+  await expect(popup(page)).toContainText("v1.0.1");
   await page.evaluate(() =>
     window.__fake.setUser({ uid: "userB", email: "b@example.com" }));
   await expect.poll(async () => (await state(page)).uid).toBe("userB");
@@ -400,7 +400,7 @@ test("離線已讀佇列：online 事件重同步並寫回雲端", async ({ page
   data["users-test/userA"] = { changelogReadSeq: 1 };
   await open(page, { data, user: { uid: "userA", email: "a@example.com" },
     local: { "changelogRead:test": "1" } });
-  await expect(popup(page)).toContainText("v2");
+  await expect(popup(page)).toContainText("v1.0.1");
   await page.evaluate(() => window.__fake.failNextSet("users-test/userA"));
   await popup(page).getByRole("button", { name: "前往更新日誌" }).click();
   await expect(channel(page)).toBeVisible();
@@ -546,18 +546,22 @@ test("永久入口：訪客版本標籤下更新日誌進頻道頁，主版本�
   expect(vers).toEqual(["v5", "v4", "v3", "v2", "v1"]); /* 主版本最新置頂 */
   await channel(page).locator(".cl-card").first().click(); /* 點卡看子版本完整內容 */
   await expect(channel(page).locator(".cl-back")).toBeVisible();
-  await expect(channel(page)).toContainText("v39.1");
+  await expect(channel(page)).toContainText("v5.1.0");
+  await expect(channel(page)).toContainText("原 v39.1");
   await expect(channel(page)).toContainText("🟢 新增");
   await channel(page).locator(".cl-back").click();
   await expect(channel(page).locator(".cl-card-ver").first()).toHaveText("v5");
-  await channel(page).locator(".cl-search").fill("寵物");
+  await channel(page).locator(".cl-search").fill("v39.1");
+  await expect(channel(page)).toContainText("v5");
+  await channel(page).locator(".cl-search").fill("v5.1.0");
   await expect(channel(page)).toContainText("v5");
   await channel(page).locator(".cl-search").fill("");
   await channel(page).getByRole("button", { name: "正式版" }).click();
-  await expect(channel(page)).toContainText("v4");
+  await expect(channel(page)).toContainText("v3");
   await channel(page).locator(".cl-card").first().click();
-  await expect(channel(page)).toContainText("v38");
-  await expect(channel(page)).not.toContainText("v39.1");
+  await expect(channel(page)).toContainText("v3.0.0");
+  await expect(channel(page)).toContainText("原 v38");
+  await expect(channel(page)).not.toContainText("v5.1.0");
   await channel(page).locator(".cl-back").click();
   await entryLink.click(); /* 入口保留可重進 */
   await expect(channel(page)).toContainText("更新日誌");
