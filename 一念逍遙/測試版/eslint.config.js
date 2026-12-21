@@ -6,7 +6,7 @@ const browserGlobals = {
   navigator: "readonly", location: "readonly", history: "readonly",
   console: "readonly", setTimeout: "readonly", clearTimeout: "readonly",
   setInterval: "readonly", clearInterval: "readonly",
-  CustomEvent: "readonly", Event: "readonly", MutationObserver: "readonly",
+  CustomEvent: "readonly", Event: "readonly", MutationObserver: "readonly", URLSearchParams: "readonly",
   IntersectionObserver: "readonly", firebase: "readonly", module: "readonly", __store: "readonly",
 };
 const nodeGlobals = {
