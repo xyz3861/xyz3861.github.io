@@ -7,6 +7,7 @@ const { test, expect } = require("@playwright/test");
 
 const BASE = (process.env.BASE_URL || "http://127.0.0.1:4173/" +
   encodeURIComponent("一念逍遙") + "/" + encodeURIComponent("測試版") + "/").replace(/\/?$/, "/");
+const CHANNEL_PAGE = BASE + encodeURIComponent("更新日誌") + "/";
 const ADMIN_PAGE = BASE + encodeURIComponent("管理員") + "/" + encodeURIComponent("更新日誌管理") + "/";
 const OWNER = "jerry10655156@gmail.com";
 
@@ -544,7 +545,9 @@ test("永久入口：訪客版本標籤下更新日誌進頻道頁，主版本�
   await expect(popup(page)).toHaveCount(0); /* 非彈窗 */
   const vers = await channel(page).locator(".cl-card-ver").allTextContents();
   expect(vers).toEqual(["v5", "v4", "v3", "v2", "v1"]); /* 主版本最新置頂 */
-  await channel(page).locator(".cl-card").first().click(); /* 點卡看子版本完整內容 */
+  await channel(page).locator(".cl-card").first().click(); /* 點卡進獨立 URL 主版本頁（非 modal） */
+  await expect(page).toHaveURL(/env=test&main=v5/);
+  await expect(popup(page)).toHaveCount(0);
   await expect(channel(page).locator(".cl-back")).toBeVisible();
   await expect(channel(page)).toContainText("v5.1.0");
   await expect(channel(page)).not.toContainText("原 v39.1");
@@ -558,8 +561,10 @@ test("永久入口：訪客版本標籤下更新日誌進頻道頁，主版本�
   await expect(channel(page)).toContainText("v5");
   await channel(page).locator(".cl-search").fill("");
   await channel(page).getByRole("button", { name: "正式版" }).click();
+  await expect(page).toHaveURL(/env=formal/);
   await expect(channel(page)).toContainText("v3");
   await channel(page).locator(".cl-card").first().click();
+  await expect(page).toHaveURL(/env=formal&main=v3/);
   await expect(channel(page)).toContainText("v3.0.0");
   await expect(channel(page)).not.toContainText("原 v38");
   await expect(channel(page)).not.toContainText("v5.1.0");
@@ -599,6 +604,23 @@ test("版本圖鑑分頁：第一批進詳細返回恢復載入更多，再載�
   await dialog.locator(".cl-back").click();
   await expect(card("v1")).toBeVisible();
   await expect(more).toBeHidden(); /* 無更多時返回仍隱藏，不誤恢復 */
+});
+
+test("主版本獨立URL：直達分享、重新整理保留、瀏覽器返回圖鑑", async ({ page }) => {
+  await open(page, { data: seedEntries(2, false), user: null,
+    local: { "changelogRead:test": "2" } }, CHANNEL_PAGE + "?env=test&main=v5");
+  await expect(channel(page)).toContainText("v5 寵物養成與跨版本匯入");
+  await expect(channel(page)).toContainText("v5.1.0");
+  await expect(channel(page)).not.toContainText("原 v39.1");
+  await expect(popup(page)).toHaveCount(0); /* 非 modal */
+  await page.reload();
+  await expect(channel(page)).toContainText("v5 寵物養成與跨版本匯入");
+  await channel(page).locator(".cl-back").click();
+  await expect(page).toHaveURL(/env=test$/);
+  await expect(channel(page).locator(".cl-card").first()).toBeVisible();
+  await page.goBack(); /* 瀏覽器上一頁回主版本頁 */
+  await expect(page).toHaveURL(/main=v5/);
+  await expect(channel(page)).toContainText("v5.1.0");
 });
 
 test("管理員歷史補登：預覽與儲存不觸發彈窗紅點", async ({ page }) => {

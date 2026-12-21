@@ -791,7 +791,8 @@ function injectStyle() {
     ".changelog-dialog.cl-history-dialog{max-width:860px}" +
     ".cl-card-grid{position:relative;display:flex;flex-direction:column;gap:12px;margin:14px 0 4px 10px;padding-left:26px}" +
     ".cl-card-grid::before{content:'';position:absolute;left:7px;top:10px;bottom:10px;width:2px;background:linear-gradient(180deg,var(--accent,#3d4196),transparent)}" +
-    ".cl-card{position:relative;text-align:left;display:flex;flex-direction:column;gap:4px;align-items:flex-start;width:100%}" +
+    ".cl-card{position:relative;text-align:left;display:flex;flex-direction:column;gap:4px;align-items:flex-start;width:100%;text-decoration:none;color:inherit;box-sizing:border-box}" +
+    ".cl-channel a.cl-back{display:inline-block;border:1px solid var(--line,#aab0d4);background:var(--surface-2,#f2f3fa);color:var(--accent,#3d4196);border-radius:10px;font-weight:700;padding:8px 16px;min-height:2.5rem;text-decoration:none}" +
     ".cl-card::before{content:'';position:absolute;left:-25px;top:18px;width:12px;height:12px;border-radius:50%;background:var(--accent,#3d4196);box-shadow:0 0 0 3px var(--card,#fff)}" +
     ".cl-card:first-child::before{width:16px;height:16px;left:-27px}" +
     ".cl-card .cl-card-ver{font-weight:900;font-size:1.05rem;color:var(--accent,#3d4196)}" +
@@ -1098,13 +1099,21 @@ function openHistory(opener, channelEl) {
   search.setAttribute("aria-label", "搜尋版本號或關鍵字");
   made.dialog.appendChild(search);
   var tabs = document.createElement("div"); tabs.className = "cl-tabs";
-  var env = CONFIG.env === "formal" ? "formal" : "test";
+  /* 主版本獨立 URL 頁面（非 modal）：?env=test&main=v5，可返回上一頁、
+     重新整理與分享；?v=v5.1.0 直達子版本所屬主版本。 */
+  var params = channelEl ? new URLSearchParams(location.search) : new URLSearchParams("");
+  var env = params.get("env") === "formal" ? "formal"
+    : params.get("env") === "test" ? "test"
+    : (CONFIG.env === "formal" ? "formal" : "test");
+  function mainUrl(id) { return "?env=" + env + "&main=" + encodeURIComponent(id); }
+  function listUrl() { return "?env=" + env; }
   var tabBtns = {};
   [["test", "測試版"], ["formal", "正式版"]].forEach(function (pair) {
     var b = document.createElement("button");
     b.type = "button"; b.textContent = pair[1];
     b.setAttribute("aria-pressed", env === pair[0] ? "true" : "false");
     b.addEventListener("click", function () {
+      if (channelEl) { location.href = "?env=" + pair[0]; return; }
       env = pair[0];
       Object.keys(tabBtns).forEach(function (k) { tabBtns[k].setAttribute("aria-pressed", k === env ? "true" : "false"); });
       draw();
@@ -1147,14 +1156,16 @@ function openHistory(opener, channelEl) {
        任一條目渲染失敗則保留列表與未讀（紅點不消），不先行 advanceRead。
        只標本詳細實際渲染到的動態條目最大 seq；列表瀏覽不標。 */
     var frag = document.createElement("div");
-    var back = document.createElement("button");
-    back.type = "button"; back.className = "cl-back"; back.textContent = "← 返回版本圖鑑";
-    back.addEventListener("click", function () {
+    var back = document.createElement(channelEl ? "a" : "button");
+    if (channelEl) back.href = listUrl(); else back.type = "button";
+    back.className = "cl-back"; back.textContent = "← 返回版本圖鑑";
+    if (!channelEl) back.addEventListener("click", function () {
       search.hidden = false; tabs.hidden = false; draw();
     });
     frag.appendChild(back);
     var head = document.createElement("h3");
     head.textContent = group.id + " " + group.name;
+    if (channelEl) document.title = group.id + " " + group.name + "｜更新日誌";
     frag.appendChild(head);
     try {
       group.entries.forEach(function (en) {
@@ -1187,8 +1198,9 @@ function openHistory(opener, channelEl) {
     var grid = document.createElement("div");
     grid.className = "cl-card-grid";
     groupMainVersions(rows, env).forEach(function (g) { /* 主版本最新置頂 v5→v1 */
-      var card = document.createElement("button");
-      card.type = "button"; card.className = "cl-card";
+      var card = document.createElement(channelEl ? "a" : "button");
+      if (channelEl) card.href = mainUrl(g.id); else card.type = "button";
+      card.className = "cl-card";
       card.setAttribute("aria-label", "查看 " + g.id + " " + g.name + " 子版本");
       var ver = document.createElement("span"); ver.className = "cl-card-ver";
       ver.textContent = g.id;
@@ -1201,7 +1213,7 @@ function openHistory(opener, channelEl) {
       sum.textContent = g.summary || g.latest.title || "內容待確認";
       card.appendChild(ver); card.appendChild(title);
       card.appendChild(meta); card.appendChild(sum);
-      card.addEventListener("click", function () { drawDetail(g); });
+      if (!channelEl) card.addEventListener("click", function () { drawDetail(g); });
       grid.appendChild(card);
     });
     list.appendChild(grid);
@@ -1216,8 +1228,15 @@ function openHistory(opener, channelEl) {
       if (!isCurrent(token) || state.historyEl !== made.overlay) return;
       all = mergeHistory(staticList, dynamic, backfill);
       draw();
-      var focusM = channelEl ? location.search.match(/[?&]v=([^&]+)/) : null;
-      var focusV = focusM ? decodeURIComponent(focusM[1]) : null;
+      var mainId = channelEl ? params.get("main") : null;
+      if (mainId) { /* 獨立 URL 主版本頁：重新整理/分享直達詳細 */
+        var mg = groupMainVersions(searchHistory(all, "", env), env)
+          .filter(function (g) { return g.id === mainId; })[0];
+        if (mg) { drawDetail(mg); return; }
+        note.textContent = "查無此主版本，已顯示版本圖鑑。";
+        return;
+      }
+      var focusV = channelEl ? params.get("v") : null;
       if (focusV) { /* 彈窗前往跳轉：直達該子版本所屬主版本詳細 */
         var rows2 = searchHistory(all, "", env);
         var grp = groupMainVersions(rows2, env).filter(function (g) {
@@ -1236,8 +1255,19 @@ function openHistory(opener, channelEl) {
     var cachedEntries = c && c.entries ? c.entries : [];
     return finish(cachedEntries, [], true);
   }
+  function loadDynamic() {
+    if (!channelEl || (!params.get("main") && !params.get("v"))) return listEntries(f.db);
+    var acc = [];
+    function next(cursor) {
+      return listEntries(f.db, cursor).then(function (res) {
+        acc = acc.concat(res.entries);
+        return res.cursor ? next(res.cursor) : { entries: acc, cursor: null };
+      });
+    }
+    return next(null);
+  }
   return Promise.all([
-    listEntries(f.db),
+    loadDynamic(),
     listHistorical(f.db).catch(function () { return []; }) /* Rules 未部署時優雅降級 */
   ]).then(function (res) {
     if (!isCurrent(token) || state.historyEl !== made.overlay) return;
