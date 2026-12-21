@@ -198,6 +198,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .rename-input{flex:1;min-width:140px;border:1px solid var(--line);border-radius:10px;background:var(--input-bg);padding:9px 10px;font-size:1rem}
 .field-error{color:var(--bad);font-size:.85rem;margin-top:8px}
 .notice{color:var(--good);font-size:.85rem;margin-top:8px}
+.reset-confirm-note{color:var(--warn);font-size:.85rem;margin:0 0 10px}
 
 .share-banner{border:1px solid var(--accent);background:var(--surface-2);border-radius:12px;padding:10px 14px;margin:0 0 14px;display:flex;gap:10px;align-items:flex-start;font-size:.9rem;line-height:1.5}
 .share-banner button{border:none;background:none;color:var(--muted);font-size:1rem;cursor:pointer;padding:2px 6px;margin-left:auto}
@@ -323,11 +324,11 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 .tabs.stuck{background:rgba(20,26,48,.55)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
 </style>
-<link rel="stylesheet" href="../shared/common.css?v=20261220j">
-<script src="../shared/theme-init.js?v=20261219l"></script>
-<script src="../shared/preset-compare.js?v=20261219l"></script>
-<script src="../shared/preset-notice.js?v=20261219l"></script><script src="../shared/preset-tx.js?v=20261219l"></script>
-<link rel="stylesheet" href="../bg.css?v=20261220j"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
+<link rel="stylesheet" href="../shared/common.css?v=20261221a">
+<script src="../shared/theme-init.js?v=20261221a"></script>
+<script src="../shared/preset-compare.js?v=20261221a"></script>
+<script src="../shared/preset-notice.js?v=20261221a"></script><script src="../shared/preset-tx.js?v=20261221a"></script>
+<link rel="stylesheet" href="../bg.css?v=20261221a"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('test:currentUid')||'guest';}catch(e){}
   window.__authUid=uid; window.__authSessionVersion=0;
@@ -517,8 +518,8 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
 <body>
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
-<nav class="sidebar" id="sidebar"><div class="brand">一念逍遙 <span class="test-badge">測試版</span></div><a href="../">目錄</a><a href="../刷怪計算機/" class="sub active">刷怪計算機</a><a href="../萬妖果計算機/" class="sub">萬妖果計算機</a><a href="../星痕計算機/" class="sub">星痕計算機</a><a href="../寵物計算機/" class="sub">寵物計算機</a><a href="../管理員/" class="admin-only" hidden>管理員</a><a href="../管理員/公告設定/" class="sub admin-only" hidden>公告設定</a><a href="../管理員/接收的回饋/" class="sub admin-only" hidden>問題回報管理</a><a href="../../" class="sub admin-only" target="_blank" rel="noopener" hidden>返回正式版 ↗</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
-<script src="../shared/menu-order.js?v=20261219l"></script>
+<nav class="sidebar" id="sidebar"><div class="brand">一念逍遙 <span class="test-badge">測試版</span></div><a href="../">目錄</a><a href="../刷怪計算機/" class="sub active" data-order-id="shuaguai">刷怪計算機</a><a href="../萬妖果計算機/" class="sub" data-order-id="wanyaoguo">萬妖果計算機</a><a href="../星痕計算機/" class="sub" data-order-id="xinghen">星痕計算機</a><a href="../寵物計算機/" class="sub" data-order-id="chongwu">寵物計算機</a><div class="side-sep" aria-hidden="true"></div><a href="../../" class="sub return-formal" target="_blank" rel="noopener">返回正式版 ↗</a><a href="../管理員/" class="admin-only" hidden>管理員</a><a href="../管理員/公告設定/" class="sub admin-only" data-order-id="announcement" hidden>公告設定</a><a href="../管理員/接收的回饋/" class="sub admin-only" data-order-id="feedback" hidden>問題回報管理</a><a href="../管理員/更新日誌管理/" class="sub admin-only" data-order-id="changelog-admin" hidden>更新日誌管理</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
+<script src="../shared/menu-order.js?v=20261221a"></script>
 
 <div class="wrap">
   <header class="page-head">
@@ -530,7 +531,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="../shared/announcement.js?v=20261219l"></script>
+  </div><script src="../shared/announcement.js?v=20261221a"></script>
 
   <div class="tabs" role="tablist" aria-label="計算機分頁">
     <button type="button" class="tab" id="tab-panel" role="tab" aria-selected="true">整合面板</button>
@@ -538,6 +539,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
     <button type="button" class="reset" id="btn-share">分享連結</button>
     <button type="button" class="reset" id="btn-reset">清空設定</button>
   </div>
+  <p class="reset-confirm-note" id="reset-confirm-note" role="alert" hidden>再按一次「確認清空」，目前刷怪計算機輸入將回到空白，已儲存方案不受影響。</p>
 
   <div class="share-banner" id="share-banner" hidden><span id="share-banner-text"></span><button type="button" id="share-banner-close" aria-label="關閉">✕</button></div>
 
@@ -562,11 +564,11 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
       <h2>地圖與怪物</h2>
       <p class="hint">選擇刷怪地圖與怪點，血量與會抗會即時更新。</p>
       <div class="grid">
-        <div class="field"><label for="in-realm">境界</label><select id="in-realm"></select></div>
-        <div class="field"><label for="in-map">地圖</label><select id="in-map"></select></div>
-        <div class="field"><label for="in-monster">怪點</label><select id="in-monster"></select></div>
-        <div class="field"><label for="in-incense">引魔香</label><select id="in-incense"></select></div>
-        <div class="field"><label for="in-candle">妖燭</label><select id="in-candle"></select></div>
+        <div class="field"><label for="in-realm">境界</label><select id="in-realm" data-custom-select></select></div>
+        <div class="field"><label for="in-map">地圖</label><select id="in-map" data-custom-select></select></div>
+        <div class="field"><label for="in-monster">怪點</label><select id="in-monster" data-custom-select></select></div>
+        <div class="field"><label for="in-incense">引魔香</label><select id="in-incense" data-custom-select></select></div>
+        <div class="field"><label for="in-candle">妖燭</label><select id="in-candle" data-custom-select></select></div>
       </div>
       <div class="stats">
         <div class="stat" id="stat-hp"><div class="k" id="out-hp-label">菁英怪血量</div><div class="v" id="out-hp">—</div></div>
@@ -611,7 +613,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
       <h2>怪點效率</h2>
       <p class="hint">出怪量決定清怪需求效率；神通理論清怪效率為上方六個神通的總和。</p>
       <div class="grid">
-        <div class="field"><label for="in-spots">怪點</label><select id="in-spots"></select></div>
+        <div class="field"><label for="in-spots">怪點</label><select id="in-spots" data-custom-select></select></div>
         <div class="field">
           <label id="zt-lure-label">中天引魔效率</label>
           <div class="toggle-field">
@@ -646,7 +648,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
       <h2>研習倍率</h2>
       <p class="hint">已知一邊（物攻或法攻）的神通倍率時，算出另一邊至少需要多少倍率才能秒怪。人物面板沿用整合面板的設定。</p>
       <div class="grid">
-        <div class="field"><label for="in-yx-type">已知倍率類型</label><select id="in-yx-type"></select></div>
+        <div class="field"><label for="in-yx-type">已知倍率類型</label><select id="in-yx-type" data-custom-select></select></div>
         <div class="field"><label for="in-yx-known">已知倍率</label>
           <div class="input-wrap"><input id="in-yx-known" type="number" inputmode="decimal" step="any"><span class="unit">%</span></div></div>
         <div class="field"><label for="in-yx-hits">攻擊段數</label>
@@ -1327,7 +1329,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
     div.id = "flow-" + f;
     div.innerHTML = '<span class="name">' + f + "</span>" +
       '<span class="switch"><input type="checkbox" id="flow-on-' + f + '" aria-label="' + f + '系開關"></span>' +
-      '<select id="flow-realm-' + f + '" aria-label="' + f + '系境界"></select>';
+      '<select id="flow-realm-' + f + '" aria-label="' + f + '系境界" data-custom-select></select>';
     flowsWrap.appendChild(div);
     fillOptions($("flow-realm-" + f), REALMS);
   });
@@ -1578,7 +1580,27 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
   $("tab-panel").addEventListener("click", function () { setTab(true); });
   $("tab-yanxi").addEventListener("click", function () { setTab(false); });
 
+  /* 清空設定二次確認（v39 22.2）：第一次只進入待確認、不清除；再按「確認清空」才清。
+     待確認期間按其他操作／改欄位／在按鈕上按 Esc 即取消待命，不清除。
+     清除範圍僅目前輸入（原邏輯不動已儲存方案 presets）。 */
+  var resetConfirmPending = false;
+  function setResetConfirm(on) {
+    resetConfirmPending = on;
+    $("btn-reset").textContent = on ? "確認清空" : "清空設定";
+    $("reset-confirm-note").hidden = !on;
+  }
+  document.addEventListener("click", function (e) {
+    if (resetConfirmPending && e.target !== $("btn-reset")) setResetConfirm(false);
+  }, true);
+  document.addEventListener("input", function () { if (resetConfirmPending) setResetConfirm(false); }, true);
+  document.addEventListener("change", function () { if (resetConfirmPending) setResetConfirm(false); }, true);
+  document.addEventListener("test-auth-changed", function () { if (resetConfirmPending) setResetConfirm(false); });
+  $("btn-reset").addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && resetConfirmPending) { e.stopPropagation(); setResetConfirm(false); }
+  });
   $("btn-reset").addEventListener("click", function () {
+    if (!resetConfirmPending) { setResetConfirm(true); return; }
+    setResetConfirm(false);
     state = clone(DEFAULT_STATE);
     pendingUnsaved = null;
     setBaseline(state, null);
@@ -1787,7 +1809,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
         input.addEventListener("keydown", function (e) {
           if (e.isComposing || (renameEdit && renameEdit.composing) || e.keyCode === 229) return;
           if (e.key === "Enter") doRename(p);
-          if (e.key === "Escape") cancelRename();
+          if (e.key === "Escape") { e.stopPropagation(); cancelRename(); }
         });
         addBtn("確認改名", "確認改名方案 " + p.name, false, function () { doRename(p); });
         addBtn("取消", "取消改名", false, cancelRename);
@@ -2409,10 +2431,11 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
 })();
 </script>
 
-<script src="../shared/version.js?v=20261220j"></script><script src="../shared/sidebar.js?v=20261220j"></script>
+<script src="../shared/version.js?v=20261221a"></script><script src="../shared/sidebar.js?v=20261221a"></script>
 
 
 
 
-<script>(function(){var t=document.querySelector('.tabs');if(!t)return;var s=document.createElement('div');s.style.height='1px';t.parentNode.insertBefore(s,t);new IntersectionObserver(function(e){t.classList.toggle('stuck',!e[0].isIntersecting)}).observe(s);})();</script><script src="../shared/problem-report.js?v=20261220j"></script></body>
+<script>(function(){var t=document.querySelector('.tabs');if(!t)return;var s=document.createElement('div');s.style.height='1px';t.parentNode.insertBefore(s,t);new IntersectionObserver(function(e){t.classList.toggle('stuck',!e[0].isIntersecting)}).observe(s);})();</script><script src="../shared/problem-report.js?v=20261221a"></script><script src="../shared/custom-select.js?v=20261221a"></script><script src="../shared/changelog.js?v=20261221a"></script>
+</body>
 </html>

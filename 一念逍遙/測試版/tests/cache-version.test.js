@@ -1,5 +1,6 @@
 // v28 快取版本一致性自動檢測
-// 八頁引用的每個 shared 資源：版本參數格式正確、同一檔案全站單一版本、檔案存在。
+// 九頁引用的每個 shared 資源：版本參數格式正確、同一檔案全站單一版本、檔案存在。
+// 只計 href/src 屬性引用，註解（如 shared/changelog.js 說明）不誤匹配為無版本引用。
 const fs = require('fs'), path = require('path');
 const BASE = path.join(__dirname, '..');
 let pass = 0, fail = 0; const failures = [];
@@ -11,11 +12,11 @@ function walk(d) {
       : [path.join(d, e.name)]);
 }
 const pages = walk(BASE).filter(f => f.endsWith('index.html')).sort();
-t('八頁存在', pages.length === 8);
+t('九頁存在（含更新日誌管理）', pages.length === 9);
 const versions = {}; // asset -> Map(version -> [pages])
 for (const p of pages) {
   const rel = path.relative(BASE, p), s = fs.readFileSync(p, 'utf8');
-  const refs = [...s.matchAll(/shared\/([a-z0-9-]+\.(?:js|css))(?:\?v=([0-9a-z]+))?/g)];
+  const refs = [...s.matchAll(/(?:href|src)="[^"]*shared\/([a-z0-9-]+\.(?:js|css))(?:\?v=([0-9a-z]+))?"/g)];
   t(rel + ' 有引用 shared 資源', refs.length > 0);
   for (const [, asset, ver] of refs) {
     t(rel + ' ' + asset + ' 有快取版本', !!ver && /^\d{8}[a-z]$/.test(ver));
@@ -26,15 +27,16 @@ for (const p of pages) {
 }
 for (const [asset, map] of Object.entries(versions)) {
   t('shared/' + asset + ' 全站單一快取版本', map.size === 1);
+  t('shared/' + asset + ' 快取版本統一20261221a', [...map.keys()].every(v => v === '20261221a'));
   if (map.size > 1) failures.push(asset + ' 版本不一致: ' + [...map.entries()].map(([v, ps]) => v + '=[' + ps.join(',') + ']').join(' '));
   t('shared/' + asset + ' 檔案存在', fs.existsSync(path.join(BASE, 'shared', asset)));
 }
-// 全站共用資源應八頁都有引用（preset-* 僅四計算機）
-for (const asset of ['common.css', 'theme-init.js', 'announcement.js', 'sidebar.js', 'menu-order.js', 'problem-report.js', 'version.js']) {
+// 全站共用資源應九頁都有引用（preset-* 僅四計算機）
+for (const asset of ['common.css', 'theme-init.js', 'announcement.js', 'sidebar.js', 'menu-order.js', 'problem-report.js', 'version.js', 'custom-select.js', 'changelog.js']) {
   const count = versions[asset] ? [...versions[asset].values()].flat().length : 0;
-  t('shared/' + asset + ' 八頁皆引用', count === 8);
+  t('shared/' + asset + ' 九頁皆引用', count === 9);
 }
-// 版本號一致性：shared/version.js 為唯一來源，八頁不得寫死版本號
+// 版本號一致性：shared/version.js 為唯一來源，九頁不得寫死版本號
 const versionJs = fs.readFileSync(path.join(BASE, 'shared/version.js'), 'utf8');
 const vm = versionJs.match(/var V='(v\d+)'/);
 t('version.js 有版本號', !!vm);

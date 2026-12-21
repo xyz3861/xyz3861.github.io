@@ -1,0 +1,253 @@
+// v39 B-032/B-001/B-007/B-029 瀏覽器回歸（Playwright 實際拖曳，非只查按鈕存在）
+// 執行（tests/ 目錄）：npx playwright test menu-order-drag.spec.js --config=playwright.config.js
+// 注意：playwright.config.js 的 testMatch 僅 ui-playwright.spec.js 時，
+// 以 `npx playwright test menu-order-drag.spec.js` 需 config 允許；本檔亦可由
+// BASE_URL 指向本機靜態站。訪客/假管理員身分操作，只寫本機 test: 命名空間。
+const { test, expect } = require('@playwright/test');
+
+const BASE = (process.env.BASE_URL || 'http://127.0.0.1:4173/' +
+  encodeURIComponent('一念逍遙') + '/' + encodeURIComponent('測試版') + '/').replace(/\/?$/, '/');
+const OWNER = 'jerry10655156@gmail.com';
+
+async function cardIds(page) {
+  return page.locator('.list .menu-order-item').evaluateAll(
+    els => els.map(el => el.getAttribute('data-order-id')));
+}
+async function sidebarIds(page, group) {
+  const ids = group === 'admin'
+    ? ['announcement', 'feedback', 'changelog-admin']
+    : ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'];
+  return page.locator('#sidebar a.sub[data-order-id]').evaluateAll(
+    (els, want) => els.map(el => el.getAttribute('data-order-id')).filter(id => want.includes(id)), ids);
+}
+async function seed(page, entries) {
+  await page.addInitScript(es => {
+    try { es.forEach(([k, v]) => localStorage.setItem(k, v)); } catch (e) {}
+  }, entries);
+}
+async function dragHandle(page, itemIndex, dy) {
+  const handle = page.locator('.list .menu-order-item').nth(itemIndex).locator('.menu-order-handle');
+  const box = await handle.boundingBox();
+  const x = box.x + box.width / 2, y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + dy / 2, { steps: 8 });
+  await page.mouse.move(x, y + dy, { steps: 8 });
+  await page.mouse.up();
+}
+
+test('目錄滑鼠拖曳跨位：DOM/側欄/保存一致，拖曳後不跳頁', async ({ page }) => {
+  await page.setViewportSize({ width: 480, height: 900 });
+  await page.goto(BASE);
+  await expect(page.locator('#menu-order-start')).toBeVisible();
+  expect(await cardIds(page)).toEqual(['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu']);
+  await page.click('#menu-order-start');
+  const first = page.locator('.list .menu-order-item').first();
+  const h = (await first.boundingBox()).height;
+  await dragHandle(page, 0, h * 2 + 24);
+  const after = await cardIds(page);
+  expect(after[2]).toBe('shuaguai');
+  expect(decodeURIComponent(page.url())).toBe(decodeURIComponent(BASE));
+  await page.click('#menu-order-done');
+  expect(await sidebarIds(page, 'calc')).toEqual(after);
+  const saved = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('test:guest:shuaguai.menuOrder.v1')).order);
+  expect(saved).toEqual(after);
+  await page.reload();
+  expect(await cardIds(page)).toEqual(after);
+});
+
+test('目錄觸控拖曳（pointer 序列）＋取消還原', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE);
+  await page.click('#menu-order-start');
+  const handle = page.locator('.list .menu-order-item').first().locator('.menu-order-handle');
+  const box = await handle.boundingBox();
+  const itemH = (await page.locator('.list .menu-order-item').first().boundingBox()).height;
+  await page.evaluate(({ x, y, dy }) => {
+    const el = document.querySelector('.list .menu-order-item .menu-order-handle');
+    const opts = yy => ({
+      pointerId: 7, pointerType: 'touch', isPrimary: true, bubbles: true,
+      clientX: x, clientY: yy
+    });
+    el.dispatchEvent(new window.PointerEvent('pointerdown', opts(y)));
+    el.dispatchEvent(new window.PointerEvent('pointermove', opts(y + dy / 2)));
+    el.dispatchEvent(new window.PointerEvent('pointermove', opts(y + dy)));
+    el.dispatchEvent(new window.PointerEvent('pointerup', opts(y + dy)));
+  }, { x: box.x + box.width / 2, y: box.y + box.height / 2, dy: itemH + 20 });
+  expect((await cardIds(page))[0]).toBe('wanyaoguo');
+  await page.click('#menu-order-cancel');
+  expect(await cardIds(page)).toEqual(['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu']);
+  expect(await sidebarIds(page, 'calc')).toEqual(['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu']);
+});
+
+test('拖曳中斷（pointercancel）還原本次前且保留排序模式', async ({ page }) => {
+  await page.setViewportSize({ width: 480, height: 900 });
+  await page.goto(BASE);
+  await page.click('#menu-order-start');
+  const itemH = (await page.locator('.list .menu-order-item').first().boundingBox()).height;
+  await page.evaluate(dy => {
+    const el = document.querySelector('.list .menu-order-item .menu-order-handle');
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const opts = yy => ({
+      pointerId: 9, pointerType: 'mouse', button: 0, bubbles: true, clientX: x, clientY: yy
+    });
+    el.dispatchEvent(new window.PointerEvent('pointerdown', opts(y)));
+    el.dispatchEvent(new window.PointerEvent('pointermove', opts(y + dy)));
+    el.dispatchEvent(new window.PointerEvent('pointercancel', opts(y + dy)));
+  }, itemH + 20);
+  expect(await cardIds(page)).toEqual(['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu']);
+  await expect(page.locator('#menu-order-done')).toBeVisible();
+});
+
+test('恢復預設免確認、完成才存、取消還原', async ({ page }) => {
+  await seed(page, [[
+    'test:guest:shuaguai.menuOrder.v1',
+    JSON.stringify({ order: ['chongwu', 'xinghen', 'wanyaoguo', 'shuaguai'], updatedAt: 100 })
+  ]]);
+  await page.goto(BASE);
+  expect(await cardIds(page)).toEqual(['chongwu', 'xinghen', 'wanyaoguo', 'shuaguai']);
+  await page.click('#menu-order-start');
+  await page.click('#menu-order-reset');
+  expect(await cardIds(page)).toEqual(['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu']);
+  // 完成前未儲存
+  expect(await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('test:guest:shuaguai.menuOrder.v1')).order))
+    .toEqual(['chongwu', 'xinghen', 'wanyaoguo', 'shuaguai']);
+  await page.click('#menu-order-cancel');
+  expect(await cardIds(page)).toEqual(['chongwu', 'xinghen', 'wanyaoguo', 'shuaguai']);
+  await page.click('#menu-order-start');
+  await page.click('#menu-order-reset');
+  await page.click('#menu-order-done');
+  expect(await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('test:guest:shuaguai.menuOrder.v1')).order))
+    .toEqual(['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu']);
+});
+
+test('舊資料注入含已移除/跨組 id 不重現、有效序保留', async ({ page }) => {
+  await seed(page, [
+    ['test:guest:shuaguai.menuOrder.v1',
+      JSON.stringify({ order: ['return-formal', 'chongwu', 'announcement', 'shuaguai'], updatedAt: 100 })],
+    ['test:guest:shuaguai.menuOrder.testAdmin.v1',
+      JSON.stringify({ order: ['shuaguai', 'feedback', 'return-formal'], updatedAt: 100 })]
+  ]);
+  await page.goto(BASE);
+  expect(await cardIds(page)).toEqual(['chongwu', 'shuaguai', 'wanyaoguo', 'xinghen']);
+  expect(await sidebarIds(page, 'admin')).toEqual(['feedback', 'announcement', 'changelog-admin']);
+  await expect(page.locator('#sidebar a.return-formal')).toHaveCount(1);
+  await expect(page.locator('#sidebar a.return-formal')).toBeVisible();
+});
+
+test('返回正式版固定四計算機後管理員區前、訪客可見、另開分頁', async ({ page }) => {
+  await page.goto(BASE);
+  const order = await page.locator('#sidebar > *').evaluateAll(els => els.map(el =>
+    el.getAttribute('data-order-id') || el.className || el.textContent.trim()));
+  const ret = order.findIndex(x => String(x).includes('return-formal'));
+  expect(ret).toBeGreaterThan(order.indexOf('chongwu'));
+  const link = page.locator('#sidebar a.return-formal');
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link).toHaveAttribute('href', '../');
+  await expect(page.locator('#sidebar a.admin-only:not([hidden])')).toHaveCount(0);
+});
+
+test('管理員頁：非管理員無工具列；管理員可拖曳且 calc 鍵逐字不變', async ({ page }) => {
+  // 假管理員以本機快取信箱模擬；擋 gstatic 避免真 Auth 回呼（user=null）
+  // 清除快取造成 Firefox 競態（Chromium 回呼較慢曾僥倖通過）。不連線上 Firebase。
+  await page.route('**://www.gstatic.com/**', route => route.abort());
+  await page.setViewportSize({ width: 480, height: 1000 });
+  await page.goto(BASE + encodeURIComponent('管理員') + '/');
+  await expect(page.locator('#menu-order-bar')).toBeHidden();
+  await expect(page.locator('.list a.tool')).toHaveCount(3);
+  await expect(page.locator('.list')).not.toContainText('返回正式版');
+
+  await seed(page, [
+    ['test:guest:shuaguai.authEmail.v1', OWNER],
+    ['test:guest:shuaguai.menuOrder.v1',
+      JSON.stringify({ order: ['chongwu', 'shuaguai', 'xinghen', 'wanyaoguo'], updatedAt: 100 })]
+  ]);
+  await page.reload();
+  await expect(page.locator('#menu-order-start')).toBeVisible();
+  expect(await cardIds(page)).toEqual(['announcement', 'feedback', 'changelog-admin']);
+  const calcBefore = await page.evaluate(() =>
+    localStorage.getItem('test:guest:shuaguai.menuOrder.v1'));
+  await page.click('#menu-order-start');
+  const itemH = (await page.locator('.list .menu-order-item').first().boundingBox()).height;
+  await dragHandle(page, 0, itemH * 2 + 24);
+  expect((await cardIds(page))[2]).toBe('announcement');
+  await page.click('#menu-order-done');
+  expect(await sidebarIds(page, 'admin')).toEqual(await cardIds(page));
+  expect(await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('test:guest:shuaguai.menuOrder.testAdmin.v1')).order))
+    .toEqual(await cardIds(page));
+  expect(await page.evaluate(() =>
+    localStorage.getItem('test:guest:shuaguai.menuOrder.v1'))).toBe(calcBefore);
+});
+
+test('Esc 逐層：下拉→彈窗→手機側欄，每次一層', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(BASE);
+  await page.evaluate(() => {
+    const sel = document.createElement('select');
+    sel.id = 'esc-test-select';
+    sel.setAttribute('data-custom-select', '');
+    sel.innerHTML = '<option value="a">甲</option><option value="b">乙</option>';
+    document.querySelector('.wrap').appendChild(sel);
+    window.CustomSelect.enhance(sel);
+    const modal = document.createElement('div');
+    modal.id = 'esc-test-modal';
+    modal.setAttribute('data-esc-modal', '');
+    modal.innerHTML = '<button type="button" id="esc-test-close">關閉</button>';
+    modal.setAttribute('data-esc-close', '#esc-test-close');
+    document.body.appendChild(modal);
+    document.getElementById('esc-test-close')
+      .addEventListener('click', () => { modal.hidden = true; });
+  });
+  await page.click('#btn-menu');
+  await expect(page.locator('#sidebar')).toHaveClass(/open/);
+  await page.locator('#esc-test-select').dispatchEvent('mousedown');
+  await expect(page.locator('.cs-listbox')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.cs-listbox')).toBeHidden();
+  await expect(page.locator('#esc-test-modal')).toBeVisible();
+  await expect(page.locator('#sidebar')).toHaveClass(/open/);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#esc-test-modal')).toBeHidden();
+  await expect(page.locator('#sidebar')).toHaveClass(/open/);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#sidebar')).not.toHaveClass(/open/);
+});
+
+test('自訂下拉：選擇觸發 change、程式化設值 refresh 同步、鍵盤操作', async ({ page }) => {
+  await page.goto(BASE);
+  await page.evaluate(() => {
+    const sel = document.createElement('select');
+    sel.id = 'cs-test-select';
+    sel.setAttribute('data-custom-select', '');
+    sel.setAttribute('aria-label', '測試下拉');
+    sel.innerHTML = '<option value="a">甲</option><option value="b" disabled>乙</option>' +
+      '<option value="c">丙</option>';
+    document.querySelector('.wrap').appendChild(sel);
+    window.__csChanges = [];
+    sel.addEventListener('change', () => window.__csChanges.push(sel.value));
+    window.CustomSelect.enhance(sel);
+  });
+  const sel = page.locator('#cs-test-select');
+  await sel.dispatchEvent('mousedown');
+  await expect(page.locator('.cs-listbox [role="option"]')).toHaveCount(3);
+  await page.locator('.cs-option', { hasText: '丙' }).click();
+  expect(await sel.inputValue()).toBe('c');
+  expect(await page.evaluate(() => window.__csChanges)).toEqual(['c']);
+  await page.evaluate(() => {
+    const s = document.getElementById('cs-test-select');
+    s.value = 'a';
+    window.CustomSelect.refresh(s);
+  });
+  await sel.dispatchEvent('mousedown');
+  await expect(page.locator('.cs-option[aria-selected="true"]')).toHaveText('甲');
+  await page.keyboard.press('ArrowDown'); // 跳過 disabled 乙 → 丙
+  await page.keyboard.press('Enter');
+  expect(await sel.inputValue()).toBe('c');
+  expect(await page.evaluate(() => window.__csChanges)).toEqual(['c', 'c']);
+});

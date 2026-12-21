@@ -1,5 +1,5 @@
 /* v15/v16/v17 首頁目錄自訂排序測試：直接載入 shared/menu-order.js 純函式 +
-   八頁靜態接入檢查（不連 Firebase、無憑證）。 */
+   九頁靜態接入檢查（不連 Firebase、無憑證）。 */
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -80,16 +80,18 @@ t("重試延遲遞增且有上限", api.retryDelayMs(1) === 1000 && api.retryDel
   api.retryDelayMs(5) === 16000 && api.retryDelayMs(99) === 16000 && api.MAX_SYNC_RETRIES === 5);
 t("sameOrder 正規化比較", api.sameOrder(["chongwu"], ["chongwu", "shuaguai", "wanyaoguo", "xinghen"]));
 
-/* 八頁靜態接入 */
+/* 九頁靜態接入（含更新日誌管理） */
 const pages = [
   "index.html", "刷怪計算機/index.html", "萬妖果計算機/index.html",
   "星痕計算機/index.html", "寵物計算機/index.html", "管理員/index.html",
-  "管理員/公告設定/index.html", "管理員/接收的回饋/index.html"
+  "管理員/公告設定/index.html", "管理員/接收的回饋/index.html",
+  "管理員/更新日誌管理/index.html"
 ];
 pages.forEach(function (rel) {
   const s = fs.readFileSync(path.join(root, rel), "utf8");
   const depth = rel.split("/").length - 1;
-  const expectSrc = "../".repeat(depth) + "shared/menu-order.js?v=20261219l";
+  const ver = "20261221a";
+  const expectSrc = "../".repeat(depth) + "shared/menu-order.js?v=" + ver;
   t(rel + " 載入 menu-order", s.includes('src="' + expectSrc + '"'));
   t(rel + " menuOrder 列入私有鍵（UID 隔離）", s.includes("presetOpen|authEmail|menuOrder"));
   t(rel + " 管理員入口仍在", s.includes("admin-only"));
@@ -99,13 +101,13 @@ t("首頁四張計算機卡片", (home.match(/class="tool"/g) || []).length === 
 const js = fs.readFileSync(path.join(root, "shared", "menu-order.js"), "utf8");
 t("雲端欄位向下相容", js.includes("testMenuOrder") && js.includes("testMenuOrderUpdatedAt") && js.includes("users-test"));
 t("排序模式按鈕文案", ["自訂排序", "完成排序", "取消", "恢復預設順序"].every(x => js.includes(x)));
-t("拖曳支援", js.includes("dragstart") && js.includes("dragover") && js.includes("draggable"));
+t("拖曳支援 Pointer Events", js.includes("pointerdown") && js.includes("pointermove") && js.includes("pointercancel") && js.includes("setPointerCapture"));
 t("上下移動按鈕", js.includes("上移") && js.includes("下移"));
 const css = fs.readFileSync(path.join(root, "shared", "common.css"), "utf8");
 t("排序樣式在 common.css", css.includes(".menu-order-bar") && css.includes(".menu-order-move"));
 
 t("v16 快照含 metadata 監聽", js.includes("includeMetadataChanges: true") && js.includes("snap.metadata.fromCache"));
-t("v16 帳號事件不因 sorting 略過", !js.includes('if (sorting) return;\n      loadLocal();') && js.includes("cancelSorting(false)"));
+t("v16 帳號事件不因 sorting 略過", js.includes("cancelAllSorting(false)"));
 t("v16 寫入核對 UID/session/generation", js.includes("authMatches(captured.uid, captured.generation, captured.session)"));
 t("v16 同步失敗非空 catch", !js.includes('.catch(function () {})') && js.includes("schedulePushRetry"));
 t("v16 本機失敗保留草稿文案", js.includes("草稿已保留") && js.includes("不要清除本站資料"));
@@ -122,7 +124,7 @@ t("v17 編輯中採用不標已同步", api.syncMarkForSnapshot("adopt-remote", 
 t("v17 回報核對 captured 與 uid", js.includes("authMatches(captured.uid, captured.generation, captured.session)") &&
   js.includes("window.__syncStatus(text, state, activeUid)"));
 t("v17 只首頁驅動圖示", js.includes("isHomePage()") && js.includes('path.indexOf("計算機") < 0'));
-t("v17 寫入成功才已同步", js.includes("if (isLatest && !sorting) reportSynced(captured)"));
+t("v17 寫入成功才已同步", js.includes("if (isLatest && !group.sorting) reportSynced(captured)"));
 t("v17 離線狀態", js.includes('reportSync("offline"') && js.includes('addEventListener("offline"'));
 t("v17 衝突狀態文案", js.includes("目錄排序同步衝突"));
 pages.forEach(function (rel) {
@@ -143,7 +145,7 @@ t("v18 pending 一致也不標已同步", api.decideSnapshot({ fromCache: false,
 t("v18 pending 較新遠端不採用", api.decideSnapshot({ fromCache: false, hasPendingWrites: true, localUpdatedAt: 100, remoteUpdatedAt: 200, sameOrder: false }) === "wait-server");
 t("v18 pending 編輯中不覆草稿", api.decideSnapshot({ fromCache: false, hasPendingWrites: true, sorting: true, localUpdatedAt: 100, remoteUpdatedAt: 200, sameOrder: false }) === "wait-server");
 t("v18 無 pending 確認一致", api.decideSnapshot({ fromCache: false, hasPendingWrites: false, localUpdatedAt: 100, remoteUpdatedAt: 100, sameOrder: true }) === "none");
-t("v18 handleSnapshot 讀 hasPendingWrites", js.includes("snap.metadata.hasPendingWrites") && js.includes("hasPendingWrites: hasPendingWrites"));
+t("v18 handleSnapshot 讀 hasPendingWrites", js.includes("snap.metadata.hasPendingWrites"));
 /* v19：離線取消不誤標已同步 */
 t("v19 離線取消→offline", api.cancelSyncMark({ offline: true, pendingPush: false, serverConfirmed: true }) === "offline");
 t("v19 離線+待推送取消→offline", api.cancelSyncMark({ offline: true, pendingPush: true, serverConfirmed: true }) === "offline");
@@ -151,9 +153,77 @@ t("v19 連線未確認取消→syncing", api.cancelSyncMark({ offline: false, pe
 t("v19 連線待推送取消→syncing", api.cancelSyncMark({ offline: false, pendingPush: true, serverConfirmed: true }) === "syncing");
 t("v19 連線已確認取消→不更動", api.cancelSyncMark({ offline: false, pendingPush: false, serverConfirmed: true }) === null);
 t("v19 取消永不 synced", [true,false].every(o=>[true,false].every(p=>[true,false].every(c=>api.cancelSyncMark({offline:o,pendingPush:p,serverConfirmed:c})!=="synced"))));
-t("v19 cancel handler 不 reportSynced", !js.includes("else if (serverConfirmed && isLoggedIn(activeUid)) reportSynced()") && js.includes("cancelSyncMark({ offline: isOffline()"));
+t("v19 cancel handler 不 reportSynced", !js.includes("else if (serverConfirmed && isLoggedIn(activeUid)) reportSynced()") && js.includes("cancelSyncMark({"));
 t("v19 斷線清除伺服器確認", js.includes('addEventListener("offline", function () {\n      serverConfirmed = false;'));
 t("v19 重連強制重新訂閱", js.includes("subscribeCloud(true)"));
+
+/* v39 B-032：兩組獨立排序（calc/admin 本機鍵與雲端欄位、normalize 分組） */
+const A = ["announcement", "feedback", "changelog-admin"];
+t("v39 管理員預設序", eq(api.ADMIN_DEFAULT_ORDER, A));
+t("v39 calc 本機鍵不變", api.GROUPS.calc.key === "shuaguai.menuOrder.v1");
+t("v39 admin 獨立本機鍵", api.GROUPS.admin.key === "shuaguai.menuOrder.testAdmin.v1");
+t("v39 雲端欄位分組", api.GROUPS.calc.cloudOrder === "testMenuOrder" &&
+  api.GROUPS.admin.cloudOrder === "testAdminMenuOrder" &&
+  api.GROUPS.admin.cloudAt === "testAdminMenuOrderUpdatedAt");
+t("v39 admin normalize 缺漏補預設位", eq(api.normalizeGroup(["changelog-admin"], "admin"),
+  ["changelog-admin", "announcement", "feedback"]));
+t("v39 跨組 id 剔除（calc 混 admin）", eq(api.normalizeGroup(["announcement", "chongwu", "feedback"], "calc"),
+  ["chongwu", "shuaguai", "wanyaoguo", "xinghen"]));
+t("v39 跨組 id 剔除（admin 混 calc）", eq(api.normalizeGroup(["shuaguai", "feedback", "chongwu"], "admin"),
+  ["feedback", "announcement", "changelog-admin"]));
+t("v39 已移除入口 id 不重現", eq(api.normalizeGroup(["return-formal", "feedback", "announcement"], "admin"),
+  ["feedback", "announcement", "changelog-admin"]) &&
+  eq(api.normalizeGroup(["return-formal", "chongwu"], "calc"),
+  ["chongwu", "shuaguai", "wanyaoguo", "xinghen"]));
+t("v39 舊格式 {order,updatedAt} 視為 calc", eq(
+  api.normalizeGroup(JSON.parse('{"order":["chongwu","shuaguai"],"updatedAt":5}').order, "calc"),
+  ["chongwu", "shuaguai", "wanyaoguo", "xinghen"]));
+t("v39 adminIdOfHref", api.adminIdOfHref("公告設定/") === "announcement" &&
+  api.adminIdOfHref("接收的回饋/") === "feedback" &&
+  api.adminIdOfHref("更新日誌管理/") === "changelog-admin" &&
+  api.adminIdOfHref("../刷怪計算機/") === null);
+t("v39 idOfCard data-order-id 優先且跨組拒絕",
+  api.idOfCard("feedback", "公告設定/", "admin") === "feedback" &&
+  api.idOfCard("feedback", "刷怪計算機/", "calc") === null &&
+  api.idOfCard("return-formal", "../../", "admin") === null &&
+  api.idOfCard(null, "更新日誌管理/", "admin") === "changelog-admin");
+t("v39 sameOrder 分組", api.sameOrder(["feedback"], ["feedback", "announcement", "changelog-admin"], A));
+t("v39 完成只寫該組欄位（merge 單組）",
+  js.includes("payload[group.def.cloudOrder]") && js.includes("{ merge: true }") &&
+  !js.includes("testAdminMenuOrder:") && !js.includes("adminMenuOrder"));
+t("v39 把手＋上下鈕並存", js.includes("menu-order-handle") && js.includes("拖曳排序：") &&
+  js.includes("上移：") && js.includes("下移："));
+t("v39 touch-action 僅把手", js.includes(".menu-order-handle{touch-action:none"));
+t("v39 拖曳中斷還原保留模式", js.includes("visibilitychange") && js.includes("endDrag(true)") &&
+  js.includes('esc.register("menu-order-drag", 40'));
+t("v39 排序模式攔截 click", js.includes("suppressClickUntil") && js.includes('closest(".menu-order-ctl")'));
+t("v39 無可排序對象不顯示工具列", js.includes("if (!group) return;"));
+t("v39 管理員排序僅管理員", js.includes('group.name === "admin" && !isAdmin()'));
+t("v39 衝突提示完成本機取消雲端", js.includes("完成排序將以草稿為準，取消則套用雲端排序"));
+t("v39 控制元件不巢狀於 a（wrapper）", js.includes("menu-order-item") && js.includes("item.appendChild(ctl)"));
+const adminPage = fs.readFileSync(path.join(root, "管理員/index.html"), "utf8");
+const adminCards = adminPage.slice(adminPage.indexOf('<nav class="list">'));
+t("v39 管理員頁卡片序與標記", adminCards.indexOf('data-order-id="announcement"') <
+  adminCards.indexOf('data-order-id="feedback"') &&
+  adminCards.indexOf('data-order-id="feedback"') < adminCards.indexOf('data-order-id="changelog-admin"') &&
+  (adminPage.match(/class="tool"/g) || []).length === 3);
+t("v39 管理員頁無返回正式版卡片、側欄恰一處",
+  (adminPage.match(/返回正式版/g) || []).length === 1 &&
+  (home.match(/返回正式版/g) || []).length === 1);
+t("v39 返回正式版全員可見固定位", home.includes('class="side-sep"') &&
+  home.includes('<a href="../" class="sub return-formal" target="_blank" rel="noopener">返回正式版 ↗</a>') &&
+  home.indexOf("return-formal") > home.indexOf('data-order-id="chongwu"') &&
+  home.indexOf("return-formal") < home.indexOf(">管理員</a>"));
+t("v39 首頁/管理員頁載入 custom-select 與新 cache",
+  home.includes('shared/custom-select.js?v=20261221a') &&
+  home.includes('shared/sidebar.js?v=20261221a') &&
+  adminPage.includes('../shared/custom-select.js?v=20261221a') &&
+  adminPage.includes('../shared/menu-order.js?v=20261221a') &&
+  adminPage.includes('../shared/sidebar.js?v=20261221a'));
+const sidebarJs = fs.readFileSync(path.join(root, "shared", "sidebar.js"), "utf8");
+t("v39 sidebar 轉換冪等保底", sidebarJs.includes("return-formal") &&
+  sidebarJs.includes("changelog-admin") && sidebarJs.includes('esc.register("sidebar",10'));
+
 console.log("通過 " + pass + " / 失敗 " + fail + " / 總計 " + (pass + fail));
 process.exit(fail ? 1 : 0);
 

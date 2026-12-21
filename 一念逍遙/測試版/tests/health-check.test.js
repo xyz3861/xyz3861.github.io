@@ -7,7 +7,7 @@ let pass = 0, fail = 0; const failures = [];
 function t(name, cond) { if (cond) pass++; else { fail++; failures.push(name); } }
 function walk(d) { return fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? ((e.name==='node_modules'||e.name.startsWith('test-results')||e.name.startsWith('playwright-report'))?[]:walk(path.join(d, e.name))) : [path.join(d, e.name)]); }
 const pages = walk(BASE).filter(f => f.endsWith('index.html')).sort();
-t('八頁存在', pages.length === 8);
+t('九頁存在（含更新日誌管理）', pages.length === 9);
 const src = {}; pages.forEach(p => src[path.relative(BASE, p)] = fs.readFileSync(p, 'utf8'));
 
 for (const [rel, s] of Object.entries(src)) {
@@ -15,16 +15,19 @@ for (const [rel, s] of Object.entries(src)) {
   const scripts = [...s.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);
   let ok = true; for (const code of scripts) { try { new vm.Script(code); } catch (e) { ok = false; } }
   t(rel + ' JS語法', ok);
-  const ids = [...s.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
+  // 真 id 屬性（排除 data-order-id 等以 -id 結尾的屬性誤匹配）
+  const ids = [...s.matchAll(/(?<![-\w])id="([^"]+)"/g)].map(m => m[1]);
   t(rel + ' 無重複id', new Set(ids).size === ids.length);
-  t(rel + ' 共用CSS快取版本統一', s.includes('common.css?v=20261220h'));
+  t(rel + ' 共用CSS快取版本統一', s.includes('common.css?v=20261221a'));
   t(rel + ' 無Storage.prototype覆寫', !s.includes('Storage.prototype'));
   t(rel + ' 無eval/document.write', !/eval\(|document\.write/.test(s));
   // 測試版資料隔離：不得出現正式集合寫入（users/ 需排除 users-test）
-  t(rel + ' 無正式版集合殘留', !/collection\(["'](users|shares|feedback)["']\)/.test(s) && !s.includes('"announcement"') || s.includes('announcement-test'));
+  // 精確比對正式集合/文件寫法（data-order-id="announcement" 非集合，不得誤判；
+  // 亦不得因 announcement-test 存在而放行正式集合）
+  t(rel + ' 無正式版集合殘留', !/collection\(["'](users|shares|feedback|changelog|changelog-drafts)["']\)/.test(s) && !/doc\(["'](announcement|changelog-meta)["']\)/.test(s));
 }
 // shared 檔案存在且語法正確
-for (const f of ['common.css', 'theme-init.js', 'announcement.js', 'sidebar.js', 'preset-compare.js', 'preset-notice.js']) {
+for (const f of ['common.css', 'theme-init.js', 'announcement.js', 'sidebar.js', 'preset-compare.js', 'preset-notice.js', 'custom-select.js', 'changelog.js']) {
   const p = path.join(BASE, 'shared', f); t('shared/' + f + ' 存在', fs.existsSync(p));
   if (f.endsWith('.js')) { let ok = true; try { new vm.Script(fs.readFileSync(p, 'utf8')); } catch (e) { ok = false; } t('shared/' + f + ' 語法', ok); }
 }
@@ -67,11 +70,11 @@ t('刷怪除零保護', (atk => atk > 0 ? 100 / atk : 0)(0) === 0);
 // v09：同步時間隔離 + 方案正規化比較
 for (const [rel, s] of Object.entries(src)) {
   t(rel + ' lastSyncAt測試版隔離', !s.includes("'shuaguai.lastSyncAt.'") && s.includes('test:shuaguai.lastSyncAt.'));
-  t(rel + ' 快取版本20261219l', !s.includes('20261218e'));
+  t(rel + ' 快取版本統一20261221a', s.includes('?v=20261221a') && !/202612(18e|19l|20h)/.test(s));
 }
 for (const c of ['刷怪計算機', '萬妖果計算機', '星痕計算機', '寵物計算機']) {
   const s = src[c + '/index.html'];
-  t(c + ' 正規化比較', s.includes('__presetEqual') && s.includes('shared/preset-compare.js?v=20261219l'));
+  t(c + ' 正規化比較', s.includes('__presetEqual') && s.includes('shared/preset-compare.js?v=20261221a'));
   t(c + ' 無順序敏感方案比較', !/JSON\.stringify\(merged\) !== JSON\.stringify/.test(s));
 }
 
@@ -83,11 +86,15 @@ for (const c of ['刷怪計算機', '萬妖果計算機', '星痕計算機', '�
     && !/syncedStatus\(\);\s*queueWrite\(\);/.test(s));
 }
 
-// 管理員雙向切換（測試版側）：返回正式版僅管理員、新分頁、版本識別
-const formalHref={'index.html':'../','刷怪計算機/index.html':'../../','萬妖果計算機/index.html':'../../','星痕計算機/index.html':'../../','寵物計算機/index.html':'../../','管理員/index.html':'../../','管理員/公告設定/index.html':'../../../','管理員/接收的回饋/index.html':'../../../'};
+// v39 返回正式版（測試版側）：九頁全員可見（class return-formal、非 admin-only/hidden）、
+// 固定四計算機之後管理員區之前、新分頁；管理員三項序 公告→問題回報→更新日誌管理
+const formalHref={'index.html':'../','刷怪計算機/index.html':'../../','萬妖果計算機/index.html':'../../','星痕計算機/index.html':'../../','寵物計算機/index.html':'../../','管理員/index.html':'../../','管理員/公告設定/index.html':'../../../','管理員/接收的回饋/index.html':'../../../','管理員/更新日誌管理/index.html':'../../../'};
 for(const [rel,href] of Object.entries(formalHref)){
   const s=src[rel];
-  t(rel+' 返回正式版連結正確',s.includes('href="'+href+'" class="sub admin-only" target="_blank" rel="noopener" hidden>返回正式版'));
+  const side=s.slice(s.indexOf('id="sidebar"'),s.indexOf('id="side-email"'));
+  t(rel+' 返回正式版全員可見連結正確',s.includes('href="'+href+'" class="sub return-formal" target="_blank" rel="noopener">返回正式版 ↗</a>')&&(s.match(/返回正式版/g)||[]).length===1);
+  t(rel+' 返回正式版固定位（四計算機後管理員區前）',side.indexOf('data-order-id="chongwu"')>-1&&side.indexOf('data-order-id="chongwu"')<side.indexOf('class="side-sep"')&&side.indexOf('class="side-sep"')<side.indexOf('return-formal')&&side.indexOf('return-formal')<side.indexOf('>管理員</a>'));
+  t(rel+' 管理員三項序',side.indexOf('data-order-id="announcement"')>-1&&side.indexOf('data-order-id="announcement"')<side.indexOf('data-order-id="feedback"')&&side.indexOf('data-order-id="feedback"')<side.indexOf('data-order-id="changelog-admin"'));
   t(rel+' 測試版識別',s.includes('<span class="test-badge">測試版</span>'));
 }
 t('admin-only依管理員顯示',fs.readFileSync(path.join(BASE,'shared/sidebar.js'),'utf8').includes("querySelectorAll('.admin-only')"));
@@ -100,10 +107,10 @@ t('問題回報透明遮罩阻擋背景', pr.includes('pr-overlay')&&pr.includes
 t('問題回報下拉共用樣式', css.includes('.pr-select,.pr-filters select')&&css.includes('color-scheme:dark')&&pr.includes('class="pr-select"'));
 t('問題回報防重複', pr.includes('randomUUID')&&pr.includes('pending')&&pr.includes('sending'));
 t('問題回報不收集方案', !pr.includes('presets')&&pr.includes('不會附帶方案內容'));
-for(const rel of Object.keys(formalHref)) t(rel+' 問題回報載入', src[rel].includes('problem-report.js?v=20261220h'));
+for(const rel of Object.keys(formalHref)) t(rel+' 問題回報載入', src[rel].includes('problem-report.js?v=20261221a'));
 t('對話輸入重繪保留節點與焦點', pr.includes('preservedTa')&&pr.includes('pendingFocusTa.focus()'));
 t('管理員對話輸入重繪保留節點與焦點', src['管理員/接收的回饋/index.html'].includes('preservedTa')&&src['管理員/接收的回饋/index.html'].includes('pendingFocusTa.focus()'));
-t('管理改名', src['管理員/接收的回饋/index.html'].includes('問題回報管理')&&src['管理員/index.html'].includes('返回正式版'));
+t('管理改名且管理員頁無返回正式版卡片', src['管理員/接收的回饋/index.html'].includes('問題回報管理')&&!src['管理員/index.html'].slice(src['管理員/index.html'].indexOf('<nav class="list">')).includes('返回正式版')&&(src['管理員/index.html'].match(/返回正式版/g)||[]).length===1);
 t('管理狀態篩選', ['待處理','處理中','已修復','已結案','pr-f-type','adminNote','fixVersion'].every(x=>src['管理員/接收的回饋/index.html'].includes(x)));
 t('v26首次不先get', pr.includes('pend.attempted?verifyServer()')&&pr.includes("get({source:'server'})"));
 t('v26待提交uid隔離', pr.includes("pending.v2:'+uid")&&pr.includes('memPending'));
@@ -119,7 +126,7 @@ t('v28管理統一風格手機', css.includes('.pr-filters')&&css.includes('.pr-
 t('v28私人備註失敗提示重試', adminPage.includes('重新讀取私人備註')&&adminPage.includes('已禁止儲存以免覆蓋'));
 
 // v34 雙向對話：完整欄位+降級、展開訂閱、雲端未讀、已讀連續推進、冪等/衝突重試、管理員墓碑刪除
-t('v37版本', fs.readFileSync(path.join(BASE,'shared/version.js'),'utf8').includes("var V='v37'"));
+t('v39版本', fs.readFileSync(path.join(BASE,'shared/version.js'),'utf8').includes("var V='v39'"));
 t('v34新回報完整欄位與fallback', ['sortAt:serverTs()','messageSeq:0','userUnreadCount:0','adminUnreadCount:1','statusSeq:0','userStatusUnread:false',"err.code==='permission-denied'"].every(x=>pr.includes(x)));
 t('v34對話展開訂閱50分頁', pr.includes("orderBy('seq','desc').limit(51)")&&pr.includes('顯示更早訊息')&&pr.includes("where('seq','<',minSeq)"));
 t('v34歷史合併原始舊回覆訊息', pr.includes("convEntry('使用者',d.createdAt")&&pr.includes("convEntry('管理員',d.replyAt")&&adminPage.includes("convEntry('使用者',d.createdAt"));
@@ -185,7 +192,7 @@ for(const [rel,sub] of Object.entries(ogPages)){
   t(rel+' v37 OG靜態正確', !!title&&title.includes('測試版')&&ogt===title&&ogd===desc&&desc.includes('測試版')&&decodeURIComponent(ogu)==='https://xyz3861.github.io/一念逍遙/測試版/'+sub);
 }
 t('v37 OG五頁文案互異', ogTitles.size===5&&ogDescs.size===5);
-for(const rel of ['管理員/index.html','管理員/公告設定/index.html','管理員/接收的回饋/index.html']){
+for(const rel of ['管理員/index.html','管理員/公告設定/index.html','管理員/接收的回饋/index.html','管理員/更新日誌管理/index.html']){
   t(rel+' v37管理員無誤導預覽', !src[rel].includes('og:')&&src[rel].includes('noindex,nofollow')&&!src[rel].includes('一念逍遙計算機目錄'));
 }
 t('v37管理員欄位統一去重複', src['管理員/公告設定/index.html'].includes('class="pr-field" id="announce-input"')&&src['管理員/公告設定/index.html'].includes('class="pr-btn" id="btn-announce-publish"')&&!src['管理員/公告設定/index.html'].includes('<h2>公告管理</h2>')&&css.includes('.announce-edit textarea.pr-field'));
@@ -223,6 +230,24 @@ t('正式feedback斷言數量鎖定125', formalDirect===99&&formalDenied===26&&f
 const formalCfg=JSON.parse(fs.readFileSync(path.join(BASE,'tests/emulator/firebase-formal.json'),'utf8'));
 t('正式feedback port組鎖定', formalCfg.firestore.rules==='firestore.rules.formal-candidate'&&formalCfg.emulators.firestore.port===18280&&formalCfg.emulators.auth.port===19299&&formalCfg.emulators.hub.port===14700&&formalCfg.emulators.logging.port===14800&&formalCfg.emulators.firestore.websocketPort===19400);
 t('正式feedback測試串入run.sh', runSh.includes('formal-feedback-watchdog.js')&&runSh.includes('formal-feedback-preflight.js')&&runSh.includes('formal-feedback-rules.test.js')&&runSh.includes('demo-formal-feedback')&&runSh.includes('firebase-formal.json'));
+
+// v39 方案 A 串接鎖定：僅測試版日誌 Rules 變體分片/雜湊/174 數量、整合草案保留封存、npm test 新測試、Playwright testMatch
+const changelogCfg=JSON.parse(fs.readFileSync(path.join(BASE,'tests/emulator/firebase-changelog.json'),'utf8'));
+t('僅測試版日誌Rules port組鎖定', changelogCfg.firestore.rules==='firestore.rules.v39-test-only'&&changelogCfg.emulators.firestore.port===18380&&changelogCfg.emulators.auth.port===19499&&changelogCfg.emulators.hub.port===14900&&changelogCfg.emulators.logging.port===15000&&changelogCfg.emulators.firestore.websocketPort===19500);
+t('僅測試版日誌Rules測試串入run.sh', runSh.includes('changelog-test-only-rules.test.js')&&runSh.includes('EMU_FS_PORT=18380')&&runSh.includes('EMU_PROJECT=demo-yinian-changelog')&&runSh.includes('firebase-changelog.json')&&!runSh.includes('node emulator/changelog-rules.test.js'));
+const testOnlyRules=fs.readFileSync(path.join(BASE,'tests/emulator/firestore.rules.v39-test-only'));
+t('僅測試版Rules變體SHA256鎖定', crypto.createHash('sha256').update(testOnlyRules).digest('hex')==='4d28db8504d3cda3e0fe9b473e41137501b918afd03ce1d0fce0b43d7c1da4ff');
+const draftA=fs.readFileSync(path.join(BASE,'firestore.rules.v39-draft'));
+const draftB=fs.readFileSync(path.join(BASE,'tests/emulator/firestore.rules.v39-draft'));
+t('整合草案保留且兩副本SHA256鎖定', crypto.createHash('sha256').update(draftA).digest('hex')==='9c6b3e1c8597a3c4e409e3315186bdadfc2a1d53e008584a2658d4f931d78b65'&&crypto.createHash('sha256').update(draftB).digest('hex')==='9c6b3e1c8597a3c4e409e3315186bdadfc2a1d53e008584a2658d4f931d78b65'&&fs.existsSync(path.join(BASE,'tests/emulator/changelog-rules.integration-draft.archived.js')));
+const testOnlyTest=fs.readFileSync(path.join(BASE,'tests/emulator/changelog-test-only-rules.test.js'),'utf8');
+const testOnlyDirect=(testOnlyTest.match(/(?<![A-Za-z_.])t\("/g)||[]).length;
+const testOnlyBad=(testOnlyTest.match(/await badPublish\(/g)||[]).length;
+const testOnlyTamper=(testOnlyTest.match(/await tamper\(/g)||[]).length;
+t('僅測試版斷言數量鎖定174', testOnlyDirect===126&&testOnlyBad===20&&testOnlyTamper===8&&testOnlyDirect+testOnlyBad*2+testOnlyTamper===174&&testOnlyTest.includes('EXPECTED_TOTAL = 174')&&testOnlyTest.includes('total !== EXPECTED_TOTAL'));
+t('npm test含v39新測試', ['calculators-v39.test.js','pet-v39.test.js','changelog.test.js','custom-select-esc.test.js'].every(f=>testsPkg.scripts.test.includes('node '+f)));
+t('Playwright testMatch含v39 spec', (()=>{const c=fs.readFileSync(path.join(BASE,'tests/playwright.config.js'),'utf8');return ['ui-playwright.spec.js','menu-order-drag.spec.js','pet-v39.spec.js'].every(f=>c.includes('"'+f+'"'));})());
+t('lint涵蓋新檔(glob)', testsPkg.scripts.lint.includes('shared/*.js')&&testsPkg.scripts.lint.includes('tests/*.js')&&testsPkg.scripts.lint.includes('tests/emulator/*.js'));
 
 console.log(`通過 ${pass} / 失敗 ${fail} / 總計 ${pass + fail}`);
 if (failures.length) console.log('失敗項目:\n- ' + failures.join('\n- '));

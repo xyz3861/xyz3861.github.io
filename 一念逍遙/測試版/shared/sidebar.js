@@ -1,5 +1,117 @@
-/* 側邊導覽開合 / 手機版側欄 Email / 管理員入口顯示 */
-(function(){var b=document.getElementById("btn-menu"),s=document.getElementById("sidebar"),d=document.getElementById("side-backdrop");
+/* 側邊導覽開合 / 手機版側欄 Email / 管理員入口顯示。
+   v39（B-001/B-002/B-032/B-007）：測試版「返回正式版 ↗」固定於四計算機之後、
+   管理員區之前、分隔線區隔、全使用者可見（移除管理員區重複入口）；
+   管理員側欄 公告設定→問題回報管理→更新日誌管理（data-order-id 供 menu-order 同步排序）；
+   Esc 逐層最底層（下拉→彈窗→手機側欄，每次一層）。
+   各頁側欄 HTML 靜態已同序；本檔 DOM 轉換為冪等保底（舊頁面快取/未更新頁面亦正確）。 */
+(function(){
+"use strict";
+/* 純函式（Node 回歸測試）：prefix 為本頁回到測試版根目錄的相對路徑（"" / "../" / "../../"） */
+function formalHref(prefix){return (prefix||"")+"../";}
+function adminHrefs(prefix){prefix=prefix||"";return{
+  announcement:prefix+"管理員/公告設定/",
+  feedback:prefix+"管理員/接收的回饋/",
+  "changelog-admin":prefix+"管理員/更新日誌管理/"};}
+var CALC_IDS=[["刷怪計算機","shuaguai"],["萬妖果計算機","wanyaoguo"],["星痕計算機","xinghen"],["寵物計算機","chongwu"]];
+function calcIdOfHref(href){var h=decodeURIComponent(String(href||""));for(var i=0;i<CALC_IDS.length;i++)if(h.indexOf(CALC_IDS[i][0])>=0)return CALC_IDS[i][1];return null;}
+var api={formalHref:formalHref,adminHrefs:adminHrefs,calcIdOfHref:calcIdOfHref};
+if(typeof module!=="undefined"&&module.exports){module.exports=api;return;}
+if(typeof document==="undefined")return;
+window.__sidebar=api;
+
+/* 全域 Esc 逐層管理（與 custom-select.js 相同冪等實作，任一先載入皆可） */
+function ensureEscLayers(){
+  if(window.__escLayers&&window.__escLayers.__installed)return window.__escLayers;
+  var layers=(window.__escLayers&&window.__escLayers.layers)||[];
+  function pick(){var best=null;layers.forEach(function(l){if(l&&typeof l.isOpen==="function"&&l.isOpen()&&(!best||(Number(l.priority)||0)>(Number(best.priority)||0)))best=l;});return best;}
+  var mgr={__installed:true,layers:layers,PRIORITY:{drag:40,dropdown:30,modal:20,sidebar:10},
+    register:function(name,priority,isOpen,close){mgr.unregister(name);layers.push({name:name,priority:priority,isOpen:isOpen,close:close});return mgr;},
+    unregister:function(name){for(var i=layers.length-1;i>=0;i--)if(layers[i].name===name)layers.splice(i,1);return mgr;},
+    handle:function(e){
+      var top=pick();
+      if(top&&(Number(top.priority)||0)>20){e.preventDefault();e.stopPropagation();top.close();return true;}
+      var modalEl=document.querySelector("[data-esc-modal]:not([hidden])");
+      if(modalEl){e.preventDefault();e.stopPropagation();var sel=modalEl.getAttribute("data-esc-close");var btn=sel?modalEl.querySelector(sel):null;
+        if(btn)btn.click();else if(top&&(Number(top.priority)||0)===20)top.close();else modalEl.hidden=true;return true;}
+      if(top&&(Number(top.priority)||0)===20){e.preventDefault();e.stopPropagation();top.close();return true;}
+      var pr=document.getElementById("pr-panel");
+      if(pr&&!pr.hidden)return true; /* 問題回報自有 Esc，讓行不連帶關側欄 */
+      if(top){e.preventDefault();e.stopPropagation();top.close();return true;}
+      return false;}};
+  window.__escLayers=mgr;
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!e.isComposing)mgr.handle(e);},true);
+  return mgr;
+}
+var esc=ensureEscLayers();
+
+var s=document.getElementById("sidebar");
+if(!s)return;
+if(!document.getElementById("sidebar-v39-style")){
+  var st=document.createElement("style");st.id="sidebar-v39-style";
+  st.textContent=".sidebar .side-sep{border-top:1px solid var(--line);margin:8px 10px 4px}"+
+    ".sidebar a.return-formal{margin-left:18px;padding-left:14px;border-left:2px solid var(--line);border-radius:0 10px 10px 0;font-size:.9rem;color:var(--muted)}"+
+    ".sidebar a.return-formal:hover{color:var(--accent)}";
+  (document.head||document.documentElement).appendChild(st);
+}
+/* 由「目錄」連結推導回測試版根目錄的 prefix；找不到時以路徑深度估計 */
+function pagePrefix(){
+  var links=s.querySelectorAll("a");
+  for(var i=0;i<links.length;i++){
+    if(links[i].textContent.trim()==="目錄"){
+      var h=links[i].getAttribute("href")||"";
+      if(/^(\.\.\/)*$/.test(h))return h;
+    }
+  }
+  return "";
+}
+function transform(){
+  var prefix=pagePrefix();
+  var hrefs=adminHrefs(prefix);
+  var links=Array.prototype.slice.call(s.querySelectorAll("a"));
+  function byText(t){return links.filter(function(a){return a.textContent.trim()===t;});}
+  /* 計算機連結標記 data-order-id（menu-order 同步用） */
+  var calcLinks=[];
+  links.forEach(function(a){
+    var id=calcIdOfHref(a.getAttribute("href"));
+    if(id&&a.classList.contains("sub")){a.setAttribute("data-order-id",id);calcLinks.push(a);}
+  });
+  /* 管理員三項：確保存在、標記、預設序（menu-order 於 DOMContentLoaded 再套用已存順序） */
+  var adminHead=byText("管理員")[0]||null;
+  var defs=[["announcement","公告設定"],["feedback","問題回報管理"],["changelog-admin","更新日誌管理"]];
+  var adminLinks=defs.map(function(d){
+    var a=s.querySelector('a[data-order-id="'+d[0]+'"]')||byText(d[1])[0];
+    if(!a){a=document.createElement("a");a.textContent=d[1];}
+    a.setAttribute("href",hrefs[d[0]]);
+    a.setAttribute("data-order-id",d[0]);
+    a.classList.add("sub","admin-only");
+    a.removeAttribute("target");a.removeAttribute("rel");
+    return a;
+  });
+  /* 返回正式版：恰一處、全員可見、另開分頁 */
+  var rets=byText("返回正式版 ↗").concat(byText("返回正式版"));
+  var ret=rets[0];
+  rets.slice(1).forEach(function(a){a.remove();});
+  if(!ret){ret=document.createElement("a");}
+  ret.textContent="返回正式版 ↗";
+  ret.setAttribute("href",formalHref(prefix));
+  ret.setAttribute("target","_blank");ret.setAttribute("rel","noopener");
+  ret.classList.remove("admin-only");ret.classList.add("sub","return-formal");
+  ret.removeAttribute("hidden");ret.removeAttribute("data-order-id");
+  var sep=s.querySelector(".side-sep");
+  if(!sep){sep=document.createElement("div");sep.className="side-sep";sep.setAttribute("aria-hidden","true");}
+  /* 定位：四計算機（DOM 現序最後一項）之後、管理員區之前 */
+  var anchor=adminHead;
+  if(!anchor){var em=document.getElementById("side-email");anchor=em;}
+  if(anchor){s.insertBefore(sep,anchor);s.insertBefore(ret,anchor);}
+  else{s.appendChild(sep);s.appendChild(ret);}
+  /* 管理員連結依預設序排在管理員標題之後（已存順序由 menu-order 覆蓋） */
+  var ref=adminHead?adminHead.nextSibling:document.getElementById("side-email");
+  adminLinks.forEach(function(a){s.insertBefore(a,ref);});
+  return ret;
+}
+transform();
+
+var b=document.getElementById("btn-menu"),s=document.getElementById("sidebar"),d=document.getElementById("side-backdrop");
 function isMobile(){return window.innerWidth<900;}
 function setOpen(open){s.classList.toggle("open",open);d.classList.toggle("show",open);b.setAttribute("aria-expanded",open?"true":"false");}
 function close(){setOpen(false);}
@@ -56,7 +168,13 @@ document.addEventListener("touchcancel",function(e){endDrag(true,e);},{passive:t
 /* 拖曳結束後的合成 click 不得誤觸連結/按鈕 */
 document.addEventListener("click",function(e){if(suppressClick&&e.detail!==0&&Date.now()<suppressClick.until&&Math.hypot(e.clientX-suppressClick.x,e.clientY-suppressClick.y)<=24){suppressClick=null;e.preventDefault();e.stopPropagation();}},true);
 window.addEventListener("resize",function(){if(!isMobile()){drag=null;clearDragStyle();close();}});
+
+/* Esc 最底層：僅手機側欄開啟時關閉，焦點回選單鈕 */
+esc.register("sidebar",10,
+  function(){return isMobile()&&s.classList.contains("open");},
+  function(){close();if(b)b.focus();});
 })();
+if(typeof document!=="undefined"){
 (function(){var el=document.getElementById("side-email"),st=document.getElementById("auth-status");
 function upd(){var t=st?st.textContent:"";el.textContent=t&&t!=="未登入"?t:"";}
 upd();if(st&&window.MutationObserver)new MutationObserver(upd).observe(st,{childList:true,characterData:true,subtree:true});})();
@@ -75,3 +193,4 @@ upd();if(st&&window.MutationObserver)new MutationObserver(upd).observe(st,{child
   }
   apply(null);init();
 })();
+}

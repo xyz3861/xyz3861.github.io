@@ -421,7 +421,7 @@ test('v16 目錄排序期間切換帳號與登出：取消草稿並載入新帳�
   await waitMenuSub(page, 'uidA');
   await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100, false);
   await page.click('#menu-order-start');
-  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.locator('.list .menu-order-item').first().locator('.menu-order-move').nth(2).click();
   expect(await cardOrder(page)).toEqual(['wanyaoguo', 'shuaguai', 'xinghen', 'chongwu']);
   await page.evaluate(() => window.__fakeEmitAuth('uidB'));
   await expect(page.locator('#menu-order-start')).toBeVisible();
@@ -432,7 +432,7 @@ test('v16 目錄排序期間切換帳號與登出：取消草稿並載入新帳�
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('test:uidB:shuaguai.menuOrder.v1')).order)).toEqual(reverse);
 
   await page.click('#menu-order-start');
-  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.locator('.list .menu-order-item').first().locator('.menu-order-move').nth(2).click();
   await page.evaluate(() => window.__fakeEmitAuth('guest'));
   await expect(page.locator('#menu-order-start')).toBeVisible();
   await expect(page.locator('#menu-order-done')).toBeHidden();
@@ -482,7 +482,7 @@ test('v16 目錄排序本機儲存失敗保留草稿，修正後可完成', asyn
   });
   await page.goto(BASE);
   await page.click('#menu-order-start');
-  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.locator('.list .menu-order-item').first().locator('.menu-order-move').nth(2).click();
   const draft = ['wanyaoguo', 'shuaguai', 'xinghen', 'chongwu'];
   expect(await cardOrder(page)).toEqual(draft);
   await page.evaluate(() => { window.__failMenuOrder = true; });
@@ -507,7 +507,7 @@ test('v16 目錄排序雲端寫入失敗顯示狀態並自動重試', async ({ p
   await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100, false);
   await page.evaluate(() => { window.__fakeFirebase.writeFailures = 1; });
   await page.click('#menu-order-start');
-  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.locator('.list .menu-order-item').first().locator('.menu-order-move').nth(2).click();
   await page.click('#menu-order-done');
   await expect(page.locator('#menu-order-status')).toContainText('同步失敗');
   await expect(page.locator('#menu-order-status')).toContainText('自動重試');
@@ -524,7 +524,7 @@ test('v16 編輯中遠端排序更新保留草稿，取消後套用雲端', asyn
   await waitMenuSub(page, 'uidA');
   await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100, false);
   await page.click('#menu-order-start');
-  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.locator('.list .menu-order-item').first().locator('.menu-order-move').nth(2).click();
   const draft = ['wanyaoguo', 'shuaguai', 'xinghen', 'chongwu'];
   await emitMenuSnapshot(page, 'uidA', reverse, 200, false);
   expect(await cardOrder(page)).toEqual(draft);
@@ -602,7 +602,7 @@ test('v17 排序寫入失敗不更新時間、重試成功後已同步並更新�
   expect(syncedAt).toBeGreaterThan(0);
   await page.evaluate(() => { window.__fakeFirebase.writeFailures = 1; });
   await page.click('#menu-order-start');
-  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.locator('.list .menu-order-item').first().locator('.menu-order-move').nth(2).click();
   await page.click('#menu-order-done');
   await expect.poll(async () => (await syncIconState(page)).state).toBe('failed');
   expect(await lastSyncAt(page, 'uidA')).toBe(syncedAt);
@@ -626,7 +626,7 @@ test('v17 帳號切換時間隔離、舊帳號延遲寫入不污染、登出隱�
   // A 的排序寫入延遲中切換到 B：A 寫入完成不得標 B 已同步或更新 B 時間
   await page.evaluate(() => { window.__fakeFirebase.writeDelayMs = 800; });
   await page.click('#menu-order-start');
-  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.locator('.list .menu-order-item').first().locator('.menu-order-move').nth(2).click();
   await page.click('#menu-order-done');
   await expect.poll(async () => (await syncIconState(page)).state).toBe('syncing');
   await page.evaluate(() => window.__fakeEmitAuth('uidB'));
@@ -662,7 +662,7 @@ test('v17 編輯衝突圖示不標已同步、取消套用雲端後已同步', a
   await expect.poll(async () => (await syncIconState(page)).state).toBe('synced');
   const syncedAt = await lastSyncAt(page, 'uidA');
   await page.click('#menu-order-start');
-  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.locator('.list .menu-order-item').first().locator('.menu-order-move').nth(2).click();
   await emitMenuSnapshot(page, 'uidA', reverse, 200, false);
   await expect(page.locator('#menu-order-status')).toContainText('草稿已保留');
   expect((await syncIconState(page)).state).toBe('syncing');
@@ -686,7 +686,7 @@ test('v18 未確認快照不標已同步，寫入拒絕保留舊時間', async (
   const syncedAt = await lastSyncAt(page, 'uidA');
   await page.evaluate(() => { window.__fakeFirebase.writeFailures = 1; window.__fakeFirebase.writeDelayMs = 600; });
   await page.click('#menu-order-start');
-  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.locator('.list .menu-order-item').first().locator('.menu-order-move').nth(2).click();
   await page.click('#menu-order-done');
   const local = await page.evaluate(() => JSON.parse(localStorage.getItem('test:uidA:shuaguai.menuOrder.v1')));
   await emitMenuSnapshot(page, 'uidA', draft, local.updatedAt, false, true);
@@ -708,7 +708,7 @@ test('v18 未確認快照後寫入成功才標已同步並更新時間', async (
   const syncedAt = await lastSyncAt(page, 'uidA');
   await page.evaluate(() => { window.__fakeFirebase.writeDelayMs = 600; });
   await page.click('#menu-order-start');
-  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.locator('.list .menu-order-item').first().locator('.menu-order-move').nth(2).click();
   await page.click('#menu-order-done');
   const local = await page.evaluate(() => JSON.parse(localStorage.getItem('test:uidA:shuaguai.menuOrder.v1')));
   await emitMenuSnapshot(page, 'uidA', draft, local.updatedAt, false, true);
@@ -730,7 +730,7 @@ test('v19 離線取消排序不標已同步不更新時間、連線取消亦然�
   const syncedAt = await lastSyncAt(page, 'uidA');
   // 連線時取消：不更新時間
   await page.click('#menu-order-start');
-  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.locator('.list .menu-order-item').first().locator('.menu-order-move').nth(2).click();
   await page.click('#menu-order-cancel');
   await page.waitForTimeout(150);
   expect(await lastSyncAt(page, 'uidA')).toBe(syncedAt);
@@ -738,7 +738,7 @@ test('v19 離線取消排序不標已同步不更新時間、連線取消亦然�
   await page.context().setOffline(true);
   await expect.poll(async () => (await syncIconState(page)).state).toBe('offline');
   await page.click('#menu-order-start');
-  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.locator('.list .menu-order-item').first().locator('.menu-order-move').nth(2).click();
   await page.click('#menu-order-cancel');
   await page.waitForTimeout(150);
   expect((await syncIconState(page)).state).toBe('offline');
@@ -761,8 +761,8 @@ test('問題回報實際操作：首次直接create、連點防重複、失敗�
   await page.evaluate(() => {
     window.__prCalls = []; window.__prGets = 0; window.__prFailFirst = true;
     window.firebase = { apps: [{}], auth: () => ({ currentUser: { email: 'a@example.test', uid: 'u1' } }),
-      firestore: Object.assign(() => ({ collection: () => ({ doc: id => ({
-        get: opts => { window.__prGets++; window.__prGetOpts = opts;
+      firestore: Object.assign(() => ({ collection: name => ({ doc: id => ({
+        get: opts => { if (name === 'feedback-test') { window.__prGets++; window.__prGetOpts = opts; }
           const c = window.__prCalls.find(x => x.id === id && x.ok);
           return Promise.resolve(c ? { exists: true, data: () => c.d } : { exists: false, data: () => ({}) }); },
         set: d => { const rec = { id, d, ok: false }; window.__prCalls.push(rec);
@@ -773,7 +773,7 @@ test('問題回報實際操作：首次直接create、連點防重複、失敗�
       }) }) }), { FieldValue: { serverTimestamp: () => ({ __serverTimestamp: true }) } }) };
   });
   // 首次：直接 set 不先 get；連點只一筆；失敗後 verifyServer 查無
-  await page.click('#pr-send'); await page.click('#pr-send', { force: true }).catch(() => {});
+  await page.evaluate(() => { const b = document.querySelector('#pr-send'); b.click(); b.click(); });
   await expect(page.locator('#pr-note')).toContainText('送出失敗');
   expect(await page.evaluate(() => window.__prCalls.length)).toBe(1);
   const first = await page.evaluate(() => window.__prCalls[0]);
@@ -781,8 +781,9 @@ test('問題回報實際操作：首次直接create、連點防重複、失敗�
   expect(first.d.adminUnreadCount).toBe(1); expect(first.d.statusSeq).toBe(0);
   expect(first.d.userStatusUnread).toBe(false); expect(first.d.sortAt).toEqual({ __serverTimestamp: true });
   // 重試同原文：沿用原 ID/payload/createdAt，先 server get 確認再 set
-  await page.click('#pr-send');
-  await expect(page.locator('#pr-text')).toBeDisabled(); await expect(page.locator('#pr-type')).toBeDisabled();
+  const sendingState = await page.evaluate(() => { document.querySelector('#pr-send').click();
+    return { text: document.querySelector('#pr-text').disabled, type: document.querySelector('#pr-type').disabled }; });
+  expect(sendingState).toEqual({ text: true, type: true });
   await expect.poll(() => page.evaluate(() => window.__prCalls.filter(x=>x.ok).length)).toBe(1);
   await expect(page.locator('#pr-send')).toBeEnabled(); await expect(page.locator('#pr-text')).toBeEnabled();
   await expect(page.locator('#pr-note')).toHaveText('已送出，謝謝回報！');
@@ -1122,17 +1123,30 @@ test('v31 問題類型七項預設請選擇、未選不得送出、透明遮罩�
 });
 
 
-test('v32 右下角浮動按鈕：全頁不重疊、刷怪垂直間距12px、安全距離、深淺色與桌面', async ({ page }) => {
-  const paths = ['', '刷怪計算機/', '萬妖果計算機/', '星痕計算機/', '寵物計算機/', '管理員/', '管理員/公告設定/', '管理員/接收的回饋/'];
+// 根因（Firefox 偶發 boundingBox null）：原單測每路徑 goto+reload 共 32 次
+// 導航，完整套件並行負載下 39.3s 超過 30s timeout，逾時中斷導航中
+// boundingBox 回 null（log 同時有 Test timeout 與 null height；單獨重跑
+// 21s 通過）。pr-btn 建立後不重新渲染、不移除，非元素消失或版面競態。
+// 修正：主題存 localStorage 同源跨頁保留，每主題只設定+reload 一次、其餘
+// 路徑直接 goto（導航 32→18 次），並依主題×路徑半拆為四測使每測
+// 導航再減半；不延長等待/重試、不放寬斷言。UI 總數 114→117。
+for (const theme of ['light', 'dark']) {
+for (const chunk of [0, 1]) {
+test('v32 右下角浮動按鈕：全頁不重疊、刷怪垂直間距12px、安全距離、' + theme + '-' + (chunk + 1) + (theme === 'light' && chunk === 1 ? '與桌面' : ''), async ({ page }) => {
+  const paths = ['', '刷怪計算機/', '萬妖果計算機/', '星痕計算機/', '寵物計算機/', '管理員/', '管理員/公告設定/', '管理員/接收的回饋/'].slice(chunk * 4, chunk * 4 + 4);
   const overlap = (a, b) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
-  for (const theme of ['light', 'dark']) {
+  {
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(BASE);
+    await page.evaluate(t => localStorage.setItem('test:shuaguai.theme.v1', t), theme);
+    await page.reload();
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme);
     for (const path of paths) {
       await page.goto(BASE + path.split('/').map(encodeURIComponent).join('/'));
-      await page.evaluate(t => localStorage.setItem('test:shuaguai.theme.v1', t), theme);
-      await page.reload();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       await expect(page.locator('#pr-btn')).toBeVisible();
       const pr = await page.locator('#pr-btn').boundingBox();
+      expect(pr, path + ' pr box').not.toBeNull();
       expect(Math.round(pr.height), path + ' pr height').toBe(40);
       expect(Math.round(390 - pr.x - pr.width), path + ' pr right').toBe(12);
       expect(Math.round(844 - pr.y - pr.height), path + ' pr bottom').toBe(12);
@@ -1140,6 +1154,7 @@ test('v32 右下角浮動按鈕：全頁不重疊、刷怪垂直間距12px、安
       if (path === '刷怪計算機/') {
         await expect(jump).toBeVisible();
         const jb = await jump.boundingBox();
+        expect(jb, 'jump box').not.toBeNull();
         expect(Math.round(jb.height)).toBe(40);
         expect(Math.round(390 - jb.x - jb.width)).toBe(12);
         expect(Math.round(pr.y - (jb.y + jb.height)), 'jump/pr gap').toBe(12);
@@ -1147,12 +1162,14 @@ test('v32 右下角浮動按鈕：全頁不重疊、刷怪垂直間距12px、安
         await jump.click();
         await expect(page.locator('#jump-menu')).toBeVisible();
         const menu = await page.locator('#jump-menu').boundingBox();
+        expect(menu, 'menu box').not.toBeNull();
         expect(Math.round(jb.y - (menu.y + menu.height)), 'menu/jump gap').toBe(12);
         expect(overlap(menu, jb)).toBe(false);
         expect(overlap(menu, pr)).toBe(false);
         await page.click('#pr-btn');
         await expect(page.locator('#pr-panel')).toBeVisible();
         const panel = await page.locator('#pr-panel').boundingBox();
+        expect(panel, 'panel box').not.toBeNull();
         expect(Math.round(jb.y - (panel.y + panel.height)), 'panel/jump gap').toBe(12);
         await page.keyboard.press('Escape');
       } else {
@@ -1160,14 +1177,18 @@ test('v32 右下角浮動按鈕：全頁不重疊、刷怪垂直間距12px、安
       }
     }
   }
+  if (theme !== 'light' || chunk !== 1) return;
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(BASE + encodeURIComponent('刷怪計算機') + '/');
   await expect(page.locator('#jump-btn')).toBeHidden();
   await expect(page.locator('#pr-btn')).toBeVisible();
   const pr = await page.locator('#pr-btn').boundingBox();
+  expect(pr, 'desktop pr box').not.toBeNull();
   expect(Math.round(1280 - pr.x - pr.width)).toBe(12);
   expect(Math.round(800 - pr.y - pr.height)).toBe(12);
 });
+}
+}
 
 test('v33 回報開啟禁側欄手勢/背景捲動/鍵盤；568x320面板不裁切', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
