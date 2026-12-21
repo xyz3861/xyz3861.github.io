@@ -140,20 +140,40 @@ document.addEventListener("touchstart",function(e){
   var t=e.touches[0],open=s.classList.contains("open");
   if(open){if(!s.contains(e.target)&&e.target!==d){drag=null;return;}}
   else if(t.clientX>EDGE||interactive(e.target)||hScrollable(e.target)){drag=null;return;}
-  drag={id:t.identifier,x0:t.clientX,y0:t.clientY,x:t.clientX,open:open,locked:false,w:s.offsetWidth||220,pts:[{x:t.clientX,t:Date.now()}]};
+  drag={id:t.identifier,x0:t.clientX,y0:t.clientY,x:t.clientX,y:t.clientY,open:open,locked:false,vertical:false,scrollEl:(open&&s.contains(e.target))?s:null,scrollTop0:s.scrollTop,w:s.offsetWidth||220,pts:[{x:t.clientX,t:Date.now()}]};
 },{passive:true});
 document.addEventListener("touchmove",function(e){
   if(!drag)return;
   var t=null;for(var i=0;i<e.touches.length;i++)if(e.touches[i].identifier===drag.id)t=e.touches[i];
   if(!t)return;
-  var dx=t.clientX-drag.x0,dy=t.clientY-drag.y0;drag.x=t.clientX;
+  var dx=t.clientX-drag.x0,dy=t.clientY-drag.y0;drag.x=t.clientX;drag.y=t.clientY;
   drag.pts.push({x:t.clientX,t:Date.now()});
+  if(drag.vertical){
+    /* 垂直鎖定：touch-action:pan-y 原生捲動為主；僅在原生 scrollTop
+       落後手勢應達位置時補足（不重複加總、不跳動），確保動畫/並行
+       負載下側欄仍實際捲動。preventDefault 阻止頁面連帶捲動。 */
+    if(drag.scrollEl){
+      e.preventDefault();
+      var want=drag.scrollTop0+(drag.y0-t.clientY);
+      var max=drag.scrollEl.scrollHeight-drag.scrollEl.clientHeight;
+      want=Math.max(0,Math.min(want,max));
+      if((want>drag.scrollEl.scrollTop&&dy<0)||(want<drag.scrollEl.scrollTop&&dy>0))drag.scrollEl.scrollTop=want;
+    }
+    return;
+  }
   if(!drag.locked){
     var ax=Math.abs(dx),ay=Math.abs(dy);
     if(ax<10&&ay<10)return;
-    /* 方向判斷：垂直明顯占優才放行側欄捲動；水平明顯占優才接管開合；
+    /* 方向判斷：垂直明顯占優鎖定捲動；水平明顯占優才接管開合；
        對角線尚不明確時等待後續移動，避免捲動與左滑互相誤判。 */
-    if(ay>=10&&ay>ax*1.2){drag=null;return;}
+    if(ay>=10&&ay>ax*1.2){
+      if(drag.scrollEl){drag.vertical=true;
+        e.preventDefault();
+        var want0=Math.max(0,Math.min(drag.scrollTop0+(drag.y0-t.clientY),drag.scrollEl.scrollHeight-drag.scrollEl.clientHeight));
+        if((want0>drag.scrollEl.scrollTop&&dy<0)||(want0<drag.scrollEl.scrollTop&&dy>0))drag.scrollEl.scrollTop=want0;
+      }else drag=null;
+      return;
+    }
     if(ax<10||ax<=ay*1.2)return;
     if((drag.open&&dx>0)||(!drag.open&&dx<0)){drag=null;return;}
     drag.locked=true;s.classList.add("dragging");

@@ -128,6 +128,17 @@ const input = (v, popup) => ({ version: v, title: "標題", items: [{ category: 
       eq(g[2].items.map(x => x.text), ["修1", "修2"]) &&
       eq(g[3].items.map(x => x.text), ["舊1"]);
   })());
+  t("貼上【分類】與emoji標題自動分類映射舊值", (() => {
+    const r = api.parsePaste("【新增功能】\n- 甲\n🔧 功能調整\n- 乙\n【體驗優化】\n- 丙\n🐛 問題修正：丁\n【注意事項】\n- 戊");
+    return r.ok && eq(r.items.map(x => x.category), ["新增", "調整", "優化", "修正", "其他"]);
+  })());
+  t("新分類名驗證映射舊值相容Rules", (() => {
+    const v = api.validateInput({ version: "v1", title: "t", popup: false,
+      items: [{ category: "新增功能", text: "x" }, { category: "⚠️ 注意事項", text: "y" }] });
+    return v.ok && eq(v.value.items.map(x => x.category), ["新增", "其他"]);
+  })());
+  t("顯示標籤五分類", eq(Object.values(api.CATEGORY_LABELS),
+    ["🟢 新增", "🔵 調整", "🟣 優化", "🟠 修正", "⚪ 其他"]));
   t("分類非法拒絕", !api.validateInput({ version: "v1", title: "t", popup: false, items: [{ category: "功能", text: "x" }] }).ok);
   t("items 夾帶欄位拒絕", !api.validateInput({ version: "v1", title: "t", popup: false, items: [{ category: "新增", text: "x", email: "a@b.c" }] }).ok);
   t("21 項拒絕", !api.validateInput({ version: "v1", title: "t", popup: false,

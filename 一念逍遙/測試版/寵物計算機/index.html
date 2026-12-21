@@ -249,11 +249,11 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 .result-details h3{margin:14px 0 8px;font-size:.95rem}
 #out-supplement ul{margin:0;padding-left:1.2em;line-height:1.65;font-size:.9rem}
 </style>
-<link rel="stylesheet" href="../shared/common.css?v=20261221c">
-<script src="../shared/theme-init.js?v=20261221c"></script>
-<script src="../shared/preset-compare.js?v=20261221c"></script>
-<script src="../shared/preset-notice.js?v=20261221c"></script><script src="../shared/preset-tx.js?v=20261221c"></script>
-<link rel="stylesheet" href="../bg.css?v=20261221c"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
+<link rel="stylesheet" href="../shared/common.css?v=20261222a">
+<script src="../shared/theme-init.js?v=20261222a"></script>
+<script src="../shared/preset-compare.js?v=20261222a"></script>
+<script src="../shared/preset-notice.js?v=20261222a"></script><script src="../shared/preset-tx.js?v=20261222a"></script>
+<link rel="stylesheet" href="../bg.css?v=20261222a"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('test:currentUid')||'guest';}catch(e){}
   window.__authUid=uid; window.__authSessionVersion=0;
@@ -444,7 +444,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
 <nav class="sidebar" id="sidebar"><div class="brand">一念逍遙 <span class="test-badge">測試版</span></div><a href="../">目錄</a><a href="../刷怪計算機/" class="sub" data-order-id="shuaguai">刷怪計算機</a><a href="../萬妖果計算機/" class="sub" data-order-id="wanyaoguo">萬妖果計算機</a><a href="../星痕計算機/" class="sub" data-order-id="xinghen">星痕計算機</a><a href="../寵物計算機/" class="sub active" data-order-id="chongwu">寵物計算機</a><div class="side-sep" aria-hidden="true"></div><a href="../../" class="sub return-formal" target="_blank" rel="noopener">返回正式版 ↗</a><a href="../管理員/" class="admin-only" hidden>管理員</a><a href="../管理員/公告設定/" class="sub admin-only" data-order-id="announcement" hidden>公告設定</a><a href="../管理員/接收的回饋/" class="sub admin-only" data-order-id="feedback" hidden>問題回報管理</a><a href="../管理員/更新日誌管理/" class="sub admin-only" data-order-id="changelog-admin" hidden>更新日誌管理</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
-<script src="../shared/menu-order.js?v=20261221c"></script>
+<script src="../shared/menu-order.js?v=20261222a"></script>
 
 <div class="wrap">
   <header class="page-head">
@@ -455,7 +455,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="../shared/announcement.js?v=20261221c"></script>
+  </div><script src="../shared/announcement.js?v=20261222a"></script>
 
 
 
@@ -589,7 +589,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   </section>
 </div>
 
-<script src="../shared/custom-select.js?v=20261221c"></script>
+<script src="../shared/custom-select.js?v=20261222a"></script>
 <script>
 (function () {
   "use strict";
@@ -759,7 +759,8 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
   var $ = function (id) { return document.getElementById(id); };
   var PET_NAMES = ["靈獸一", "靈獸二", "靈獸三"];
   var renderCount = 0;
-  if (window.__petV39) window.__petV39.renderCount = function () { return renderCount; };
+  if (window.__petV39) { window.__petV39.renderCount = function () { return renderCount; };
+    window.__petV39.getState = function () { return getStateObj(); }; }
   var pendingReset = false;
   var pendingFix = {};
   var lastRestrictionSig = "";
@@ -1038,6 +1039,11 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
     pendingReset = false;
     this.textContent = "清空設定";
     this.classList.remove("danger");
+    /* 清空範圍保底：先快照目標欄位，清空後若任何非同步/重繪路徑改動
+       目標，立即還原並重新保存；方案列表不參與清空。 */
+    var targetBefore = {};
+    FIELDS.filter(function (id) { return id.indexOf("-tgt-") >= 0; })
+      .forEach(function (id) { targetBefore[id] = $(id).value; });
     var cleared = [];
     [1, 2, 3].forEach(function (i) {
       applyValue("pet" + i + "-cur-grade", "無寵物"); cleared.push("pet" + i + "-cur-grade");
@@ -1048,8 +1054,13 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
     FIELDS.filter(function (id) { return id.indexOf("bag-") === 0; }).forEach(function (id) {
       $(id).value = ""; cleared.push(id);
     });
-    if (window.__cwClearBaseline) window.__cwClearBaseline(getStateObj());
     commitFields(cleared);
+    var targetChanged = Object.keys(targetBefore).some(function (id) { return $(id).value !== targetBefore[id]; });
+    if (targetChanged) {
+      Object.keys(targetBefore).forEach(function (id) { applyValue(id, targetBefore[id]); });
+      save(); render();
+    }
+    if (window.__cwClearBaseline) window.__cwClearBaseline(getStateObj());
     autoCollapseEval([readPet(1), readPet(2), readPet(3)]);
     resetNotice("已清空設定，所有欄位回到空白。", "success");
   });
@@ -1116,7 +1127,7 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
 })();
 </script>
 
-<script src="../shared/version.js?v=20261221c"></script><script src="../shared/sidebar.js?v=20261221c"></script>
+<script src="../shared/version.js?v=20261222a"></script><script src="../shared/sidebar.js?v=20261222a"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -1708,6 +1719,6 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
 
 
 
-<script src="../shared/problem-report.js?v=20261221c"></script><script src="../shared/changelog.js?v=20261221c"></script><script src="../shared/data-import.js?v=20261221c"></script>
+<script src="../shared/problem-report.js?v=20261222a"></script><script src="../shared/changelog.js?v=20261222a"></script><script src="../shared/data-import.js?v=20261222a"></script>
 </body>
 </html>

@@ -141,7 +141,7 @@ test("訪客不偵測、面板提示登入", async ({ page }) => {
   await expect(page.locator(".di-box")).toContainText("請先登入");
 });
 
-test("日誌分組渲染順序顏色冒號空隱藏", async ({ page }) => {
+test("日誌分組渲染順序顏色標籤空隱藏", async ({ page }) => {
   await setup(page, { "users/u1": formal, "users-test/u1": testDoc });
   const heads = await page.evaluate(() => {
     const box = document.createElement("div");
@@ -152,7 +152,7 @@ test("日誌分組渲染順序顏色冒號空隱藏", async ({ page }) => {
     return Array.from(box.querySelectorAll(".cl-cat-head")).map(h => ({
       text: h.textContent, color: h.style.color, weight: getComputedStyle(h).fontWeight }));
   });
-  expect(heads.map(h => h.text)).toEqual(["新增：", "優化：", "修正："]);
+  expect(heads.map(h => h.text)).toEqual(["🟢 新增", "🟣 優化", "🟠 修正"]);
   expect(heads[0].color).not.toBe(heads[1].color);
 });
 
@@ -177,6 +177,6 @@ test("管理員整篇貼上解析逐項編輯手機增高", async ({ page }) => 
   await expect(rows.nth(2).locator("select")).toHaveValue("優化");
   await rows.nth(0).locator("textarea").fill("甲改");
   await page.locator("#cl-preview-btn").click();
-  await expect(page.locator("#cl-preview")).toContainText("新增：");
+  await expect(page.locator("#cl-preview")).toContainText("🟢 新增");
   await expect(page.locator("#cl-preview")).toContainText("甲改");
 });

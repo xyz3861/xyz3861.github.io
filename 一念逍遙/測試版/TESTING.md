@@ -27,3 +27,14 @@
 - Emulator 每輪 479 項：45+69+29+14+125+183+14（data-import 14，EXPECTED_TOTAL 守衛）。
 - 一般 UI 測試以 tests/isolate-online.js 隔離線上 Firebase/日誌彈窗；changelog/data-import 專屬假 Firebase 測試不受影響。
 - WebKit 本機缺系統函式庫無法啟動，待 CI 實跑，不標通過。
+
+## Run #93 修正後計數（2026-12-21）
+- npm 1516/1516、lint 0；UI 128 項 Chromium 127 passed/1 skipped、Firefox 127 passed/1 skipped。
+- 側欄觸控＋寵物清空兩案例各 repeat-each=20、workers=2、retries=0：40 passed 零失敗零重試。
+- WebKit 本機缺系統函式庫無法啟動（原始 log 隨交付），待 CI，不標通過。Emulator 每輪 479 不變（未改 Rules/匯入）。
+
+## T-095 日誌分頁返回修正後計數（2026-12-22）
+- changelog Playwright 新增 1 項（17→18）：第一批進詳細返回恢復「載入更多」、再載入無重複、無更多返回保持隱藏；修正前單項重現失敗、修正後通過。
+- UI 總計 128→129 項（預期 128 passed / 1 skipped，既有 skip 不變）；npm 1516/1516、lint 0。
+- 側欄觸控＋寵物清空兩案例各 repeat-each=20、workers=2、retries=0：40 passed 零失敗零重試。
+- Emulator 每輪 479 不變（未改 Rules/匯入），待授權 R3 CI；未推送、未部署。

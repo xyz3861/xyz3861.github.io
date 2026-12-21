@@ -408,14 +408,23 @@ test("管理員：草稿/預覽/發布，草稿不進已發布清單", async ({ 
     local: { "changelogRead:test": "1" } }, ADMIN_PAGE);
   await expect(page.locator("#admin-main")).toBeVisible();
   await expect(page.locator("#cl-entries")).toContainText("v1");
+  await expect(page.locator("#admin-main")).toContainText("步驟 1：版本與標題");
+  await expect(page.locator("#admin-main")).toContainText("步驟 2：整篇貼上");
+  await expect(page.locator("#admin-main")).toContainText("步驟 3：預覽與發布");
   await page.fill("#cl-version", "v2");
   await page.fill("#cl-title", "第二版標題");
-  await page.fill("#cl-items .cl-item-row textarea", "新功能項目");
+  await page.fill("#cl-paste", "新增：\n- 新功能項目\n其他：\n- 請留意");
+  await page.click("#cl-parse");
+  await expect(page.locator("#cl-advanced")).toHaveJSProperty("open", true);
   await page.check("#cl-popup");
   await page.click("#cl-preview-btn");
   await expect(page.locator("#cl-preview")).toContainText("第二版標題");
-  await expect(page.locator("#cl-preview")).toContainText("新增");
+  await expect(page.locator("#cl-preview")).toContainText("🟢 新增");
+  await expect(page.locator("#cl-preview")).toContainText("⚪ 其他");
   await expect(page.locator("#cl-preview")).toContainText("新功能項目");
+  page.once("dialog", (d) => d.dismiss());
+  await page.click("#cl-reset"); /* 未儲存提醒：取消清空保留內容 */
+  await expect(page.locator("#cl-version")).toHaveValue("v2");
   await page.click("#cl-save-draft");
   await expect(page.locator("#cl-drafts")).toContainText("v2");
   await expect(page.locator("#cl-entries")).not.toContainText("第二版標題");
@@ -476,9 +485,15 @@ test("永久入口：訪客版本標籤下更新日誌、標籤可點、歷史�
   });
   expect(order).toBe(true);
   await expect(dot(page)).toBeHidden(); /* 已讀紅點消失、入口保留 */
+  await expect(entryLink).toContainText("📖 更新日誌");
   await page.click("#sidebar .test-badge");
-  await expect(popup(page)).toContainText("v39.1");
+  await expect(popup(page).locator(".cl-card").first()).toContainText("v39.1");
   await expect(popup(page)).toContainText("v1");
+  await popup(page).locator(".cl-card").first().click(); /* 點卡看完整詳情 */
+  await expect(popup(page).locator(".cl-back")).toBeVisible();
+  await expect(popup(page)).toContainText("🟢 新增");
+  await popup(page).locator(".cl-back").click(); /* 返回列表 */
+  await expect(popup(page).locator(".cl-card").first()).toContainText("v39.1");
   await popup(page).locator(".cl-search").fill("寵物");
   await expect(popup(page)).toContainText("v39");
   await popup(page).locator(".cl-search").fill("");
@@ -489,6 +504,43 @@ test("永久入口：訪客版本標籤下更新日誌、標籤可點、歷史�
   await expect(popup(page)).toHaveCount(0);
   await entryLink.click(); /* 關閉後可重看 */
   await expect(popup(page)).toContainText("更新日誌");
+});
+
+test("版本圖鑑分頁：第一批進詳細返回恢復載入更多，再載入無重複且無更多保持隱藏", async ({ page }) => {
+  await open(page, { data: seedEntries(25, false), user: null,
+    local: { "changelogRead:test": "25" } });
+  await page.click("#changelog-entry");
+  const dialog = popup(page);
+  const more = dialog.locator("button").filter({ hasText: /^載入更多$/ });
+  const card = (version) => dialog.locator(".cl-card").filter({
+    has: page.locator(".cl-card-ver", { hasText: new RegExp("^" + version + "$") })
+  });
+  await expect(card("v25")).toContainText("標題25");
+  await expect(card("v5")).not.toContainText("標題5"); /* 第一批僅 seq 25–6，v5 仍為靜態歷史 */
+  await expect(more).toBeVisible();
+  await expect(more).toBeEnabled();
+
+  await card("v25").click();
+  await expect(dialog.locator(".cl-back")).toBeVisible();
+  await expect(more).toBeHidden();
+  await dialog.locator(".cl-back").click();
+  await expect(card("v25")).toContainText("標題25");
+  await expect(more).toBeVisible(); /* 返回依分頁狀態恢復，不得永久消失 */
+  await expect(more).toBeEnabled();
+
+  await more.click();
+  await expect(card("v5")).toContainText("標題5");
+  await expect(card("v1")).toContainText("標題1");
+  await expect(more).toBeHidden(); /* 第二批 seq 5–1 已載完 */
+  const versions = await dialog.locator(".cl-card-ver").allTextContents();
+  expect(new Set(versions).size).toBe(versions.length);
+
+  await card("v25").click();
+  await expect(dialog.locator(".cl-back")).toBeVisible();
+  await expect(more).toBeHidden();
+  await dialog.locator(".cl-back").click();
+  await expect(card("v1")).toContainText("標題1");
+  await expect(more).toBeHidden(); /* 無更多時返回仍隱藏，不誤恢復 */
 });
 
 test("管理員歷史補登：預覽與儲存不觸發彈窗紅點", async ({ page }) => {

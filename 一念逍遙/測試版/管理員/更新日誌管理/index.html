@@ -191,9 +191,9 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 .cl-check input{width:20px;height:20px}
 #cl-preview{border:1px dashed var(--line);border-radius:12px;padding:6px 14px;margin-top:12px}
 </style>
-<link rel="stylesheet" href="../../shared/common.css?v=20261221c">
-<script src="../../shared/theme-init.js?v=20261221c"></script>
-<link rel="stylesheet" href="../../bg.css?v=20261221c"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
+<link rel="stylesheet" href="../../shared/common.css?v=20261222a">
+<script src="../../shared/theme-init.js?v=20261222a"></script>
+<link rel="stylesheet" href="../../bg.css?v=20261222a"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('test:currentUid')||'guest';}catch(e){}
   window.__authUid=uid; window.__authSessionVersion=0;
@@ -312,7 +312,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
 <nav class="sidebar" id="sidebar"><div class="brand">一念逍遙 <span class="test-badge">測試版</span></div><a href="../../">目錄</a><a href="../../刷怪計算機/" class="sub" data-order-id="shuaguai">刷怪計算機</a><a href="../../萬妖果計算機/" class="sub" data-order-id="wanyaoguo">萬妖果計算機</a><a href="../../星痕計算機/" class="sub" data-order-id="xinghen">星痕計算機</a><a href="../../寵物計算機/" class="sub" data-order-id="chongwu">寵物計算機</a><div class="side-sep" aria-hidden="true"></div><a href="../../../" class="sub return-formal" target="_blank" rel="noopener">返回正式版 ↗</a><a href="../" class="admin-only" hidden>管理員</a><a href="../公告設定/" class="sub admin-only" data-order-id="announcement" hidden>公告設定</a><a href="../接收的回饋/" class="sub admin-only" data-order-id="feedback" hidden>問題回報管理</a><a href="" class="sub active admin-only" data-order-id="changelog-admin" hidden>更新日誌管理</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
-<script src="../../shared/menu-order.js?v=20261221c"></script>
+<script src="../../shared/menu-order.js?v=20261222a"></script>
 
 <div class="wrap">
   <header class="page-head">
@@ -323,7 +323,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="../../shared/announcement.js?v=20261221c"></script>
+  </div><script src="../../shared/announcement.js?v=20261222a"></script>
 
   <section class="card" id="admin-gate">
     <h2>僅管理員</h2>
@@ -333,16 +333,18 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   <div id="admin-main" hidden>
     <section class="card cl-form">
       <h2 id="cl-editor-title">新增更新日誌</h2>
+      <h3>步驟 1：版本與標題</h3>
       <label for="cl-version">版本（例：v39，發布後不可改）</label>
       <input type="text" id="cl-version" maxlength="20" placeholder="v39">
       <label for="cl-title">標題</label>
       <input type="text" id="cl-title" maxlength="100" placeholder="本次更新重點">
+      <h3>步驟 2：整篇貼上</h3>
       <label for="cl-paste">整篇貼上解析</label>
-      <textarea id="cl-paste" rows="6" placeholder="新增：&#10;- 第一項&#10;- 第二項&#10;優化：&#10;- 更快了"></textarea>
+      <textarea id="cl-paste" rows="6" placeholder="新增：&#10;- 第一項&#10;優化：&#10;- 更快了"></textarea>
       <div class="cl-row"><button type="button" id="cl-parse">解析並填入逐項</button></div>
       <details><summary>範例格式</summary><div class="cl-example">新增：
 - 資料匯入功能
-調整:
+調整：
 - 排序預設順序
 優化：
 - 載入更快
@@ -350,12 +352,15 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 - 修好拖曳問題
 其他：
 - 其他說明
-（分類標題全形/半形冒號皆可、每行一項、空行忽略、最多 20 項、每項 200 字；解析後仍可逐項手動編輯）</div></details>
+（五段標題 新增：/調整：/優化：/修正：/其他：自動分類；每行一項、空行忽略、最多 20 項、每項 200 字；解析後仍可逐項手動編輯）</div></details>
+      <details id="cl-advanced"><summary>進階設定（逐項編輯／彈窗）</summary>
       <label>更新項目（1–20 項）</label>
       <div id="cl-items"></div>
       <div class="cl-row"><button type="button" id="cl-add-item">＋ 新增項目</button></div>
       <label class="cl-check"><input type="checkbox" id="cl-popup"> 發布時啟用進站彈窗</label>
       <label class="cl-check"><input type="checkbox" id="cl-delete-draft-after" checked> 由草稿發布後刪除該草稿</label>
+      </details>
+      <h3>步驟 3：預覽與發布</h3>
       <div id="cl-preview" hidden></div>
       <div class="cl-row">
         <button type="button" id="cl-preview-btn">預覽</button>
@@ -424,8 +429,8 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 })();
 </script>
 
-<script src="../../shared/version.js?v=20261221c"></script><script src="../../shared/sidebar.js?v=20261221c"></script>
-<script src="../../shared/changelog.js?v=20261221c"></script><script src="../../shared/data-import.js?v=20261221c"></script>
+<script src="../../shared/version.js?v=20261222a"></script><script src="../../shared/sidebar.js?v=20261222a"></script>
+<script src="../../shared/changelog.js?v=20261222a"></script><script src="../../shared/data-import.js?v=20261222a"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -497,12 +502,23 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   }
   var pasteBox = document.getElementById("cl-paste");
   pasteBox.addEventListener("input", function () { autoGrow(pasteBox); });
+  /* 未儲存提醒：表單內容偏離上次填入/儲存基準時，離開頁面與清空表單先確認 */
+  var formBaseline = null;
+  function formSnapshot() {
+    return JSON.stringify({ data: collect(), paste: pasteBox ? pasteBox.value : "" });
+  }
+  function markClean() { formBaseline = formSnapshot(); }
+  function isDirty() { return formBaseline !== null && formSnapshot() !== formBaseline; }
+  window.addEventListener("beforeunload", function (e) {
+    if (isDirty()) { e.preventDefault(); e.returnValue = ""; }
+  });
   document.getElementById("cl-parse").addEventListener("click", function () {
     var r = Changelog.parsePaste(pasteBox.value);
     var box = document.getElementById("cl-items");
     box.textContent = "";
     (r.items.length ? r.items : [{ category: "新增", text: "" }])
       .forEach(function (it) { box.appendChild(itemRow(it.category, it.text)); });
+    document.getElementById("cl-advanced").open = true;
     var msgs = [];
     if (r.items.length) msgs.push("已解析 " + r.items.length + " 項，可逐項手動編輯後預覽/存草稿/發布。");
     r.warnings.forEach(function (w) { msgs.push("注意：" + w); });
@@ -515,7 +531,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     var sel = document.createElement("select");
     sel.setAttribute("aria-label", "分類");
     Changelog.CATEGORIES.forEach(function (c) {
-      var o = document.createElement("option"); o.value = c; o.textContent = c; sel.appendChild(o);
+      var o = document.createElement("option"); o.value = c; o.textContent = Changelog.CATEGORY_LABELS[c] || c; sel.appendChild(o);
     });
     sel.value = Changelog.CATEGORIES.indexOf(category) >= 0 ? category : "新增";
     var input = document.createElement("textarea");
@@ -557,6 +573,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     document.getElementById("cl-preview").hidden = true;
     document.getElementById("cl-publish").textContent = editingSeq !== null ? "儲存編輯" : "發布";
     document.getElementById("cl-save-draft").hidden = editingSeq !== null;
+    markClean();
   }
   function resetForm() {
     editingSeq = null; editingDraftId = null;
@@ -567,7 +584,10 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     if (box.children.length >= Changelog.LIMITS.items) { showNotice("最多 " + Changelog.LIMITS.items + " 項。", true); return; }
     box.appendChild(itemRow("新增", ""));
   });
-  document.getElementById("cl-reset").addEventListener("click", function () { resetForm(); showNotice(""); });
+  document.getElementById("cl-reset").addEventListener("click", function () {
+    if (isDirty() && !window.confirm("表單有未儲存內容，確定清空？")) return;
+    pasteBox.value = ""; resetForm(); showNotice("");
+  });
   document.getElementById("cl-preview-btn").addEventListener("click", function () {
     var data = collect();
     var v = Changelog.validateInput(data, { draft: editingSeq === null && !data.version });
@@ -588,6 +608,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     busy(btn, function () {
       return Changelog.admin.saveDraft(editingDraftId, collect()).then(function (id) {
         editingDraftId = id;
+        markClean();
         showNotice("草稿已儲存（僅管理員可見）。");
         return refreshAll();
       });
@@ -835,6 +856,6 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 })();
 </script>
 
-<script src="../../shared/problem-report.js?v=20261221c"></script><script src="../../shared/custom-select.js?v=20261221c"></script>
+<script src="../../shared/problem-report.js?v=20261222a"></script><script src="../../shared/custom-select.js?v=20261222a"></script>
 </body>
 </html>

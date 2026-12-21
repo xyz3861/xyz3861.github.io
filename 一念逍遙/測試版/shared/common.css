@@ -179,7 +179,7 @@ html[data-theme="dark"] .pr-note-status.error{color:#ff9a8f}
 .sidebar.dragging{transition:none}
 @media (max-width:899px){
     html,body{overscroll-behavior-x:none}
-  body{touch-action:pan-y pinch-zoom}.sidebar,.side-backdrop{touch-action:pan-y}
+  body{touch-action:pan-y pinch-zoom}.sidebar,.sidebar *,.side-backdrop{touch-action:pan-y}
 }
 @media (prefers-reduced-motion:reduce){.sidebar,.side-backdrop{transition:none}}
 

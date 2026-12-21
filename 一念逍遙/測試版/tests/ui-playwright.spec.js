@@ -1059,16 +1059,28 @@ test('UI併入 手機側欄：左緣右滑開、左滑關、遮罩關、漢堡�
     const cdp = await page.context().newCDPSession(page);
     const touch = async (type, x, y) => cdp.send('Input.dispatchTouchEvent', {
       type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+    // 真實手勢：多步移動（非單步大位移）；先等開啟動畫結束（rect 穩定），
+    // 診斷快照含 touch-action/scrollHeight/clientHeight/scrollTop/目標元素。
+    const diag = () => sidebar.evaluate(el => ({
+      open: el.classList.contains('open'), scrollTop: el.scrollTop,
+      scrollHeight: el.scrollHeight, clientHeight: el.clientHeight,
+      touchAction: getComputedStyle(el).touchAction,
+      rectLeft: el.getBoundingClientRect().left,
+      target: (document.elementFromPoint(110, 300) || {}).tagName,
+    }));
+    await expect.poll(async () => (await diag()).rectLeft).toBe(0);
+    const before = await diag();
+    expect(before.scrollHeight, JSON.stringify(before)).toBeGreaterThan(before.clientHeight);
+    expect(before.touchAction, JSON.stringify(before)).toContain('pan-y');
     await touch('touchStart', 110, 300);
-    await touch('touchMove', 104, 220);
-    await touch('touchMove', 98, 140);
+    for (let i = 1; i <= 8; i++) await touch('touchMove', 110 - i * 1.5, 300 - i * 20);
     await touch('touchEnd', 98, 140);
     await expect(sidebar).toHaveClass(/open/);
-    await expect.poll(() => sidebar.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+    await expect.poll(async () => (await diag()).scrollTop,
+      { message: '垂直觸控後 scrollTop 應 >0，診斷=' + JSON.stringify(await diag()) }).toBeGreaterThan(0);
     await sidebar.evaluate(el => { el.scrollTop = 0; });
     await touch('touchStart', 190, 220);
-    await touch('touchMove', 130, 232);
-    await touch('touchMove', 50, 244);
+    for (let i = 1; i <= 8; i++) await touch('touchMove', 190 - i * 17.5, 220 + i * 3);
     await touch('touchEnd', 50, 244);
     await expect(sidebar).not.toHaveClass(/open/);
   } else {
