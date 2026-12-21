@@ -18,7 +18,7 @@ for (const [rel, s] of Object.entries(src)) {
   // 真 id 屬性（排除 data-order-id 等以 -id 結尾的屬性誤匹配）
   const ids = [...s.matchAll(/(?<![-\w])id="([^"]+)"/g)].map(m => m[1]);
   t(rel + ' 無重複id', new Set(ids).size === ids.length);
-  t(rel + ' 共用CSS快取版本統一', s.includes('common.css?v=20261221a'));
+  t(rel + ' 共用CSS快取版本統一', s.includes('common.css?v=20261222a'));
   t(rel + ' 無Storage.prototype覆寫', !s.includes('Storage.prototype'));
   t(rel + ' 無eval/document.write', !/eval\(|document\.write/.test(s));
   // 測試版資料隔離：不得出現正式集合寫入（users/ 需排除 users-test）
@@ -70,11 +70,11 @@ t('刷怪除零保護', (atk => atk > 0 ? 100 / atk : 0)(0) === 0);
 // v09：同步時間隔離 + 方案正規化比較
 for (const [rel, s] of Object.entries(src)) {
   t(rel + ' lastSyncAt測試版隔離', !s.includes("'shuaguai.lastSyncAt.'") && s.includes('test:shuaguai.lastSyncAt.'));
-  t(rel + ' 快取版本統一20261221a', s.includes('?v=20261221a') && !/202612(18e|19l|20h)/.test(s));
+  t(rel + ' 快取版本統一20261222a', s.includes('?v=20261222a') && !/202612(18e|19l|20h)/.test(s));
 }
 for (const c of ['刷怪計算機', '萬妖果計算機', '星痕計算機', '寵物計算機']) {
   const s = src[c + '/index.html'];
-  t(c + ' 正規化比較', s.includes('__presetEqual') && s.includes('shared/preset-compare.js?v=20261221a'));
+  t(c + ' 正規化比較', s.includes('__presetEqual') && s.includes('shared/preset-compare.js?v=20261222a'));
   t(c + ' 無順序敏感方案比較', !/JSON\.stringify\(merged\) !== JSON\.stringify/.test(s));
 }
 
@@ -107,7 +107,7 @@ t('問題回報透明遮罩阻擋背景', pr.includes('pr-overlay')&&pr.includes
 t('問題回報下拉共用樣式', css.includes('.pr-select,.pr-filters select')&&css.includes('color-scheme:dark')&&pr.includes('class="pr-select"'));
 t('問題回報防重複', pr.includes('randomUUID')&&pr.includes('pending')&&pr.includes('sending'));
 t('問題回報不收集方案', !pr.includes('presets')&&pr.includes('不會附帶方案內容'));
-for(const rel of Object.keys(formalHref)) t(rel+' 問題回報載入', src[rel].includes('problem-report.js?v=20261221a'));
+for(const rel of Object.keys(formalHref)) t(rel+' 問題回報載入', src[rel].includes('problem-report.js?v=20261222a'));
 t('對話輸入重繪保留節點與焦點', pr.includes('preservedTa')&&pr.includes('pendingFocusTa.focus()'));
 t('管理員對話輸入重繪保留節點與焦點', src['管理員/接收的回饋/index.html'].includes('preservedTa')&&src['管理員/接收的回饋/index.html'].includes('pendingFocusTa.focus()'));
 t('管理改名且管理員頁無返回正式版卡片', src['管理員/接收的回饋/index.html'].includes('問題回報管理')&&!src['管理員/index.html'].slice(src['管理員/index.html'].indexOf('<nav class="list">')).includes('返回正式版')&&(src['管理員/index.html'].match(/返回正式版/g)||[]).length===1);
@@ -236,7 +236,7 @@ const changelogCfg=JSON.parse(fs.readFileSync(path.join(BASE,'tests/emulator/fir
 t('僅測試版日誌Rules port組鎖定', changelogCfg.firestore.rules==='firestore.rules.v39-test-only'&&changelogCfg.emulators.firestore.port===18380&&changelogCfg.emulators.auth.port===19499&&changelogCfg.emulators.hub.port===14900&&changelogCfg.emulators.logging.port===15000&&changelogCfg.emulators.firestore.websocketPort===19500);
 t('僅測試版日誌Rules測試串入run.sh', runSh.includes('changelog-test-only-rules.test.js')&&runSh.includes('EMU_FS_PORT=18380')&&runSh.includes('EMU_PROJECT=demo-yinian-changelog')&&runSh.includes('firebase-changelog.json')&&!runSh.includes('node emulator/changelog-rules.test.js'));
 const testOnlyRules=fs.readFileSync(path.join(BASE,'tests/emulator/firestore.rules.v39-test-only'));
-t('僅測試版Rules變體SHA256鎖定', crypto.createHash('sha256').update(testOnlyRules).digest('hex')==='4d28db8504d3cda3e0fe9b473e41137501b918afd03ce1d0fce0b43d7c1da4ff');
+t('僅測試版Rules變體SHA256鎖定', crypto.createHash('sha256').update(testOnlyRules).digest('hex')==='e13afb4002b8735bdfd692a1d1f7a869976baa73c2f2acb67cf1b79adc020bf7');
 const draftA=fs.readFileSync(path.join(BASE,'firestore.rules.v39-draft'));
 const draftB=fs.readFileSync(path.join(BASE,'tests/emulator/firestore.rules.v39-draft'));
 t('整合草案保留且兩副本SHA256鎖定', crypto.createHash('sha256').update(draftA).digest('hex')==='9c6b3e1c8597a3c4e409e3315186bdadfc2a1d53e008584a2658d4f931d78b65'&&crypto.createHash('sha256').update(draftB).digest('hex')==='9c6b3e1c8597a3c4e409e3315186bdadfc2a1d53e008584a2658d4f931d78b65'&&fs.existsSync(path.join(BASE,'tests/emulator/changelog-rules.integration-draft.archived.js')));
@@ -244,10 +244,32 @@ const testOnlyTest=fs.readFileSync(path.join(BASE,'tests/emulator/changelog-test
 const testOnlyDirect=(testOnlyTest.match(/(?<![A-Za-z_.])t\("/g)||[]).length;
 const testOnlyBad=(testOnlyTest.match(/await badPublish\(/g)||[]).length;
 const testOnlyTamper=(testOnlyTest.match(/await tamper\(/g)||[]).length;
-t('僅測試版斷言數量鎖定174', testOnlyDirect===126&&testOnlyBad===20&&testOnlyTamper===8&&testOnlyDirect+testOnlyBad*2+testOnlyTamper===174&&testOnlyTest.includes('EXPECTED_TOTAL = 174')&&testOnlyTest.includes('total !== EXPECTED_TOTAL'));
+t('僅測試版斷言數量鎖定183', testOnlyDirect===135&&testOnlyBad===20&&testOnlyTamper===8&&testOnlyDirect+testOnlyBad*2+testOnlyTamper===183&&testOnlyTest.includes('EXPECTED_TOTAL = 183')&&testOnlyTest.includes('total !== EXPECTED_TOTAL'));
 t('npm test含v39新測試', ['calculators-v39.test.js','pet-v39.test.js','changelog.test.js','custom-select-esc.test.js'].every(f=>testsPkg.scripts.test.includes('node '+f)));
 t('Playwright testMatch含v39 spec', (()=>{const c=fs.readFileSync(path.join(BASE,'tests/playwright.config.js'),'utf8');return ['ui-playwright.spec.js','menu-order-drag.spec.js','pet-v39.spec.js'].every(f=>c.includes('"'+f+'"'));})());
 t('lint涵蓋新檔(glob)', testsPkg.scripts.lint.includes('shared/*.js')&&testsPkg.scripts.lint.includes('tests/*.js')&&testsPkg.scripts.lint.includes('tests/emulator/*.js'));
+
+// v39.1 B-036 雙向匯入鎖定：九頁載入、白名單、預設保留、備份/還原守衛、npm/Playwright 串接
+const diSrc=fs.readFileSync(path.join(BASE,'shared/data-import.js'),'utf8');
+for(const rel of Object.keys(formalHref)) t(rel+' 資料匯入載入', src[rel].includes('data-import.js?v=20261222a'));
+t('匯入白名單排除已讀管理員', diSrc.includes('changelogReadSeq')===false||diSrc.includes('排除問題回報'));
+t('匯入預設僅補空缺', diSrc.includes('ch.settings || "fill"')&&diSrc.includes('空白來源永不覆寫'));
+t('匯入備份失敗禁止', diSrc.includes('backup-failed')&&diSrc.includes('備份失敗，已禁止匯入'));
+t('匯入transaction原子核對', diSrc.includes('runTransaction')&&diSrc.includes('changed-during-import'));
+t('匯入不沿用來源時間戳', diSrc.includes('不沿用來源時間戳')&&diSrc.includes('Math.max(now, base + 1)'));
+const clSrc=fs.readFileSync(path.join(BASE,'shared/changelog.js'),'utf8');
+t('日誌分類順序新增調整優化修正其他', clSrc.includes('CATEGORIES = ["新增", "調整", "優化", "修正", "其他"]'));
+t('日誌分組標籤圓點空隱藏', clSrc.includes('CATEGORY_LABELS[g.category]')&&clSrc.includes('🟢 新增')&&clSrc.includes('⚪ 其他')&&clSrc.includes('cl-card-grid')&&clSrc.includes('list-style:disc')&&clSrc.includes('groups[c].length > 0'));
+t('npm test含匯入測試', testsPkg.scripts.test.includes('node data-import.test.js'));
+t('Playwright含匯入spec', testsPkg.scripts['test:ui'].includes('data-import.spec.js'));
+const diEmuTest=fs.readFileSync(path.join(BASE,'tests/emulator/data-import-rules.test.js'),'utf8');
+const diEmuCount=(diEmuTest.match(/^\s*t\("/gm)||[]).length;
+t('data-import Emulator斷言數量鎖定14', diEmuCount===14&&diEmuTest.includes('EXPECTED_TOTAL = 14')&&diEmuTest.includes('相同排序noop'));
+t('Emulator每輪總數479', 45+69+29+14+125+183+14===479);
+const isoSrc=fs.readFileSync(path.join(BASE,'tests/isolate-online.js'),'utf8');
+t('一般UI測試隔離線上Firebase與日誌彈窗', isoSrc.includes('gstatic')&&isoSrc.includes('changelogRead:test')&&['ui-playwright.spec.js','menu-order-drag.spec.js','pet-v39.spec.js'].every(f=>fs.readFileSync(path.join(BASE,'tests',f),'utf8').includes('isolateOnline(test)')));
+const sidebarSrc=fs.readFileSync(path.join(BASE,'shared/sidebar.js'),'utf8');
+t('側欄方向判斷與modal防護', sidebarSrc.includes('ay>ax*1.2')&&sidebarSrc.includes('ax<=ay*1.2')&&sidebarSrc.includes('modalOpen()'));
 
 console.log(`通過 ${pass} / 失敗 ${fail} / 總計 ${pass + fail}`);
 if (failures.length) console.log('失敗項目:\n- ' + failures.join('\n- '));

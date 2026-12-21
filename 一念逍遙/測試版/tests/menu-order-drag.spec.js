@@ -4,6 +4,8 @@
 // 以 `npx playwright test menu-order-drag.spec.js` 需 config 允許；本檔亦可由
 // BASE_URL 指向本機靜態站。訪客/假管理員身分操作，只寫本機 test: 命名空間。
 const { test, expect } = require('@playwright/test');
+const { isolateOnline } = require('./isolate-online');
+isolateOnline(test);
 
 const BASE = (process.env.BASE_URL || 'http://127.0.0.1:4173/' +
   encodeURIComponent('一念逍遙') + '/' + encodeURIComponent('測試版') + '/').replace(/\/?$/, '/');

@@ -7,6 +7,8 @@
 // 如需測線上站，可另設 BASE_URL=https://xyz3861.github.io/一念逍遙/測試版/
 // 注意：以訪客（未登入）身分操作，方案只存本機 test:guest 命名空間，不碰雲端資料。
 const { test, expect } = require('@playwright/test');
+const { isolateOnline } = require('./isolate-online');
+isolateOnline(test);
 
 const BASE = (process.env.BASE_URL || 'http://127.0.0.1:4173/' + encodeURIComponent('一念逍遙') + '/' + encodeURIComponent('測試版') + '/').replace(/\/?$/, '/');
 const CALCS = ['刷怪計算機', '萬妖果計算機', '星痕計算機', '寵物計算機'];
@@ -1044,6 +1046,63 @@ test('UI併入 手機側欄：左緣右滑開、左滑關、遮罩關、漢堡�
   await page.click('#btn-menu');
   await expect(sidebar).toHaveClass(/open/);
   await page.evaluate(() => document.getElementById('btn-menu').click());
+  await expect(sidebar).not.toHaveClass(/open/);
+  // Run #92 回歸：對角線垂直占優只捲動不關、水平占優左滑關；
+  // Chromium 以 CDP 真實觸控序列驗證，Firefox/WebKit 以合成手勢驗證方向鎖定。
+  await page.setViewportSize({ width: 390, height: 360 });
+  await page.click('#btn-menu');
+  await expect(sidebar).toHaveClass(/open/);
+  const scrollable = await sidebar.evaluate(el => el.scrollHeight > el.clientHeight);
+  expect(scrollable).toBe(true);
+  const browserName = page.context().browser().browserType().name();
+  if (browserName === 'chromium') {
+    const cdp = await page.context().newCDPSession(page);
+    const touch = async (type, x, y) => cdp.send('Input.dispatchTouchEvent', {
+      type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+    // 真實手勢：多步移動（非單步大位移）；先等開啟動畫結束（rect 穩定），
+    // 診斷快照含 touch-action/scrollHeight/clientHeight/scrollTop/目標元素。
+    const diag = () => sidebar.evaluate(el => ({
+      open: el.classList.contains('open'), scrollTop: el.scrollTop,
+      scrollHeight: el.scrollHeight, clientHeight: el.clientHeight,
+      touchAction: getComputedStyle(el).touchAction,
+      rectLeft: el.getBoundingClientRect().left,
+      target: (document.elementFromPoint(110, 300) || {}).tagName,
+    }));
+    await expect.poll(async () => (await diag()).rectLeft).toBe(0);
+    const before = await diag();
+    expect(before.scrollHeight, JSON.stringify(before)).toBeGreaterThan(before.clientHeight);
+    expect(before.touchAction, JSON.stringify(before)).toContain('pan-y');
+    await touch('touchStart', 110, 300);
+    for (let i = 1; i <= 8; i++) await touch('touchMove', 110 - i * 1.5, 300 - i * 20);
+    await touch('touchEnd', 98, 140);
+    await expect(sidebar).toHaveClass(/open/);
+    await expect.poll(async () => (await diag()).scrollTop,
+      { message: '垂直觸控後 scrollTop 應 >0，診斷=' + JSON.stringify(await diag()) }).toBeGreaterThan(0);
+    await sidebar.evaluate(el => { el.scrollTop = 0; });
+    await touch('touchStart', 190, 220);
+    for (let i = 1; i <= 8; i++) await touch('touchMove', 190 - i * 17.5, 220 + i * 3);
+    await touch('touchEnd', 50, 244);
+    await expect(sidebar).not.toHaveClass(/open/);
+  } else {
+    await swipe(page, 110, 300, 98, 140);
+    await expect(sidebar).toHaveClass(/open/);
+    await swipe(page, 190, 220, 50, 244);
+    await expect(sidebar).not.toHaveClass(/open/);
+  }
+  // modal 開啟時側欄手勢不得在遮罩後作用（日誌彈窗覆蓋情境）
+  await page.click('#btn-menu');
+  await expect(sidebar).toHaveClass(/open/);
+  await page.evaluate(() => {
+    const o = document.createElement('div');
+    o.className = 'changelog-overlay'; o.id = 'ui-modal-guard';
+    o.style.cssText = 'position:fixed;inset:0;z-index:90';
+    document.body.appendChild(o);
+  });
+  await swipe(page, 180, 220, 24, 226, { sel: '#ui-modal-guard' });
+  await expect(sidebar).toHaveClass(/open/);
+  await page.evaluate(() => document.getElementById('ui-modal-guard').remove());
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.mouse.click(362, 420);
   await expect(sidebar).not.toHaveClass(/open/);
   // 桌面：手勢不作用、側欄常駐、無遮罩
   await page.setViewportSize({ width: 1280, height: 800 });

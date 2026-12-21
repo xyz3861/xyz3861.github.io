@@ -24,7 +24,7 @@ const { doc, setDoc, getDoc, updateDoc, deleteDoc, collection, getDocs,
   writeBatch, runTransaction, serverTimestamp, Timestamp } = require("firebase/firestore");
 
 let pass = 0, fail = 0;
-const EXPECTED_TOTAL = 174; // 直接斷言 126 + badPublish 20*2 + tamper 8；數量不符 CI 失敗
+const EXPECTED_TOTAL = 183; // 直接斷言 135 + badPublish 20*2 + tamper 8；數量不符 CI 失敗
 function t(name, cond) {
   if (cond) { pass++; console.log("ok -", name); }
   else { fail++; console.log("FAIL -", name); }
@@ -37,7 +37,7 @@ const watchdog = setTimeout(() => {
 
 /* 變體全文雜湊鎖定：Rules 有任何改動須同步更新此值並重跑，防漂移 */
 const EXPECTED_RULES_SHA256 =
-  "4d28db8504d3cda3e0fe9b473e41137501b918afd03ce1d0fce0b43d7c1da4ff";
+  "e13afb4002b8735bdfd692a1d1f7a869976baa73c2f2acb67cf1b79adc020bf7";
 
 const entry = (seq, version, popup, items) => ({
   seq, version, title: "標題" + seq,
@@ -59,6 +59,7 @@ const nine = (email) => ({ text: "回報", createdAt: 1000, email, sortAt: serve
       " != " + EXPECTED_RULES_SHA256 + "（" + rulesPath + "）");
   }
   t("變體 Rules SHA-256 鎖定", true);
+  t("Rules 白名單含優化分類", rulesBuf.toString("utf8").includes("'新增', '調整', '優化', '修正', '其他'"));
   const env = await initializeTestEnvironment({
     projectId: process.env.EMU_PROJECT || "demo-yinian-changelog-test-only",
     firestore: { rules: rulesBuf.toString("utf8"), host: "127.0.0.1",
@@ -398,6 +399,28 @@ const nine = (email) => ({ text: "回報", createdAt: 1000, email, sortAt: serve
   const testMetaAfter = (await getDoc(doc(admin, META))).data();
   t("正式全拒操作不影響測試 meta", testMetaAfter.revision === meta.revision &&
     testMetaAfter.latestSeq === meta.latestSeq && testMetaAfter.maxSeq === meta.maxSeq);
+
+
+  /* v39.1 歷史補登：公開讀、管理員寫、popup 強制 false、不碰 meta */
+  const hist = { env: "test", version: "v1", date: "2026-12-18", title: "歷史",
+    items: [{ category: "新增", text: "項目" }], historical: true, popup: false,
+    updatedAt: serverTimestamp() };
+  await assertSucceeds(setDoc(doc(admin, "changelog-test-history/test-v1"), hist));
+  t("管理員補登歷史成功", true);
+  await assertSucceeds(getDoc(doc(anon, "changelog-test-history/test-v1")));
+  t("訪客可讀公開歷史", true);
+  await assertSucceeds(getDocs(collection(alice, "changelog-test-history")));
+  t("一般玩家可列公開歷史", true);
+  await assertFails(setDoc(doc(alice, "changelog-test-history/test-v2"), hist));
+  t("非管理員補登被拒", true);
+  await assertFails(setDoc(doc(admin, "changelog-test-history/test-v3"), { ...hist, popup: true }));
+  t("補登 popup=true 被拒", true);
+  await assertFails(setDoc(doc(admin, "changelog-test-history/test-v4"), { ...hist, env: "prod" }));
+  t("補登非法 env 被拒", true);
+  await assertFails(setDoc(doc(admin, "changelog-test-history/test-v5"), { ...hist, extra: 1 }));
+  t("補登夾帶欄位被拒", true);
+  await assertFails(deleteDoc(doc(alice, "changelog-test-history/test-v1")));
+  t("非管理員刪歷史被拒", true);
 
   await env.cleanup();
   clearTimeout(watchdog);

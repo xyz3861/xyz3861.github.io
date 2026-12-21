@@ -1,12 +1,13 @@
 // v39 寵物計算機 Playwright 回歸（B-028～B-031、B-033）。
-// 以 file:// 載入測試版寵物頁，localStorage 種子模擬本機/舊資料；不連 Firebase 帳號。
+// 以本機 HTTP 靜態伺服器載入測試版寵物頁（同正式站 origin 語意），localStorage 種子模擬本機/舊資料；不連 Firebase 帳號。
+// Run #93 根因：file:// 來源 localStorage 在並行 reload 時整體遺失（state+presets 同時消失、session 種子仍在），屬測試環境缺陷。
 // 執行：npx playwright test pet-v39.spec.js（需自備 config 或 --config 指向含 testMatch 的設定）
 "use strict";
 const { test, expect } = require("@playwright/test");
-const path = require("path");
-const { pathToFileURL } = require("url");
-
-const PAGE = pathToFileURL(path.join(__dirname, "..", "寵物計算機", "index.html")).href;
+const { isolateOnline } = require('./isolate-online');
+isolateOnline(test);
+const BASE = (process.env.BASE_URL || "http://127.0.0.1:4173/" + encodeURIComponent("一念逍遙") + "/" + encodeURIComponent("測試版") + "/").replace(/\/?$/, "/");
+const PAGE = BASE + encodeURIComponent("寵物計算機") + "/";
 const STATE_KEY = "test:guest:chongwu.state.v1";
 const PRESETS_KEY = "test:guest:chongwu.presets.v1";
 
@@ -127,6 +128,43 @@ async function expectClearedStorage(page, stateKey, presetsKey, presetBefore) {
   expect(await page.evaluate((k) => localStorage.getItem(k), presetsKey)).toBe(presetBefore);
 }
 
+// 五階段診斷快照：DOM／記憶體 getState／localStorage／sessionStorage 種子／雲端寫入。
+// 任一階段目標遺失時，失敗訊息直接指出遺失層級，不靠猜測。
+async function petSnapshot(page, stateKey, presetsKey) {
+  return page.evaluate(([sk, pk]) => {
+    const saved = JSON.parse(localStorage.getItem(sk) || "null");
+    const mem = window.__petV39 && window.__petV39.getState ? window.__petV39.getState() : null;
+    const writes = (window.__petWrites || []).filter((w) => w.path.indexOf("users-test/") === 0);
+    const last = writes[writes.length - 1];
+    return {
+      dom: { cur: document.getElementById("pet1-cur-grade").value,
+        tgt: document.getElementById("pet1-tgt-grade").value,
+        tgtLv0: document.getElementById("pet1-tgt-lv0").value,
+        bag: document.getElementById("bag-body").value },
+      memory: mem && { cur: mem["pet1-cur-grade"], tgt: mem["pet1-tgt-grade"], bag: mem["bag-body"] },
+      local: saved && { cur: saved["pet1-cur-grade"], tgt: saved["pet1-tgt-grade"],
+        tgtLv0: saved["pet1-tgt-lv0"], bag: saved["bag-body"] },
+      presets: localStorage.getItem(pk),
+      activePresetId: localStorage.getItem(sk.replace("chongwu.state.v1", "chongwu.activePresetId.v1")),
+      sessionSeeded: (() => { try { return sessionStorage.getItem("__petV39Seeded"); } catch (e) { return "throw"; } })(),
+      cloud: last ? { cur: last.v.testChongwuSettings["pet1-cur-grade"],
+        tgt: last.v.testChongwuSettings["pet1-tgt-grade"],
+        presets: last.v.testChongwuPresets } : null,
+    };
+  }, [stateKey, presetsKey]);
+}
+async function expectStage(page, stage, stateKey, presetsKey, presetBefore, want) {
+  const snap = await petSnapshot(page, stateKey, presetsKey);
+  const msg = stage + " " + JSON.stringify(snap);
+  expect(snap.dom.cur, msg).toBe(want.cur);
+  expect(snap.dom.tgt, msg).toBe("仙品+2");
+  expect(snap.dom.bag, msg).toBe(want.bag);
+  expect(snap.memory, msg).toEqual({ cur: want.cur, tgt: "仙品+2", bag: want.bag });
+  expect(snap.local, msg).toEqual({ cur: want.cur, tgt: "仙品+2", tgtLv0: "20", bag: want.bag });
+  expect(snap.presets, msg).toBe(presetBefore);
+  return snap;
+}
+
 async function expectClearedUI(page) {
   await expect(page.locator("#pet1-cur-grade")).toHaveValue("無寵物");
   await expect(page.locator("#pet1-cur-lv0")).toHaveValue("未啟動");
@@ -183,6 +221,7 @@ test("清空設定：二次確認、僅清目前與背包、方案不動、重�
     "pet1-tgt-grade": "仙品+2", "pet1-tgt-lv0": "20", "bag-body": "5", "bag-di": "3",
   }, presets);
   const presetBefore = await page.evaluate((k) => localStorage.getItem(k), PRESETS_KEY);
+  await expectStage(page, "階段1清空前", STATE_KEY, PRESETS_KEY, presetBefore, { cur: "仙品", bag: "5" });
   await page.click("#btn-reset");
   await expect(page.locator("#btn-reset")).toHaveText("確認清空");
   await expect(page.locator("#pet1-cur-grade")).toHaveValue("仙品"); // 按一次不清
@@ -195,20 +234,26 @@ test("清空設定：二次確認、僅清目前與背包、方案不動、重�
   expect(await page.evaluate((k) => localStorage.getItem(k), PRESETS_KEY)).toBe(presetBefore);
   // reload 前先證明 localStorage 已是清空狀態，區分產品保存與測試種子問題
   await expectClearedStorage(page, STATE_KEY, PRESETS_KEY, presetBefore);
+  const s2 = await expectStage(page, "階段2清空後", STATE_KEY, PRESETS_KEY, presetBefore, { cur: "無寵物", bag: "" });
+  expect(s2.cloud).toBeNull(); // 訪客無雲端寫入
+  expect(s2.activePresetId).toBe("null"); // 解除方案關聯、方案列表不變
   // 立即重新整理
   await page.reload();
   await expectClearedUI(page);
   await expectClearedStorage(page, STATE_KEY, PRESETS_KEY, presetBefore);
+  await expectStage(page, "階段3立即reload", STATE_KEY, PRESETS_KEY, presetBefore, { cur: "無寵物", bag: "" });
   // 延遲重新整理（跨過雲端寫入 debounce 窗口後再 reload，情境本身非修正手段）
   await page.waitForTimeout(1100);
   await page.reload();
   await expectClearedUI(page);
   await expectClearedStorage(page, STATE_KEY, PRESETS_KEY, presetBefore);
+  await expectStage(page, "階段4延遲reload跨debounce", STATE_KEY, PRESETS_KEY, presetBefore, { cur: "無寵物", bag: "" });
   // 關閉重開：同 context 新分頁（無種子 init script）讀同一 localStorage
   const page2 = await page.context().newPage();
   await page2.goto(PAGE);
   await expectClearedUI(page2);
   await expectClearedStorage(page2, STATE_KEY, PRESETS_KEY, presetBefore);
+  await expectStage(page2, "階段5關閉重開", STATE_KEY, PRESETS_KEY, presetBefore, { cur: "無寵物", bag: "" });
   await page2.close();
 });
 
@@ -269,9 +314,12 @@ test("清空設定登入同步：雲端寫入清空狀態、目標與方案不�
   expect(last.testChongwuSettings["pet1-tgt-grade"]).toBe("仙品+2");
   expect(last.testChongwuSettings["pet1-tgt-lv0"]).toBe("20");
   expect(last.testChongwuPresets).toEqual(presets);
+  const ls = await expectStage(page, "登入階段debounce雲端寫入後", stateKey, presetsKey, presetBefore, { cur: "無寵物", bag: "" });
+  expect(ls.cloud).toEqual({ cur: "無寵物", tgt: "仙品+2", presets });
   await page.reload();
   await expectClearedUI(page);
   await expectClearedStorage(page, stateKey, presetsKey, presetBefore);
+  await expectStage(page, "登入階段reload", stateKey, presetsKey, presetBefore, { cur: "無寵物", bag: "" });
 });
 
 test("目前非法舊資料：保留原始、標示該隻、暫停整體計算", async ({ page }) => {
