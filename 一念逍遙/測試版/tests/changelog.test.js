@@ -515,6 +515,17 @@ const input = (v, popup) => ({ version: v, title: "標題", items: [{ category: 
     js.includes("前往更新日誌") && js.includes("更新通知") &&
     js.includes("關閉不消失") && !js.includes("我知道了"));
 
+  t("實體別名目錄乾淨網址不轉址資源存在", (() => {
+    const dirs = ["v1","v2","v3","v4","v5","正式版","正式版/v1","正式版/v2","正式版/v3"];
+    return dirs.every((d) => {
+      const f = path.join(root, "更新日誌", d, "index.html");
+      if (!fs.existsSync(f)) return false;
+      const h = fs.readFileSync(f, "utf8");
+      return h.includes('id="changelog-channel"') && h.includes('rel="canonical"') &&
+        !/http-equiv="refresh"|location\.replace|location\.href\s*=\s*["'][^"']*\?env=/.test(h) &&
+        h.includes("shared/changelog.js?v=20261222i");
+    }) && js.includes("實體別名目錄乾淨網址") && js.includes("changelogScroll:");
+  })());
   console.log("\n通過 " + pass + " / 失敗 " + fail);
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
