@@ -421,7 +421,7 @@ test('v16 目錄排序期間切換帳號與登出：取消草稿並載入新帳�
   await waitMenuSub(page, 'uidA');
   await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100, false);
   await page.click('#menu-order-start');
-  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.locator('.list .menu-order-item').first().locator('.menu-order-move').nth(2).click();
   expect(await cardOrder(page)).toEqual(['wanyaoguo', 'shuaguai', 'xinghen', 'chongwu']);
   await page.evaluate(() => window.__fakeEmitAuth('uidB'));
   await expect(page.locator('#menu-order-start')).toBeVisible();
@@ -432,7 +432,7 @@ test('v16 目錄排序期間切換帳號與登出：取消草稿並載入新帳�
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('test:uidB:shuaguai.menuOrder.v1')).order)).toEqual(reverse);
 
   await page.click('#menu-order-start');
-  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.locator('.list .menu-order-item').first().locator('.menu-order-move').nth(2).click();
   await page.evaluate(() => window.__fakeEmitAuth('guest'));
   await expect(page.locator('#menu-order-start')).toBeVisible();
   await expect(page.locator('#menu-order-done')).toBeHidden();
@@ -482,7 +482,7 @@ test('v16 目錄排序本機儲存失敗保留草稿，修正後可完成', asyn
   });
   await page.goto(BASE);
   await page.click('#menu-order-start');
-  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.locator('.list .menu-order-item').first().locator('.menu-order-move').nth(2).click();
   const draft = ['wanyaoguo', 'shuaguai', 'xinghen', 'chongwu'];
   expect(await cardOrder(page)).toEqual(draft);
   await page.evaluate(() => { window.__failMenuOrder = true; });
@@ -507,7 +507,7 @@ test('v16 目錄排序雲端寫入失敗顯示狀態並自動重試', async ({ p
   await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100, false);
   await page.evaluate(() => { window.__fakeFirebase.writeFailures = 1; });
   await page.click('#menu-order-start');
-  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.locator('.list .menu-order-item').first().locator('.menu-order-move').nth(2).click();
   await page.click('#menu-order-done');
   await expect(page.locator('#menu-order-status')).toContainText('同步失敗');
   await expect(page.locator('#menu-order-status')).toContainText('自動重試');
@@ -524,7 +524,7 @@ test('v16 編輯中遠端排序更新保留草稿，取消後套用雲端', asyn
   await waitMenuSub(page, 'uidA');
   await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100, false);
   await page.click('#menu-order-start');
-  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.locator('.list .menu-order-item').first().locator('.menu-order-move').nth(2).click();
   const draft = ['wanyaoguo', 'shuaguai', 'xinghen', 'chongwu'];
   await emitMenuSnapshot(page, 'uidA', reverse, 200, false);
   expect(await cardOrder(page)).toEqual(draft);
@@ -602,7 +602,7 @@ test('v17 排序寫入失敗不更新時間、重試成功後已同步並更新�
   expect(syncedAt).toBeGreaterThan(0);
   await page.evaluate(() => { window.__fakeFirebase.writeFailures = 1; });
   await page.click('#menu-order-start');
-  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.locator('.list .menu-order-item').first().locator('.menu-order-move').nth(2).click();
   await page.click('#menu-order-done');
   await expect.poll(async () => (await syncIconState(page)).state).toBe('failed');
   expect(await lastSyncAt(page, 'uidA')).toBe(syncedAt);
@@ -626,7 +626,7 @@ test('v17 帳號切換時間隔離、舊帳號延遲寫入不污染、登出隱�
   // A 的排序寫入延遲中切換到 B：A 寫入完成不得標 B 已同步或更新 B 時間
   await page.evaluate(() => { window.__fakeFirebase.writeDelayMs = 800; });
   await page.click('#menu-order-start');
-  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.locator('.list .menu-order-item').first().locator('.menu-order-move').nth(2).click();
   await page.click('#menu-order-done');
   await expect.poll(async () => (await syncIconState(page)).state).toBe('syncing');
   await page.evaluate(() => window.__fakeEmitAuth('uidB'));
@@ -662,7 +662,7 @@ test('v17 編輯衝突圖示不標已同步、取消套用雲端後已同步', a
   await expect.poll(async () => (await syncIconState(page)).state).toBe('synced');
   const syncedAt = await lastSyncAt(page, 'uidA');
   await page.click('#menu-order-start');
-  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.locator('.list .menu-order-item').first().locator('.menu-order-move').nth(2).click();
   await emitMenuSnapshot(page, 'uidA', reverse, 200, false);
   await expect(page.locator('#menu-order-status')).toContainText('草稿已保留');
   expect((await syncIconState(page)).state).toBe('syncing');
@@ -686,7 +686,7 @@ test('v18 未確認快照不標已同步，寫入拒絕保留舊時間', async (
   const syncedAt = await lastSyncAt(page, 'uidA');
   await page.evaluate(() => { window.__fakeFirebase.writeFailures = 1; window.__fakeFirebase.writeDelayMs = 600; });
   await page.click('#menu-order-start');
-  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.locator('.list .menu-order-item').first().locator('.menu-order-move').nth(2).click();
   await page.click('#menu-order-done');
   const local = await page.evaluate(() => JSON.parse(localStorage.getItem('test:uidA:shuaguai.menuOrder.v1')));
   await emitMenuSnapshot(page, 'uidA', draft, local.updatedAt, false, true);
@@ -708,7 +708,7 @@ test('v18 未確認快照後寫入成功才標已同步並更新時間', async (
   const syncedAt = await lastSyncAt(page, 'uidA');
   await page.evaluate(() => { window.__fakeFirebase.writeDelayMs = 600; });
   await page.click('#menu-order-start');
-  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.locator('.list .menu-order-item').first().locator('.menu-order-move').nth(2).click();
   await page.click('#menu-order-done');
   const local = await page.evaluate(() => JSON.parse(localStorage.getItem('test:uidA:shuaguai.menuOrder.v1')));
   await emitMenuSnapshot(page, 'uidA', draft, local.updatedAt, false, true);
@@ -730,7 +730,7 @@ test('v19 離線取消排序不標已同步不更新時間、連線取消亦然�
   const syncedAt = await lastSyncAt(page, 'uidA');
   // 連線時取消：不更新時間
   await page.click('#menu-order-start');
-  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.locator('.list .menu-order-item').first().locator('.menu-order-move').nth(2).click();
   await page.click('#menu-order-cancel');
   await page.waitForTimeout(150);
   expect(await lastSyncAt(page, 'uidA')).toBe(syncedAt);
@@ -738,7 +738,7 @@ test('v19 離線取消排序不標已同步不更新時間、連線取消亦然�
   await page.context().setOffline(true);
   await expect.poll(async () => (await syncIconState(page)).state).toBe('offline');
   await page.click('#menu-order-start');
-  await page.locator('.list a.tool').first().locator('.menu-order-move').nth(1).click();
+  await page.locator('.list .menu-order-item').first().locator('.menu-order-move').nth(2).click();
   await page.click('#menu-order-cancel');
   await page.waitForTimeout(150);
   expect((await syncIconState(page)).state).toBe('offline');

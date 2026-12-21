@@ -224,12 +224,36 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 
 /* sync status icon */
+/* v39 寵物：清空/快捷/收合/警告/明細（沿用刷怪 .reset 樣式） */
+.reset{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--muted);font-size:.85rem;font-weight:500;cursor:pointer;padding:10px 12px;white-space:nowrap}
+.reset.danger,.btn-small.danger{color:var(--bad);border-color:var(--bad)}
+.reset-row{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
+.reset-row .notice{margin:0}
+.warn-text{color:var(--warn,#9a7414);font-weight:700}
+.ok-text{color:var(--accent);font-weight:700}
+.pet-head{gap:10px}
+.pet-head h2{flex:none}
+.pet-summary{flex:1;color:var(--muted);font-size:.85rem;font-weight:700;overflow-wrap:anywhere}
+.shortcut-row{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.shortcut-label{font-size:.82rem;font-weight:700;color:var(--muted)}
+.shortcut-btn{min-width:2.75rem}
+.shortcut-btn.active{background:var(--accent);color:var(--accent-ink,#fff);border-color:var(--accent)}
+.unlock-hint{grid-column:1/-1;color:var(--muted);font-size:.85rem;margin:0;line-height:1.55;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pet-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.pet-actions .notice{margin:0}
+.warn-box{border:1px solid var(--bad);background:var(--bad-soft);border-radius:12px;padding:10px 14px;margin-top:12px;font-size:.88rem;line-height:1.6}
+.warn-box ul{margin:6px 0 0;padding-left:1.2em}
+#out-summary .warn-box{margin-top:0}
+.result-details{margin-top:14px}
+.result-details summary{cursor:pointer;font-weight:700;color:var(--accent);min-height:2.5rem;display:flex;align-items:center}
+.result-details h3{margin:14px 0 8px;font-size:.95rem}
+#out-supplement ul{margin:0;padding-left:1.2em;line-height:1.65;font-size:.9rem}
 </style>
-<link rel="stylesheet" href="../shared/common.css?v=20261220j">
-<script src="../shared/theme-init.js?v=20261219l"></script>
-<script src="../shared/preset-compare.js?v=20261219l"></script>
-<script src="../shared/preset-notice.js?v=20261219l"></script><script src="../shared/preset-tx.js?v=20261219l"></script>
-<link rel="stylesheet" href="../bg.css?v=20261220j"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
+<link rel="stylesheet" href="../shared/common.css?v=20261221a">
+<script src="../shared/theme-init.js?v=20261221a"></script>
+<script src="../shared/preset-compare.js?v=20261221a"></script>
+<script src="../shared/preset-notice.js?v=20261221a"></script><script src="../shared/preset-tx.js?v=20261221a"></script>
+<link rel="stylesheet" href="../bg.css?v=20261221a"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('test:currentUid')||'guest';}catch(e){}
   window.__authUid=uid; window.__authSessionVersion=0;
@@ -419,8 +443,8 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 <body>
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
-<nav class="sidebar" id="sidebar"><div class="brand">一念逍遙 <span class="test-badge">測試版</span></div><a href="../">目錄</a><a href="../刷怪計算機/" class="sub">刷怪計算機</a><a href="../萬妖果計算機/" class="sub">萬妖果計算機</a><a href="../星痕計算機/" class="sub">星痕計算機</a><a href="../寵物計算機/" class="sub active">寵物計算機</a><a href="../管理員/" class="admin-only" hidden>管理員</a><a href="../管理員/公告設定/" class="sub admin-only" hidden>公告設定</a><a href="../管理員/接收的回饋/" class="sub admin-only" hidden>問題回報管理</a><a href="../../" class="sub admin-only" target="_blank" rel="noopener" hidden>返回正式版 ↗</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
-<script src="../shared/menu-order.js?v=20261219l"></script>
+<nav class="sidebar" id="sidebar"><div class="brand">一念逍遙 <span class="test-badge">測試版</span></div><a href="../">目錄</a><a href="../刷怪計算機/" class="sub" data-order-id="shuaguai">刷怪計算機</a><a href="../萬妖果計算機/" class="sub" data-order-id="wanyaoguo">萬妖果計算機</a><a href="../星痕計算機/" class="sub" data-order-id="xinghen">星痕計算機</a><a href="../寵物計算機/" class="sub active" data-order-id="chongwu">寵物計算機</a><div class="side-sep" aria-hidden="true"></div><a href="../../" class="sub return-formal" target="_blank" rel="noopener">返回正式版 ↗</a><a href="../管理員/" class="admin-only" hidden>管理員</a><a href="../管理員/公告設定/" class="sub admin-only" data-order-id="announcement" hidden>公告設定</a><a href="../管理員/接收的回饋/" class="sub admin-only" data-order-id="feedback" hidden>問題回報管理</a><a href="../管理員/更新日誌管理/" class="sub admin-only" data-order-id="changelog-admin" hidden>更新日誌管理</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
+<script src="../shared/menu-order.js?v=20261221a"></script>
 
 <div class="wrap">
   <header class="page-head">
@@ -431,9 +455,11 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="../shared/announcement.js?v=20261219l"></script>
+  </div><script src="../shared/announcement.js?v=20261221a"></script>
 
 
+
+  <div class="reset-row"><p class="notice" id="reset-notice" role="status" hidden></p><button type="button" class="reset" id="btn-reset">清空設定</button></div>
 
   <section class="card" id="sec-presets" aria-label="儲存方案">
     <button type="button" class="collapse-head" id="preset-toggle" aria-expanded="false">
@@ -449,48 +475,72 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       <div id="preset-list"></div>
     </div>
   </section>
-  <section class="card">
-    <h2>靈獸一</h2>
-    <p class="hint" id="hint-pet1">化形：目前未化形 → 目標未化形</p>
+  <section class="card pet-card" id="sec-pet1">
+    <button type="button" class="collapse-head pet-head" id="pet1-toggle" aria-expanded="true" aria-controls="pet1-body"><h2>靈獸一</h2><span class="pet-summary" id="pet1-summary"></span><span id="pet1-chev">▲</span></button>
+    <div id="pet1-body">
+    <p class="hint" id="hint-pet1" style="margin-top:8px">化形：目前未化形 → 目標未化形</p>
     <div class="grid">
-      <div class="field cur"><label for="pet1-cur-grade">目前血脈</label><select id="pet1-cur-grade"><option value="無寵物" selected>無寵物</option><option value="未培養">未培養</option><option value="白">白</option><option value="綠">綠</option><option value="綠+1">綠+1</option><option value="藍">藍</option><option value="藍+1">藍+1</option><option value="藍+2">藍+2</option><option value="紫">紫</option><option value="紫+1">紫+1</option><option value="紫+2">紫+2</option><option value="靈品">靈品</option><option value="靈品+1">靈品+1</option><option value="靈品+2">靈品+2</option><option value="靈品+3">靈品+3</option><option value="靈品+4">靈品+4</option><option value="靈品+5">靈品+5</option><option value="仙品">仙品</option><option value="仙品+1">仙品+1</option><option value="仙品+2">仙品+2</option><option value="仙品+3">仙品+3</option><option value="仙品+4">仙品+4</option><option value="仙品+5">仙品+5</option><option value="仙品+5（全滿）">仙品+5（全滿）</option></select></div>
-      <div class="field cur"><label for="pet1-cur-lv0">目前人靈</label><select id="pet1-cur-lv0"><option value="未啟動" selected>未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
-      <div class="field cur"><label for="pet1-cur-lv1">目前地靈</label><select id="pet1-cur-lv1"><option value="未啟動" selected>未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
-      <div class="field cur"><label for="pet1-cur-lv2">目前天靈</label><select id="pet1-cur-lv2"><option value="未啟動" selected>未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
-      <div class="field tgt"><label for="pet1-tgt-grade">目標血脈</label><select id="pet1-tgt-grade"><option value="維持原狀" selected>維持原狀</option><option value="無寵物">無寵物</option><option value="未培養">未培養</option><option value="白">白</option><option value="綠">綠</option><option value="綠+1">綠+1</option><option value="藍">藍</option><option value="藍+1">藍+1</option><option value="藍+2">藍+2</option><option value="紫">紫</option><option value="紫+1">紫+1</option><option value="紫+2">紫+2</option><option value="靈品">靈品</option><option value="靈品+1">靈品+1</option><option value="靈品+2">靈品+2</option><option value="靈品+3">靈品+3</option><option value="靈品+4">靈品+4</option><option value="靈品+5">靈品+5</option><option value="仙品">仙品</option><option value="仙品+1">仙品+1</option><option value="仙品+2">仙品+2</option><option value="仙品+3">仙品+3</option><option value="仙品+4">仙品+4</option><option value="仙品+5">仙品+5</option><option value="仙品+5（全滿）">仙品+5（全滿）</option></select></div>
-      <div class="field tgt"><label for="pet1-tgt-lv0">目標人靈</label><select id="pet1-tgt-lv0"><option value="維持原狀" selected>維持原狀</option><option value="未啟動">未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
-      <div class="field tgt"><label for="pet1-tgt-lv1">目標地靈</label><select id="pet1-tgt-lv1"><option value="維持原狀" selected>維持原狀</option><option value="未啟動">未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
-      <div class="field tgt"><label for="pet1-tgt-lv2">目標天靈</label><select id="pet1-tgt-lv2"><option value="維持原狀" selected>維持原狀</option><option value="未啟動">未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="field cur"><label for="pet1-cur-grade">目前血脈</label><select id="pet1-cur-grade" data-custom-select><option value="無寵物" selected>無寵物</option><option value="白">下品</option><option value="綠">中品</option><option value="綠+1">中品+1</option><option value="藍">上品</option><option value="藍+1">上品+1</option><option value="藍+2">上品+2</option><option value="紫">珍品</option><option value="紫+1">珍品+1</option><option value="紫+2">珍品+2</option><option value="靈品">靈品</option><option value="靈品+1">靈品+1</option><option value="靈品+2">靈品+2</option><option value="靈品+3">靈品+3</option><option value="靈品+4">靈品+4</option><option value="靈品+5">靈品+5</option><option value="仙品">仙品</option><option value="仙品+1">仙品+1</option><option value="仙品+2">仙品+2</option><option value="仙品+3">仙品+3</option><option value="仙品+4">仙品+4</option><option value="仙品+5">仙品+5</option><option value="仙品+5（全滿）">仙品+5（全滿）</option></select></div>
+      <div class="field cur" id="pet1-cur-lv0-field"><label for="pet1-cur-lv0">目前人靈</label><select id="pet1-cur-lv0" data-custom-select><option value="未啟動" selected>未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="field cur" id="pet1-cur-lv1-field"><label for="pet1-cur-lv1">目前地靈</label><select id="pet1-cur-lv1" data-custom-select><option value="未啟動" selected>未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="field cur" id="pet1-cur-lv2-field"><label for="pet1-cur-lv2">目前天靈</label><select id="pet1-cur-lv2" data-custom-select><option value="未啟動" selected>未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="shortcut-row" id="pet1-cur-shortcuts" hidden></div>
+      <p class="unlock-hint" id="pet1-cur-unlock" hidden><span id="pet1-cur-unlock-text"></span><button type="button" class="btn-small" id="pet1-cur-fix0" hidden>將天地人設為 0</button></p>
+      <div class="field tgt"><label for="pet1-tgt-grade">目標血脈</label><select id="pet1-tgt-grade" data-custom-select><option value="維持原狀" selected>維持原狀</option><option value="無寵物">無寵物</option><option value="白">下品</option><option value="綠">中品</option><option value="綠+1">中品+1</option><option value="藍">上品</option><option value="藍+1">上品+1</option><option value="藍+2">上品+2</option><option value="紫">珍品</option><option value="紫+1">珍品+1</option><option value="紫+2">珍品+2</option><option value="靈品">靈品</option><option value="靈品+1">靈品+1</option><option value="靈品+2">靈品+2</option><option value="靈品+3">靈品+3</option><option value="靈品+4">靈品+4</option><option value="靈品+5">靈品+5</option><option value="仙品">仙品</option><option value="仙品+1">仙品+1</option><option value="仙品+2">仙品+2</option><option value="仙品+3">仙品+3</option><option value="仙品+4">仙品+4</option><option value="仙品+5">仙品+5</option><option value="仙品+5（全滿）">仙品+5（全滿）</option></select></div>
+      <div class="field tgt" id="pet1-tgt-lv0-field"><label for="pet1-tgt-lv0">目標人靈</label><select id="pet1-tgt-lv0" data-custom-select><option value="維持原狀" selected>維持原狀</option><option value="未啟動">未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="field tgt" id="pet1-tgt-lv1-field"><label for="pet1-tgt-lv1">目標地靈</label><select id="pet1-tgt-lv1" data-custom-select><option value="維持原狀" selected>維持原狀</option><option value="未啟動">未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="field tgt" id="pet1-tgt-lv2-field"><label for="pet1-tgt-lv2">目標天靈</label><select id="pet1-tgt-lv2" data-custom-select><option value="維持原狀" selected>維持原狀</option><option value="未啟動">未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="shortcut-row" id="pet1-tgt-shortcuts" hidden></div>
+      <p class="unlock-hint" id="pet1-tgt-unlock" hidden><span id="pet1-tgt-unlock-text"></span><button type="button" class="btn-small" id="pet1-tgt-fix0" hidden>將天地人設為 0</button></p>
+    </div>
+    <div class="pet-actions"><button type="button" class="btn-small" id="pet1-copy">複製目前至目標</button><span class="notice" id="pet1-msg" role="status"></span></div>
+    <div class="warn-box" id="pet1-errors" role="alert" hidden></div>
     </div>
   </section>
 
-  <section class="card">
-    <h2>靈獸二</h2>
-    <p class="hint" id="hint-pet2">化形：目前未化形 → 目標未化形</p>
+  <section class="card pet-card" id="sec-pet2">
+    <button type="button" class="collapse-head pet-head" id="pet2-toggle" aria-expanded="true" aria-controls="pet2-body"><h2>靈獸二</h2><span class="pet-summary" id="pet2-summary"></span><span id="pet2-chev">▲</span></button>
+    <div id="pet2-body">
+    <p class="hint" id="hint-pet2" style="margin-top:8px">化形：目前未化形 → 目標未化形</p>
     <div class="grid">
-      <div class="field cur"><label for="pet2-cur-grade">目前血脈</label><select id="pet2-cur-grade"><option value="無寵物" selected>無寵物</option><option value="未培養">未培養</option><option value="白">白</option><option value="綠">綠</option><option value="綠+1">綠+1</option><option value="藍">藍</option><option value="藍+1">藍+1</option><option value="藍+2">藍+2</option><option value="紫">紫</option><option value="紫+1">紫+1</option><option value="紫+2">紫+2</option><option value="靈品">靈品</option><option value="靈品+1">靈品+1</option><option value="靈品+2">靈品+2</option><option value="靈品+3">靈品+3</option><option value="靈品+4">靈品+4</option><option value="靈品+5">靈品+5</option><option value="仙品">仙品</option><option value="仙品+1">仙品+1</option><option value="仙品+2">仙品+2</option><option value="仙品+3">仙品+3</option><option value="仙品+4">仙品+4</option><option value="仙品+5">仙品+5</option><option value="仙品+5（全滿）">仙品+5（全滿）</option></select></div>
-      <div class="field cur"><label for="pet2-cur-lv0">目前人靈</label><select id="pet2-cur-lv0"><option value="未啟動" selected>未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
-      <div class="field cur"><label for="pet2-cur-lv1">目前地靈</label><select id="pet2-cur-lv1"><option value="未啟動" selected>未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
-      <div class="field cur"><label for="pet2-cur-lv2">目前天靈</label><select id="pet2-cur-lv2"><option value="未啟動" selected>未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
-      <div class="field tgt"><label for="pet2-tgt-grade">目標血脈</label><select id="pet2-tgt-grade"><option value="維持原狀" selected>維持原狀</option><option value="無寵物">無寵物</option><option value="未培養">未培養</option><option value="白">白</option><option value="綠">綠</option><option value="綠+1">綠+1</option><option value="藍">藍</option><option value="藍+1">藍+1</option><option value="藍+2">藍+2</option><option value="紫">紫</option><option value="紫+1">紫+1</option><option value="紫+2">紫+2</option><option value="靈品">靈品</option><option value="靈品+1">靈品+1</option><option value="靈品+2">靈品+2</option><option value="靈品+3">靈品+3</option><option value="靈品+4">靈品+4</option><option value="靈品+5">靈品+5</option><option value="仙品">仙品</option><option value="仙品+1">仙品+1</option><option value="仙品+2">仙品+2</option><option value="仙品+3">仙品+3</option><option value="仙品+4">仙品+4</option><option value="仙品+5">仙品+5</option><option value="仙品+5（全滿）">仙品+5（全滿）</option></select></div>
-      <div class="field tgt"><label for="pet2-tgt-lv0">目標人靈</label><select id="pet2-tgt-lv0"><option value="維持原狀" selected>維持原狀</option><option value="未啟動">未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
-      <div class="field tgt"><label for="pet2-tgt-lv1">目標地靈</label><select id="pet2-tgt-lv1"><option value="維持原狀" selected>維持原狀</option><option value="未啟動">未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
-      <div class="field tgt"><label for="pet2-tgt-lv2">目標天靈</label><select id="pet2-tgt-lv2"><option value="維持原狀" selected>維持原狀</option><option value="未啟動">未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="field cur"><label for="pet2-cur-grade">目前血脈</label><select id="pet2-cur-grade" data-custom-select><option value="無寵物" selected>無寵物</option><option value="白">下品</option><option value="綠">中品</option><option value="綠+1">中品+1</option><option value="藍">上品</option><option value="藍+1">上品+1</option><option value="藍+2">上品+2</option><option value="紫">珍品</option><option value="紫+1">珍品+1</option><option value="紫+2">珍品+2</option><option value="靈品">靈品</option><option value="靈品+1">靈品+1</option><option value="靈品+2">靈品+2</option><option value="靈品+3">靈品+3</option><option value="靈品+4">靈品+4</option><option value="靈品+5">靈品+5</option><option value="仙品">仙品</option><option value="仙品+1">仙品+1</option><option value="仙品+2">仙品+2</option><option value="仙品+3">仙品+3</option><option value="仙品+4">仙品+4</option><option value="仙品+5">仙品+5</option><option value="仙品+5（全滿）">仙品+5（全滿）</option></select></div>
+      <div class="field cur" id="pet2-cur-lv0-field"><label for="pet2-cur-lv0">目前人靈</label><select id="pet2-cur-lv0" data-custom-select><option value="未啟動" selected>未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="field cur" id="pet2-cur-lv1-field"><label for="pet2-cur-lv1">目前地靈</label><select id="pet2-cur-lv1" data-custom-select><option value="未啟動" selected>未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="field cur" id="pet2-cur-lv2-field"><label for="pet2-cur-lv2">目前天靈</label><select id="pet2-cur-lv2" data-custom-select><option value="未啟動" selected>未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="shortcut-row" id="pet2-cur-shortcuts" hidden></div>
+      <p class="unlock-hint" id="pet2-cur-unlock" hidden><span id="pet2-cur-unlock-text"></span><button type="button" class="btn-small" id="pet2-cur-fix0" hidden>將天地人設為 0</button></p>
+      <div class="field tgt"><label for="pet2-tgt-grade">目標血脈</label><select id="pet2-tgt-grade" data-custom-select><option value="維持原狀" selected>維持原狀</option><option value="無寵物">無寵物</option><option value="白">下品</option><option value="綠">中品</option><option value="綠+1">中品+1</option><option value="藍">上品</option><option value="藍+1">上品+1</option><option value="藍+2">上品+2</option><option value="紫">珍品</option><option value="紫+1">珍品+1</option><option value="紫+2">珍品+2</option><option value="靈品">靈品</option><option value="靈品+1">靈品+1</option><option value="靈品+2">靈品+2</option><option value="靈品+3">靈品+3</option><option value="靈品+4">靈品+4</option><option value="靈品+5">靈品+5</option><option value="仙品">仙品</option><option value="仙品+1">仙品+1</option><option value="仙品+2">仙品+2</option><option value="仙品+3">仙品+3</option><option value="仙品+4">仙品+4</option><option value="仙品+5">仙品+5</option><option value="仙品+5（全滿）">仙品+5（全滿）</option></select></div>
+      <div class="field tgt" id="pet2-tgt-lv0-field"><label for="pet2-tgt-lv0">目標人靈</label><select id="pet2-tgt-lv0" data-custom-select><option value="維持原狀" selected>維持原狀</option><option value="未啟動">未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="field tgt" id="pet2-tgt-lv1-field"><label for="pet2-tgt-lv1">目標地靈</label><select id="pet2-tgt-lv1" data-custom-select><option value="維持原狀" selected>維持原狀</option><option value="未啟動">未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="field tgt" id="pet2-tgt-lv2-field"><label for="pet2-tgt-lv2">目標天靈</label><select id="pet2-tgt-lv2" data-custom-select><option value="維持原狀" selected>維持原狀</option><option value="未啟動">未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="shortcut-row" id="pet2-tgt-shortcuts" hidden></div>
+      <p class="unlock-hint" id="pet2-tgt-unlock" hidden><span id="pet2-tgt-unlock-text"></span><button type="button" class="btn-small" id="pet2-tgt-fix0" hidden>將天地人設為 0</button></p>
+    </div>
+    <div class="pet-actions"><button type="button" class="btn-small" id="pet2-copy">複製目前至目標</button><span class="notice" id="pet2-msg" role="status"></span></div>
+    <div class="warn-box" id="pet2-errors" role="alert" hidden></div>
     </div>
   </section>
 
-  <section class="card">
-    <h2>靈獸三</h2>
-    <p class="hint" id="hint-pet3">化形：目前未化形 → 目標未化形</p>
+  <section class="card pet-card" id="sec-pet3">
+    <button type="button" class="collapse-head pet-head" id="pet3-toggle" aria-expanded="true" aria-controls="pet3-body"><h2>靈獸三</h2><span class="pet-summary" id="pet3-summary"></span><span id="pet3-chev">▲</span></button>
+    <div id="pet3-body">
+    <p class="hint" id="hint-pet3" style="margin-top:8px">化形：目前未化形 → 目標未化形</p>
     <div class="grid">
-      <div class="field cur"><label for="pet3-cur-grade">目前血脈</label><select id="pet3-cur-grade"><option value="無寵物" selected>無寵物</option><option value="未培養">未培養</option><option value="白">白</option><option value="綠">綠</option><option value="綠+1">綠+1</option><option value="藍">藍</option><option value="藍+1">藍+1</option><option value="藍+2">藍+2</option><option value="紫">紫</option><option value="紫+1">紫+1</option><option value="紫+2">紫+2</option><option value="靈品">靈品</option><option value="靈品+1">靈品+1</option><option value="靈品+2">靈品+2</option><option value="靈品+3">靈品+3</option><option value="靈品+4">靈品+4</option><option value="靈品+5">靈品+5</option><option value="仙品">仙品</option><option value="仙品+1">仙品+1</option><option value="仙品+2">仙品+2</option><option value="仙品+3">仙品+3</option><option value="仙品+4">仙品+4</option><option value="仙品+5">仙品+5</option><option value="仙品+5（全滿）">仙品+5（全滿）</option></select></div>
-      <div class="field cur"><label for="pet3-cur-lv0">目前人靈</label><select id="pet3-cur-lv0"><option value="未啟動" selected>未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
-      <div class="field cur"><label for="pet3-cur-lv1">目前地靈</label><select id="pet3-cur-lv1"><option value="未啟動" selected>未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
-      <div class="field cur"><label for="pet3-cur-lv2">目前天靈</label><select id="pet3-cur-lv2"><option value="未啟動" selected>未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
-      <div class="field tgt"><label for="pet3-tgt-grade">目標血脈</label><select id="pet3-tgt-grade"><option value="維持原狀" selected>維持原狀</option><option value="無寵物">無寵物</option><option value="未培養">未培養</option><option value="白">白</option><option value="綠">綠</option><option value="綠+1">綠+1</option><option value="藍">藍</option><option value="藍+1">藍+1</option><option value="藍+2">藍+2</option><option value="紫">紫</option><option value="紫+1">紫+1</option><option value="紫+2">紫+2</option><option value="靈品">靈品</option><option value="靈品+1">靈品+1</option><option value="靈品+2">靈品+2</option><option value="靈品+3">靈品+3</option><option value="靈品+4">靈品+4</option><option value="靈品+5">靈品+5</option><option value="仙品">仙品</option><option value="仙品+1">仙品+1</option><option value="仙品+2">仙品+2</option><option value="仙品+3">仙品+3</option><option value="仙品+4">仙品+4</option><option value="仙品+5">仙品+5</option><option value="仙品+5（全滿）">仙品+5（全滿）</option></select></div>
-      <div class="field tgt"><label for="pet3-tgt-lv0">目標人靈</label><select id="pet3-tgt-lv0"><option value="維持原狀" selected>維持原狀</option><option value="未啟動">未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
-      <div class="field tgt"><label for="pet3-tgt-lv1">目標地靈</label><select id="pet3-tgt-lv1"><option value="維持原狀" selected>維持原狀</option><option value="未啟動">未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
-      <div class="field tgt"><label for="pet3-tgt-lv2">目標天靈</label><select id="pet3-tgt-lv2"><option value="維持原狀" selected>維持原狀</option><option value="未啟動">未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="field cur"><label for="pet3-cur-grade">目前血脈</label><select id="pet3-cur-grade" data-custom-select><option value="無寵物" selected>無寵物</option><option value="白">下品</option><option value="綠">中品</option><option value="綠+1">中品+1</option><option value="藍">上品</option><option value="藍+1">上品+1</option><option value="藍+2">上品+2</option><option value="紫">珍品</option><option value="紫+1">珍品+1</option><option value="紫+2">珍品+2</option><option value="靈品">靈品</option><option value="靈品+1">靈品+1</option><option value="靈品+2">靈品+2</option><option value="靈品+3">靈品+3</option><option value="靈品+4">靈品+4</option><option value="靈品+5">靈品+5</option><option value="仙品">仙品</option><option value="仙品+1">仙品+1</option><option value="仙品+2">仙品+2</option><option value="仙品+3">仙品+3</option><option value="仙品+4">仙品+4</option><option value="仙品+5">仙品+5</option><option value="仙品+5（全滿）">仙品+5（全滿）</option></select></div>
+      <div class="field cur" id="pet3-cur-lv0-field"><label for="pet3-cur-lv0">目前人靈</label><select id="pet3-cur-lv0" data-custom-select><option value="未啟動" selected>未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="field cur" id="pet3-cur-lv1-field"><label for="pet3-cur-lv1">目前地靈</label><select id="pet3-cur-lv1" data-custom-select><option value="未啟動" selected>未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="field cur" id="pet3-cur-lv2-field"><label for="pet3-cur-lv2">目前天靈</label><select id="pet3-cur-lv2" data-custom-select><option value="未啟動" selected>未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="shortcut-row" id="pet3-cur-shortcuts" hidden></div>
+      <p class="unlock-hint" id="pet3-cur-unlock" hidden><span id="pet3-cur-unlock-text"></span><button type="button" class="btn-small" id="pet3-cur-fix0" hidden>將天地人設為 0</button></p>
+      <div class="field tgt"><label for="pet3-tgt-grade">目標血脈</label><select id="pet3-tgt-grade" data-custom-select><option value="維持原狀" selected>維持原狀</option><option value="無寵物">無寵物</option><option value="白">下品</option><option value="綠">中品</option><option value="綠+1">中品+1</option><option value="藍">上品</option><option value="藍+1">上品+1</option><option value="藍+2">上品+2</option><option value="紫">珍品</option><option value="紫+1">珍品+1</option><option value="紫+2">珍品+2</option><option value="靈品">靈品</option><option value="靈品+1">靈品+1</option><option value="靈品+2">靈品+2</option><option value="靈品+3">靈品+3</option><option value="靈品+4">靈品+4</option><option value="靈品+5">靈品+5</option><option value="仙品">仙品</option><option value="仙品+1">仙品+1</option><option value="仙品+2">仙品+2</option><option value="仙品+3">仙品+3</option><option value="仙品+4">仙品+4</option><option value="仙品+5">仙品+5</option><option value="仙品+5（全滿）">仙品+5（全滿）</option></select></div>
+      <div class="field tgt" id="pet3-tgt-lv0-field"><label for="pet3-tgt-lv0">目標人靈</label><select id="pet3-tgt-lv0" data-custom-select><option value="維持原狀" selected>維持原狀</option><option value="未啟動">未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="field tgt" id="pet3-tgt-lv1-field"><label for="pet3-tgt-lv1">目標地靈</label><select id="pet3-tgt-lv1" data-custom-select><option value="維持原狀" selected>維持原狀</option><option value="未啟動">未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="field tgt" id="pet3-tgt-lv2-field"><label for="pet3-tgt-lv2">目標天靈</label><select id="pet3-tgt-lv2" data-custom-select><option value="維持原狀" selected>維持原狀</option><option value="未啟動">未啟動</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select></div>
+      <div class="shortcut-row" id="pet3-tgt-shortcuts" hidden></div>
+      <p class="unlock-hint" id="pet3-tgt-unlock" hidden><span id="pet3-tgt-unlock-text"></span><button type="button" class="btn-small" id="pet3-tgt-fix0" hidden>將天地人設為 0</button></p>
+    </div>
+    <div class="pet-actions"><button type="button" class="btn-small" id="pet3-copy">複製目前至目標</button><span class="notice" id="pet3-msg" role="status"></span></div>
+    <div class="warn-box" id="pet3-errors" role="alert" hidden></div>
     </div>
   </section>
 
@@ -520,92 +570,553 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
   <section class="card">
     <h2>計算結果</h2>
-    <p class="hint">全部重置成全身數量，先扣目標本體（不夠的 1 隻用 10 紫色精魄平替），再扣目標精魄。</p>
-    <h3>一、全身數量（目前全退＋背包）</h3>
-    <div class="stats" id="out-total"></div>
-    <h3>二、扣目標本體</h3>
-    <div class="stats" id="out-body"></div>
-    <h3>三、目標精魄需求</h3>
-    <div class="stats" id="out-need"></div>
-    <h3>四、最後結餘</h3>
-    <div class="stats" id="out-final"></div>
+    <p class="hint" id="result-status">預設只顯示尚缺／足夠；總消耗、返還、補齊與結餘在「查看計算明細」。</p>
+    <div id="out-summary"></div>
+    <details class="result-details" id="result-details">
+      <summary>查看計算明細</summary>
+      <p class="hint" style="margin-top:8px">全部重置成全身數量，先扣目標本體（不夠的 1 隻用 10 紫色精魄平替），再扣目標精魄。目標依有效等級計算，前置補齊已包含於總需求。</p>
+      <h3>一、全身數量（目前全退＋背包）</h3>
+      <div class="stats" id="out-total"></div>
+      <h3>二、扣目標本體</h3>
+      <div class="stats" id="out-body"></div>
+      <h3>三、目標精魄需求</h3>
+      <div class="stats" id="out-need"></div>
+      <h3>四、最後結餘</h3>
+      <div class="stats" id="out-final"></div>
+      <h3>五、前置補齊資源明細（已包含於總需求，請勿重複加總）</h3>
+      <div id="out-supplement"></div>
+    </details>
   </section>
 </div>
 
+<script src="../shared/custom-select.js?v=20261221a"></script>
 <script>
 (function () {
   "use strict";
-  var GRADES = ["無寵物", "未培養", "白", "綠", "綠+1", "藍", "藍+1", "藍+2", "紫", "紫+1", "紫+2", "靈品", "靈品+1", "靈品+2", "靈品+3", "靈品+4", "靈品+5", "仙品", "仙品+1", "仙品+2", "仙品+3", "仙品+4", "仙品+5", "仙品+5（全滿）"];
-  var BLOOD = {"白": [0, 0, 0, 0, 0], "綠": [0, 11, 4, 0, 0], "綠+1": [0, 36, 9, 2, 0], "藍": [1, 118, 39, 5, 0], "藍+1": [2, 224, 71, 9, 0], "藍+2": [4, 366, 109, 13, 0], "紫": [7, 540, 167, 25, 0], "紫+1": [10, 775, 235, 41, 0], "紫+2": [13, 1041, 339, 65, 0], "靈品": [16, 1345, 477, 92, 0], "靈品+1": [20, 1721, 655, 133, 0], "靈品+2": [25, 2193, 881, 192, 0], "靈品+3": [31, 2761, 1155, 269, 0], "靈品+4": [38, 3464, 1474, 399, 0], "靈品+5": [46, 4271, 1836, 553, 0], "仙品": [55, 5317, 2309, 767, 0], "仙品+1": [65, 6412, 2790, 982, 9], "仙品+2": [85, 8092, 3615, 1297, 27], "仙品+3": [115, 10732, 4645, 1703, 54], "仙品+4": [125, 14332, 5585, 2223, 63], "仙品+5": [135, 17932, 6525, 2743, 72], "仙品+5（全滿）": [145, 21532, 7465, 3263, 81], "未培養": [0, 0, 0, 0, 0], "無寵物": [0, 0, 0, 0, 0]};
-  var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2, 40, 45, 23, 0], [2, 70, 45, 38, 0], [5, 105, 80, 50, 0], [5, 105, 120, 70, 0], [8, 150, 165, 86, 0], [8, 200, 165, 111, 0], [8, 200, 220, 141, 0], [11, 260, 280, 165, 0], [11, 310, 280, 205, 1], [11, 310, 340, 255, 1], [13, 380, 412, 295, 2], [13, 440, 412, 345, 2], [15, 500, 484, 385, 3], [15, 500, 574, 435, 3], [17, 590, 646, 483, 4], [20, 680, 646, 531, 5], [23, 680, 746, 579, 6], [27, 780, 838, 627, 7], [27, 835, 838, 697, 9], [27, 835, 898, 777, 9], [29, 915, 966, 841, 11], [29, 985, 966, 921, 11], [31, 1055, 1034, 985, 13], [31, 1055, 1119, 1065, 13], [33, 1155, 1187, 1141, 15], [36, 1255, 1187, 1217, 17], [39, 1255, 1282, 1293, 19], [43, 1370, 1370, 1369, 21]], "地靈": [[0, 0, 0, 0, 0], [0, 30, 0, 10, 0], [0, 30, 40, 30, 0], [2, 80, 90, 46, 0], [2, 140, 90, 76, 0], [5, 210, 160, 100, 0], [5, 210, 240, 140, 0], [8, 300, 330, 172, 0], [8, 400, 330, 222, 0], [8, 400, 440, 272, 0], [11, 520, 560, 320, 0], [11, 620, 560, 400, 2], [11, 620, 680, 500, 2], [13, 760, 824, 580, 4], [13, 880, 824, 680, 4], [15, 1000, 968, 760, 6], [15, 1000, 1148, 860, 6], [17, 1180, 1292, 956, 8], [20, 1360, 1292, 1052, 10], [23, 1360, 1492, 1148, 12], [27, 1560, 1676, 1244, 14], [27, 1670, 1676, 1384, 17], [27, 1670, 1796, 1544, 17], [29, 1830, 1932, 1672, 20], [29, 1970, 1932, 1832, 20], [31, 2110, 2068, 1960, 23], [31, 2110, 2238, 2120, 23], [33, 2310, 2374, 2272, 26], [36, 2510, 2374, 2424, 29], [39, 2510, 2564, 2576, 32], [43, 2740, 2740, 2728, 35]], "天靈": [[0, 0, 0, 0, 0], [0, 45, 0, 15, 0], [0, 45, 60, 45, 0], [2, 120, 135, 69, 0], [2, 210, 135, 114, 0], [5, 315, 240, 150, 0], [5, 315, 360, 210, 0], [8, 450, 495, 258, 0], [8, 600, 495, 333, 0], [8, 600, 660, 408, 0], [11, 780, 840, 480, 0], [11, 930, 840, 600, 3], [11, 930, 1020, 750, 3], [13, 1140, 1236, 870, 6], [13, 1320, 1236, 1020, 6], [15, 1500, 1452, 1140, 9], [15, 1500, 1722, 1290, 9], [17, 1770, 1938, 1434, 12], [20, 2040, 1938, 1578, 15], [23, 2040, 2238, 1722, 18], [27, 2340, 2514, 1866, 21], [27, 2505, 2514, 2076, 25], [27, 2505, 2694, 2316, 25], [29, 2745, 2898, 2508, 29], [29, 2955, 2898, 2748, 29], [31, 3165, 3102, 2940, 33], [31, 3165, 3357, 3180, 33], [33, 3465, 3561, 3408, 37], [36, 3765, 3561, 3636, 41], [39, 3765, 3846, 3864, 45], [43, 4110, 4110, 4092, 49]]};
-  var LABELS = ["寵物本體","綠色精魄","藍色精魄","紫色精魄","滌靈精魄"];
-  var FIELDS = ["pet1-cur-grade", "pet1-cur-lv0", "pet1-cur-lv1", "pet1-cur-lv2", "pet1-tgt-grade", "pet1-tgt-lv0", "pet1-tgt-lv1", "pet1-tgt-lv2", "pet2-cur-grade", "pet2-cur-lv0", "pet2-cur-lv1", "pet2-cur-lv2", "pet2-tgt-grade", "pet2-tgt-lv0", "pet2-tgt-lv1", "pet2-tgt-lv2", "pet3-cur-grade", "pet3-cur-lv0", "pet3-cur-lv1", "pet3-cur-lv2", "pet3-tgt-grade", "pet3-tgt-lv0", "pet3-tgt-lv1", "pet3-tgt-lv2", "bag-body", "bag-green-jin", "bag-green-mu", "bag-green-shui", "bag-green-huo", "bag-green-tu", "bag-blue-jin", "bag-blue-mu", "bag-blue-shui", "bag-blue-huo", "bag-blue-tu", "bag-purple-jin", "bag-purple-mu", "bag-purple-shui", "bag-purple-huo", "bag-purple-tu", "bag-di"];
-  var $ = function(id){return document.getElementById(id);};
-  function lv(v){return v==="未啟動"?0:Number(v)||0;}
-  function stage(grade,levels){
-    var cap = GRADES.indexOf(grade) >= GRADES.indexOf("仙品") ? 3 : 1;
-    return Math.min(Math.floor(Math.min.apply(null,levels)/10), cap);
+  /*__PET_V39_PURE_START__*/
+  /* v39 寵物純邏輯（B-028～B-031、B-033）：不碰 DOM，供頁面與 node 測試共用。
+     血脈儲存代碼維持原始（白/綠/藍/紫…），僅顯示名稱改為下品/中品/上品/珍品；
+     「未培養」選項移除，舊值顯示下品且與「白」完全等價（BLOOD/CUM/公式不變）。
+     等級陣列順序一律 [人靈, 地靈, 天靈]（對應 lv0/lv1/lv2），顯示時用天/地/人。 */
+  var GRADES = ["無寵物", "白", "綠", "綠+1", "藍", "藍+1", "藍+2", "紫", "紫+1", "紫+2", "靈品", "靈品+1", "靈品+2", "靈品+3", "靈品+4", "靈品+5", "仙品", "仙品+1", "仙品+2", "仙品+3", "仙品+4", "仙品+5", "仙品+5（全滿）"];
+  var GRADE_DISPLAY = {"未培養": "下品", "白": "下品", "綠": "中品", "綠+1": "中品+1", "藍": "上品", "藍+1": "上品+1", "藍+2": "上品+2", "紫": "珍品", "紫+1": "珍品+1", "紫+2": "珍品+2"};
+var BLOOD = {"白": [0, 0, 0, 0, 0], "綠": [0, 11, 4, 0, 0], "綠+1": [0, 36, 9, 2, 0], "藍": [1, 118, 39, 5, 0], "藍+1": [2, 224, 71, 9, 0], "藍+2": [4, 366, 109, 13, 0], "紫": [7, 540, 167, 25, 0], "紫+1": [10, 775, 235, 41, 0], "紫+2": [13, 1041, 339, 65, 0], "靈品": [16, 1345, 477, 92, 0], "靈品+1": [20, 1721, 655, 133, 0], "靈品+2": [25, 2193, 881, 192, 0], "靈品+3": [31, 2761, 1155, 269, 0], "靈品+4": [38, 3464, 1474, 399, 0], "靈品+5": [46, 4271, 1836, 553, 0], "仙品": [55, 5317, 2309, 767, 0], "仙品+1": [65, 6412, 2790, 982, 9], "仙品+2": [85, 8092, 3615, 1297, 27], "仙品+3": [115, 10732, 4645, 1703, 54], "仙品+4": [125, 14332, 5585, 2223, 63], "仙品+5": [135, 17932, 6525, 2743, 72], "仙品+5（全滿）": [145, 21532, 7465, 3263, 81], "未培養": [0, 0, 0, 0, 0], "無寵物": [0, 0, 0, 0, 0]};
+var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2, 40, 45, 23, 0], [2, 70, 45, 38, 0], [5, 105, 80, 50, 0], [5, 105, 120, 70, 0], [8, 150, 165, 86, 0], [8, 200, 165, 111, 0], [8, 200, 220, 141, 0], [11, 260, 280, 165, 0], [11, 310, 280, 205, 1], [11, 310, 340, 255, 1], [13, 380, 412, 295, 2], [13, 440, 412, 345, 2], [15, 500, 484, 385, 3], [15, 500, 574, 435, 3], [17, 590, 646, 483, 4], [20, 680, 646, 531, 5], [23, 680, 746, 579, 6], [27, 780, 838, 627, 7], [27, 835, 838, 697, 9], [27, 835, 898, 777, 9], [29, 915, 966, 841, 11], [29, 985, 966, 921, 11], [31, 1055, 1034, 985, 13], [31, 1055, 1119, 1065, 13], [33, 1155, 1187, 1141, 15], [36, 1255, 1187, 1217, 17], [39, 1255, 1282, 1293, 19], [43, 1370, 1370, 1369, 21]], "地靈": [[0, 0, 0, 0, 0], [0, 30, 0, 10, 0], [0, 30, 40, 30, 0], [2, 80, 90, 46, 0], [2, 140, 90, 76, 0], [5, 210, 160, 100, 0], [5, 210, 240, 140, 0], [8, 300, 330, 172, 0], [8, 400, 330, 222, 0], [8, 400, 440, 272, 0], [11, 520, 560, 320, 0], [11, 620, 560, 400, 2], [11, 620, 680, 500, 2], [13, 760, 824, 580, 4], [13, 880, 824, 680, 4], [15, 1000, 968, 760, 6], [15, 1000, 1148, 860, 6], [17, 1180, 1292, 956, 8], [20, 1360, 1292, 1052, 10], [23, 1360, 1492, 1148, 12], [27, 1560, 1676, 1244, 14], [27, 1670, 1676, 1384, 17], [27, 1670, 1796, 1544, 17], [29, 1830, 1932, 1672, 20], [29, 1970, 1932, 1832, 20], [31, 2110, 2068, 1960, 23], [31, 2110, 2238, 2120, 23], [33, 2310, 2374, 2272, 26], [36, 2510, 2374, 2424, 29], [39, 2510, 2564, 2576, 32], [43, 2740, 2740, 2728, 35]], "天靈": [[0, 0, 0, 0, 0], [0, 45, 0, 15, 0], [0, 45, 60, 45, 0], [2, 120, 135, 69, 0], [2, 210, 135, 114, 0], [5, 315, 240, 150, 0], [5, 315, 360, 210, 0], [8, 450, 495, 258, 0], [8, 600, 495, 333, 0], [8, 600, 660, 408, 0], [11, 780, 840, 480, 0], [11, 930, 840, 600, 3], [11, 930, 1020, 750, 3], [13, 1140, 1236, 870, 6], [13, 1320, 1236, 1020, 6], [15, 1500, 1452, 1140, 9], [15, 1500, 1722, 1290, 9], [17, 1770, 1938, 1434, 12], [20, 2040, 1938, 1578, 15], [23, 2040, 2238, 1722, 18], [27, 2340, 2514, 1866, 21], [27, 2505, 2514, 2076, 25], [27, 2505, 2694, 2316, 25], [29, 2745, 2898, 2508, 29], [29, 2955, 2898, 2748, 29], [31, 3165, 3102, 2940, 33], [31, 3165, 3357, 3180, 33], [33, 3465, 3561, 3408, 37], [36, 3765, 3561, 3636, 41], [39, 3765, 3846, 3864, 45], [43, 4110, 4110, 4092, 49]]};
+  var LABELS = ["寵物本體", "綠色精魄", "藍色精魄", "紫色精魄", "滌靈精魄"];
+  var SPIRITS = ["人靈", "地靈", "天靈"];
+  function displayGrade(g) { return GRADE_DISPLAY[g] || g; }
+  function gradeRank(g) { return g === "未培養" ? GRADES.indexOf("白") : GRADES.indexOf(g); }
+  function gradeCategory(g) {
+    if (g === "無寵物") return "none";
+    var r = gradeRank(g);
+    if (r < 0) return "unknown";
+    if (r < GRADES.indexOf("靈品")) return "below";
+    if (r < GRADES.indexOf("仙品")) return "ling";
+    if (r < GRADES.indexOf("仙品+2")) return "xian";
+    return "xian2";
   }
-  function cost(grade,levels){
-    if(grade==="無寵物") return [0,0,0,0,0];
+  function capFor(g) {
+    var c = gradeCategory(g);
+    return c === "ling" ? 10 : c === "xian" ? 20 : c === "xian2" ? 30 : c === "unknown" ? -1 : 0;
+  }
+  function lv(v) { return v === "未啟動" ? 0 : Number(v) || 0; }
+  function parseLevel(v) {
+    if (v === "未啟動" || v === "" || v == null) return 0;
+    return /^\d+$/.test(String(v)) ? Number(v) : NaN;
+  }
+  function stage(grade, levels) {
+    var cap = gradeRank(grade) >= GRADES.indexOf("仙品") ? 3 : 1;
+    return Math.min(Math.floor(Math.min.apply(null, levels) / 10), cap);
+  }
+  function stageName(g, l) {
+    if (g === "無寵物") return "無寵物";
+    var st = stage(g, l);
+    if (st === 1 && Math.min.apply(null, l) >= 20) return "一階（待仙品）";
+    return ["未化形", "一階化形", "二階化形", "三階化形"][st];
+  }
+  function cost(grade, levels) {
+    if (grade === "無寵物") return [0, 0, 0, 0, 0];
+    if (!BLOOD[grade]) return null;
     var c = BLOOD[grade].slice(); c[0] += 1;
-    ["人靈","地靈","天靈"].forEach(function(name,j){
-      var a=CUM[name][levels[j]]; for(var i=0;i<5;i++) c[i]+=a[i];
+    SPIRITS.forEach(function (name, j) {
+      var a = CUM[name][levels[j]]; for (var i = 0; i < 5; i++) c[i] += a[i];
     });
-    c[0] += 5*stage(grade,levels);
+    c[0] += 5 * stage(grade, levels);
     return c;
   }
-  function pet(i){
-    var cg=$("pet"+i+"-cur-grade").value;
-    var cl=[0,1,2].map(function(j){return lv($("pet"+i+"-cur-lv"+j).value);});
-    var tg=$("pet"+i+"-tgt-grade").value; if(tg==="維持原狀") tg=cg;
-    var tl=[0,1,2].map(function(j){var v=$("pet"+i+"-tgt-lv"+j).value; return v==="維持原狀"?cl[j]:lv(v);});
-    return {cg:cg,cl:cl,tg:tg,tl:tl,cur:cost(cg,cl),tgt:cost(tg,tl)};
+  function levelErrors(levels) {
+    var errs = [];
+    levels.forEach(function (v, j) {
+      if (!Number.isInteger(v) || v < 0 || v > 30) {
+        errs.push({spirit: SPIRITS[j], index: j, value: v, rule: "range",
+          message: SPIRITS[j] + "等級「" + v + "」不合法（須為 0～30 的整數），請重新選擇。"});
+      }
+    });
+    return errs;
   }
-  function fmt(n){return n.toLocaleString("zh-TW");}
-  function stats(id,items){
-    $(id).innerHTML = items.map(function(x){
-      var c=x[0].indexOf('紫')>=0?' c-purple':x[0].indexOf('藍')>=0?' c-blue':x[0].indexOf('綠')>=0?' c-green':''; return '<div class="stat'+(x[2]?' gold':'')+c+'"><div class="k">'+x[0]+'</div><div class="v">'+x[1]+'</div></div>';
+  /* 目前狀態雙向驗證（第 15 節八條）：血脈上限＋突破門檻，任一不符即不合法。
+     不合法時保留原始值、禁止計算，不得自動修改/補滿/截斷。 */
+  function validateCurrent(grade, levels) {
+    var cat = gradeCategory(grade), cap = capFor(grade), errors = levelErrors(levels);
+    if (cat === "unknown") {
+      errors.push({spirit: null, index: -1, value: grade, rule: "unknown-grade",
+        message: "未知血脈「" + grade + "」，無法計算，請重新選擇血脈。"});
+      return {ok: false, errors: errors, cap: cap, category: cat};
+    }
+    if (errors.length) return {ok: false, errors: errors, cap: cap, category: cat};
+    var any11 = levels.some(function (v) { return v >= 11; });
+    var any21 = levels.some(function (v) { return v >= 21; });
+    levels.forEach(function (v, j) {
+      var name = SPIRITS[j];
+      if (v > cap) {
+        errors.push({spirit: name, index: j, value: v, rule: "cap",
+          message: name + "目前 " + v + " 級，超過目前血脈（" + displayGrade(grade) + "）上限 " + cap + " 級"
+            + (cap === 0 ? "（未達靈品天地人不可升級）" : "") + "，請降低等級或提升血脈。"});
+      }
+      if ((cat === "xian" || cat === "xian2") && v < 10) {
+        errors.push({spirit: name, index: j, value: v, rule: "xian-min-10",
+          message: "突破仙品須天地人全部達 10 級，目前" + name + " " + v + " 級，請補至 10 級以上或降低血脈。"});
+      } else if (any11 && v < 10 && v <= cap) {
+        errors.push({spirit: name, index: j, value: v, rule: "min-10-for-11",
+          message: "任一靈脈升至 11 級以上須三靈全部達 10 級，目前" + name + " " + v + " 級。"});
+      }
+      if (any21 && v < 20 && !(cat === "xian" || cat === "ling")) {
+        errors.push({spirit: name, index: j, value: v, rule: "min-20-for-21",
+          message: "任一靈脈升至 21 級以上須三靈全部達 20 級，目前" + name + " " + v + " 級，請補至 20 級或降低超過 20 級的靈脈。"});
+      }
+    });
+    return {ok: errors.length === 0, errors: errors, cap: cap, category: cat};
+  }
+  /* 目標狀態：超血脈上限禁止計算、不擅自提升血脈；合法範圍內以有效等級
+     自動補齊前置（仙品以上補至 10、任一 >20 補至 20），不覆寫填值。 */
+  function targetEffective(grade, filled) {
+    var cat = gradeCategory(grade), cap = capFor(grade), errors = levelErrors(filled);
+    if (cat === "unknown") {
+      errors.push({spirit: null, index: -1, value: grade, rule: "unknown-grade",
+        message: "未知目標血脈「" + grade + "」，無法計算，請重新選擇血脈。"});
+      return {ok: false, errors: errors, effective: null, floor: 0, cap: cap, category: cat};
+    }
+    if (errors.length) return {ok: false, errors: errors, effective: null, floor: 0, cap: cap, category: cat};
+    filled.forEach(function (v, j) {
+      if (v > cap) {
+        errors.push({spirit: SPIRITS[j], index: j, value: v, rule: "target-cap",
+          message: "目標" + SPIRITS[j] + " " + v + " 級，超過目標血脈（" + displayGrade(grade) + "）上限 " + cap
+            + " 級，禁止計算；請降低目標等級或提升目標血脈（不會自動提升血脈）。"});
+      }
+    });
+    if (errors.length) return {ok: false, errors: errors, effective: null, floor: 0, cap: cap, category: cat};
+    var floor = filled.some(function (v) { return v > 20; }) ? 20
+      : (cat === "xian" || cat === "xian2") ? 10 : 0;
+    var effective = filled.map(function (v) { return Math.max(v, floor); });
+    return {ok: true, errors: [], effective: effective, floor: floor, cap: cap, category: cat};
+  }
+  /* 三靈同步快捷（目前/目標同組）：未達靈品隱藏；靈品 0/10；仙品～+1 10/20；仙品+2 以上 10/20/30。 */
+  function shortcutLevels(grade) {
+    var cat = gradeCategory(grade);
+    return cat === "ling" ? [0, 10] : cat === "xian" ? [10, 20] : cat === "xian2" ? [10, 20, 30] : [];
+  }
+  /* 目前個別下拉事前限制：合法狀態下候選值不得產生非法組合；
+     既有非法舊資料不封鎖，讓使用者能逐欄修正（修正前仍禁算）。 */
+  function allowedCurrentValue(grade, levels, index, candidate) {
+    if (!validateCurrent(grade, levels).ok) return true;
+    var next = levels.slice(); next[index] = candidate;
+    return validateCurrent(grade, next).ok;
+  }
+  /* 單隻寵物計算入口（計算前驗證唯一判準，繞過介面直呼亦攔截）。
+     tgtGrade 可為「維持原狀」；tgtLevels 每格可為 null（維持原狀）。 */
+  function computePet(curGrade, curLevels, tgtGrade, tgtLevels) {
+    var tg = tgtGrade === "維持原狀" ? curGrade : tgtGrade;
+    var filled = tgtLevels.map(function (v, j) { return v == null ? curLevels[j] : v; });
+    var cur = validateCurrent(curGrade, curLevels);
+    var tgt = targetEffective(tg, filled);
+    var out = {ok: cur.ok && tgt.ok, curGrade: curGrade, curLevels: curLevels.slice(),
+      tgtGrade: tg, filledLevels: filled, effectiveLevels: tgt.effective,
+      curValidation: cur, tgtValidation: tgt,
+      errors: cur.errors.map(function (e) { return {group: "cur", spirit: e.spirit, index: e.index, value: e.value, rule: e.rule, message: e.message}; })
+        .concat(tgt.errors.map(function (e) { return {group: "tgt", spirit: e.spirit, index: e.index, value: e.value, rule: e.rule, message: e.message}; })),
+      curCost: null, tgtCost: null, filledCost: null, supplement: null,
+      curStage: null, tgtStage: null};
+    if (out.ok) {
+      out.curCost = cost(curGrade, curLevels);
+      out.tgtCost = cost(tg, tgt.effective);
+      out.filledCost = cost(tg, filled);
+      out.supplement = out.tgtCost.map(function (v, i) { return v - out.filledCost[i]; });
+      out.curStage = stage(curGrade, curLevels);
+      out.tgtStage = stage(tg, tgt.effective);
+    }
+    return out;
+  }
+  if (typeof window !== "undefined") {
+    window.__petV39 = {GRADES: GRADES, GRADE_DISPLAY: GRADE_DISPLAY, LABELS: LABELS, SPIRITS: SPIRITS,
+      displayGrade: displayGrade, gradeRank: gradeRank, gradeCategory: gradeCategory, capFor: capFor,
+      lv: lv, parseLevel: parseLevel, stage: stage, stageName: stageName, cost: cost,
+      validateCurrent: validateCurrent, targetEffective: targetEffective,
+      shortcutLevels: shortcutLevels, allowedCurrentValue: allowedCurrentValue, computePet: computePet};
+  }
+  /*__PET_V39_PURE_END__*/
+
+  var FIELDS = ["pet1-cur-grade", "pet1-cur-lv0", "pet1-cur-lv1", "pet1-cur-lv2", "pet1-tgt-grade", "pet1-tgt-lv0", "pet1-tgt-lv1", "pet1-tgt-lv2", "pet2-cur-grade", "pet2-cur-lv0", "pet2-cur-lv1", "pet2-cur-lv2", "pet2-tgt-grade", "pet2-tgt-lv0", "pet2-tgt-lv1", "pet2-tgt-lv2", "pet3-cur-grade", "pet3-cur-lv0", "pet3-cur-lv1", "pet3-cur-lv2", "pet3-tgt-grade", "pet3-tgt-lv0", "pet3-tgt-lv1", "pet3-tgt-lv2", "bag-body", "bag-green-jin", "bag-green-mu", "bag-green-shui", "bag-green-huo", "bag-green-tu", "bag-blue-jin", "bag-blue-mu", "bag-blue-shui", "bag-blue-huo", "bag-blue-tu", "bag-purple-jin", "bag-purple-mu", "bag-purple-shui", "bag-purple-huo", "bag-purple-tu", "bag-di"];
+  var $ = function (id) { return document.getElementById(id); };
+  var PET_NAMES = ["靈獸一", "靈獸二", "靈獸三"];
+  var renderCount = 0;
+  if (window.__petV39) window.__petV39.renderCount = function () { return renderCount; };
+  var pendingReset = false;
+  var pendingFix = {};
+  var lastRestrictionSig = "";
+
+  function refreshSelects() {
+    try { if (window.CustomSelect && window.CustomSelect.refresh) window.CustomSelect.refresh(); } catch (e) {}
+  }
+  /* 程式化設值正規化：舊值「未培養」以隱藏選項保留原始代碼、顯示下品；
+     未知值保留原值不變空白（供同步/方案/帳號切換共用）。 */
+  function ensureOption(sel, value) {
+    for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === value) return;
+    var o = document.createElement("option");
+    o.value = value;
+    o.textContent = displayGrade(value);
+    if (value === "未培養") o.hidden = true;
+    sel.appendChild(o);
+  }
+  function applyValue(id, value) {
+    var el = $(id); if (!el || value == null) return;
+    if (el.tagName === "SELECT") ensureOption(el, String(value));
+    el.value = value;
+  }
+  window.__petApplyValue = applyValue;
+  function getStateObj() { var s = {}; FIELDS.forEach(function (id) { s[id] = $(id).value; }); return s; }
+  function markOfflineEdited(ids) {
+    if (window.__offlineMode && window.__offlineEditedFields) {
+      ids.forEach(function (id) { window.__offlineEditedFields[id] = true; });
+    }
+  }
+  /* 一次完整操作：先寫入全部欄位，再只觸發一次 input（計算/保存/同步各一次），
+     中間狀態不計算、不保存。 */
+  function commitFields(ids) {
+    markOfflineEdited(ids);
+    $(ids[0]).dispatchEvent(new Event("input", {bubbles: true}));
+    refreshSelects();
+  }
+  function fmt(n) { return n.toLocaleString("zh-TW"); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c];
+    });
+  }
+  function stats(id, items) {
+    $(id).innerHTML = items.map(function (x) {
+      var c = x[0].indexOf("紫") >= 0 ? " c-purple" : x[0].indexOf("藍") >= 0 ? " c-blue" : x[0].indexOf("綠") >= 0 ? " c-green" : "";
+      return '<div class="stat' + (x[2] ? " gold" : "") + c + '"><div class="k">' + esc(x[0]) + '</div><div class="v">' + esc(x[1]) + "</div></div>";
     }).join("");
   }
-  function stageName(g,l){ if(g==="無寵物") return "無寵物"; var st=stage(g,l);
-    if(st===1 && Math.min.apply(null,l)>=20) return "一階（待仙品）";
-    return ["未化形","一階化形","二階化形","三階化形"][st]; }
-  function render(){
-    var pets=[pet(1),pet(2),pet(3)];
-    pets.forEach(function(p,i){ $("hint-pet"+(i+1)).textContent="化形：目前"+stageName(p.cg,p.cl)+" → 目標"+stageName(p.tg,p.tl); });
-    function bagSum(c){return ["jin","mu","shui","huo","tu"].reduce(function(a,k){return a+Math.max(0,Math.floor(Number($("bag-"+c+"-"+k).value)||0));},0);} var bag=[Math.max(0,Math.floor(Number($("bag-body").value)||0)),bagSum("green"),bagSum("blue"),bagSum("purple"),Math.max(0,Math.floor(Number($("bag-di").value)||0))];
-    var total=bag.slice(), need=[0,0,0,0,0];
-    pets.forEach(function(p){for(var i=0;i<5;i++){total[i]+=p.cur[i];need[i]+=p.tgt[i];}});
-    var short=Math.max(0,need[0]-total[0]), sub=short*10, extra=Math.max(0,total[0]-need[0]), conv=extra*10;
-    var final=total.map(function(v,i){return v-need[i];}); final[3]+=conv-sub;
-    stats("out-total",[0,4,3,2,1].map(function(i){return [LABELS[i],fmt(total[i])+(i===0?" 隻":" 個")];}));
-    var canSub=Math.min(short,Math.floor(Math.max(0,total[3]-need[3])/10));
-    stats("out-body",[["可用本體",fmt(total[0])+" 隻"],["目標本體",fmt(need[0])+" 隻"],["本體不夠",fmt(short)+" 隻"],["平替需紫色",fmt(sub)+" 個",1],["實際可平替",fmt(canSub)+" 隻"],["平替後仍缺本體",fmt(short-canSub)+" 隻",short-canSub>0],["多的本體換紫",fmt(extra)+" 隻 → "+fmt(conv)+" 個"]]);
-    stats("out-need",[4,3,2,1].map(function(i){return [LABELS[i],fmt(need[i])+" 個"];}));
-    stats("out-final",[4,3,2,1].map(function(i){var v=final[i];
-      return [LABELS[i],(v>=0?"剩 ":"缺 ")+fmt(Math.abs(v))+" 個",v<0];}));
+  function readPet(i) {
+    var cg = $("pet" + i + "-cur-grade").value;
+    var cl = [0, 1, 2].map(function (j) { return parseLevel($("pet" + i + "-cur-lv" + j).value); });
+    var tgRaw = $("pet" + i + "-tgt-grade").value;
+    var tlRaw = [0, 1, 2].map(function (j) { return $("pet" + i + "-tgt-lv" + j).value; });
+    var tl = tlRaw.map(function (v) { return v === "維持原狀" ? null : parseLevel(v); });
+    var r = computePet(cg, cl, tgRaw, tl);
+    r.index = i; r.tgtGradeRaw = tgRaw; r.tgtLevelsRaw = tlRaw;
+    r.unused = cg === "無寵物" && cl.every(function (v) { return v === 0; })
+      && tgRaw === "維持原狀" && tlRaw.every(function (v) { return v === "維持原狀"; });
+    return r;
   }
-  var KEY="chongwu.state.v1";
-  try{var saved=JSON.parse(__store.getItem(KEY)||"null");
-    if(saved)FIELDS.forEach(function(id){if(saved[id]!=null)$(id).value=saved[id];});}catch(e){}
-  function save(){var d={};FIELDS.forEach(function(id){d[id]=$(id).value;});
-    try{__store.setItem(KEY,JSON.stringify(d));}catch(e){}}
-  FIELDS.forEach(function(id){$(id).addEventListener("input",function(){save();render();});
-    $(id).addEventListener("change",function(){save();render();});});
-  var themeBtn=$("btn-theme");
-  function currentTheme(){var t=document.documentElement.getAttribute("data-theme");
-    return t?t:(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");}
-  function paintThemeBtn(){themeBtn.textContent=currentTheme()==="dark"?"☀️":"🌙";}
+  function levelsText(levels) { /* 顯示順序天/地/人 */
+    return "天" + levels[2] + "／地" + levels[1] + "／人" + levels[0];
+  }
+  function setCollapsed(i, collapsed) {
+    $("pet" + i + "-body").hidden = collapsed;
+    $("pet" + i + "-toggle").setAttribute("aria-expanded", String(!collapsed));
+    $("pet" + i + "-chev").textContent = collapsed ? "▼" : "▲";
+  }
+  function autoCollapseEval(pets) {
+    pets.forEach(function (p) { setCollapsed(p.index, p.unused && p.ok); });
+  }
+
+  function updateGroupUI(p, group) {
+    var i = p.index;
+    var grade = group === "cur" ? p.curGrade : p.tgtGrade;
+    var levels = group === "cur" ? p.curLevels : p.filledLevels;
+    var cat = gradeCategory(grade);
+    var hideLevels = cat === "below" || cat === "none";
+    [0, 1, 2].forEach(function (j) {
+      $("pet" + i + "-" + group + "-lv" + j + "-field").hidden = hideLevels;
+    });
+    var anomaly = hideLevels && levels.some(function (v) { return !(v === 0); });
+    var unlock = $("pet" + i + "-" + group + "-unlock");
+    unlock.hidden = !hideLevels;
+    if (hideLevels) {
+      var base = cat === "none" ? "無寵物時天地人上限 0。" : "血脈達靈品後解鎖天地人靈脈（上限 10）。";
+      $("pet" + i + "-" + group + "-unlock-text").textContent = anomaly
+        ? base + "目前" + (group === "cur" ? "" : "目標") + "天地人為 " + levelsText(levels) + "，與上限 0 不符，原始資料保留、禁止計算；可將天地人設為 0，或先提升血脈至靈品以上再逐欄修正。"
+        : base;
+      var fix = $("pet" + i + "-" + group + "-fix0");
+      fix.hidden = !anomaly;
+      var key = i + "-" + group;
+      if (!anomaly) pendingFix[key] = false;
+      fix.textContent = pendingFix[key] ? "確認將天地人設為 0" : "將天地人設為 0";
+      fix.classList.toggle("danger", !!pendingFix[key]);
+    }
+    /* 快捷列：依血脈顯示，未達靈品整排隱藏；集合不變時不重建，避免焦點遺失。 */
+    var row = $("pet" + i + "-" + group + "-shortcuts");
+    var lvls = shortcutLevels(grade);
+    row.hidden = lvls.length === 0;
+    var sig = lvls.join(",");
+    if (row.dataset.sig !== sig) {
+      row.dataset.sig = sig;
+      row.innerHTML = '<span class="shortcut-label">' + (group === "cur" ? "目前" : "目標") + "三靈同步</span>"
+        + lvls.map(function (v) {
+          return '<button type="button" class="btn-small shortcut-btn" data-pet="' + i + '" data-group="' + group
+            + '" data-level="' + v + '" aria-label="' + (group === "cur" ? "目前" : "目標") + "三靈同步設為 " + v + ' 級">' + v + "</button>";
+        }).join("");
+    }
+    Array.prototype.forEach.call(row.querySelectorAll(".shortcut-btn"), function (b) {
+      var v = Number(b.dataset.level);
+      var active = levels.every(function (x) { return x === v; });
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-pressed", String(active));
+    });
+  }
+
+  function updateRestrictions(pets) {
+    var sigParts = [];
+    pets.forEach(function (p) {
+      [0, 1, 2].forEach(function (j) {
+        var sel = $("pet" + p.index + "-cur-lv" + j);
+        Array.prototype.forEach.call(sel.options, function (o) {
+          var cand = parseLevel(o.value);
+          var allowed = Number.isInteger(cand) && allowedCurrentValue(p.curGrade, p.curLevels, j, cand);
+          o.disabled = !allowed;
+          if (!allowed) {
+            o.title = "不可選：會違反天地人限制（上限 " + capFor(p.curGrade)
+              + "；仙品以上每靈至少 10；任一 11 級以上須三靈全達 10；任一 21 級以上須三靈全達 20 且血脈達仙品+2）";
+            sigParts.push(sel.id + "=" + o.value);
+          } else o.removeAttribute("title");
+        });
+      });
+    });
+    var sig = sigParts.join(";");
+    if (sig !== lastRestrictionSig) { lastRestrictionSig = sig; refreshSelects(); }
+  }
+
+  function render() {
+    renderCount++;
+    var pets = [readPet(1), readPet(2), readPet(3)];
+    var allErrors = [];
+    pets.forEach(function (p) {
+      updateGroupUI(p, "cur");
+      updateGroupUI(p, "tgt");
+      var errBox = $("pet" + p.index + "-errors");
+      if (p.errors.length) {
+        errBox.hidden = false;
+        errBox.innerHTML = "<strong>" + PET_NAMES[p.index - 1] + "需修正，整體計算已暫停：</strong><ul>"
+          + p.errors.map(function (e) {
+            return "<li>" + esc((e.group === "cur" ? "目前" : "目標") + "：" + e.message) + "</li>";
+          }).join("") + "</ul>";
+        p.errors.forEach(function (e) { allErrors.push(PET_NAMES[p.index - 1] + (e.group === "cur" ? "目前" : "目標") + "：" + e.message); });
+      } else { errBox.hidden = true; errBox.innerHTML = ""; }
+      $("pet" + p.index + "-summary").textContent = (p.unused ? "未使用"
+        : "目前" + displayGrade(p.curGrade) + " → 目標" + displayGrade(p.tgtGrade))
+        + (p.errors.length ? " ⚠ 需修正" : "");
+      $("hint-pet" + p.index).textContent = p.errors.length
+        ? "⚠ " + PET_NAMES[p.index - 1] + "狀態不合法或超過上限，修正後自動恢復計算（原始值未被修改）。"
+        : "化形：目前" + stageName(p.curGrade, p.curLevels) + " → 目標" + stageName(p.tgtGrade, p.effectiveLevels)
+          + (p.effectiveLevels.some(function (v, j) { return v !== p.filledLevels[j]; })
+            ? "（目標有效等級 " + levelsText(p.effectiveLevels) + "，已含前置補齊）" : "");
+    });
+    updateRestrictions(pets);
+
+    var summary = $("out-summary"), status = $("result-status");
+    if (allErrors.length) {
+      status.textContent = "禁止計算：請先修正下列問題（不顯示部分結果，原始輸入與已儲存方案未被修改）。";
+      summary.innerHTML = '<div class="warn-box" role="alert"><strong>禁止計算</strong><ul>'
+        + allErrors.map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("") + "</ul></div>";
+      ["out-total", "out-body", "out-need", "out-final"].forEach(function (id) { $(id).innerHTML = ""; });
+      $("out-supplement").innerHTML = "<p class=\"notice\">禁止計算期間不顯示補齊明細。</p>";
+    } else {
+      status.textContent = "預設只顯示尚缺／足夠；總消耗、返還、補齊與結餘在「查看計算明細」。";
+      function bagSum(c) {
+        return ["jin", "mu", "shui", "huo", "tu"].reduce(function (a, k) {
+          return a + Math.max(0, Math.floor(Number($("bag-" + c + "-" + k).value) || 0));
+        }, 0);
+      }
+      /* 背包空白視為 0 計算，不回寫儲存資料。 */
+      var bag = [Math.max(0, Math.floor(Number($("bag-body").value) || 0)), bagSum("green"),
+        bagSum("blue"), bagSum("purple"), Math.max(0, Math.floor(Number($("bag-di").value) || 0))];
+      var total = bag.slice(), need = [0, 0, 0, 0, 0];
+      pets.forEach(function (p) {
+        for (var i = 0; i < 5; i++) { total[i] += p.curCost[i]; need[i] += p.tgtCost[i]; }
+      });
+      var short = Math.max(0, need[0] - total[0]), sub = short * 10;
+      var extra = Math.max(0, total[0] - need[0]), conv = extra * 10;
+      var final = total.map(function (v, i) { return v - need[i]; });
+      final[3] += conv - sub;
+      var canSub = Math.min(short, Math.floor(Math.max(0, total[3] - need[3]) / 10));
+      var items = [[LABELS[0], short === 0 ? "足夠"
+        : "尚缺 " + fmt(short) + " 隻" + (canSub >= short ? "（可用紫色精魄平替）" : "（平替後仍缺 " + fmt(short - canSub) + " 隻）"), short > canSub]];
+      [4, 3, 2, 1].forEach(function (i) {
+        items.push([LABELS[i], final[i] >= 0 ? "足夠" : "尚缺 " + fmt(-final[i]) + " 個", final[i] < 0]);
+      });
+      summary.innerHTML = '<div class="stats" id="out-summary-stats"></div>';
+      stats("out-summary-stats", items);
+      stats("out-total", [0, 4, 3, 2, 1].map(function (i) { return [LABELS[i], fmt(total[i]) + (i === 0 ? " 隻" : " 個")]; }));
+      stats("out-body", [["可用本體", fmt(total[0]) + " 隻"], ["目標本體", fmt(need[0]) + " 隻"],
+        ["本體不夠", fmt(short) + " 隻"], ["平替需紫色", fmt(sub) + " 個", 1],
+        ["實際可平替", fmt(canSub) + " 隻"], ["平替後仍缺本體", fmt(short - canSub) + " 隻", short - canSub > 0],
+        ["多的本體換紫", fmt(extra) + " 隻 → " + fmt(conv) + " 個"]]);
+      stats("out-need", [4, 3, 2, 1].map(function (i) { return [LABELS[i], fmt(need[i]) + " 個"]; }));
+      stats("out-final", [4, 3, 2, 1].map(function (i) {
+        var v = final[i];
+        return [LABELS[i], (v >= 0 ? "剩 " : "缺 ") + fmt(Math.abs(v)) + " 個", v < 0];
+      }));
+      /* 前置補齊明細：已包含於總需求，不得重複加總。 */
+      var suppTotal = [0, 0, 0, 0, 0], suppLines = [];
+      pets.forEach(function (p) {
+        var has = p.supplement.some(function (v) { return v !== 0; });
+        if (!has) return;
+        p.supplement.forEach(function (v, i) { suppTotal[i] += v; });
+        suppLines.push("<li>" + PET_NAMES[p.index - 1] + "：目標填值 " + levelsText(p.filledLevels)
+          + " → 有效等級 " + levelsText(p.effectiveLevels) + "；補齊 "
+          + LABELS.map(function (l, i) { return l + " " + fmt(p.supplement[i]); }).join("、") + "。</li>");
+      });
+      $("out-supplement").innerHTML = suppLines.length
+        ? "<ul>" + suppLines.join("") + "</ul><p class=\"notice\">補齊合計："
+          + LABELS.map(function (l, i) { return l + " " + fmt(suppTotal[i]); }).join("、")
+          + "。以上已包含於總需求，請勿重複加總。</p>"
+        : "<p class=\"notice\">無前置補齊。</p>";
+    }
+    if (window.__applyingRemote || window.__authSwitching) {
+      autoCollapseEval(pets);
+      refreshSelects();
+    }
+  }
+
+  var KEY = "chongwu.state.v1";
+  try {
+    var saved = JSON.parse(__store.getItem(KEY) || "null");
+    if (saved) FIELDS.forEach(function (id) { if (saved[id] != null) applyValue(id, saved[id]); });
+  } catch (e) {}
+  function save() {
+    try { __store.setItem(KEY, JSON.stringify(getStateObj())); } catch (e) {}
+  }
+
+  function resetNotice(t, kind) {
+    var n = $("reset-notice");
+    n.hidden = !t; n.textContent = t || "";
+    n.className = "notice" + (kind === "warning" ? " warn-text" : kind === "success" ? " ok-text" : "");
+  }
+  function cancelPendingReset() {
+    if (!pendingReset) return;
+    pendingReset = false;
+    $("btn-reset").textContent = "清空設定";
+    $("btn-reset").classList.remove("danger");
+    resetNotice("");
+  }
+  FIELDS.forEach(function (id) {
+    $(id).addEventListener("input", function () { cancelPendingReset(); save(); render(); });
+    $(id).addEventListener("change", function () { cancelPendingReset(); save(); render(); });
+  });
+  document.addEventListener("click", function (e) {
+    if (pendingReset && e.target !== $("btn-reset") && e.target.closest && e.target.closest("button")) {
+      cancelPendingReset();
+    }
+  }, true);
+  document.addEventListener("test-auth-changed", function () {
+    cancelPendingReset();
+    pendingFix = {};
+  });
+
+  /* 清空設定（同刷怪位置/文案，兩段式二次確認）：僅清目前輸入與背包，
+     目標維持原狀；不動已儲存方案與其他計算機，空白不覆寫雲端方案。 */
+  $("btn-reset").addEventListener("click", function () {
+    if (!pendingReset) {
+      pendingReset = true;
+      this.textContent = "確認清空";
+      this.classList.add("danger");
+      resetNotice("再按一次「確認清空」，目前寵物計算機輸入將回到空白，已儲存方案不受影響。", "warning");
+      return;
+    }
+    pendingReset = false;
+    this.textContent = "清空設定";
+    this.classList.remove("danger");
+    var cleared = [];
+    [1, 2, 3].forEach(function (i) {
+      applyValue("pet" + i + "-cur-grade", "無寵物"); cleared.push("pet" + i + "-cur-grade");
+      [0, 1, 2].forEach(function (j) {
+        applyValue("pet" + i + "-cur-lv" + j, "未啟動"); cleared.push("pet" + i + "-cur-lv" + j);
+      });
+    });
+    FIELDS.filter(function (id) { return id.indexOf("bag-") === 0; }).forEach(function (id) {
+      $(id).value = ""; cleared.push(id);
+    });
+    if (window.__cwClearBaseline) window.__cwClearBaseline(getStateObj());
+    commitFields(cleared);
+    autoCollapseEval([readPet(1), readPet(2), readPet(3)]);
+    resetNotice("已清空設定，所有欄位回到空白。", "success");
+  });
+
+  [1, 2, 3].forEach(function (i) {
+    $("pet" + i + "-toggle").addEventListener("click", function () {
+      setCollapsed(i, !$("pet" + i + "-body").hidden);
+    });
+    ["cur", "tgt"].forEach(function (group) {
+      $("pet" + i + "-" + group + "-shortcuts").addEventListener("click", function (e) {
+        var b = e.target.closest ? e.target.closest(".shortcut-btn") : null;
+        if (!b) return;
+        var v = Number(b.dataset.level);
+        var ids = [0, 1, 2].map(function (j) { return "pet" + i + "-" + group + "-lv" + j; });
+        ids.forEach(function (id) { applyValue(id, v === 0 ? "未啟動" : String(v)); });
+        commitFields(ids);
+      });
+      $("pet" + i + "-" + group + "-fix0").addEventListener("click", function () {
+        var key = i + "-" + group;
+        if (!pendingFix[key]) {
+          pendingFix[key] = true;
+          this.textContent = "確認將天地人設為 0";
+          this.classList.add("danger");
+          $("pet" + i + "-msg").textContent = "再按一次確認：僅將目前輸入的天地人設為 0，不修改已儲存方案原始資料。";
+          return;
+        }
+        pendingFix[key] = false;
+        var ids = [0, 1, 2].map(function (j) { return "pet" + i + "-" + group + "-lv" + j; });
+        ids.forEach(function (id) { applyValue(id, "未啟動"); });
+        commitFields(ids);
+        $("pet" + i + "-msg").textContent = "已將天地人設為 0。";
+      });
+    });
+    $("pet" + i + "-copy").addEventListener("click", function () {
+      var cg = $("pet" + i + "-cur-grade").value;
+      var cl = [0, 1, 2].map(function (j) { return parseLevel($("pet" + i + "-cur-lv" + j).value); });
+      var illegal = !validateCurrent(cg, cl).ok;
+      var ids = ["pet" + i + "-tgt-grade", "pet" + i + "-tgt-lv0", "pet" + i + "-tgt-lv1", "pet" + i + "-tgt-lv2"];
+      applyValue(ids[0], cg);
+      [0, 1, 2].forEach(function (j) { applyValue(ids[j + 1], $("pet" + i + "-cur-lv" + j).value); });
+      commitFields(ids);
+      $("pet" + i + "-msg").textContent = illegal
+        ? "目前狀態不合法，已複製原始值至目標（未靜默修正），請修正後再計算。"
+        : "已複製目前狀態至目標，可再個別調整。";
+    });
+  });
+
+  var themeBtn = $("btn-theme");
+  function currentTheme() {
+    var t = document.documentElement.getAttribute("data-theme");
+    return t ? t : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  }
+  function paintThemeBtn() { themeBtn.textContent = currentTheme() === "dark" ? "☀️" : "🌙"; }
   paintThemeBtn();
-  themeBtn.addEventListener("click",function(){var next=currentTheme()==="dark"?"light":"dark";
-    document.documentElement.setAttribute("data-theme",next);
-    try{__store.setItem("shuaguai.theme.v1",next);}catch(e){} paintThemeBtn();});
+  themeBtn.addEventListener("click", function () {
+    var next = currentTheme() === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try { __store.setItem("shuaguai.theme.v1", next); } catch (e) {}
+    paintThemeBtn();
+  });
   render();
+  autoCollapseEval([readPet(1), readPet(2), readPet(3)]);
+  refreshSelects();
 })();
 </script>
 
-<script src="../shared/version.js?v=20261220j"></script><script src="../shared/sidebar.js?v=20261220j"></script>
+<script src="../shared/version.js?v=20261221a"></script><script src="../shared/sidebar.js?v=20261221a"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -672,9 +1183,10 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   function getState() { var s = {}; FIELDS.forEach(function (id) { s[id] = $(id).value; }); return s; }
   function applyState(s) {
     if (!s) return;
-    FIELDS.forEach(function (id) { if (s[id] != null) $(id).value = s[id]; });
+    FIELDS.forEach(function (id) { if (s[id] != null) { if (window.__petApplyValue) window.__petApplyValue(id, s[id]); else $(id).value = s[id]; } });
     lsSet("chongwu.state.v1", getState());
     window.__applyingRemote=true;try{$(FIELDS[0]).dispatchEvent(new Event("input", { bubbles: true }));}finally{window.__applyingRemote=false;}
+    if (window.CustomSelect && window.CustomSelect.refresh) window.CustomSelect.refresh();
   }
   function isBlank(s) {
     if (!s) return true;
@@ -689,7 +1201,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   window.__onAuthSwitch=function(newUid){var __oldSub=window.__syncUid!==newUid;window.__authSwitching=true;try{window.__clearWriteTimer();if(__oldSub&&unsubscribe){unsubscribe();unsubscribe=null;}if(__oldSub)initialSnapshotSeen=false;writeQueued=false;if(__oldSub)currentUser=null;
     localUpdatedAt=lsGet("chongwu.updatedAt.v1",0);deviceId=lsGet("chongwu.deviceId.v1",null);if(!deviceId){deviceId=Math.random().toString(36).slice(2);lsSet("chongwu.deviceId.v1",deviceId);}
     document.querySelectorAll("input,select,textarea").forEach(function(el){if(el.tagName==="SELECT"){var i=0;for(var j=0;j<el.options.length;j++)if(el.options[j].defaultSelected){i=j;break;}el.selectedIndex=i;}else el.value=el.defaultValue||"";});
-    var saved=lsGet("chongwu.state.v1",null);if(saved)FIELDS.forEach(function(id){if(saved[id]!=null&&$(id))$(id).value=saved[id];});
+    var saved=lsGet("chongwu.state.v1",null);if(saved)FIELDS.forEach(function(id){if(saved[id]!=null&&$(id)){if(window.__petApplyValue)window.__petApplyValue(id,saved[id]);else $(id).value=saved[id];}});
     if($(FIELDS[0]))$(FIELDS[0]).dispatchEvent(new Event("input",{bubbles:true}));
     }finally{window.__authSwitching=false;}};
   document.addEventListener('test-auth-changed',function(e){if(e.detail&&e.detail.session===window.__authSessionVersion)window.__onAuthSwitch(e.detail.uid);});
@@ -824,9 +1336,15 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   function getState() { var s = {}; FIELDS.forEach(function (id) { s[id] = $(id).value; }); return s; }
   function applyState(s) {
     if (!s) return;
-    FIELDS.forEach(function (id) { if (s[id] != null) $(id).value = s[id]; });
+    FIELDS.forEach(function (id) { if (s[id] != null) { if (window.__petApplyValue) window.__petApplyValue(id, s[id]); else $(id).value = s[id]; } });
     lsSet("chongwu.state.v1", getState());
     window.__applyingRemote=true;try{$(FIELDS[0]).dispatchEvent(new Event("input", { bubbles: true }));}finally{window.__applyingRemote=false;}
+    if (window.CustomSelect && window.CustomSelect.refresh) window.CustomSelect.refresh();
+  }
+  /* v39：舊值「未培養」與「白」（皆顯示下品）等價，比對未儲存時不誤判。 */
+  function gradeEquiv(a, b) {
+    a = a == null ? "" : String(a); b = b == null ? "" : String(b);
+    return a === b || ((a === "未培養" && b === "白") || (a === "白" && b === "未培養"));
   }
   var presets = lsGet("chongwu.presets.v1", []);
   var deleted = lsGet("chongwu.deletedPresets.v1", []);
@@ -850,8 +1368,10 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   }
   function isDirty() {
     var cur = getState();
-    return FIELDS.some(function (id) { return String(cur[id] == null ? "" : cur[id]) !== String(baseline[id] == null ? "" : baseline[id]); });
+    return FIELDS.some(function (id) { return !gradeEquiv(cur[id], baseline[id]); });
   }
+  /* v39 清空設定：解除目前方案關聯、baseline 設為清空後狀態，不動方案列表。 */
+  window.__cwClearBaseline = function (state) { setBaseline(state, null); renderPresets(); };
   function activePreset() { return presets.filter(function (x) { return x.id === activePresetId; })[0] || null; }
   function persistPresets() {
     /* v13：與 setBaseline 共用同一交易快照，失敗還原全部相關鍵（含備份/目前方案/基準） */
@@ -942,7 +1462,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       var cur = getState();
       var match = presets.filter(function (p) {
         return p.state && FIELDS.filter(function(id){return id.indexOf("bag-")!==0||id==="bag-body"||id==="bag-di";}).every(function (id) {
-          return String(cur[id] == null ? "" : cur[id]) === String(p.state[id] == null ? "" : p.state[id]);
+          return gradeEquiv(cur[id], p.state[id]);
         });
       })[0];
       if (match) setBaseline(cur, match.id);
@@ -1188,5 +1708,6 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 
 
-<script src="../shared/problem-report.js?v=20261220j"></script></body>
+<script src="../shared/problem-report.js?v=20261221a"></script><script src="../shared/changelog.js?v=20261221a"></script>
+</body>
 </html>

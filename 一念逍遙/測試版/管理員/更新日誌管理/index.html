@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="data:,">
+<title>更新日誌管理（測試版）｜一念逍遙</title>
+<script>
+/* 舊刷怪分享連結（#s=…）自動轉到刷怪計算機新位置 */
+if (/^#s=/.test(location.hash)) {
+  location.replace("刷怪計算機/" + location.hash);
+}
+</script>
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#e9ebf5;--surface:#ffffff;--surface-2:#f2f3fa;
+  --ink:#1c1f38;--muted:#5d6285;--line:#aab0d4;
+  --accent:#3d4196;--gold:#9a7414;--bad:#b42318;
+  --shadow:0 1px 3px rgba(28,31,56,.08),0 8px 24px rgba(28,31,56,.06);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0c0f26;--surface:#171b3a;--surface-2:#1e2347;
+    --ink:#eceaf8;--muted:#a9acd2;--line:#565f9e;
+    --accent:#aab1ff;--gold:#e3c878;--bad:#ff9a8f;
+    --shadow:0 1px 3px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);
+  }
+}
+:root[data-theme="dark"]{color-scheme:dark;
+  --bg:#0c0f26;--surface:#171b3a;--surface-2:#1e2347;
+  --ink:#eceaf8;--muted:#a9acd2;--line:#565f9e;
+  --accent:#aab1ff;--gold:#e3c878;--bad:#ff9a8f;
+  --shadow:0 1px 3px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);
+}
+:root[data-theme="light"]{color-scheme:light;
+  --bg:#e9ebf5;--surface:#ffffff;--surface-2:#f2f3fa;
+  --ink:#1c1f38;--muted:#5d6285;--line:#aab0d4;
+  --accent:#3d4196;--gold:#9a7414;--bad:#b42318;
+  --shadow:0 1px 3px rgba(28,31,56,.08),0 8px 24px rgba(28,31,56,.06);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:system-ui,-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
+}
+button{font:inherit;color:inherit}
+.wrap{max-width:920px;margin:0 auto;padding:0 14px 28px}
+.page-head{position:relative;padding:20px 2px 2px}
+.page-head h1{
+  font-family:"Songti TC","PMingLiU","Noto Serif TC",serif;
+  font-size:1.7rem;font-weight:900;letter-spacing:.04em;margin:0;
+}
+.page-head p{color:var(--muted);font-size:.88rem;margin:4px 0 0;line-height:1.55}
+.btn-theme{position:absolute;top:16px;right:2px;border:1px solid var(--line);background:var(--surface);border-radius:999px;width:44px;height:44px;font-size:1.25rem;cursor:pointer;line-height:1}
+.list{display:grid;grid-template-columns:1fr;gap:12px;margin-top:16px}
+@media (min-width:720px){.list{grid-template-columns:repeat(2,1fr)}}
+.tool{
+  display:block;background:var(--surface);border:1px solid var(--line);border-radius:16px;
+  box-shadow:var(--shadow);padding:18px;text-decoration:none;color:inherit;
+}
+.tool:active{background:var(--surface-2)}
+.tool h2{font-family:"Songti TC","PMingLiU","Noto Serif TC",serif;font-size:1.25rem;font-weight:900;margin:0 0 6px;letter-spacing:.02em}
+.tool p{color:var(--muted);font-size:.88rem;line-height:1.6;margin:0}
+.tool .go{color:var(--accent);font-weight:700;font-size:.88rem;margin-top:10px}
+
+/* 全站左側欄 */
+@media (max-width:899px){.page-head{padding-left:56px}}
+@media (min-width:900px){
+  body{padding-left:220px}
+  .bottombar{left:220px}
+}
+
+/* 公告欄 */
+:root{--warn:#9a7414;--warn-soft:#f6ecd2}
+@media (prefers-color-scheme:dark){:root{--warn:#e3c878;--warn-soft:#2c2a18}}
+:root[data-theme="dark"]{--warn:#e3c878;--warn-soft:#2c2a18}
+:root[data-theme="light"]{--warn:#9a7414;--warn-soft:#f6ecd2}
+.announce-edit textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--ink);padding:9px 10px;font-size:1rem;font-family:inherit;min-height:64px}
+.announce-edit .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.announce-edit button{border:1px solid var(--line);background:var(--surface-2);color:var(--accent);border-radius:10px;font-weight:700;font-size:.9rem;cursor:pointer;padding:8px 14px;min-height:2.5rem}
+.announce-edit .notice{color:var(--muted);font-size:.85rem;margin:8px 0 0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px;margin-top:14px}
+.card h2{font-family:"Songti TC","PMingLiU","Noto Serif TC",serif;font-size:1.12rem;font-weight:900;margin:0 0 10px}
+.card[hidden]{display:none}
+
+@media (min-width:900px){
+}
+@media (min-width:600px) and (max-width:899px){body{padding-left:72px}}
+@media (min-width:900px){.wrap{max-width:880px;padding:0 28px 28px}}
+
+@media (max-width:719px){
+  
+}
+
+@media (max-width:899px){
+}
+
+@media (max-width:719px){
+  header h1{font-size:1.5rem;padding-right:110px}
+}
+
+
+@media (max-width:719px){
+  header h1{white-space:nowrap}
+}
+
+@import url('https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=LXGW+WenKai+TC&display=swap');
+:root{--bg:#0a1024;--surface:rgba(18,24,52,.82);--surface-2:rgba(28,36,72,.78);--ink:#f0ead6;--muted:#a9b4d4;--line:#4a5a94;--accent:#d9b45b;--accent-ink:#241a05;--gold:#e3c878;--gold-soft:#2c2a18;--input-bg:rgba(10,16,38,.85)}
+:root[data-theme="light"]{--bg:#dfe7f2;--surface:rgba(255,255,255,.86);--surface-2:rgba(238,243,250,.85);--ink:#1c2440;--muted:#55618a;--line:#9aa8cc;--accent:#8a6a1c;--accent-ink:#ffffff;--gold:#9a7414;--gold-soft:#f6ecd2;--input-bg:rgba(255,255,255,.92)}
+body{background:radial-gradient(1200px 600px at 80% -10%,rgba(217,180,91,.20),transparent 60%),radial-gradient(900px 500px at 10% 110%,rgba(64,160,150,.18),transparent 60%),linear-gradient(180deg,#0a1024,#101a3e 55%,#0a1024);background-attachment:fixed}
+:root[data-theme="light"] body{background:radial-gradient(1200px 600px at 80% -10%,rgba(217,180,91,.25),transparent 60%),linear-gradient(180deg,#e8eef7,#d5e0ef)}
+.card,.preset-row,.tool-card{backdrop-filter:blur(6px)}
+
+h2{font-family:"Ma Shan Zheng","Songti TC","PMingLiU",serif;letter-spacing:.05em}
+a{color:var(--accent)}
+
+@media (max-width:719px){
+  header h1{font-size:1.35rem;padding-right:118px}
+}
+
+@media (max-width:719px){
+  header h1{font-size:1.15rem;padding-right:126px}
+}
+
+@media (max-width:719px){
+  header h1{font-size:1.05rem;padding-right:150px}
+}
+
+body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;background-size:cover;background-position:center;background-attachment:fixed}
+:root[data-theme="light"] body{background-image:linear-gradient(rgba(232,238,247,.82),rgba(213,224,239,.88)),none;background-size:cover;background-position:center;background-attachment:fixed}
+
+@media (max-width:899px){
+  header{position:relative}
+  header h1{font-size:clamp(1.05rem,6.2vw,1.6rem);padding-right:0;max-width:calc(100% - 150px);white-space:normal;line-height:1.25}
+}
+
+@media (max-width:899px){
+}
+
+@media (max-width:899px){
+}
+
+[hidden]{display:none!important}
+
+@media (max-width:899px){
+  header h1{font-size:clamp(.95rem,5.4vw,1.5rem);white-space:nowrap;max-width:calc(100% - 86px)}
+}
+
+@media (max-width:899px){
+  .page-head{padding-left:0;padding-top:58px}
+}
+
+@media (max-width:899px){
+  .page-head{padding-left:56px;padding-top:0}
+}
+
+@media (max-width:899px){
+  .page-head{padding-left:56px;padding-top:0;min-height:44px;display:flex;flex-direction:column;justify-content:center}
+  header h1{line-height:44px}
+}
+
+@media (max-width:899px){
+  .page-head .sub,.page-head p{padding-right:150px}
+}
+
+
+
+/* sync status icon */
+</style>
+<style>
+.cl-form label{display:block;font-weight:700;margin:12px 0 6px}
+.cl-form input[type=text],.cl-form select{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--input-bg,var(--surface-2));color:var(--ink);padding:9px 10px;font:inherit;min-height:2.5rem}
+.cl-item-row{display:grid;grid-template-columns:110px 1fr auto;gap:8px;margin-top:8px}
+@media (max-width:599px){.cl-item-row{grid-template-columns:96px 1fr auto}}
+.cl-row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center}
+.cl-row button,.cl-list button{border:1px solid var(--line);background:var(--surface-2);color:var(--accent);border-radius:10px;font-weight:700;cursor:pointer;padding:8px 14px;min-height:2.5rem;font:inherit}
+.cl-row button.danger,.cl-list button.danger{color:var(--bad)}
+.cl-row button:disabled{opacity:.55;cursor:not-allowed}
+.cl-notice{color:var(--muted);font-size:.88rem;line-height:1.6;margin:10px 0 0;white-space:pre-wrap}
+.cl-notice.error{color:var(--bad)}
+.cl-list .row{border-top:1px solid var(--line);padding:12px 0}
+.cl-list .row:first-child{border-top:none}
+.cl-list .meta{color:var(--muted);font-size:.85rem;line-height:1.55}
+.cl-check{display:flex;gap:8px;align-items:center;font-weight:700;margin-top:12px}
+.cl-check input{width:20px;height:20px}
+#cl-preview{border:1px dashed var(--line);border-radius:12px;padding:6px 14px;margin-top:12px}
+</style>
+<link rel="stylesheet" href="../../shared/common.css?v=20261221a">
+<script src="../../shared/theme-init.js?v=20261221a"></script>
+<link rel="stylesheet" href="../../bg.css?v=20261221a"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
+(function(){
+  var uid='guest'; try{uid=localStorage.getItem('test:currentUid')||'guest';}catch(e){}
+  window.__authUid=uid; window.__authSessionVersion=0;
+  var PRIV=/^(shuaguai\.(autosave|presets|deviceId|updatedAt|activePresetId|baselineState|deletedPresets|presetsBackup|presetOpen|authEmail|menuOrder)|wanyaoguo\.|xinghen\.|chongwu\.)/;
+  function key(k){return PRIV.test(k)?'test:'+uid+':'+k:'test:'+k;}
+  window.__saveError=function(msg){try{console.error(msg);}catch(e){}
+    try{var d=document.getElementById('save-error-tip');if(!d){d=document.createElement('div');d.id='save-error-tip';d.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9999;background:#5a1f1f;color:#fff;padding:8px 12px;border-radius:8px;font-size:.85rem;max-width:80vw';document.body.appendChild(d);}
+    d.textContent=msg;d.hidden=false;clearTimeout(d._t);d._t=setTimeout(function(){d.hidden=true;},5000);}catch(e){}};
+  var __syncState='hidden',__syncText='',__syncLast=0,__syncTipTimer=0,__syncManual=false;
+  function __syncLoggedIn(){try{var st=document.getElementById('auth-status'),auth=document.querySelector('.head-auth'),out=auth?auth.querySelector('[id$="-logout"]'):null;return !!((window.__authUid&&window.__authUid!=='guest')||(st&&/@/.test(st.textContent||''))||(out&&!out.hidden));}catch(e){return false;}}
+  /* v09 同步時間隔離：測試版專屬命名空間，依計算機+UID 分開保存。
+     首頁/管理員用 home，不讀計算機的紀錄，避免誤導為全部已同步。 */
+  function __syncCalcId(){var p=decodeURIComponent(location.pathname);
+    if(p.indexOf('刷怪計算機')>=0)return 'shuaguai';
+    if(p.indexOf('萬妖果計算機')>=0)return 'wanyaoguo';
+    if(p.indexOf('星痕計算機')>=0)return 'xinghen';
+    if(p.indexOf('寵物計算機')>=0)return 'chongwu';
+    return 'home';}
+  function __syncKey(uid){return 'test:shuaguai.lastSyncAt.'+__syncCalcId()+'.'+(uid||'guest');}
+  function __syncLabel(){return {syncing:'同步中',synced:'已同步',failed:'同步失敗',offline:'離線使用',unknown:'尚無同步紀錄'}[__syncState]||'同步狀態';}
+  function __syncSvg(){var cloud='<path d="M7 18h9.5a4 4 0 0 0 .7-7.9A6 6 0 0 0 5.8 8.7 4.6 4.6 0 0 0 7 18Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',mark='';
+    if(__syncState==='syncing')mark='<g class="sync-spin" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15.8 10.2A4.2 4.2 0 0 0 8.7 8.5"/><path d="M8.4 5.8v3h3"/><path d="M8.2 13.8a4.2 4.2 0 0 0 7.1 1.7"/><path d="M15.6 18.2v-3h-3"/></g>';
+    else if(__syncState==='synced')mark='<path d="m8.7 12.4 2.2 2.2 4.6-4.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>';
+    else if(__syncState==='failed')mark='<path class="sync-fail-mark" d="M12 8.4v5" fill="none" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="16.2" r="1.15" fill="#e5484d"/>';
+    else if(__syncState==='offline')mark='<path class="sync-offline-mark" d="m5 5 14 14" fill="none" stroke-width="1.9" stroke-linecap="round"/>';
+    return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+cloud+mark+'</svg>';}
+  function __syncTimeText(){if(!__syncLast)return '';var d=new Date(__syncLast),now=new Date(),hh=('0'+d.getHours()).slice(-2),mm=('0'+d.getMinutes()).slice(-2);
+    if(d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth()&&d.getDate()===now.getDate())return '今天 '+hh+':'+mm;
+    return (d.getMonth()+1)+'/'+d.getDate()+' '+hh+':'+mm;}
+  function __syncDetail(){
+    if(__syncState==='synced')return __syncLast?('已同步\n'+__syncTimeText()):'尚無同步紀錄';
+    if(__syncState==='unknown')return '尚無同步紀錄';
+    var detail=__syncText.replace(/（[^）]*@[^）]*）/g,'');
+    var lines=[__syncLabel()];if(detail&&detail!==__syncLabel()&&!/同步中/.test(detail)){if(detail.indexOf(__syncLabel())===0)lines=[detail];else lines.push(detail);}
+    else if(__syncLast)lines.push(__syncTimeText());
+    return lines.join('\n');}
+  function __ensureSyncIcon(){try{var wrap=document.getElementById('sync-status-wrap');if(wrap)return wrap;
+    var auth=document.querySelector('.head-auth'),st=document.getElementById('auth-status');if(!auth)return null;
+    wrap=document.createElement('span');wrap.id='sync-status-wrap';wrap.className='sync-icon-wrap';wrap.hidden=true;
+    var btn=document.createElement('button');btn.type='button';btn.id='sync-status';btn.className='sync-icon-btn';
+    var pop=document.createElement('span');pop.id='sync-popover';pop.className='sync-popover';pop.hidden=true;pop.setAttribute('role','status');
+    btn.addEventListener('click',function(e){e.stopPropagation();clearTimeout(__syncTipTimer);__syncManual=!__syncManual;pop.hidden=!__syncManual;if(__syncManual){pop.textContent=__syncDetail();__syncTipTimer=setTimeout(function(){__syncManual=false;pop.hidden=true;},3000);}});
+    document.addEventListener('click',function(){if(__syncManual){__syncManual=false;pop.hidden=true;clearTimeout(__syncTipTimer);}});
+    wrap.appendChild(btn);wrap.appendChild(pop);
+    if(st&&st.parentNode===auth)auth.insertBefore(wrap,st.nextSibling);else auth.insertBefore(wrap,auth.firstChild);
+    return wrap;}catch(e){return null;}}
+  function __renderSyncIcon(){var wrap=__ensureSyncIcon();if(!wrap)return;var btn=document.getElementById('sync-status'),pop=document.getElementById('sync-popover');
+    if(__syncState==='hidden'||!__syncLoggedIn()){wrap.hidden=true;if(pop)pop.hidden=true;__syncManual=false;return;}
+    wrap.hidden=false;btn.dataset.state=__syncState;btn.innerHTML=__syncSvg();btn.title=__syncLabel();btn.setAttribute('aria-label',__syncLabel()+'，點擊查看同步狀態');
+    if(pop&&!pop.hidden)pop.textContent=__syncDetail();}
+  function __showSyncTip(){var wrap=__ensureSyncIcon();if(!wrap)return;var pop=document.getElementById('sync-popover');if(!pop)return;
+    __syncManual=false;pop.textContent=__syncDetail();pop.hidden=false;clearTimeout(__syncTipTimer);
+    __syncTipTimer=setTimeout(function(){if(!__syncManual)pop.hidden=true;},3000);}
+  window.__syncStatus=function(t,state,uid){try{if(uid&&uid!==window.__authUid)return;var old=document.querySelector('body > #sync-status');if(old)old.remove();
+    var text=String(t||'').trim();if(!text)return;var prev=__syncState,prevText=__syncText,next='syncing';
+    if(/未登入/.test(text))next='hidden';
+    else if(/離線使用中|目前離線|網路中斷|尚未同步/.test(text))next='offline';
+    else if(/失敗|異常|錯誤|權限|無法|被擋|請檢查網路/.test(text))next='failed';
+    else if(/離線/.test(text))next='offline';
+    else if(/已同步|同步完成/.test(text))next='synced';
+    else if(/同步中|登入中|載入|偵測到其他裝置|轉址登入/.test(text))next='syncing';
+    else if(!__syncLoggedIn())next='hidden';
+    if(state)next=state;
+    __syncState=next;__syncText=text;
+    if(next==='synced'){__syncLast=Date.now();try{localStorage.setItem(__syncKey(window.__authUid),String(__syncLast));}catch(e){}}
+    __renderSyncIcon();
+    if(next==='failed'&&(prev!=='failed'||prevText!==text))__showSyncTip();
+    else if(next!=='failed'&&!__syncManual){var pop=document.getElementById('sync-popover');if(pop)pop.hidden=true;clearTimeout(__syncTipTimer);}
+  }catch(e){}};
+  function __syncAwaiting(){return !/管理員/.test(decodeURIComponent(location.pathname));}
+  function __initSyncIcon(){try{__ensureSyncIcon();
+    try{__syncLast=Number(localStorage.getItem(__syncKey(window.__authUid)))||0;}catch(e){}
+    if(__syncState==='hidden'&&__syncLoggedIn()){__syncState=__syncAwaiting()?'syncing':(__syncLast?'synced':'unknown');__syncText=__syncState==='syncing'?'同步中…':(__syncState==='synced'?'已同步':'尚無同步紀錄');}
+    var st=document.getElementById('auth-status'),auth=document.querySelector('.head-auth'),out=auth?auth.querySelector('[id$="-logout"]'):null;
+    function authChanged(){if(!__syncLoggedIn()){__syncState='hidden';__syncText='';}
+      else if(__syncState==='hidden'){try{__syncLast=Number(localStorage.getItem(__syncKey(window.__authUid)))||0;}catch(e){}__syncState=__syncAwaiting()?'syncing':(__syncLast?'synced':'unknown');__syncText=__syncState==='syncing'?'同步中…':(__syncState==='synced'?'已同步':'尚無同步紀錄');}
+      __renderSyncIcon();}
+    if(window.MutationObserver){var mo=new MutationObserver(authChanged);if(st)mo.observe(st,{childList:true,characterData:true,subtree:true});if(out)mo.observe(out,{attributes:true,attributeFilter:['hidden']});}
+    document.addEventListener('test-auth-changed',function(e){var next=e&&e.detail?e.detail.uid:'guest';
+      if(!next||next==='guest'){__syncState='hidden';__syncText='';__syncLast=0;}
+      else{try{__syncLast=Number(localStorage.getItem(__syncKey(next)))||0;}catch(err){__syncLast=0;}
+        __syncState=__syncAwaiting()?'syncing':(__syncLast?'synced':'unknown');__syncText=__syncState==='syncing'?'同步中…':(__syncState==='synced'?'已同步':'尚無同步紀錄');}
+      setTimeout(__renderSyncIcon,0);});
+    __renderSyncIcon();}catch(e){}}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',__initSyncIcon);else __initSyncIcon();
+  window.__store={
+    getItem:function(k){try{return localStorage.getItem(key(k));}catch(e){return null;}},
+    setItem:function(k,v){try{localStorage.setItem(key(k),v);}catch(e){window.__saveError('本機儲存失敗，資料可能未保存');throw e;}},
+    removeItem:function(k){try{localStorage.removeItem(key(k));}catch(e){}}
+  };
+  function watchAuth(){
+    if(!window.firebase||!firebase.apps||!firebase.apps.length){setTimeout(watchAuth,500);return;}
+    firebase.auth().onAuthStateChanged(function(user){
+      var next=user?user.uid:'guest';
+      if(next!==uid){uid=next;window.__authUid=next;window.__authSessionVersion++;
+        try{localStorage.setItem('test:currentUid',next);}catch(e){}
+        if(window.__clearWriteTimer)window.__clearWriteTimer();
+        document.dispatchEvent(new CustomEvent('test-auth-changed',{detail:{uid:next,session:window.__authSessionVersion}}));
+        if(window.__onAuthSwitch)window.__onAuthSwitch(next);
+      }
+    });
+  }
+  watchAuth();
+  document.addEventListener('change',function(e){
+    var t=e.target;if(!t||t.type!=='number'||t.value==='')return;
+    var v=Number(t.value);if(!isFinite(v)){t.value='';return;}
+    if(t.min!==''&&v<Number(t.min))v=Number(t.min);
+    if(t.max!==''&&v>Number(t.max))v=Number(t.max);
+    if(t.step==='1')v=Math.floor(v);
+    if(String(v)!==t.value){t.value=v;t.dispatchEvent(new Event('input',{bubbles:true}));}
+  },true);
+})();
+</script>
+</head>
+<body>
+<button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
+<div class="side-backdrop" id="side-backdrop"></div>
+<nav class="sidebar" id="sidebar"><div class="brand">一念逍遙 <span class="test-badge">測試版</span></div><a href="../../">目錄</a><a href="../../刷怪計算機/" class="sub" data-order-id="shuaguai">刷怪計算機</a><a href="../../萬妖果計算機/" class="sub" data-order-id="wanyaoguo">萬妖果計算機</a><a href="../../星痕計算機/" class="sub" data-order-id="xinghen">星痕計算機</a><a href="../../寵物計算機/" class="sub" data-order-id="chongwu">寵物計算機</a><div class="side-sep" aria-hidden="true"></div><a href="../../../" class="sub return-formal" target="_blank" rel="noopener">返回正式版 ↗</a><a href="../" class="admin-only" hidden>管理員</a><a href="../公告設定/" class="sub admin-only" data-order-id="announcement" hidden>公告設定</a><a href="../接收的回饋/" class="sub admin-only" data-order-id="feedback" hidden>問題回報管理</a><a href="" class="sub active admin-only" data-order-id="changelog-admin" hidden>更新日誌管理</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
+<script src="../../shared/menu-order.js?v=20261221a"></script>
+
+<div class="wrap">
+  <header class="page-head">
+    <h1>更新日誌管理</h1>
+    <p>測試版環境：操作集合 changelog-test／changelog-test-drafts／public/changelog-test-meta，與正式版完全隔離。草稿僅管理員可見；發布後使用者進站依彈窗設定顯示。</p>
+    <div class="head-auth"><span id="auth-status">未登入</span><button type="button" id="btn-side-login">使用 Google 登入</button><button type="button" id="btn-side-logout" hidden>登出</button></div>
+  </header>
+  <div class="announce" id="announce" hidden>
+    <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
+    <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
+  </div><script src="../../shared/announcement.js?v=20261221a"></script>
+
+  <section class="card" id="admin-gate">
+    <h2>僅管理員</h2>
+    <p class="cl-notice">請以管理員帳號登入後再操作更新日誌。</p>
+  </section>
+
+  <div id="admin-main" hidden>
+    <section class="card cl-form">
+      <h2 id="cl-editor-title">新增更新日誌</h2>
+      <label for="cl-version">版本（例：v39，發布後不可改）</label>
+      <input type="text" id="cl-version" maxlength="20" placeholder="v39">
+      <label for="cl-title">標題</label>
+      <input type="text" id="cl-title" maxlength="100" placeholder="本次更新重點">
+      <label>更新項目（1–20 項）</label>
+      <div id="cl-items"></div>
+      <div class="cl-row"><button type="button" id="cl-add-item">＋ 新增項目</button></div>
+      <label class="cl-check"><input type="checkbox" id="cl-popup"> 發布時啟用進站彈窗</label>
+      <label class="cl-check"><input type="checkbox" id="cl-delete-draft-after" checked> 由草稿發布後刪除該草稿</label>
+      <div id="cl-preview" hidden></div>
+      <div class="cl-row">
+        <button type="button" id="cl-preview-btn">預覽</button>
+        <button type="button" id="cl-save-draft">儲存草稿</button>
+        <button type="button" id="cl-publish">發布</button>
+        <button type="button" id="cl-reset">清空表單</button>
+      </div>
+      <p class="cl-notice" id="cl-notice" role="status" hidden></p>
+    </section>
+
+    <section class="card">
+      <h2>草稿（僅管理員）</h2>
+      <div class="cl-list" id="cl-drafts"><p class="cl-notice">載入中…</p></div>
+    </section>
+
+    <section class="card">
+      <h2>已發布</h2>
+      <p class="cl-notice" id="cl-meta-info"></p>
+      <div class="cl-list" id="cl-entries"><p class="cl-notice">載入中…</p></div>
+      <div class="cl-row"><button type="button" id="cl-entries-more" hidden>載入更多</button></div>
+      <div class="cl-row"><button type="button" id="cl-bump">強制快取失效（revision +1）</button></div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var themeBtn = document.getElementById("btn-theme");
+  function currentTheme() {
+    var t = document.documentElement.getAttribute("data-theme");
+    if (t) return t;
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  function paintThemeBtn() { themeBtn.textContent = currentTheme() === "dark" ? "☀️" : "🌙"; }
+  paintThemeBtn();
+  themeBtn.addEventListener("click", function () {
+    var next = currentTheme() === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try { __store.setItem("shuaguai.theme.v1", next); } catch (e) {}
+    paintThemeBtn();
+  });
+})();
+</script>
+
+<script src="../../shared/version.js?v=20261221a"></script><script src="../../shared/sidebar.js?v=20261221a"></script>
+<script src="../../shared/changelog.js?v=20261221a"></script>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+<script>
+(function () {
+  "use strict";
+  if (!window.firebase) return;
+  try { firebase.initializeApp({
+      apiKey: "AIzaSyBH_RFNgPqGr-r9KhO560aUnVIHevbd71M",
+      authDomain: "yinian-765f5.firebaseapp.com",
+      projectId: "yinian-765f5",
+      storageBucket: "yinian-765f5.firebasestorage.app",
+      messagingSenderId: "266394189917",
+      appId: "1:266394189917:web:0436170325e2030c7c4db4"
+    }); } catch (e) { return; }
+  var auth = firebase.auth();
+  auth.getRedirectResult().catch(function () {});
+  auth.onAuthStateChanged(function (user) {
+    try { if (user) __store.setItem("shuaguai.authEmail.v1", user.email); else __store.removeItem("shuaguai.authEmail.v1"); } catch (e) {}
+    document.getElementById("auth-status").textContent = user ? user.email : "未登入";
+    document.getElementById("btn-side-login").hidden = !!user;
+    document.getElementById("btn-side-logout").hidden = !user;
+    var uid = user ? user.uid : null;
+    if (lastAuthUid !== undefined && uid !== lastAuthUid) clearAdminDisplay();
+    lastAuthUid = uid;
+    if (user && user.email === "jerry10655156@gmail.com") refreshAll();
+  });
+  document.getElementById("btn-side-logout").addEventListener("click", function () {
+    try { __store.removeItem("shuaguai.authEmail.v1"); } catch (e) {}
+    auth.signOut().finally(function () { location.reload(); });
+    setTimeout(function () { location.reload(); }, 800);
+  });
+  document.getElementById("btn-side-login").addEventListener("click", function () {
+    var provider = new firebase.auth.GoogleAuthProvider();
+    auth.signInWithPopup(provider).catch(function () { auth.signInWithRedirect(provider); });
+  });
+
+  /* ===== 更新日誌管理（交易/驗證在 shared/changelog.js） ===== */
+  var editingSeq = null;   /* 非 null：編輯已發布條目（version 鎖定） */
+  var editingDraftId = null;
+  var lastAuthUid;         /* undefined：尚未收到 auth 狀態 */
+  var refreshGen = 0;      /* refreshAll 世代：切換帳號/新刷新使舊回應失效 */
+  var entriesCursor = null;
+  var entriesTarget = Changelog.CONFIG.pageSize; /* 已載入深度（筆數），刷新保留 */
+  var entriesLoading = false;
+  /* 切換帳號不帶舊草稿/管理員內容：清表單、草稿與已發布清單、meta 與分頁狀態 */
+  function clearAdminDisplay() {
+    refreshGen++;
+    entriesCursor = null;
+    entriesTarget = Changelog.CONFIG.pageSize;
+    resetForm();
+    showNotice("");
+    document.getElementById("cl-drafts").textContent = "";
+    document.getElementById("cl-entries").textContent = "";
+    document.getElementById("cl-meta-info").textContent = "";
+    document.getElementById("cl-entries-more").hidden = true;
+  }
+  var notice = document.getElementById("cl-notice");
+  function showNotice(text, isError) {
+    notice.textContent = text;
+    notice.className = "cl-notice" + (isError ? " error" : "");
+    notice.hidden = !text;
+  }
+  function itemRow(category, text) {
+    var row = document.createElement("div");
+    row.className = "cl-item-row";
+    var sel = document.createElement("select");
+    sel.setAttribute("aria-label", "分類");
+    Changelog.CATEGORIES.forEach(function (c) {
+      var o = document.createElement("option"); o.value = c; o.textContent = c; sel.appendChild(o);
+    });
+    sel.value = Changelog.CATEGORIES.indexOf(category) >= 0 ? category : "新增";
+    var input = document.createElement("input");
+    input.type = "text"; input.maxLength = 200; input.placeholder = "更新內容（勿貼回報原文）";
+    input.setAttribute("aria-label", "更新內容");
+    input.value = text || "";
+    var del = document.createElement("button");
+    del.type = "button"; del.textContent = "移除";
+    del.addEventListener("click", function () { row.remove(); });
+    row.appendChild(sel); row.appendChild(input); row.appendChild(del);
+    return row;
+  }
+  function collect() {
+    var items = [];
+    document.querySelectorAll("#cl-items .cl-item-row").forEach(function (row) {
+      var text = row.querySelector("input").value.trim();
+      if (text) items.push({ category: row.querySelector("select").value, text: text });
+    });
+    return {
+      version: document.getElementById("cl-version").value.trim(),
+      title: document.getElementById("cl-title").value.trim(),
+      items: items,
+      popup: document.getElementById("cl-popup").checked
+    };
+  }
+  function fillForm(data, title) {
+    document.getElementById("cl-editor-title").textContent = title;
+    var ver = document.getElementById("cl-version");
+    ver.value = data.version || "";
+    ver.disabled = editingSeq !== null;
+    document.getElementById("cl-title").value = data.title || "";
+    document.getElementById("cl-popup").checked = !!data.popup;
+    var box = document.getElementById("cl-items");
+    box.textContent = "";
+    (data.items && data.items.length ? data.items : [{ category: "新增", text: "" }])
+      .forEach(function (it) { box.appendChild(itemRow(it.category, it.text)); });
+    document.getElementById("cl-preview").hidden = true;
+    document.getElementById("cl-publish").textContent = editingSeq !== null ? "儲存編輯" : "發布";
+    document.getElementById("cl-save-draft").hidden = editingSeq !== null;
+  }
+  function resetForm() {
+    editingSeq = null; editingDraftId = null;
+    fillForm({ version: "", title: "", items: [], popup: false }, "新增更新日誌");
+  }
+  document.getElementById("cl-add-item").addEventListener("click", function () {
+    var box = document.getElementById("cl-items");
+    if (box.children.length >= Changelog.LIMITS.items) { showNotice("最多 " + Changelog.LIMITS.items + " 項。", true); return; }
+    box.appendChild(itemRow("新增", ""));
+  });
+  document.getElementById("cl-reset").addEventListener("click", function () { resetForm(); showNotice(""); });
+  document.getElementById("cl-preview-btn").addEventListener("click", function () {
+    var data = collect();
+    var v = Changelog.validateInput(data, { draft: editingSeq === null && !data.version });
+    var box = document.getElementById("cl-preview");
+    box.textContent = ""; box.hidden = false;
+    Changelog.renderEntry(box, data);
+    showNotice(v.ok ? "預覽如上（尚未儲存）。" : "尚未符合發布條件：" + v.errors.join("；"), !v.ok);
+  });
+  function busy(btn, fn) {
+    btn.disabled = true;
+    return fn().catch(function (e) {
+      showNotice("操作失敗：" + ((e && e.message) || (e && e.code) || "未知錯誤") +
+        "（離線時交易無法執行，請連線後再試）", true);
+    }).then(function () { btn.disabled = false; });
+  }
+  document.getElementById("cl-save-draft").addEventListener("click", function () {
+    var btn = this;
+    busy(btn, function () {
+      return Changelog.admin.saveDraft(editingDraftId, collect()).then(function (id) {
+        editingDraftId = id;
+        showNotice("草稿已儲存（僅管理員可見）。");
+        return refreshAll();
+      });
+    });
+  });
+  document.getElementById("cl-publish").addEventListener("click", function () {
+    var btn = this, data = collect();
+    var v = Changelog.validateInput(data);
+    if (!v.ok) { showNotice("無法發布：" + v.errors.join("；"), true); return; }
+    if (editingSeq === null && btn.textContent !== "確認發布") {
+      btn.textContent = "確認發布";
+      showNotice("即將發布至測試版（" + data.version + (data.popup ? "，啟用進站彈窗" : "，不彈窗、僅紅點") + "），再按一次確認。");
+      setTimeout(function () { if (btn.textContent === "確認發布") btn.textContent = "發布"; }, 5000);
+      return;
+    }
+    btn.textContent = editingSeq !== null ? "儲存編輯" : "發布";
+    busy(btn, function () {
+      if (editingSeq !== null) {
+        return Changelog.admin.edit(editingSeq, data).then(function () {
+          showNotice("編輯已儲存（seq " + editingSeq + "）。");
+          resetForm();
+          return refreshAll();
+        });
+      }
+      return Changelog.admin.publish(data).then(function (seq) {
+        var done = function () {
+          showNotice("已發布 seq " + seq + "（" + data.version + "）。");
+          resetForm();
+          return refreshAll();
+        };
+        if (editingDraftId && document.getElementById("cl-delete-draft-after").checked) {
+          return Changelog.admin.deleteDraft(editingDraftId).then(done, done);
+        }
+        return done();
+      });
+    });
+  });
+  document.getElementById("cl-bump").addEventListener("click", function () {
+    var btn = this;
+    busy(btn, function () {
+      return Changelog.admin.bumpRevision().then(function (rev) {
+        showNotice("快取失效已觸發（revision " + rev + "），各裝置下次進站/焦點重抓，不重複彈窗。");
+        return refreshAll();
+      });
+    });
+  });
+
+  function listRow(titleText, metaText, buttons) {
+    var row = document.createElement("div"); row.className = "row";
+    var h = document.createElement("div"); h.textContent = titleText; h.style.fontWeight = "700";
+    var m = document.createElement("div"); m.className = "meta"; m.textContent = metaText;
+    var actions = document.createElement("div"); actions.className = "cl-row";
+    buttons.forEach(function (b) { actions.appendChild(b); });
+    row.appendChild(h); row.appendChild(m); row.appendChild(actions);
+    return row;
+  }
+  function makeBtn(text, danger, fn) {
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = text;
+    if (danger) b.className = "danger";
+    b.addEventListener("click", function () { fn(b); });
+    return b;
+  }
+  function entryRow(en) {
+    return listRow(en.version + " " + en.title,
+      "seq " + en.seq + "・" + en.items.length + " 項・彈窗" + (en.popup ? "開啟" : "關閉"),
+      [makeBtn("編輯", false, function () {
+         editingSeq = en.seq; editingDraftId = null;
+         fillForm(en, "編輯已發布（seq " + en.seq + "）");
+         window.scrollTo({ top: 0, behavior: "smooth" });
+       }),
+       makeBtn(en.popup ? "關閉彈窗" : "開啟彈窗", false, function (b) {
+         busy(b, function () {
+           return Changelog.admin.edit(en.seq, {
+             version: en.version, title: en.title, items: en.items, popup: !en.popup
+           }).then(function () { showNotice("彈窗設定已更新（seq " + en.seq + "）。"); return refreshAll(); });
+         });
+       }),
+       makeBtn("刪除", true, function (b) {
+         if (b.textContent !== "確認刪除") { b.textContent = "確認刪除"; return; }
+         busy(b, function () {
+           return Changelog.admin.remove(en.seq).then(function (r) {
+             showNotice("已刪除 seq " + en.seq + "（" + r.action + "），序號不重用。");
+             if (editingSeq === en.seq) resetForm();
+             return refreshAll();
+           });
+         });
+       })]);
+  }
+  function renderEntries(entries) {
+    var box = document.getElementById("cl-entries");
+    box.textContent = "";
+    if (!entries.length) {
+      var p = document.createElement("p");
+      p.className = "cl-notice"; p.textContent = "目前尚無已發布紀錄。";
+      box.appendChild(p);
+    } else {
+      entries.forEach(function (en) { box.appendChild(entryRow(en)); });
+    }
+    document.getElementById("cl-entries-more").hidden = !entriesCursor;
+  }
+  /* 依 entriesTarget 深度以 cursor 逐頁抓取（>20 筆可管理全部）；
+     編輯/刪除/開關後 refreshAll 保留原深度重新抓取，不退回第一頁。 */
+  function fetchEntriesDepth(cursor, acc) {
+    return Changelog.admin.listEntries(cursor).then(function (res) {
+      var all = acc.concat(res.entries);
+      if (res.cursor && all.length < entriesTarget) return fetchEntriesDepth(res.cursor, all);
+      return { entries: all, cursor: res.cursor };
+    });
+  }
+  function refreshEntries(gen) {
+    entriesLoading = true;
+    return fetchEntriesDepth(null, []).then(function (res) {
+      if (gen !== refreshGen) return;
+      entriesCursor = res.cursor;
+      renderEntries(res.entries);
+    }).catch(function (e) {
+      if (gen !== refreshGen) return;
+      document.getElementById("cl-entries").textContent =
+        "已發布載入失敗（" + ((e && e.code) || "未知錯誤") + "）。";
+      document.getElementById("cl-entries-more").hidden = true;
+    }).then(function () { entriesLoading = false; });
+  }
+  document.getElementById("cl-entries-more").addEventListener("click", function () {
+    if (!entriesCursor || entriesLoading) return;
+    entriesTarget += Changelog.CONFIG.pageSize;
+    var btn = this;
+    btn.disabled = true;
+    refreshEntries(refreshGen).then(function () { btn.disabled = false; });
+  });
+  function refreshAll() {
+    var gen = ++refreshGen;
+    Changelog.admin.getMeta().then(function (meta) {
+      if (gen !== refreshGen) return;
+      document.getElementById("cl-meta-info").textContent = meta
+        ? "meta：maxSeq " + meta.maxSeq + "、latestSeq " + meta.latestSeq +
+          "（" + (meta.latestVersion || "無") + (meta.latestPopup ? "，彈窗開啟" : "，彈窗關閉") +
+          "）、revision " + meta.revision
+        : "meta 尚未建立，首次發布時自動建立。";
+    }).catch(function () {});
+    Changelog.admin.listDrafts().then(function (drafts) {
+      if (gen !== refreshGen) return;
+      var box = document.getElementById("cl-drafts");
+      box.textContent = "";
+      if (!drafts.length) { box.innerHTML = ""; var p = document.createElement("p"); p.className = "cl-notice"; p.textContent = "目前沒有草稿。"; box.appendChild(p); return; }
+      drafts.forEach(function (d) {
+        box.appendChild(listRow((d.version || "（未填版本）") + " " + (d.title || ""),
+          (d.items ? d.items.length : 0) + " 項・" + (d.popup ? "發布時彈窗" : "發布時不彈窗"),
+          [makeBtn("載入編輯", false, function () {
+             editingSeq = null; editingDraftId = d.id;
+             fillForm(d, "編輯草稿");
+             window.scrollTo({ top: 0, behavior: "smooth" });
+           }),
+           makeBtn("刪除草稿", true, function (b) {
+             if (b.textContent !== "確認刪除") { b.textContent = "確認刪除"; return; }
+             busy(b, function () {
+               return Changelog.admin.deleteDraft(d.id).then(function () {
+                 if (editingDraftId === d.id) resetForm();
+                 showNotice("草稿已刪除。");
+                 return refreshAll();
+               });
+             });
+           })]));
+      });
+    }).catch(function (e) {
+      if (gen !== refreshGen) return;
+      document.getElementById("cl-drafts").textContent = "草稿載入失敗（" + ((e && e.code) || "未知錯誤") + "）。";
+    });
+    return refreshEntries(gen);
+  }
+  resetForm();
+})();
+</script>
+
+<script src="../../shared/problem-report.js?v=20261221a"></script><script src="../../shared/custom-select.js?v=20261221a"></script>
+</body>
+</html>

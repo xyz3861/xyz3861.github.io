@@ -1,0 +1,878 @@
+/* v39 B-011 更新日誌（方案 B，測試版專用；正式版移植時改 CONFIG 集合名）。
+   資料：changelog-test/{seq}、changelog-test-drafts/{id}、
+         public/changelog-test-meta、users-test/{uid}.changelogReadSeq。
+   本機：訪客已讀 changelogRead:test、快取 changelogCache:test（皆與正式版分鍵）。
+   同步：進站 + 重新取得焦點（60 秒節流）讀 meta 1 文件，不常駐監聽（不用 onSnapshot）。
+   發布/編輯/刪除/開關：一律 Firestore 交易，條目與 meta 同交易、revision 恰 +1。
+   刪除：交易外伺服器預查 limit(2) + 交易內讀文件驗證（方案 25.1/25.5），
+         候選未知/消失拋 changelog-requery 中止重查，上限 5 次，不寫半套。
+   無 Firebase / 離線 / meta 未建立：優雅降級，不報錯阻斷頁面。
+   純邏輯與交易流程可由 Node require 直接離線測試（見 tests/changelog.test.js）。 */
+(function () {
+  "use strict";
+
+  var CONFIG = {
+    env: "test",
+    collection: "changelog-test",
+    draftsCollection: "changelog-test-drafts",
+    metaDoc: "changelog-test-meta", /* public/ 之下 */
+    usersCollection: "users-test",
+    readKey: "changelogRead:test",
+    cacheKey: "changelogCache:test",
+    focusThrottleMs: 60000,
+    pageSize: 20,
+    maxRequery: 5
+  };
+  var CATEGORIES = ["新增", "修正", "調整", "其他"];
+  var LIMITS = { version: 20, title: 100, items: 20, text: 200 };
+
+  /* ---------- 純邏輯 ---------- */
+  function charLen(s) { return Array.from(String(s)).length; }
+  function isInt(n) { return typeof n === "number" && isFinite(n) && Math.floor(n) === n; }
+  function validSeq(n) { return isInt(n) && n >= 0; }
+
+  /* 輸入驗證（與 Rules validChangelogEntry/Draft 對齊）。
+     opts.draft=true：version/title 可空、items 可 0 項；其餘上限相同。 */
+  function validateInput(input, opts) {
+    var draft = !!(opts && opts.draft);
+    var errors = [];
+    input = input || {};
+    var version = typeof input.version === "string" ? input.version.trim() : "";
+    var title = typeof input.title === "string" ? input.title.trim() : "";
+    if ((!draft && !version) || charLen(version) > LIMITS.version) errors.push("version 須為 1–" + LIMITS.version + " 字");
+    if ((!draft && !title) || charLen(title) > LIMITS.title) errors.push("title 須為 1–" + LIMITS.title + " 字");
+    var items = [];
+    if (!Array.isArray(input.items)) errors.push("items 須為陣列");
+    else {
+      if ((!draft && input.items.length < 1) || input.items.length > LIMITS.items) {
+        errors.push("items 須為 " + (draft ? "0" : "1") + "–" + LIMITS.items + " 項");
+      }
+      input.items.forEach(function (it, i) {
+        if (!it || typeof it !== "object" || Array.isArray(it)) { errors.push("items[" + i + "] 須為物件"); return; }
+        var keys = Object.keys(it);
+        if (keys.length !== 2 || keys.indexOf("category") < 0 || keys.indexOf("text") < 0) {
+          errors.push("items[" + i + "] 僅允許 category/text 兩欄"); return;
+        }
+        var text = typeof it.text === "string" ? it.text.trim() : "";
+        if (CATEGORIES.indexOf(it.category) < 0) errors.push("items[" + i + "].category 僅允許 " + CATEGORIES.join("/"));
+        if (!text || charLen(text) > LIMITS.text) errors.push("items[" + i + "].text 須為 1–" + LIMITS.text + " 字");
+        items.push({ category: it.category, text: text });
+      });
+    }
+    if (typeof input.popup !== "boolean") errors.push("popup 須為布林值");
+    return {
+      ok: errors.length === 0,
+      errors: errors,
+      value: { version: version, title: title, items: items, popup: input.popup === true }
+    };
+  }
+
+  function mergeReadSeq(a, b) {
+    var x = validSeq(a) ? a : 0, y = validSeq(b) ? b : 0;
+    return Math.max(x, y);
+  }
+
+  /* 紅點/彈窗判定（23.4）：hasRecord=false 為首次使用，只看最新版。 */
+  function decideUnread(meta, readSeq, hasRecord) {
+    if (!meta || !validSeq(meta.latestSeq) || meta.latestSeq === 0) {
+      return { unread: false, popup: false, firstUse: !hasRecord, advanceTo: null };
+    }
+    if (!hasRecord) {
+      if (meta.latestPopup) return { unread: true, popup: true, firstUse: true, advanceTo: null };
+      return { unread: false, popup: false, firstUse: true, advanceTo: meta.latestSeq };
+    }
+    var read = validSeq(readSeq) ? readSeq : 0;
+    var unread = meta.latestSeq > read;
+    return { unread: unread, popup: unread && meta.latestPopup === true, firstUse: false, advanceTo: null };
+  }
+
+  function shouldSync(lastAt, now, force) {
+    if (force) return true;
+    if (!lastAt) return true;
+    return now - lastAt >= CONFIG.focusThrottleMs;
+  }
+
+  /* 快取失效（23.5/25.2）：revision 不同即失效，含單獨 bump。 */
+  function cacheValid(cache, meta) {
+    return !!(cache && meta && isInt(cache.revision) && cache.revision === meta.revision);
+  }
+
+  /* 刪除預查分類（25.1）：seqsDesc 為伺服器預查 orderBy seq desc limit 2 的 seq 陣列。 */
+  function classifyPrecheck(seqsDesc, target) {
+    var seqs = Array.isArray(seqsDesc) ? seqsDesc.filter(function (n) { return isInt(n) && n >= 1; }) : [];
+    if (!seqs.length) return { kind: "requery", candidateSeq: null };
+    if (seqs[0] > target) return { kind: "non-latest", candidateSeq: null };
+    if (seqs[0] === target && seqs.length >= 2 && seqs[1] < target) {
+      return { kind: "latest-candidate", candidateSeq: seqs[1] };
+    }
+    if (seqs.length === 1 && seqs[0] === target) return { kind: "latest-only", candidateSeq: null };
+    return { kind: "requery", candidateSeq: null }; /* 首筆 < target 等異常：不得推定歸零 */
+  }
+
+  /* 刪除交易內判定（25.1 + 25.5）。candidate：undefined=預查未取（未知）、
+     null=預查恰一筆（無候選）、物件=候選文件資料、false=候選文件不存在。 */
+  function planDelete(input) {
+    var target = input.target, meta = input.meta, pre = input.precheck || { kind: "requery" };
+    if (!input.targetExists) return { action: "idempotent" };
+    if (!meta || !validSeq(meta.latestSeq) || !validSeq(meta.maxSeq)) return { action: "inconsistent" };
+    if (meta.latestSeq > target) {
+      return { action: "delete-non-latest", meta: {
+        maxSeq: meta.maxSeq, latestSeq: meta.latestSeq,
+        latestVersion: meta.latestVersion, latestPopup: meta.latestPopup } };
+    }
+    if (meta.latestSeq < target) return { action: "inconsistent" };
+    /* meta.latestSeq === target：刪最新 */
+    if (pre.kind === "non-latest") return { action: "requery" }; /* 25.5：候選未知，禁止歸零/刪非最新 */
+    if (pre.kind === "latest-only") {
+      return { action: "delete-latest-zero", meta: {
+        maxSeq: meta.maxSeq, latestSeq: 0, latestVersion: "", latestPopup: false } };
+    }
+    if (pre.kind === "latest-candidate") {
+      var c = input.candidate;
+      if (!c || !isInt(c.seq) || c.seq >= target) return { action: "requery" }; /* 候選同時被刪：禁止歸零 */
+      return { action: "delete-latest", meta: {
+        maxSeq: meta.maxSeq, latestSeq: c.seq,
+        latestVersion: c.version, latestPopup: c.popup === true } };
+    }
+    return { action: "requery" };
+  }
+
+  function planPublish(meta, value) {
+    var seq = (meta && validSeq(meta.maxSeq) ? meta.maxSeq : 0) + 1;
+    return {
+      seq: seq,
+      entry: { seq: seq, version: value.version, title: value.title, items: value.items, popup: value.popup },
+      meta: { maxSeq: seq, latestSeq: seq, latestVersion: value.version, latestPopup: value.popup }
+    };
+  }
+
+  /* 編輯已發布：seq/version/publishedAt 不可改（Rules 強制）；改版名須發布新版。 */
+  function planEdit(meta, entry, value) {
+    if (!entry || !isInt(entry.seq)) return { ok: false, errors: ["條目不存在"] };
+    if (value.version !== entry.version) return { ok: false, errors: ["version 發布後不可改，改版名請發布新版"] };
+    var isLatest = !!(meta && meta.latestSeq === entry.seq);
+    return {
+      ok: true, isLatest: isLatest,
+      entryUpdate: { title: value.title, items: value.items, popup: value.popup },
+      meta: isLatest
+        ? { maxSeq: meta.maxSeq, latestSeq: meta.latestSeq, latestVersion: entry.version, latestPopup: value.popup }
+        : { maxSeq: meta.maxSeq, latestSeq: meta.latestSeq, latestVersion: meta.latestVersion, latestPopup: meta.latestPopup }
+    };
+  }
+
+  /* 彈窗已讀綁定實際呈現條目 seq（第一次獨立驗收修正 1）：閱讀期間發布新版/
+     編輯/刪除/重同步改變 meta.latestSeq，關閉也只標彈窗當下顯示的那一版；
+     無綁定（null/0/非整數）不推進，紅點保留。 */
+  function resolvePopupReadSeq(popupSeq, meta) {
+    void meta; /* 刻意不看 meta.latestSeq，避免誤標未實際閱讀的新版 */
+    return isInt(popupSeq) && popupSeq >= 1 ? popupSeq : 0;
+  }
+
+  /* 帳號世代守衛（修正 2）：auth 變更遞增 generation，舊 token 一律失效，
+     延遲回應/舊帳號回寫以 isCurrent 丟棄，不帶入新帳號狀態。 */
+  function createSessionGuard() {
+    var generation = 0, uid = null;
+    function token() { return { generation: generation, uid: uid }; }
+    return {
+      begin: function (nextUid) { generation++; uid = nextUid || null; return token(); },
+      switchTo: function (nextUid) { generation++; uid = nextUid || null; return token(); },
+      isCurrent: function (tok) {
+        return !!tok && tok.generation === generation && tok.uid === uid;
+      },
+      current: token
+    };
+  }
+
+  function requeryError() {
+    var e = new Error("changelog-requery"); e.code = "changelog-requery"; return e;
+  }
+  function isRequery(e) { return !!(e && e.code === "changelog-requery"); }
+
+  /* ---------- Firestore 操作（compat 介面；db/deps 可注入供離線模擬） ---------- */
+  function refs(db) {
+    return {
+      col: db.collection(CONFIG.collection),
+      drafts: db.collection(CONFIG.draftsCollection),
+      meta: db.collection("public").doc(CONFIG.metaDoc),
+      users: db.collection(CONFIG.usersCollection)
+    };
+  }
+  function snapData(snap) { return snap && snap.exists ? snap.data() : null; }
+
+  function bootstrapMeta(db, deps) {
+    var r = refs(db);
+    return db.runTransaction(function (tx) {
+      return tx.get(r.meta).then(function (snap) {
+        if (snap.exists) return false;
+        var data = { maxSeq: 0, latestSeq: 0, latestVersion: "", latestPopup: false,
+          revision: 1, updatedAt: deps.serverTimestamp() };
+        if (tx.create) tx.create(r.meta, data); else tx.set(r.meta, data);
+        return true;
+      });
+    });
+  }
+
+  function publishEntry(db, input, deps) {
+    var v = validateInput(input);
+    if (!v.ok) return Promise.reject(new Error(v.errors.join("；")));
+    var r = refs(db);
+    return bootstrapMeta(db, deps).then(function () {
+      return db.runTransaction(function (tx) {
+        return tx.get(r.meta).then(function (snap) {
+          var meta = snapData(snap);
+          if (!meta) throw new Error("meta 不存在，請重新整理後再發布");
+          var plan = planPublish(meta, v.value);
+          var entry = Object.assign({}, plan.entry, {
+            publishedAt: deps.serverTimestamp(), updatedAt: deps.serverTimestamp() });
+          var ref = r.col.doc(String(plan.seq));
+          if (tx.create) tx.create(ref, entry); else tx.set(ref, entry);
+          tx.update(r.meta, Object.assign({}, plan.meta, {
+            revision: meta.revision + 1, updatedAt: deps.serverTimestamp() }));
+          return plan.seq;
+        });
+      });
+    });
+  }
+
+  function editEntry(db, seq, input, deps) {
+    var v = validateInput(input);
+    if (!v.ok) return Promise.reject(new Error(v.errors.join("；")));
+    var r = refs(db), ref = r.col.doc(String(seq));
+    return db.runTransaction(function (tx) {
+      return Promise.all([tx.get(r.meta), tx.get(ref)]).then(function (snaps) {
+        var meta = snapData(snaps[0]), entry = snapData(snaps[1]);
+        if (!meta) throw new Error("meta 不存在，請重新整理");
+        if (!entry) throw new Error("條目已被刪除，請重新整理");
+        var plan = planEdit(meta, entry, v.value);
+        if (!plan.ok) throw new Error(plan.errors.join("；"));
+        tx.update(ref, Object.assign({}, plan.entryUpdate, { updatedAt: deps.serverTimestamp() }));
+        tx.update(r.meta, Object.assign({}, plan.meta, {
+          revision: meta.revision + 1, updatedAt: deps.serverTimestamp() }));
+        return seq;
+      });
+    });
+  }
+
+  /* 刪除（25.1/25.5）：伺服器預查 → 交易讀 meta/target/候選 → 判定；
+     requery 中止後重新預查，上限 CONFIG.maxRequery 次。 */
+  function deleteEntry(db, target, deps) {
+    target = Number(target);
+    if (!isInt(target) || target < 1) return Promise.reject(new Error("seq 不合法"));
+    var r = refs(db), ref = r.col.doc(String(target));
+    var attempt = 0;
+    function once() {
+      attempt++;
+      return r.col.orderBy("seq", "desc").limit(2).get({ source: "server" }).then(function (snap) {
+        var seqs = [];
+        snap.forEach(function (d) { seqs.push(d.data().seq); });
+        var pre = classifyPrecheck(seqs, target);
+        if (pre.kind === "requery") {
+          /* 預查異常先確認目標是否已被同時刪除（冪等結束、不 bump）；
+             目標仍存在才依 25.1 中止重查，絕不推定歸零。 */
+          return ref.get().then(function (targetSnap) {
+            if (!targetSnap.exists) return { action: "idempotent", attempts: attempt };
+            throw requeryError();
+          });
+        }
+        return db.runTransaction(function (tx) {
+          var reads = [tx.get(r.meta), tx.get(ref)];
+          if (pre.kind === "latest-candidate") reads.push(tx.get(r.col.doc(String(pre.candidateSeq))));
+          return Promise.all(reads).then(function (snaps) {
+            var meta = snapData(snaps[0]);
+            var candidate = pre.kind === "latest-candidate" ? (snapData(snaps[2]) || false) : undefined;
+            var plan = planDelete({
+              target: target, meta: meta, precheck: pre,
+              targetExists: !!(snaps[1] && snaps[1].exists), candidate: candidate
+            });
+            if (plan.action === "requery") throw requeryError();
+            if (plan.action === "inconsistent") {
+              throw new Error("meta 與條目不一致，已中止刪除，請重新整理或人工核對");
+            }
+            if (plan.action === "idempotent") return { action: plan.action, attempts: attempt };
+            tx.delete(ref);
+            tx.update(r.meta, Object.assign({}, plan.meta, {
+              revision: meta.revision + 1, updatedAt: deps.serverTimestamp() }));
+            return { action: plan.action, attempts: attempt, meta: plan.meta };
+          });
+        });
+      }).catch(function (e) {
+        if (isRequery(e)) {
+          if (attempt >= CONFIG.maxRequery) {
+            throw new Error("刪除狀態持續變動，已中止，請重新整理後再試");
+          }
+          return once();
+        }
+        throw e;
+      });
+    }
+    return once();
+  }
+
+  /* 單獨 revision bump（25.2 快取失效，四欄不變）。 */
+  function bumpRevision(db, deps) {
+    var r = refs(db);
+    return db.runTransaction(function (tx) {
+      return tx.get(r.meta).then(function (snap) {
+        var meta = snapData(snap);
+        if (!meta) throw new Error("meta 不存在");
+        tx.update(r.meta, { revision: meta.revision + 1, updatedAt: deps.serverTimestamp() });
+        return meta.revision + 1;
+      });
+    });
+  }
+
+  function saveDraft(db, id, input, deps) {
+    var v = validateInput(input, { draft: true });
+    if (!v.ok) return Promise.reject(new Error(v.errors.join("；")));
+    var r = refs(db);
+    var ref = id ? r.drafts.doc(String(id)) : r.drafts.doc();
+    var data = Object.assign({}, v.value, { updatedAt: deps.serverTimestamp() });
+    return ref.set(data).then(function () { return ref.id; });
+  }
+  function deleteDraft(db, id) { return refs(db).drafts.doc(String(id)).delete(); }
+  function listDrafts(db) {
+    return refs(db).drafts.get().then(function (snap) {
+      var out = [];
+      snap.forEach(function (d) { out.push(Object.assign({ id: d.id }, d.data())); });
+      return out;
+    });
+  }
+  function listEntries(db, cursor) {
+    var q = refs(db).col.orderBy("seq", "desc").limit(CONFIG.pageSize);
+    if (cursor) q = q.startAfter(cursor);
+    return q.get().then(function (snap) {
+      var out = [], last = null;
+      snap.forEach(function (d) { out.push(d.data()); last = d; });
+      return { entries: out, cursor: out.length === CONFIG.pageSize ? last : null };
+    });
+  }
+  function getMeta(db) { return refs(db).meta.get().then(snapData); }
+  function getEntry(db, seq) { return refs(db).col.doc(String(seq)).get().then(snapData); }
+
+  /* 已讀推進（23.4）：只增不減、merge 單欄位；被 Rules 拒（舊值）時重讀取 max，不阻擋。 */
+  function markReadCloud(db, uid, seq) {
+    if (!uid || !validSeq(seq)) return Promise.resolve(0);
+    var ref = refs(db).users.doc(uid);
+    return ref.get().then(function (snap) {
+      var cur = snap.exists && validSeq(snap.data().changelogReadSeq) ? snap.data().changelogReadSeq : 0;
+      if (seq <= cur) return cur;
+      return ref.set({ changelogReadSeq: seq }, { merge: true }).then(function () { return seq; });
+    }).catch(function (e) {
+      if (e && e.code === "permission-denied") {
+        return ref.get().then(function (snap) {
+          return snap.exists && validSeq(snap.data().changelogReadSeq) ? snap.data().changelogReadSeq : seq;
+        }).catch(function () { return seq; });
+      }
+      throw e;
+    });
+  }
+  function readCloudSeq(db, uid) {
+    if (!uid) return Promise.resolve(null);
+    return refs(db).users.doc(uid).get().then(function (snap) {
+      if (!snap.exists || !validSeq(snap.data().changelogReadSeq)) return null;
+      return snap.data().changelogReadSeq;
+    });
+  }
+
+  var api = {
+    CONFIG: CONFIG, CATEGORIES: CATEGORIES, LIMITS: LIMITS,
+    validateInput: validateInput, mergeReadSeq: mergeReadSeq,
+    decideUnread: decideUnread, shouldSync: shouldSync, cacheValid: cacheValid,
+    classifyPrecheck: classifyPrecheck, planDelete: planDelete,
+    resolvePopupReadSeq: resolvePopupReadSeq, createSessionGuard: createSessionGuard,
+    planPublish: planPublish, planEdit: planEdit,
+    bootstrapMeta: bootstrapMeta, publishEntry: publishEntry, editEntry: editEntry,
+    deleteEntry: deleteEntry, bumpRevision: bumpRevision,
+    saveDraft: saveDraft, deleteDraft: deleteDraft, listDrafts: listDrafts,
+    listEntries: listEntries, getMeta: getMeta, getEntry: getEntry,
+    markReadCloud: markReadCloud, readCloudSeq: readCloudSeq
+  };
+  if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
+
+/* ---------- 瀏覽器層 ---------- */
+var guard = createSessionGuard();
+var state = {
+  meta: null, readSeq: 0, hasRecord: false, uid: null, authKnown: false,
+  token: null, generation: 0, popupSeq: null,
+  lastSyncAt: 0, syncing: false, syncPending: false, syncPendingForce: false,
+  syncPromise: null, entryEl: null, dotEl: null,
+  popupEl: null, historyEl: null, lastFocus: null, deferTimer: 0,
+  cache: null, historyCursor: null, historyEntries: []
+};
+
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function lsRemove(k) { try { localStorage.removeItem(k); } catch (e) {} }
+function guestRead() {
+  var v = lsGet(CONFIG.readKey);
+  return v === null ? null : (validSeq(Number(v)) ? Number(v) : null);
+}
+function pendingKey(uid) { return CONFIG.readKey + ":" + uid; }
+function pendingRead(uid) {
+  var v = uid ? lsGet(pendingKey(uid)) : null;
+  return v === null ? null : (validSeq(Number(v)) ? Number(v) : null);
+}
+function loadCache() {
+  try { state.cache = JSON.parse(lsGet(CONFIG.cacheKey) || "null"); } catch (e) { state.cache = null; }
+  return state.cache;
+}
+function saveCache() {
+  if (!state.meta) return;
+  var entries = state.historyEntries.length ? state.historyEntries.slice(0, CONFIG.pageSize)
+    : (state.cache && cacheValid(state.cache, state.meta) ? state.cache.entries || [] : []);
+  state.cache = { revision: state.meta.revision, latestSeq: state.meta.latestSeq,
+    entries: entries, cachedAt: Date.now() };
+  lsSet(CONFIG.cacheKey, JSON.stringify(state.cache));
+}
+
+function fb() {
+  if (typeof firebase === "undefined" || !firebase.apps || !firebase.apps.length) return null;
+  try {
+    return { db: firebase.firestore(), auth: firebase.auth(),
+      deps: { serverTimestamp: function () { return firebase.firestore.FieldValue.serverTimestamp(); } } };
+  } catch (e) { return null; }
+}
+function currentUid() {
+  var f = fb();
+  var u = f && f.auth ? f.auth.currentUser : null;
+  return u ? u.uid : null;
+}
+function isCurrent(token) { return guard.isCurrent(token); }
+
+function injectStyle() {
+  if (document.getElementById("changelog-style")) return;
+  var s = document.createElement("style");
+  s.id = "changelog-style";
+  s.textContent =
+    ".changelog-entry{position:relative}" +
+    ".changelog-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e5484d;margin-left:7px;vertical-align:middle}" +
+    ".changelog-dot[hidden]{display:none}" +
+    ".changelog-overlay{position:fixed;inset:0;z-index:90;background:rgba(8,10,28,.55);display:flex;align-items:center;justify-content:center;padding:16px}" +
+    ".changelog-overlay[hidden]{display:none}" +
+    ".changelog-dialog{background:var(--surface,#fff);color:var(--ink,#1c1f38);border:1px solid var(--line,#aab0d4);border-radius:16px;max-width:560px;width:100%;max-height:85vh;overflow-y:auto;padding:20px;box-shadow:0 16px 48px rgba(0,0,0,.35)}" +
+    ".changelog-dialog h2{margin:0 0 4px;font-size:1.25rem}" +
+    ".changelog-dialog .cl-meta{color:var(--muted,#5d6285);font-size:.85rem;margin-bottom:12px}" +
+    ".changelog-dialog .cl-entry{border-top:1px solid var(--line,#aab0d4);padding:12px 0}" +
+    ".changelog-dialog .cl-entry:first-of-type{border-top:none}" +
+    ".changelog-dialog .cl-ver{font-weight:900;color:var(--accent,#3d4196)}" +
+    ".changelog-dialog ul{margin:8px 0;padding-left:1.2em;line-height:1.65}" +
+    ".changelog-dialog .cl-cat{font-weight:700;margin-right:6px}" +
+    ".changelog-dialog .cl-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}" +
+    ".changelog-dialog button{border:1px solid var(--line,#aab0d4);background:var(--surface-2,#f2f3fa);color:var(--accent,#3d4196);border-radius:10px;font-weight:700;cursor:pointer;padding:8px 16px;min-height:2.5rem;font:inherit}" +
+    ".changelog-dialog .cl-note{color:var(--muted,#5d6285);font-size:.85rem;line-height:1.55}";
+  document.head.appendChild(s);
+}
+
+function renderDot() {
+  if (!state.dotEl) return;
+  var d = decideUnread(state.meta, state.readSeq, state.hasRecord);
+  state.dotEl.hidden = !d.unread;
+  if (state.entryEl) {
+    state.entryEl.setAttribute("aria-label", d.unread ? "更新日誌（有未讀更新）" : "更新日誌");
+  }
+}
+
+/* 側欄底部入口（供 sidebar 整合呼叫；未呼叫時 init 自動掛到 #sidebar 底部）。
+   紅點不顯示數字。重複呼叫回傳同一元素。 */
+function mountSidebarEntry(container) {
+  injectStyle();
+  if (state.entryEl && state.entryEl.isConnected) return state.entryEl;
+  var host = container || document.getElementById("sidebar");
+  if (!host) return null;
+  var a = document.createElement("a");
+  a.href = "#";
+  a.className = "changelog-entry";
+  a.id = "changelog-entry";
+  a.textContent = "更新日誌";
+  var dot = document.createElement("span");
+  dot.className = "changelog-dot";
+  dot.hidden = true;
+  dot.setAttribute("aria-hidden", "true");
+  a.appendChild(dot);
+  a.addEventListener("click", function (e) { e.preventDefault(); openHistory(a); });
+  var anchor = host.querySelector(".side-email,.btn-theme");
+  if (anchor && anchor.parentNode === host) host.insertBefore(a, anchor);
+  else host.appendChild(a);
+  state.entryEl = a; state.dotEl = dot;
+  renderDot();
+  return a;
+}
+
+function fmtDate(ts) {
+  try {
+    var d = ts && ts.toDate ? ts.toDate() : (ts ? new Date(ts) : null);
+    return d && !isNaN(d) ? d.toLocaleDateString("zh-TW") : "";
+  } catch (e) { return ""; }
+}
+/* 以 textContent 渲染條目（管理員預覽共用），不注入 HTML。 */
+function renderEntry(container, entry) {
+  var box = document.createElement("div");
+  box.className = "cl-entry";
+  var head = document.createElement("div");
+  var ver = document.createElement("span");
+  ver.className = "cl-ver";
+  ver.textContent = entry.version || "";
+  head.appendChild(ver);
+  head.appendChild(document.createTextNode(" " + (entry.title || "")));
+  box.appendChild(head);
+  var date = fmtDate(entry.publishedAt);
+  if (date) {
+    var m = document.createElement("div");
+    m.className = "cl-meta"; m.textContent = date;
+    box.appendChild(m);
+  }
+  var ul = document.createElement("ul");
+  (entry.items || []).forEach(function (it) {
+    var li = document.createElement("li");
+    var cat = document.createElement("span");
+    cat.className = "cl-cat"; cat.textContent = it.category || "";
+    li.appendChild(cat);
+    li.appendChild(document.createTextNode(it.text || ""));
+    ul.appendChild(li);
+  });
+  box.appendChild(ul);
+  container.appendChild(box);
+  return box;
+}
+
+function makeDialog(label) {
+  injectStyle();
+  var overlay = document.createElement("div");
+  overlay.className = "changelog-overlay";
+  var dialog = document.createElement("div");
+  dialog.className = "changelog-dialog";
+  dialog.setAttribute("role", "dialog");
+  dialog.setAttribute("aria-modal", "true");
+  dialog.setAttribute("aria-label", label);
+  overlay.appendChild(dialog);
+  document.body.appendChild(overlay);
+  return { overlay: overlay, dialog: dialog };
+}
+function closeDialog(which) {
+  var el = which === "popup" ? state.popupEl : state.historyEl;
+  if (!el) return false;
+  el.remove();
+  if (which === "popup") { state.popupEl = null; state.popupSeq = null; }
+  else state.historyEl = null;
+  if (state.lastFocus && state.lastFocus.isConnected) state.lastFocus.focus();
+  return true;
+}
+/* Esc 逐層：日誌彈窗為最上層時只關它，不連帶側欄（capture + stopPropagation）。 */
+document.addEventListener("keydown", function (e) {
+  if (e.key !== "Escape") return;
+  if (state.historyEl) { e.preventDefault(); e.stopPropagation(); closeDialog("history"); }
+  else if (state.popupEl) { e.preventDefault(); e.stopPropagation(); dismissPopup(); }
+}, true);
+
+/* 帳號切換清舊狀態（修正 2）：遞增世代使所有在途請求失效，關舊彈窗/歷史
+   （不標已讀到新帳號）、清 meta/readSeq/hasRecord/紅點/歷史與延後彈窗。 */
+function clearSession(uid) {
+  state.token = guard.switchTo(uid);
+  state.generation = state.token.generation;
+  state.uid = uid;
+  state.meta = null;
+  state.readSeq = 0;
+  state.hasRecord = false;
+  state.lastSyncAt = 0;
+  state.cache = null;
+  state.historyEntries = [];
+  state.historyCursor = null;
+  clearTimeout(state.deferTimer);
+  closeDialog("history");
+  closeDialog("popup");
+  renderDot();
+}
+function handleAuthChange(rawUid) {
+  var uid = !rawUid || rawUid === "guest" ? null : rawUid;
+  if (state.authKnown && uid === state.uid) return; /* 雙事件/同帳號重複通知不重清 */
+  state.authKnown = true;
+  clearSession(uid);
+  sync(true); /* 同步進行中則排隊（pending），舊結果丟棄後重跑新帳號 */
+}
+
+function advanceRead(seq, opts) {
+  var token = (opts && opts.token) || state.token;
+  if (token && !isCurrent(token)) return Promise.resolve(state.readSeq); /* 過期呼叫不寫入 */
+  if (!validSeq(seq) || (seq <= state.readSeq && state.hasRecord && !(opts && opts.flush))) {
+    if (validSeq(seq)) state.hasRecord = true;
+    renderDot();
+    return Promise.resolve(state.readSeq);
+  }
+  state.readSeq = mergeReadSeq(state.readSeq, seq);
+  state.hasRecord = true;
+  renderDot();
+  var uid = state.uid;
+  if (!uid) { lsSet(CONFIG.readKey, String(state.readSeq)); return Promise.resolve(state.readSeq); }
+  lsSet(pendingKey(uid), String(state.readSeq)); /* 離線佇列：分 uid，上線 max 合併 */
+  var f = fb();
+  if (!f) return Promise.resolve(state.readSeq);
+  var target = state.readSeq;
+  return markReadCloud(f.db, uid, target).then(function (cloud) {
+    if (!isCurrent(token)) {
+      /* 已切換帳號：雲端寫入只落舊 uid 文件（正確歸屬），
+         不回寫新帳號 state/紅點；舊 uid pending 已同步則清除。 */
+      if (cloud >= target) lsRemove(pendingKey(uid));
+      return cloud;
+    }
+    state.readSeq = mergeReadSeq(state.readSeq, cloud);
+    if (cloud >= state.readSeq) lsRemove(pendingKey(uid));
+    renderDot();
+    return state.readSeq;
+  }).catch(function () { return state.readSeq; }); /* 同步失敗不阻擋，下次進站/焦點/online 重試 */
+}
+
+/* 關閉彈窗只標實際呈現條目 seq（state.popupSeq），不用 meta.latestSeq。 */
+function dismissPopup() {
+  var seq = resolvePopupReadSeq(state.popupSeq, state.meta);
+  var token = state.token;
+  closeDialog("popup");
+  if (seq) advanceRead(seq, { token: token });
+}
+
+function showPopup(entry, token) {
+  token = token || state.token;
+  if (token && !isCurrent(token)) return;
+  if (state.popupEl || state.historyEl || !entry) return;
+  /* 與問題回報面板不疊窗：開啟中延後，關閉後再彈（切換帳號時 clearSession 取消）。 */
+  if (document.body.classList.contains("pr-open")) {
+    clearTimeout(state.deferTimer);
+    state.deferTimer = setTimeout(function () { showPopup(entry, token); }, 1000);
+    return;
+  }
+  state.lastFocus = document.activeElement;
+  var made = makeDialog("更新日誌");
+  state.popupEl = made.overlay;
+  state.popupSeq = isInt(entry.seq) && entry.seq >= 1 ? entry.seq : null;
+  var h = document.createElement("h2");
+  h.textContent = "更新日誌";
+  made.dialog.appendChild(h);
+  renderEntry(made.dialog, entry);
+  var actions = document.createElement("div");
+  actions.className = "cl-actions";
+  var ok = document.createElement("button");
+  ok.type = "button"; ok.textContent = "我知道了";
+  ok.addEventListener("click", dismissPopup);
+  var all = document.createElement("button");
+  all.type = "button"; all.textContent = "查看完整紀錄";
+  all.addEventListener("click", function () {
+    var seq = resolvePopupReadSeq(state.popupSeq, state.meta);
+    var tok = state.token;
+    closeDialog("popup");
+    if (seq) advanceRead(seq, { token: tok });
+    openHistory(state.entryEl);
+  });
+  actions.appendChild(ok); actions.appendChild(all);
+  made.dialog.appendChild(actions);
+  made.overlay.addEventListener("click", function (e) { if (e.target === made.overlay) dismissPopup(); });
+  ok.focus();
+}
+
+function openHistory(opener) {
+  if (state.historyEl) return Promise.resolve();
+  var token = state.token;
+  state.lastFocus = opener || document.activeElement;
+  var made = makeDialog("更新日誌完整紀錄");
+  state.historyEl = made.overlay;
+  var h = document.createElement("h2");
+  h.textContent = "更新日誌";
+  made.dialog.appendChild(h);
+  var list = document.createElement("div");
+  made.dialog.appendChild(list);
+  var note = document.createElement("p");
+  note.className = "cl-note"; note.textContent = "載入中…";
+  made.dialog.appendChild(note);
+  var actions = document.createElement("div");
+  actions.className = "cl-actions";
+  var more = document.createElement("button");
+  more.type = "button"; more.textContent = "載入更多"; more.hidden = true;
+  var close = document.createElement("button");
+  close.type = "button"; close.textContent = "關閉";
+  close.addEventListener("click", function () { closeDialog("history"); });
+  actions.appendChild(more); actions.appendChild(close);
+  made.dialog.appendChild(actions);
+  made.overlay.addEventListener("click", function (e) { if (e.target === made.overlay) closeDialog("history"); });
+  close.focus();
+
+  function render(entries, fromCache) {
+    list.textContent = "";
+    if (!entries.length) note.textContent = "目前尚無更新紀錄。";
+    else {
+      entries.forEach(function (en) { renderEntry(list, en); });
+      note.textContent = fromCache ? "目前顯示本機快取，可能非最新。" : "";
+      /* 只標實際渲染到的最新條目；meta 指向未渲染版（已刪/競態）時紅點保留。 */
+      if (isInt(entries[0].seq)) advanceRead(entries[0].seq, { token: token });
+    }
+  }
+  var f = fb();
+  if (!f) {
+    var c = loadCache();
+    render(c && c.entries ? c.entries : [], true);
+    return Promise.resolve();
+  }
+  return listEntries(f.db).then(function (res) {
+    if (!isCurrent(token) || state.historyEl !== made.overlay) return;
+    state.historyEntries = res.entries;
+    state.historyCursor = res.cursor;
+    more.hidden = !res.cursor;
+    saveCache();
+    render(res.entries, false);
+  }).catch(function () {
+    if (!isCurrent(token) || state.historyEl !== made.overlay) return;
+    var c2 = loadCache();
+    render(c2 && c2.entries ? c2.entries : [], true);
+  }).then(function () {
+    more.addEventListener("click", function () {
+      if (!state.historyCursor || !isCurrent(token)) return;
+      more.disabled = true;
+      listEntries(f.db, state.historyCursor).then(function (res) {
+        if (!isCurrent(token) || state.historyEl !== made.overlay) return;
+        state.historyEntries = state.historyEntries.concat(res.entries);
+        state.historyCursor = res.cursor;
+        more.hidden = !res.cursor;
+        res.entries.forEach(function (en) { renderEntry(list, en); });
+      }).catch(function () { note.textContent = "載入更多失敗，請檢查網路後再試。"; })
+        .then(function () { more.disabled = false; });
+    });
+  });
+}
+
+/* 進站/焦點/online 同步單次執行：讀 meta（+登入已讀）判定紅點與彈窗；
+   失敗用快取顯示紅點、不彈窗。所有回寫先驗世代，過期結果整批丟棄。 */
+function doSyncOnce() {
+  var f = fb();
+  if (!f) return Promise.resolve();
+  var uid = currentUid();
+  if (!state.authKnown) {
+    state.authKnown = true;
+    state.uid = uid;
+    state.token = guard.begin(uid);
+    state.generation = state.token.generation;
+  } else if (uid !== state.uid) {
+    clearSession(uid); /* auth 事件漏接時以 currentUser 為準切換世代 */
+  }
+  var token = state.token;
+  state.lastSyncAt = Date.now();
+  return Promise.all([getMeta(f.db), readCloudSeq(f.db, uid).catch(function () { return null; })])
+    .then(function (res) {
+      if (!isCurrent(token)) return null; /* 延遲回應屬舊帳號：不回寫 state/紅點/彈窗 */
+      var meta = res[0], cloud = res[1];
+      if (!meta) { state.meta = null; renderDot(); return null; }
+      var guest = guestRead(), pending = pendingRead(uid);
+      state.hasRecord = guest !== null || pending !== null || cloud !== null;
+      state.readSeq = mergeReadSeq(mergeReadSeq(guest || 0, pending || 0), cloud || 0);
+      var cache = loadCache();
+      if (!cacheValid(cache, meta)) state.historyEntries = [];
+      state.meta = meta;
+      saveCache();
+      renderDot();
+      var d = decideUnread(meta, state.readSeq, state.hasRecord);
+      if (d.advanceTo !== null) return advanceRead(d.advanceTo, { token: token });
+      var writeBack = uid && state.readSeq > (cloud || 0)
+        ? advanceRead(state.readSeq, { flush: true, token: token }) : Promise.resolve();
+      return writeBack.then(function () {
+        if (!d.popup || !isCurrent(token)) return null;
+        return getEntry(f.db, meta.latestSeq).then(function (entry) {
+          if (entry && isCurrent(token)) showPopup(entry, token);
+        }).catch(function () {});
+      });
+    })
+    .catch(function () {
+      if (!isCurrent(token)) return;
+      var c = loadCache();
+      if (c && validSeq(c.latestSeq)) {
+        state.meta = { latestSeq: c.latestSeq, latestPopup: false, revision: c.revision };
+        var guest = guestRead();
+        state.hasRecord = guest !== null || pendingRead(state.uid) !== null;
+        state.readSeq = mergeReadSeq(guest || 0, pendingRead(state.uid) || 0);
+        renderDot(); /* 離線：快取紅點，不彈窗 */
+      }
+    });
+}
+
+/* 同步入口：進行中有新請求（尤其帳號切換）不丟棄，排隊於本輪結束後
+   以最新世代/uid force 重跑，直到無 pending 且 uid 一致。 */
+function sync(force) {
+  if (state.syncing) {
+    state.syncPending = true;
+    if (force) state.syncPendingForce = true;
+    return state.syncPromise || Promise.resolve();
+  }
+  if (!shouldSync(state.lastSyncAt, Date.now(), force)) return Promise.resolve();
+  if (!fb()) return Promise.resolve(); /* 無 Firebase：優雅降級 */
+  state.syncing = true;
+  function loop() {
+    state.syncPending = false;
+    return doSyncOnce().then(function () {
+      var uidNow = currentUid();
+      if (!state.syncPending && uidNow === state.uid) return null;
+      var rerunForce = state.syncPendingForce || uidNow !== state.uid;
+      state.syncPendingForce = false;
+      if (!rerunForce && !shouldSync(state.lastSyncAt, Date.now(), false)) return null;
+      return loop();
+    });
+  }
+  var done = function () { state.syncing = false; state.syncPromise = null; };
+  state.syncPromise = loop().then(done, done);
+  return state.syncPromise;
+}
+
+function adminCall(fn) {
+  var f = fb();
+  if (!f) return Promise.reject(new Error("Firebase 尚未載入，請稍後再試"));
+  return fn(f.db, f.deps).then(function (result) {
+    state.lastSyncAt = 0;
+    return sync(true).then(function () { return result; });
+  });
+}
+
+var Changelog = Object.assign({}, api, {
+  mountSidebarEntry: mountSidebarEntry,
+  openHistory: openHistory,
+  sync: sync,
+  renderEntry: renderEntry,
+  getState: function () {
+    return { meta: state.meta, readSeq: state.readSeq, hasRecord: state.hasRecord,
+      uid: state.uid, generation: state.generation, popupSeq: state.popupSeq,
+      syncing: state.syncing, syncPending: state.syncPending };
+  },
+  admin: {
+    publish: function (input) { return adminCall(function (db, deps) { return publishEntry(db, input, deps); }); },
+    edit: function (seq, input) { return adminCall(function (db, deps) { return editEntry(db, seq, input, deps); }); },
+    remove: function (seq) { return adminCall(function (db, deps) { return deleteEntry(db, seq, deps); }); },
+    bumpRevision: function () { return adminCall(function (db, deps) { return bumpRevision(db, deps); }); },
+    saveDraft: function (id, input) { return adminCall(function (db, deps) { return saveDraft(db, id, input, deps); }); },
+    deleteDraft: function (id) { return adminCall(function (db) { return deleteDraft(db, id); }); },
+    listDrafts: function () { var f = fb(); return f ? listDrafts(f.db) : Promise.reject(new Error("Firebase 尚未載入")); },
+    listEntries: function (cursor) { var f = fb(); return f ? listEntries(f.db, cursor) : Promise.reject(new Error("Firebase 尚未載入")); },
+    getMeta: function () { var f = fb(); return f ? getMeta(f.db) : Promise.reject(new Error("Firebase 尚未載入")); }
+  }
+});
+window.Changelog = Changelog;
+
+function init() {
+  try {
+    mountSidebarEntry();
+    var tries = 0;
+    (function waitFirebase() {
+      if (fb()) { sync(true); return; }
+      if (++tries <= 60) setTimeout(waitFirebase, 500); /* 最多等 30 秒，之後降級不阻斷 */
+    })();
+    window.addEventListener("focus", function () { sync(false); });
+    window.addEventListener("online", function () {
+      state.lastSyncAt = 0;
+      sync(true); /* 離線重連：重同步並 flush 已讀佇列 */
+    });
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) sync(false);
+    });
+    /* 帳號切換訊號：各頁 watchAuth 統一派發 test-auth-changed（不另註冊
+       onAuthStateChanged，避免干擾其他模組的監聽順序）；漏接時 sync 以
+       currentUser 比對世代切換為後備。 */
+    document.addEventListener("test-auth-changed", function (e) {
+      handleAuthChange(e && e.detail ? e.detail.uid : null);
+    });
+  } catch (e) { /* 降級：不阻斷頁面 */ }
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+else init();
+})();

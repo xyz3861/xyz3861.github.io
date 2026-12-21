@@ -212,11 +212,11 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 @media (max-width:719px){
 }
 </style>
-<link rel="stylesheet" href="../shared/common.css?v=20261220j">
-<script src="../shared/theme-init.js?v=20261219l"></script>
-<script src="../shared/preset-compare.js?v=20261219l"></script>
-<script src="../shared/preset-notice.js?v=20261219l"></script><script src="../shared/preset-tx.js?v=20261219l"></script>
-<link rel="stylesheet" href="../bg.css?v=20261220j"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
+<link rel="stylesheet" href="../shared/common.css?v=20261221a">
+<script src="../shared/theme-init.js?v=20261221a"></script>
+<script src="../shared/preset-compare.js?v=20261221a"></script>
+<script src="../shared/preset-notice.js?v=20261221a"></script><script src="../shared/preset-tx.js?v=20261221a"></script>
+<link rel="stylesheet" href="../bg.css?v=20261221a"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('test:currentUid')||'guest';}catch(e){}
   window.__authUid=uid; window.__authSessionVersion=0;
@@ -406,8 +406,8 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 <body>
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
-<nav class="sidebar" id="sidebar"><div class="brand">一念逍遙 <span class="test-badge">測試版</span></div><a href="../">目錄</a><a href="../刷怪計算機/" class="sub">刷怪計算機</a><a href="../萬妖果計算機/" class="sub active">萬妖果計算機</a><a href="../星痕計算機/" class="sub">星痕計算機</a><a href="../寵物計算機/" class="sub">寵物計算機</a><a href="../管理員/" class="admin-only" hidden>管理員</a><a href="../管理員/公告設定/" class="sub admin-only" hidden>公告設定</a><a href="../管理員/接收的回饋/" class="sub admin-only" hidden>問題回報管理</a><a href="../../" class="sub admin-only" target="_blank" rel="noopener" hidden>返回正式版 ↗</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
-<script src="../shared/menu-order.js?v=20261219l"></script>
+<nav class="sidebar" id="sidebar"><div class="brand">一念逍遙 <span class="test-badge">測試版</span></div><a href="../">目錄</a><a href="../刷怪計算機/" class="sub" data-order-id="shuaguai">刷怪計算機</a><a href="../萬妖果計算機/" class="sub active" data-order-id="wanyaoguo">萬妖果計算機</a><a href="../星痕計算機/" class="sub" data-order-id="xinghen">星痕計算機</a><a href="../寵物計算機/" class="sub" data-order-id="chongwu">寵物計算機</a><div class="side-sep" aria-hidden="true"></div><a href="../../" class="sub return-formal" target="_blank" rel="noopener">返回正式版 ↗</a><a href="../管理員/" class="admin-only" hidden>管理員</a><a href="../管理員/公告設定/" class="sub admin-only" data-order-id="announcement" hidden>公告設定</a><a href="../管理員/接收的回饋/" class="sub admin-only" data-order-id="feedback" hidden>問題回報管理</a><a href="../管理員/更新日誌管理/" class="sub admin-only" data-order-id="changelog-admin" hidden>更新日誌管理</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
+<script src="../shared/menu-order.js?v=20261221a"></script>
 
 <div class="wrap">
   <header class="page-head">
@@ -418,7 +418,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="../shared/announcement.js?v=20261219l"></script>
+  </div><script src="../shared/announcement.js?v=20261221a"></script>
 
 
 
@@ -441,13 +441,13 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     <h2>境界</h2>
     <p class="hint">主修境界決定萬妖果基礎修為；計算境界是目前要衝的境界與進度。</p>
     <div class="grid">
-      <div class="field"><label for="in-main-realm">主修境界</label><select id="in-main-realm"></select></div>
-      <div class="field"><label for="in-calc-realm">計算境界</label><select id="in-calc-realm"></select></div>
-      <div class="field"><label for="in-stage">前中後期</label><select id="in-stage"></select></div>
+      <div class="field"><label for="in-main-realm">主修境界</label><select id="in-main-realm" data-custom-select></select></div>
+      <div class="field"><label for="in-calc-realm">計算境界</label><select id="in-calc-realm" data-custom-select></select></div>
+      <div class="field"><label for="in-stage">前中後期</label><select id="in-stage" data-custom-select></select></div>
       <div class="field"><label for="in-progress">目前進度</label>
         <div class="input-wrap"><input id="in-progress" type="number" inputmode="decimal" min="0" step="any" placeholder="例如 10.4"><span class="unit">%</span></div>
       </div>
-      <div class="field"><label for="in-top">主修在位面最高境界</label><select id="in-top">
+      <div class="field"><label for="in-top">主修在位面最高境界</label><select id="in-top" data-custom-select>
         <option value="否">否</option><option value="是">是</option>
       </select></div>
       <div class="stat stat-inline"><div class="k">目前重數</div><div class="v" id="out-current-stage">—</div></div>
@@ -457,15 +457,15 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   <section class="card">
     <h2>化靈台</h2>
     <div class="grid">
-      <div class="field"><label for="in-quality">品質</label><select id="in-quality"></select></div>
+      <div class="field"><label for="in-quality">品質</label><select id="in-quality" data-custom-select></select></div>
       <div class="field"><label for="in-lv-exp">修為等級</label>
-        <select id="in-lv-exp"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select>
+        <select id="in-lv-exp" data-custom-select><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select>
       </div>
       <div class="field"><label for="in-lv-qual">品質等級</label>
-        <select id="in-lv-qual"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select>
+        <select id="in-lv-qual" data-custom-select><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select>
       </div>
       <div class="field"><label for="in-lv-surge">靈湧等級</label>
-        <select id="in-lv-surge"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select>
+        <select id="in-lv-surge" data-custom-select><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select>
       </div>
     </div>
   </section>
@@ -692,7 +692,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 })();
 </script>
 
-<script src="../shared/version.js?v=20261220j"></script><script src="../shared/sidebar.js?v=20261220j"></script>
+<script src="../shared/version.js?v=20261221a"></script><script src="../shared/sidebar.js?v=20261221a"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -1019,7 +1019,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     input.addEventListener("keydown", function (e) {
       if (e.isComposing || (renameEdit && renameEdit.composing) || e.keyCode === 229) return;
       if (e.key === "Enter") doRename();
-      if (e.key === "Escape") cancelRename();
+      if (e.key === "Escape") { e.stopPropagation(); cancelRename(); }
     });
   }
   function renderPresets() {
@@ -1278,5 +1278,6 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 
 
-<script src="../shared/problem-report.js?v=20261220j"></script></body>
+<script src="../shared/problem-report.js?v=20261221a"></script><script src="../shared/custom-select.js?v=20261221a"></script><script src="../shared/changelog.js?v=20261221a"></script>
+</body>
 </html>

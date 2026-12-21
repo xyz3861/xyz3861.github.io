@@ -2,7 +2,7 @@
 // 執行：npm run lint（只檢查，不自動修改）
 "use strict";
 const browserGlobals = {
-  window: "readonly", document: "readonly", localStorage: "readonly", getComputedStyle: "readonly",
+  window: "readonly", document: "readonly", localStorage: "readonly", sessionStorage: "readonly", getComputedStyle: "readonly",
   navigator: "readonly", location: "readonly", history: "readonly",
   console: "readonly", setTimeout: "readonly", clearTimeout: "readonly",
   setInterval: "readonly", clearInterval: "readonly",
@@ -16,7 +16,7 @@ const nodeGlobals = {
   clearTimeout: "readonly", setInterval: "readonly", clearInterval: "readonly",
   fetch: "readonly", URL: "readonly",
   // Playwright page.evaluate 回呼在瀏覽器執行
-  window: "readonly", document: "readonly", localStorage: "readonly", getComputedStyle: "readonly",
+  window: "readonly", document: "readonly", localStorage: "readonly", sessionStorage: "readonly", getComputedStyle: "readonly",
   navigator: "readonly", location: "readonly", firebase: "readonly",
   Storage: "readonly", getComputedStyle: "readonly", CustomEvent: "readonly", Event: "readonly",
 };

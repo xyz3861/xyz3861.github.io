@@ -60,11 +60,11 @@ check_shards() { # $1=browser
     echo "錯誤：分片覆蓋不完整（s1+s2 應等於 total=$total）" >&2; return 1
   fi
 }
-# 三組 Emulator 設定 port 全數唯一檢查（15 個 port）＋formal 組，衝突即失敗。
+# 三組分片＋formal＋changelog Emulator 設定 port 全數唯一檢查（共 25 個 port），衝突即失敗。
 check_ports() {
   node -e '
     const fs = require("fs");
-    const files = ["emulator/firebase-shard1.json", "emulator/firebase-shard2.json", "emulator/firebase-dialogue-shard.json", "emulator/firebase-formal.json"];
+    const files = ["emulator/firebase-shard1.json", "emulator/firebase-shard2.json", "emulator/firebase-dialogue-shard.json", "emulator/firebase-formal.json", "emulator/firebase-changelog.json"];
     const seen = new Map();
     for (const f of files) {
       const e = JSON.parse(fs.readFileSync(f, "utf8")).emulators;
@@ -125,6 +125,14 @@ else
   if [ "$STATUS" -eq 0 ]; then
     echo "=== 正式 feedback Rules 測試（demo-formal-feedback）==="
     FB="$FB" node emulator/formal-feedback-watchdog.js bash -c 'node emulator/formal-feedback-preflight.js && "$FB" emulators:exec --config emulator/firebase-formal.json --project demo-formal-feedback --only firestore,auth "node emulator/formal-feedback-rules.test.js"' 
+    STATUS=$?
+  fi
+  # v39 更新日誌 Rules Emulator 驗證（B-011，R3）：獨立設定/port/demo 專案
+  # 分片（firebase-changelog.json，port 與既有各組全數唯一，check_ports 驗證），
+  # 串在 formal 段之後循序執行，不動既有 cross 分片；失敗 STATUS 非零使 Job 失敗。
+  if [ "$STATUS" -eq 0 ]; then
+    echo "=== 更新日誌 Rules 測試（demo-yinian-changelog）==="
+    "$FB" emulators:exec --config emulator/firebase-changelog.json --project demo-yinian-changelog --only firestore,auth "node emulator/changelog-rules.test.js"
     STATUS=$?
   fi
 fi
