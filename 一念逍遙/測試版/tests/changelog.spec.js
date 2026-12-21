@@ -547,12 +547,13 @@ test("永久入口：訪客版本標籤下更新日誌進頻道頁，主版本�
   await channel(page).locator(".cl-card").first().click(); /* 點卡看子版本完整內容 */
   await expect(channel(page).locator(".cl-back")).toBeVisible();
   await expect(channel(page)).toContainText("v5.1.0");
-  await expect(channel(page)).toContainText("原 v39.1");
+  await expect(channel(page)).not.toContainText("原 v39.1");
+  await expect(channel(page)).not.toContainText("管理員");
   await expect(channel(page)).toContainText("🟢 新增");
   await channel(page).locator(".cl-back").click();
   await expect(channel(page).locator(".cl-card-ver").first()).toHaveText("v5");
   await channel(page).locator(".cl-search").fill("v39.1");
-  await expect(channel(page)).toContainText("v5");
+  await expect(channel(page)).toContainText("查無符合的更新紀錄"); /* 公開搜尋不認原版號 */
   await channel(page).locator(".cl-search").fill("v5.1.0");
   await expect(channel(page)).toContainText("v5");
   await channel(page).locator(".cl-search").fill("");
@@ -560,7 +561,7 @@ test("永久入口：訪客版本標籤下更新日誌進頻道頁，主版本�
   await expect(channel(page)).toContainText("v3");
   await channel(page).locator(".cl-card").first().click();
   await expect(channel(page)).toContainText("v3.0.0");
-  await expect(channel(page)).toContainText("原 v38");
+  await expect(channel(page)).not.toContainText("原 v38");
   await expect(channel(page)).not.toContainText("v5.1.0");
   await channel(page).locator(".cl-back").click();
   await entryLink.click(); /* 入口保留可重進 */

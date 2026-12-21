@@ -166,10 +166,9 @@
     if (x) return -1; if (y) return 1;
     return String(a).localeCompare(String(b));
   }
-  /* 定案新編號映射（46 筆）：正式原 v38=v3.0.0（修 Bug v3.0.1）、測試原 v39.1=v5.1.0。
-     工程建設（原 v11/v18/v21/v22）不升 minor、修正（原 v29/v35/v36）只升 patch；
-     正式原 v16 目錄自訂排序屬新增功能，分類 v2.1.0（原 v19 修正 v2.1.1）；
-     正式/測試獨立編號、獨立隔離。原版號保留追溯，已讀仍只看 seq。 */
+  /* 定案新編號映射（46 筆，內部追溯）：正式 v3.0.0、測試 v5.1.0；
+     工程建設不升 minor、修正只升 patch；正式/測試獨立編號與隔離。
+     公開只顯示新版號，已讀仍只看 seq。 */
   var VERSION_MAP = {
   "test": {
     "v1": "v1.0.0",
@@ -293,12 +292,15 @@
         return compareVersion(displayVersion(a), displayVersion(b));
       });
   }
+  /* 公開搜尋（玩家視角）：隱藏筆完全不顯示，只認新版號與公開內容，
+     原版號僅內部映射追溯，不進公開搜尋。 */
   function searchHistory(list, query, env) {
     var q = String(query || "").trim().toLowerCase();
     return (list || []).filter(function (e) {
+      if (e.publicHidden) return false;
       if (env && e.env !== env) return false;
       if (!q) return true;
-      var hay = [e.version, displayVersion(e), legacyVersionOf(e), e.env === "formal" ? "正式版" : "測試版", e.title, e.date].concat((e.items || []).map(function (i) { return i.category + " " + (CATEGORY_LABELS[normalizeCategory(i.category)] || "") + " " + i.text; }))
+      var hay = [displayVersion(e), e.env === "formal" ? "正式版" : "測試版", e.title, e.date].concat((e.items || []).map(function (i) { return i.category + " " + (CATEGORY_LABELS[normalizeCategory(i.category)] || "") + " " + i.text; }))
         .join(" ").toLowerCase();
       return hay.indexOf(q) >= 0;
     });
@@ -323,7 +325,7 @@
   function groupMainVersions(list, env) {
     var byId = {};
     /* 環境標示只計當前環境：傳入 env 時先過濾，badge/筆數/最新皆不混另一環境。 */
-    (list || []).filter(function (e) { return !env || e.env === env; }).forEach(function (e) {
+    (list || []).filter(function (e) { return !e.publicHidden && (!env || e.env === env); }).forEach(function (e) {
       var id = mainVersionOf(e);
       (byId[id] = byId[id] || []).push(e);
     });
@@ -880,7 +882,7 @@ function renderEntry(container, entry) {
   var head = document.createElement("div");
   var ver = document.createElement("span");
   ver.className = "cl-ver";
-  ver.textContent = displayVersion(entry) || ""; head.appendChild(ver); var legacy = legacyVersionOf(entry); if (legacy && normalizeVersionKey(legacy) !== normalizeVersionKey(displayVersion(entry))) { var old = document.createElement("span"); old.className = "cl-meta"; old.textContent = "（原 " + legacy + "）"; head.appendChild(old); }
+  ver.textContent = displayVersion(entry) || ""; head.appendChild(ver); /* 公開只顯示新版號 */
   head.appendChild(document.createTextNode(" " + (entry.title || "")));
   box.appendChild(head);
   var date = fmtDate(entry.publishedAt);
@@ -1220,7 +1222,7 @@ function openHistory(opener, channelEl) {
         var rows2 = searchHistory(all, "", env);
         var grp = groupMainVersions(rows2, env).filter(function (g) {
           return g.entries.some(function (e) {
-            return [e.version, displayVersion(e), legacyVersionOf(e)].some(function (v) { return String(v).toLowerCase() === focusV.toLowerCase(); });
+            return String(displayVersion(e)).toLowerCase() === focusV.toLowerCase();
           });
         })[0];
         if (grp) drawDetail(grp);
