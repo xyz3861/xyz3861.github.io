@@ -1,24 +1,18 @@
-/* 靜態歷史版本資料（新編號 v1–v5；version=原版號追溯、newVersion=定案新版號）：來源 DEVELOPMENT_HISTORY/CHANGELOG/交付紀錄，
-   不捏造；初版日期未知（date 留空、顯示日期未知，不標待確認）。動態日誌與補登以 env+version 去重，動態優先。 */
+/* 靜態歷史版本資料（新編號 v1–v5；公開只顯示新版號與玩家文案，原版號僅內部追溯）：
+   46 筆玩家視角整理：保留改寫 37、公開隱藏 7、合併 2（publicHidden 不進公開列表/搜尋/圖鑑，
+   內部歷史與已讀 seq 不刪不改）；初版日期未知（date 留空、顯示日期未知）。
+   動態日誌與補登以 env+version 去重，動態優先。 */
 (function(){var DATA=[
  {
   "env": "test",
   "version": "v1",
   "newVersion": "v1.0.0",
   "date": "2026-12-18",
-  "title": "建立測試版副本，大型修正先在測試版驗證",
+  "title": "測試版上線",
   "items": [
    {
     "category": "新增",
-    "text": "測試版八頁副本（目錄、四計算機、管理員三頁），獨立集合/命名空間隔離"
-   },
-   {
-    "category": "優化",
-    "text": "目錄標題「測試版」"
-   },
-   {
-    "category": "其他",
-    "text": "users-test/shares-test/feedback-test/announcement-test、test: 本機鍵隔離"
+    "text": "新增測試版，可先體驗即將推出的功能與修正"
    }
   ],
   "source": "DEVELOPMENT_HISTORY"
@@ -28,11 +22,11 @@
   "version": "v2",
   "newVersion": "v1.0.1",
   "date": "2026-12-18",
-  "title": "共用元件統一",
+  "title": "全站介面更一致",
   "items": [
    {
     "category": "優化",
-    "text": "八頁共用樣式/主題初始化方向統一（10 檔變更）"
+    "text": "統一各頁樣式與主題顯示"
    }
   ],
   "source": "DEVELOPMENT_HISTORY"
@@ -49,26 +43,23 @@
     "text": "ZIP 路徑改含一念逍遙/測試版/ 前綴"
    }
   ],
-  "source": "DEVELOPMENT_HISTORY"
+  "source": "DEVELOPMENT_HISTORY",
+  "publicHidden": true
  },
  {
   "env": "test",
   "version": "v4",
   "newVersion": "v1.1.0",
   "date": "2026-12-18",
-  "title": "四計算機儲存方案統一",
+  "title": "四個計算機都能儲存方案",
   "items": [
    {
     "category": "新增",
-    "text": "萬妖果新增儲存方案欄位（向下相容），四計算機方案統一"
+    "text": "萬妖果加入儲存方案，四個計算機的儲存方式統一"
    },
    {
     "category": "優化",
-    "text": "方案文案/間距統一方向"
-   },
-   {
-    "category": "其他",
-    "text": "萬妖果方案雲端欄位新增"
+    "text": "方案文案與間距更一致"
    }
   ],
   "source": "DEVELOPMENT_HISTORY"
@@ -85,7 +76,8 @@
     "text": "shared/common.css 變更"
    }
   ],
-  "source": "DEVELOPMENT_HISTORY"
+  "source": "DEVELOPMENT_HISTORY",
+  "publicHidden": true
  },
  {
   "env": "test",
@@ -96,7 +88,7 @@
   "items": [
    {
     "category": "優化",
-    "text": "方案間距/箭頭方向（九頁變更）"
+    "text": "調整儲存方案的間距與展開箭頭"
    }
   ],
   "source": "DEVELOPMENT_HISTORY"
@@ -110,7 +102,7 @@
   "items": [
    {
     "category": "優化",
-    "text": "單一箭頭 ▼/▲、快取版 20261218d"
+    "text": "儲存方案展開／收合箭頭統一"
    }
   ],
   "source": "DEVELOPMENT_HISTORY"
@@ -127,34 +119,23 @@
     "text": "健檢規劃（v08–v11 僅測試版）"
    }
   ],
-  "source": "DEVELOPMENT_HISTORY"
+  "source": "DEVELOPMENT_HISTORY",
+  "publicHidden": true
  },
  {
   "env": "test",
   "version": "v9",
   "newVersion": "v2.1.0",
   "date": "2026-12-19",
-  "title": "健檢與同步測試",
+  "title": "同步判斷更準確",
   "items": [
    {
-    "category": "新增",
-    "text": "preset-compare.js、tests/（health-check、preset-sync）"
+    "category": "修正",
+    "text": "修正方案同步的比對方式，減少誤判"
    },
    {
     "category": "優化",
-    "text": "目前方案標記方向"
-   },
-   {
-    "category": "修正",
-    "text": "同步正規化比較"
-   },
-   {
-    "category": "其他",
-    "text": "同步時間隔離"
-   },
-   {
-    "category": "其他",
-    "text": "新增 Node 健檢/方案同步測試"
+    "text": "目前使用中的方案標記更清楚"
    }
   ],
   "source": "DEVELOPMENT_HISTORY"
@@ -164,19 +145,15 @@
   "version": "v10",
   "newVersion": "v2.2.0",
   "date": "2026-12-19",
-  "title": "提示系統",
+  "title": "操作提示更清楚",
   "items": [
    {
     "category": "新增",
-    "text": "preset-notice.js、ui-regression.test.js"
+    "text": "新增操作提示，依結果以不同顏色顯示"
    },
    {
     "category": "優化",
-    "text": "提示四色分類、目前方案綠色標記"
-   },
-   {
-    "category": "其他",
-    "text": "新增 UI 回歸測試"
+    "text": "目前方案以綠色標記"
    }
   ],
   "source": "DEVELOPMENT_HISTORY"
@@ -201,30 +178,19 @@
     "text": "239 項通過（紀錄）"
    }
   ],
-  "source": "DEVELOPMENT_HISTORY"
+  "source": "DEVELOPMENT_HISTORY",
+  "publicHidden": true
  },
  {
   "env": "test",
   "version": "v12",
   "newVersion": "v2.3.0",
   "date": "2026-12-19",
-  "title": "儲存失敗防護",
+  "title": "儲存失敗時保護原有方案",
   "items": [
    {
-    "category": "新增",
-    "text": "storage-failure.test.js"
-   },
-   {
     "category": "修正",
-    "text": "儲存失敗情境"
-   },
-   {
-    "category": "其他",
-    "text": "本機儲存失敗回滾方向"
-   },
-   {
-    "category": "其他",
-    "text": "新增 storage-failure 測試"
+    "text": "儲存失敗時回復原狀，不覆蓋既有方案"
    }
   ],
   "source": "DEVELOPMENT_HISTORY"
@@ -234,19 +200,11 @@
   "version": "v13",
   "newVersion": "v2.4.0",
   "date": "2026-12-19",
-  "title": "方案交易保護",
+  "title": "方案儲存更安全",
   "items": [
    {
-    "category": "新增",
-    "text": "preset-tx.js"
-   },
-   {
     "category": "修正",
-    "text": "方案操作交易化"
-   },
-   {
-    "category": "其他",
-    "text": "方案寫入保護"
+    "text": "方案寫入中斷時不留下不完整的資料"
    }
   ],
   "source": "DEVELOPMENT_HISTORY"
@@ -256,19 +214,15 @@
   "version": "v14",
   "newVersion": "v2.4.1",
   "date": "2026-12-19",
-  "title": "健檢與同步修正整合",
+  "title": "萬妖果進度可超過 100%",
   "items": [
    {
-    "category": "修正",
-    "text": "萬妖果進度>100 不封頂、超出顯示大羅後期%（使用者要求直接修正式版）"
-   },
-   {
     "category": "調整",
-    "text": "萬妖果顯示邏輯（非公式）"
+    "text": "進度超過 100% 時完整顯示超出的部分"
    },
    {
-    "category": "其他",
-    "text": "同步修正"
+    "category": "修正",
+    "text": "同步相關問題修正"
    }
   ],
   "source": "DEVELOPMENT_HISTORY"
@@ -278,23 +232,11 @@
   "version": "v15",
   "newVersion": "v2.5.0",
   "date": "2026-12-19",
-  "title": "目錄自訂排序",
+  "title": "目錄可自訂排序",
   "items": [
    {
     "category": "新增",
-    "text": "menu-order.js、menu-order.test.js"
-   },
-   {
-    "category": "優化",
-    "text": "目錄卡片排序"
-   },
-   {
-    "category": "其他",
-    "text": "menuOrder 同步（v16 整合）"
-   },
-   {
-    "category": "其他",
-    "text": "新增 menu-order 測試"
+    "text": "可依自己的使用習慣調整目錄卡片順序"
    }
   ],
   "source": "DEVELOPMENT_HISTORY"
@@ -304,11 +246,11 @@
   "version": "v16",
   "newVersion": "v2.5.1",
   "date": "2026-12-19",
-  "title": "排序同步整合",
+  "title": "排序跨裝置同步",
   "items": [
    {
-    "category": "其他",
-    "text": "menuOrder 雲端同步"
+    "category": "新增",
+    "text": "登入後，自訂排序會同步到其他裝置"
    }
   ],
   "source": "DEVELOPMENT_HISTORY"
@@ -318,19 +260,11 @@
   "version": "v17",
   "newVersion": "v2.6.0",
   "date": "2026-12-19",
-  "title": "同步狀態串接",
+  "title": "同步狀態看得到",
   "items": [
    {
     "category": "新增",
-    "text": "同步狀態雲端圖示串接"
-   },
-   {
-    "category": "優化",
-    "text": "帳號旁小型 SVG 雲端圖示，取消常駐文字"
-   },
-   {
-    "category": "其他",
-    "text": "同步狀態判定"
+    "text": "帳號旁新增雲端圖示，顯示同步中／已同步／失敗／離線"
    }
   ],
   "source": "DEVELOPMENT_HISTORY"
@@ -363,30 +297,23 @@
     "text": "Emulator 測試新增"
    }
   ],
-  "source": "DEVELOPMENT_HISTORY"
+  "source": "DEVELOPMENT_HISTORY",
+  "publicHidden": true
  },
  {
   "env": "test",
   "version": "v19",
   "newVersion": "v2.6.2",
   "date": "2026-12-19",
-  "title": "離線同步修正並正式發布",
+  "title": "離線同步修正",
   "items": [
    {
-    "category": "優化",
-    "text": "公告亮暗專用配色統一（正式+測試 16 頁）"
-   },
-   {
     "category": "修正",
-    "text": "離線取消排序不誤標已同步"
+    "text": "離線時取消排序，不再誤顯示已同步；待同步資料不會誤標完成"
    },
    {
-    "category": "其他",
-    "text": "離線/待寫入狀態修正"
-   },
-   {
-    "category": "其他",
-    "text": "585 項驗收通過；Actions Emulator 19 項"
+    "category": "優化",
+    "text": "公告在亮版／暗版的配色統一"
    }
   ],
   "source": "DEVELOPMENT_HISTORY"
@@ -396,23 +323,15 @@
   "version": "v20",
   "newVersion": "v2.7.0",
   "date": "2026-12-19",
-  "title": "跨裝置整合測試與同步穩定",
+  "title": "跨裝置同步更穩定",
   "items": [
    {
-    "category": "新增",
-    "text": "cross-browser.spec.js（test:cross）"
+    "category": "修正",
+    "text": "修正離線舊資料讓已刪除方案復活的問題"
    },
    {
     "category": "修正",
-    "text": "離線舊資料蓋刪除紀錄使方案復活、待寫入誤標 synced；離線不呼叫 set()、重連伺服器確認後合併回寫"
-   },
-   {
-    "category": "其他",
-    "text": "跨裝置同步收斂修正"
-   },
-   {
-    "category": "其他",
-    "text": "首次 CI 跨裝置 8 通過 2 失敗→修正後合計 595 通過 0 失敗 1 跳過；Actions #6"
+    "text": "待同步資料不再誤標為已同步"
    }
   ],
   "source": "DEVELOPMENT_HISTORY"
@@ -422,27 +341,19 @@
   "version": "v21",
   "newVersion": "v2.7.1",
   "date": "2026-12-19",
-  "title": "測試工具擴充",
+  "title": "入口與同步修正",
   "items": [
    {
     "category": "新增",
-    "text": "ESLint、fast-check、失敗 Artifacts（Trace/截圖/影片/報告）"
-   },
-   {
-    "category": "優化",
-    "text": "測試版返回正式版入口/徽章"
+    "text": "測試版新增返回正式版入口"
    },
    {
     "category": "修正",
-    "text": "離線重載回寫收斂、雙裝置同時新增方案 id 撞號"
+    "text": "離線重新載入後資料正確回復"
    },
    {
-    "category": "其他",
-    "text": "方案 id 唯一性"
-   },
-   {
-    "category": "其他",
-    "text": "Actions #12 全綠 Node 535、Playwright 67+1 跳過、Emulator 19、跨裝置 22/22，7m13s；#13、#14 連續三輪全綠"
+    "category": "修正",
+    "text": "兩台裝置同時新增方案不再互相衝突"
    }
   ],
   "source": "DEVELOPMENT_HISTORY"
@@ -463,30 +374,23 @@
     "text": "Actions #16 三瀏覽器全綠"
    }
   ],
-  "source": "DEVELOPMENT_HISTORY"
+  "source": "DEVELOPMENT_HISTORY",
+  "publicHidden": true
  },
  {
   "env": "test",
   "version": "v23",
   "newVersion": "v3.0.0",
   "date": "2026-12-19",
-  "title": "問題回報系統",
+  "title": "站內問題回報上線",
   "items": [
    {
     "category": "新增",
-    "text": "全站問題回報、類型、管理（狀態/篩選/備註）"
+    "text": "可在站內送出問題回報並選擇類型"
    },
    {
     "category": "優化",
-    "text": "右下角回報按鈕"
-   },
-   {
-    "category": "其他",
-    "text": "沿用 feedback-test 相容；Rules 先提案"
-   },
-   {
-    "category": "其他",
-    "text": "v23 驗收準備文件"
+    "text": "右下角新增回報按鈕"
    }
   ],
   "source": "DEVELOPMENT_HISTORY"
@@ -519,34 +423,23 @@
     "text": "Emulator 測試（tests/emulator/emulator.test.js、firestore.rules）與健檢更新；驗收文件 v24-acceptance/v24-完整驗收.md、v24-rules-proposal.md"
    }
   ],
-  "source": "DEVELOPMENT_HISTORY"
+  "source": "DEVELOPMENT_HISTORY",
+  "publicHidden": true
  },
  {
   "env": "test",
   "version": "v25",
   "newVersion": "v3.2.0",
   "date": "2026-12-19",
-  "title": "回報提交冪等與批次原子性（v24 審查修正）",
+  "title": "回報不會重複送出",
   "items": [
    {
-    "category": "新增",
-    "text": "每筆回報 crypto.randomUUID 唯一提交 ID，文件 ID=uid-提交ID；未確認提交存 localStorage，重試沿用原 ID/原內容/原時間"
+    "category": "修正",
+    "text": "網路不穩重試時沿用同一筆回報，不會重複建立"
    },
    {
     "category": "優化",
-    "text": "送出鎖定；重試先 get 確認（本人可讀），已寫入即成功、未寫入才 create，set 失敗再 get 複核；不開放使用者 update"
-   },
-   {
-    "category": "修正",
-    "text": "刪除改 writeBatch 同批刪 admin/private 與主文件；狀態＋私人備註 writeBatch 原子寫入（整批成功或失敗）；v23 舊 adminNote 遷移方案（管理頁 fallback 顯示、儲存時批次寫子集合並 deleteField 移除主欄位，Rules 僅允許管理員移除、禁止寫入新值），未核准不動實際資料"
-   },
-   {
-    "category": "其他",
-    "text": "冪等提交避免重複回報；線上 Rules 版本當時無法取得（無 console 讀取管道），提案以 repo firestore.rules 為完整可部署版、僅 feedback-test 差異，未部署"
-   },
-   {
-    "category": "其他",
-    "text": "Emulator 整合測試新增同 ID 重試被拒更新但 get 確認、同內容新 ID、批次原子/部分失敗不部分成功、舊備註遷移、刪除批次（待 Actions Emulator 執行，本機沙箱限制）；文件 v25-acceptance/v25-完整驗收.md、v25-修正說明.md"
+    "text": "送出後鎖定按鈕，避免連點重複送出"
    }
   ],
   "source": "DEVELOPMENT_HISTORY"
@@ -556,27 +449,15 @@
   "version": "v26",
   "newVersion": "v3.3.0",
   "date": "2026-12-19",
-  "title": "待確認佇列可靠性與私人備註保護（v25 審查修正）",
+  "title": "回報送出失敗會保留內容",
   "items": [
    {
-    "category": "新增",
-    "text": "無新使用者功能；待提交佇列 key 依 uid 隔離"
+    "category": "修正",
+    "text": "送出未確認時保留待送內容，重新開啟可接著送"
    },
    {
     "category": "優化",
-    "text": "私人備註讀完才啟用儲存、讀取失敗禁用並提示；localStorage 失敗保留記憶體並提示勿關頁"
-   },
-   {
-    "category": "修正",
-    "text": "首次直接 create 不先 get；重試沿用原 ID/payload/createdAt（以類型＋原文判斷，不用含時間戳 payload）；verify 改 get({source:'server'})；批次刪除主＋子文件並驗無孤立"
-   },
-   {
-    "category": "其他",
-    "text": "Rules 以使用者提供線上版為基準，僅 feedback-test 改管理員 update 欄位限制與 admin/private 子集合，其餘完整保留；舊 adminNote 盤點：v23 程式曾寫主文件、線上實際資料未查（不擅自讀改），遷移待核准部署後管理員逐筆儲存；未部署"
-   },
-   {
-    "category": "其他",
-    "text": "本機 ESLint 0、Node 552 通過（164+28+97+122+131+10）；待 Actions 三瀏覽器/Emulator/跨裝置連續三輪全綠才算通過（v27 完成）；文件 v26-acceptance/v26-驗收.md、v26-acceptance/firestore.rules"
+    "text": "儲存失敗時提示保留頁面，避免內容遺失"
    }
   ],
   "source": "DEVELOPMENT_HISTORY"
@@ -601,7 +482,8 @@
     "text": "Actions #22–#24 三輪全綠"
    }
   ],
-  "source": "DEVELOPMENT_HISTORY"
+  "source": "DEVELOPMENT_HISTORY",
+  "publicHidden": true
  },
  {
   "env": "test",
@@ -612,19 +494,15 @@
   "items": [
    {
     "category": "新增",
-    "text": "我的回報歷史、未讀徽章、分頁"
+    "text": "可查看自己送出的回報與處理狀態"
+   },
+   {
+    "category": "新增",
+    "text": "有新回覆時顯示未讀提醒"
    },
    {
     "category": "優化",
-    "text": "管理介面/手機排版、快取版本一致性檢測"
-   },
-   {
-    "category": "其他",
-    "text": "未讀追蹤"
-   },
-   {
-    "category": "其他",
-    "text": "Node 652、Actions #26 三瀏覽器全綠；ChatGPT 驗收通過"
+    "text": "手機版回報頁排版改善"
    }
   ],
   "source": "DEVELOPMENT_HISTORY"
@@ -634,27 +512,19 @@
   "version": "v29",
   "newVersion": "v3.4.1",
   "date": "2026-12-19",
-  "title": "我的回報未讀/分頁可靠性修正，並提出雙向對話方案（僅提案、未實作）",
+  "title": "未讀與翻頁修正",
   "items": [
    {
-    "category": "新增",
-    "text": "無程式新功能；雙向對話回報方案文件（v29-dialogue-proposal、v29-dialogue-proposal-v2）"
+    "category": "修正",
+    "text": "回報較多時，未讀數量與翻頁顯示正確"
    },
    {
     "category": "優化",
-    "text": "我的回報未讀優先排序、開啟/標已讀後重排"
+    "text": "未讀回報優先排序"
    },
    {
     "category": "修正",
-    "text": "回報 >20 筆時未讀計數與分頁異常、舊監聽未清理、登出未讀徽章未重置（271ddcca 未讀優先分頁與舊監聽清理、9320901a 開啟後重排、b58a6f3a 標已讀後重排）"
-   },
-   {
-    "category": "其他",
-    "text": "對話 Rules 僅提案（messages 子集合、reads、私人備註隔離設計），未部署、未遷移"
-   },
-   {
-    "category": "其他",
-    "text": "Actions #30 全綠；ZIP 新增 TESTING.md"
+    "text": "登出後未讀提醒正確清除"
    }
   ],
   "source": "DEVELOPMENT_HISTORY"
@@ -664,31 +534,27 @@
   "version": "v30",
   "newVersion": "v3.5.0",
   "date": "2026-12-19",
-  "title": "併入累積的介面/數據修正清單，並完成對話 Rules 草案驗證（70dbba2b「v30 併入清單」）",
+  "title": "介面與計算顯示修正",
   "items": [
    {
     "category": "新增",
-    "text": "shared/version.js 版本號共用顯示（標題下版本徽章）、手機側欄手勢（shared/sidebar.js touchstart 左緣滑出/滑入、遮罩、方向鎖定、suppressClick）、問題回報紅色警示三角 ⚠（深色 #F87171／淺色 #B91C1C）"
+    "text": "手機可從左緣滑出側欄"
    },
    {
     "category": "優化",
-    "text": "回報面板點外/Esc/再按按鈕收合且保留草稿與類型、側欄收合按鈕統一 40×40；浮動按鈕此版仍為跳轉 bottom:18px 與回報 bottom:12px 並存（垂直排列間距 12px 為 v32，見歸屬核對）"
-   },
-   {
-    "category": "修正",
-    "text": "手勢初始左緣 EDGE=28px（v30/v31 ZIP 查證），真機與 Android 返回手勢衝突，於 v31 後 c0160741 放寬至 56px、v32 交付"
+    "text": "回報面板可點外側或按 Esc 收合，草稿會保留"
    },
    {
     "category": "調整",
-    "text": "刷怪 27 神通/28 倍率格改試算表完整精度（368 筆核對一致、顯示仍 toFixed(2)）；萬妖果目前重數進度 ≥100% 才顯示圓滿（99.9999% 顯示最高重）；軫水蚓增幅改 0.8/1.4/1.7（d3437b14，正式＋測試同步，總增幅與三星上限不變）"
+    "text": "刷怪神通倍率以完整精度計算，顯示不變"
    },
    {
-    "category": "其他",
-    "text": "對話 Rules 草案（tests/emulator/firestore-dialogue.rules.draft、dialogue-rules.test.js 新增）九項修正 Emulator 測試，Actions #35–#38 全綠；未部署、線上維持舊 Rules 降級"
+    "category": "調整",
+    "text": "萬妖果進度達 100% 才顯示圓滿"
    },
    {
-    "category": "其他",
-    "text": "Actions #39 全綠；新增 tests/calc-precision.test.js 鎖定神通精度"
+    "category": "調整",
+    "text": "軫水蚓增幅調整為 0.8／1.4／1.7"
    }
   ],
   "source": "DEVELOPMENT_HISTORY"
@@ -698,19 +564,15 @@
   "version": "v31",
   "newVersion": "v3.6.0",
   "date": "2026-12-19",
-  "title": "問題類型定版",
+  "title": "問題類型整理為七類",
   "items": [
    {
-    "category": "新增",
-    "text": "七分類、預設請選擇"
+    "category": "調整",
+    "text": "回報類型整理為七類，預設為「請選擇」"
    },
    {
     "category": "優化",
-    "text": "透明遮罩（shared/problem-report.js 新增 pr-overlay，v30 ZIP 查無、v31 首次出現）、共用下拉樣式（shared/common.css 新增 .pr-select，appearance:none＋自訂箭頭，v31 首次出現；僅關閉狀態樣式，展開清單仍原生樣式，v37 待辦）"
-   },
-   {
-    "category": "其他",
-    "text": "Actions #40 全綠（紀錄）"
+    "text": "回報開啟時背景遮罩與下拉樣式改善"
    }
   ],
   "source": "DEVELOPMENT_HISTORY"
@@ -720,19 +582,15 @@
   "version": "v32",
   "newVersion": "v3.6.1",
   "date": "2026-12-19",
-  "title": "浮動按鈕與點擊抑制",
+  "title": "浮動按鈕排列改善",
   "items": [
    {
     "category": "優化",
-    "text": "浮動按鈕垂直排列間距 12px（shared/problem-report.js 新增 --float-bottom/--float-right 與 body:has(.jump-btn) 底部留白，v31 ZIP 查無、v32 首次出現；手機刷怪跳轉在上、回報在下，safe-area 偏移）；手勢左緣 EDGE 28→56px（c0160741）隨本版交付"
+    "text": "手機上跳轉與回報按鈕上下排列，不互相遮擋"
    },
    {
     "category": "修正",
-    "text": "suppressClick 誤吞漢堡點擊"
-   },
-   {
-    "category": "其他",
-    "text": "Actions #43 全綠，ChatGPT 驗收通過"
+    "text": "側欄手勢不再誤吞漢堡按鈕點擊"
    }
   ],
   "source": "DEVELOPMENT_HISTORY"
@@ -742,19 +600,19 @@
   "version": "v33",
   "newVersion": "v3.6.2",
   "date": "2026-12-19",
-  "title": "背景阻擋與舊分類",
+  "title": "回報面板與舊分類修正",
   "items": [
    {
     "category": "優化",
-    "text": "回報開啟阻擋背景"
+    "text": "回報開啟時阻擋背景操作"
    },
    {
     "category": "修正",
-    "text": "568×320 橫向裁切；舊分類映射"
+    "text": "手機橫向顯示不再裁切"
    },
    {
-    "category": "其他",
-    "text": "Node 746、Playwright 76+1、Actions #45 全綠；ZIP 獨立驗收通過"
+    "category": "修正",
+    "text": "舊回報分類正確對應新分類"
    }
   ],
   "source": "DEVELOPMENT_HISTORY"
@@ -764,27 +622,15 @@
   "version": "v34",
   "newVersion": "v4.0.0",
   "date": "2026-12-20",
-  "title": "雙向對話客戶端",
+  "title": "問題回報可以接著聊",
   "items": [
    {
     "category": "新增",
-    "text": "歷史對話、接續回覆、雲端未讀、重新開啟、私人備註隔離、舊 Rules 降級"
+    "text": "可在同一則回報中接續對話並查看歷史訊息"
    },
    {
-    "category": "優化",
-    "text": "對話展開"
-   },
-   {
-    "category": "修正",
-    "text": "#46–#51 失敗/二分/恢復不計輪次"
-   },
-   {
-    "category": "其他",
-    "text": "對話 Rules 草案未部署，線上降級"
-   },
-   {
-    "category": "其他",
-    "text": "Node 761、ESLint 0、Actions #52–#56 五輪全綠"
+    "category": "新增",
+    "text": "有新回覆時顯示未讀提醒，可重新開啟已結案回報"
    }
   ],
   "source": "DEVELOPMENT_HISTORY"
@@ -794,27 +640,19 @@
   "version": "v35",
   "newVersion": "v4.0.1",
   "date": "2026-12-20",
-  "title": "未讀/草稿/備註三項修正",
+  "title": "未讀與草稿修正",
   "items": [
    {
-    "category": "新增",
-    "text": "新 Rules 真實網站 Emulator 整合"
-   },
-   {
-    "category": "優化",
-    "text": "排序分頁、讀取失敗區分"
+    "category": "修正",
+    "text": "未讀計數歸零正確"
    },
    {
     "category": "修正",
-    "text": "messageSeq=0 歸零、草稿 UID+reportId 隔離、私人備註並存不遺失、輸入競態、舊 Rules 免索引查詢（111 人工驗收）"
+    "text": "不同帳號的回報草稿互不干擾"
    },
    {
-    "category": "其他",
-    "text": "permission-denied 明確驗證、遷移備份回滾；Rules 未部署"
-   },
-   {
-    "category": "其他",
-    "text": "Node 774、ESLint 0、Actions #65–#67 平行三輪全綠 15m05s 牆鐘"
+    "category": "優化",
+    "text": "排序、翻頁與讀取失敗提示改善"
    }
   ],
   "source": "DEVELOPMENT_HISTORY"
@@ -843,7 +681,8 @@
     "text": "Node 786、ESLint 0、#74 單輪 8 Job 5m37s、#75 三輪 20/20 Job 成功、牆鐘 5m45s 達成 3～6 分鐘目標，累計 Job 執行時間 67m47s。效率比較基準：v35 三輪平行驗收 15m05s、v36 第一階段（#72 九 Job）10m10s（縮短 32.6%）、v36 最終（#75 十八測試 Job）5m45s（較 v35 縮短 61.9%、較"
    }
   ],
-  "source": "DEVELOPMENT_HISTORY"
+  "source": "DEVELOPMENT_HISTORY",
+  "publicHidden": true
  },
  {
   "env": "test",
@@ -854,19 +693,15 @@
   "items": [
    {
     "category": "優化",
-    "text": "問題類型改共用下拉展開清單，深淺色一致、鍵盤與觸控完整"
+    "text": "問題類型下拉清單深淺色一致，鍵盤與觸控皆可操作"
    },
    {
     "category": "優化",
-    "text": "電腦版側欄永久展開，手機漢堡與手勢不變"
+    "text": "電腦版側欄永久展開"
    },
    {
     "category": "優化",
-    "text": "公開五頁分享預覽資訊，管理員頁不加預覽並加 noindex"
-   },
-   {
-    "category": "修正",
-    "text": "私人備註讀取失敗禁止儲存覆蓋，新舊備註合併保留"
+    "text": "分享連結預覽資訊更完整"
    }
   ],
   "source": "CHANGELOG"
@@ -876,27 +711,23 @@
   "version": "v39",
   "newVersion": "v5.0.0",
   "date": "2026-12-21",
-  "title": "更新日誌與寵物、排序優化",
+  "title": "更新日誌與寵物優化",
   "items": [
    {
     "category": "新增",
-    "text": "版本更新日誌：管理員發布、草稿、預覽、進站彈窗與未讀紅點"
+    "text": "新增更新日誌，可查看每個版本的變更"
    },
    {
     "category": "新增",
-    "text": "寵物計算機一鍵清空、三靈同步與快捷設定"
+    "text": "寵物計算機可一鍵清空，也能一次設定天、地、人三靈"
    },
    {
     "category": "調整",
-    "text": "寵物品階名稱與天地人靈脈突破限制"
+    "text": "寵物品階改用下品、中品、上品、珍品；三靈突破限制更新"
    },
    {
     "category": "優化",
-    "text": "計算機自訂排序操作與手機操作體驗"
-   },
-   {
-    "category": "修正",
-    "text": "正式版入口與管理員排序等介面問題（正式版移植時修正）"
+    "text": "計算機自訂排序在手機上更好操作"
    }
   ],
   "source": "v39交付紀錄"
@@ -906,41 +737,67 @@
   "version": "v39.1",
   "newVersion": "v5.1.0",
   "date": "2026-12-22",
-  "title": "雙向資料匯入與日誌優化（測試版已上線）",
+  "title": "正式版與測試版資料互通",
   "items": [
    {
     "category": "新增",
-    "text": "正式版與測試版雙向資料匯入，差異預覽與選擇性匯入"
+    "text": "正式版與測試版可雙向匯入資料，先看差異再選擇要帶入的項目"
    },
    {
     "category": "新增",
-    "text": "更新日誌完整歷史版本、搜尋與分類分組顯示"
+    "text": "匯入前自動備份，備份失敗不會進行匯入"
    },
    {
-    "category": "優化",
-    "text": "管理員整篇貼上自動解析分類與項目"
+    "category": "新增",
+    "text": "更新日誌可搜尋並依分類查看"
+   },
+   {
+    "category": "調整",
+    "text": "寵物目前三靈快捷改顯示化1、化2、化3"
+   },
+   {
+    "category": "修正",
+    "text": "手機側欄可正常上下捲動"
    }
   ],
   "source": "v39.1.0測試版上線紀錄"
+ },
+ {
+  "env": "test",
+  "version": "v5.1.1",
+  "newVersion": "v5.1.1",
+  "date": "2026-12-22",
+  "title": "更新日誌更好讀",
+  "items": [
+   {
+    "category": "優化",
+    "text": "公開更新日誌改用玩家看得懂的說明，只顯示新版號"
+   },
+   {
+    "category": "新增",
+    "text": "每個主版本都有獨立頁面，可分享連結、重新整理與返回上一頁"
+   },
+   {
+    "category": "修正",
+    "text": "搜尋更新日誌時只認新版號與公開內容"
+   }
+  ],
+  "source": "v5.1.1測試版上線紀錄"
  },
  {
   "env": "formal",
   "version": "v4",
   "newVersion": "v1.1.0",
   "date": "2026-12-18",
-  "title": "四計算機儲存方案統一",
+  "title": "四個計算機都能儲存方案",
   "items": [
    {
     "category": "新增",
-    "text": "萬妖果新增儲存方案欄位（向下相容），四計算機方案統一"
+    "text": "萬妖果加入儲存方案，四個計算機的儲存方式統一"
    },
    {
     "category": "優化",
-    "text": "方案文案/間距統一方向"
-   },
-   {
-    "category": "其他",
-    "text": "萬妖果方案雲端欄位新增"
+    "text": "方案文案與間距更一致"
    }
   ],
   "source": "正式版里程碑"
@@ -954,7 +811,7 @@
   "items": [
    {
     "category": "優化",
-    "text": "單一箭頭 ▼/▲、快取版 20261218d"
+    "text": "儲存方案展開／收合箭頭統一"
    }
   ],
   "source": "正式版里程碑"
@@ -964,19 +821,15 @@
   "version": "v14",
   "newVersion": "v2.0.0",
   "date": "2026-12-19",
-  "title": "健檢與同步修正整合",
+  "title": "萬妖果進度可超過 100%",
   "items": [
    {
-    "category": "修正",
-    "text": "萬妖果進度>100 不封頂、超出顯示大羅後期%（使用者要求直接修正式版）"
-   },
-   {
     "category": "調整",
-    "text": "萬妖果顯示邏輯（非公式）"
+    "text": "進度超過 100% 時完整顯示超出的部分"
    },
    {
-    "category": "其他",
-    "text": "同步修正"
+    "category": "修正",
+    "text": "同步相關問題修正"
    }
   ],
   "source": "正式版里程碑"
@@ -986,11 +839,11 @@
   "version": "v16",
   "newVersion": "v2.1.0",
   "date": "2026-12-19",
-  "title": "目錄自訂排序",
+  "title": "目錄可自訂排序",
   "items": [
    {
-    "category": "其他",
-    "text": "menuOrder 雲端同步"
+    "category": "新增",
+    "text": "可依自己的使用習慣調整目錄順序，登入後跨裝置同步"
    }
   ],
   "source": "正式版里程碑"
@@ -1003,20 +856,16 @@
   "title": "同步狀態與離線修正",
   "items": [
    {
-    "category": "優化",
-    "text": "公告亮暗專用配色統一（正式+測試 16 頁）"
+    "category": "新增",
+    "text": "帳號旁雲端圖示顯示同步狀態"
    },
    {
     "category": "修正",
-    "text": "離線取消排序不誤標已同步"
+    "text": "離線時取消排序，不再誤顯示已同步"
    },
    {
-    "category": "其他",
-    "text": "離線/待寫入狀態修正"
-   },
-   {
-    "category": "其他",
-    "text": "585 項驗收通過；Actions Emulator 19 項"
+    "category": "優化",
+    "text": "公告亮版／暗版配色統一"
    }
   ],
   "source": "正式版里程碑"
@@ -1026,19 +875,19 @@
   "version": "v38",
   "newVersion": "v3.0.0",
   "date": "2026-12-21",
-  "title": "問題回報功能升級",
+  "title": "問題回報可以接著聊",
   "items": [
    {
     "category": "新增",
-    "text": "使用者與管理員雙向問題回報、歷史對話與未讀提示"
+    "text": "可在同一則回報中接續對話並查看歷史訊息"
+   },
+   {
+    "category": "新增",
+    "text": "有新回覆時顯示未讀提醒"
    },
    {
     "category": "優化",
-    "text": "介面與手機排版優化，正式與測試背景隔離"
-   },
-   {
-    "category": "其他",
-    "text": "三身分正式驗收通過，公告恢復原文"
+    "text": "介面與手機排版改善"
    }
   ],
   "source": "v38發布結案"
@@ -1052,15 +901,15 @@
   "items": [
    {
     "category": "新增",
-    "text": "刷怪計算機網頁版，其後新增萬妖果、星痕、寵物計算機"
+    "text": "刷怪計算機上線，其後陸續加入萬妖果、星痕與寵物計算機"
    },
    {
     "category": "新增",
-    "text": "目錄頁、側欄、公告、站內回饋與管理員頁"
+    "text": "目錄、側欄與公告"
    },
    {
-    "category": "其他",
-    "text": "Google 登入雲端同步與儲存方案"
+    "category": "新增",
+    "text": "Google 登入後可雲端同步設定與儲存方案"
    }
   ],
   "source": "DEVELOPMENT_HISTORY最初建立"
