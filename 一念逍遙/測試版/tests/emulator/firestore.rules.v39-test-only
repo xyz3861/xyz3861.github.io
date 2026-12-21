@@ -28,7 +28,7 @@ service cloud.firestore {
       return item is map
         && item.keys().hasOnly(['category', 'text'])
         && item.keys().hasAll(['category', 'text'])
-        && item.category in ['新增', '修正', '調整', '其他']
+        && item.category in ['新增', '調整', '優化', '修正', '其他']
         && item.text is string && item.text.size() >= 1 && item.text.size() <= 200;
     }
     function validChangelogItems(items) {
@@ -56,6 +56,18 @@ service cloud.firestore {
         && d.title is string && d.title.size() <= 100
         && validChangelogDraftItems(d.items)
         && d.popup is bool
+        && d.updatedAt == request.time;
+    }
+
+    function validChangelogHistorical(d) {
+      return d.keys().hasOnly(['env','version','date','title','items','historical','popup','updatedAt'])
+        && d.keys().hasAll(['env','version','date','title','items','historical','popup','updatedAt'])
+        && d.env in ['test','formal']
+        && d.version is string && d.version.size() >= 1 && d.version.size() <= 20
+        && d.date is string && d.date.size() <= 10
+        && d.title is string && d.title.size() >= 1 && d.title.size() <= 100
+        && validChangelogItems(d.items)
+        && d.historical == true && d.popup == false
         && d.updatedAt == request.time;
     }
     function validChangelogMeta(d) {
@@ -690,6 +702,13 @@ service cloud.firestore {
         && (resource.data.seq != get(/databases/$(database)/documents/public/changelog-test-meta).data.latestSeq
           ? getAfter(/databases/$(database)/documents/public/changelog-test-meta).data.latestSeq == get(/databases/$(database)/documents/public/changelog-test-meta).data.latestSeq
           : getAfter(/databases/$(database)/documents/public/changelog-test-meta).data.latestSeq < resource.data.seq);
+    }
+
+    // v39.1 歷史補登：公開讀、僅管理員寫；不碰 meta，故不觸發彈窗/紅點/已讀
+    match /changelog-test-history/{id} {
+      allow get, list: if true;
+      allow create, update: if isAdmin() && validChangelogHistorical(request.resource.data);
+      allow delete: if isAdmin();
     }
     match /changelog-test-drafts/{id} {
       allow get, list: if isAdmin();

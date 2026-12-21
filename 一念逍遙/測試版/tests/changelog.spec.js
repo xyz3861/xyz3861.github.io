@@ -410,7 +410,7 @@ test("管理員：草稿/預覽/發布，草稿不進已發布清單", async ({ 
   await expect(page.locator("#cl-entries")).toContainText("v1");
   await page.fill("#cl-version", "v2");
   await page.fill("#cl-title", "第二版標題");
-  await page.fill("#cl-items .cl-item-row input", "新功能項目");
+  await page.fill("#cl-items .cl-item-row textarea", "新功能項目");
   await page.check("#cl-popup");
   await page.click("#cl-preview-btn");
   await expect(page.locator("#cl-preview")).toContainText("第二版標題");
@@ -460,4 +460,140 @@ test("管理員已發布 >20 筆分頁：載入更多後編輯/開關/刪除保�
   await expect(rows).toHaveCount(24);
   await expect(page.locator("#cl-entries")).toContainText("seq 1・");
   expect(await fakeGet(page, "changelog-test/3")).toBeUndefined();
+});
+
+
+test("永久入口：訪客版本標籤下更新日誌、標籤可點、歷史搜尋與正式測試切換、Esc 關閉可重看", async ({ page }) => {
+  await open(page, { data: seedEntries(2, false), user: null,
+    local: { "changelogRead:test": "2" } });
+  const entryLink = page.locator("#changelog-entry");
+  await expect(entryLink).toBeVisible();
+  await expect(page.locator("#changelog-entry")).toHaveCount(1);
+  const order = await page.evaluate(() => {
+    const brand = document.querySelector("#sidebar .brand");
+    const link = document.getElementById("changelog-entry");
+    return brand.nextElementSibling === link;
+  });
+  expect(order).toBe(true);
+  await expect(dot(page)).toBeHidden(); /* 已讀紅點消失、入口保留 */
+  await page.click("#sidebar .test-badge");
+  await expect(popup(page)).toContainText("v39.1");
+  await expect(popup(page)).toContainText("v1");
+  await popup(page).locator(".cl-search").fill("寵物");
+  await expect(popup(page)).toContainText("v39");
+  await popup(page).locator(".cl-search").fill("");
+  await popup(page).getByRole("button", { name: "正式版" }).click();
+  await expect(popup(page)).toContainText("v38");
+  await expect(popup(page)).not.toContainText("v39.1");
+  await page.keyboard.press("Escape");
+  await expect(popup(page)).toHaveCount(0);
+  await entryLink.click(); /* 關閉後可重看 */
+  await expect(popup(page)).toContainText("更新日誌");
+});
+
+test("管理員歷史補登：預覽與儲存不觸發彈窗紅點", async ({ page }) => {
+  const data = seedEntries(1, false);
+  data["users-test/admin1"] = { changelogReadSeq: 1 };
+  await open(page, { data, user: { uid: "admin1", email: OWNER },
+    local: { "changelogRead:test": "1" } }, ADMIN_PAGE);
+  await expect(page.locator("#admin-main")).toBeVisible();
+  await page.fill("#cl-hist-version", "v20");
+  await page.fill("#cl-hist-date", "2026-12-19");
+  await page.fill("#cl-hist-title", "補登標題");
+  await page.fill("#cl-hist-paste", "新增：\n- 補登項目");
+  await page.click("#cl-hist-preview-btn");
+  await expect(page.locator("#cl-hist-preview")).toContainText("補登項目");
+  await page.click("#cl-hist-save");
+  await expect(page.locator("#cl-hist-notice")).toContainText("不觸發彈窗");
+  expect((await fakeGet(page, "changelog-test-history/test-v20")).popup).toBe(false);
+  expect((await fakeGet(page, "public/changelog-test-meta")).latestSeq).toBe(1);
+});
+
+test("側欄獨立捲動：實際滾輪/觸控捲到底、主頁不跟著捲、底部主題鈕可操作", async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 1280, height: 360 });
+  await open(page, { data: seedEntries(1, false), user: null,
+    local: { "changelogRead:test": "1" } });
+  const side = page.locator("#sidebar");
+  await expect(side).toBeVisible();
+  const box = await side.boundingBox();
+  const mainBefore = await page.evaluate(() => window.scrollY);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  for (let i = 0; i < 10; i++) await page.mouse.wheel(0, 600);
+  await expect.poll(() => side.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await expect.poll(() => side.evaluate((el) =>
+    el.scrollTop + el.clientHeight >= el.scrollHeight - 2)).toBe(true);
+  expect(await page.evaluate(() => window.scrollY)).toBe(mainBefore);
+  const themeBefore = await page.evaluate(() =>
+    document.documentElement.getAttribute("data-theme"));
+  await page.locator("#sidebar .btn-theme").click();
+  await expect.poll(() => page.evaluate(() =>
+    document.documentElement.getAttribute("data-theme"))).not.toBe(themeBefore);
+
+  /* 手機觸控：Chromium 以 CDP 真實觸控輸入滑動；其他瀏覽器驗證觸控捲動樣式
+     （-webkit-overflow-scrolling/overscroll）與入口可操作，觸控滑動由 Chromium 每輪覆蓋。 */
+  await page.setViewportSize({ width: 390, height: 360 });
+  await page.goto(BASE);
+  await page.locator("#btn-menu").click();
+  await expect(side).toBeVisible();
+  await page.waitForTimeout(300); /* 側欄滑入動畫 */
+  if (browserName === "chromium") {
+    const cdp = await page.context().newCDPSession(page);
+    const swipe = async () => {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart",
+        touchPoints: [{ x: 110, y: 300, id: 1 }] });
+      for (let y = 280; y >= 80; y -= 40)
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchMove",
+          touchPoints: [{ x: 110, y, id: 1 }] });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    };
+    for (let i = 0; i < 6; i++) {
+      await swipe();
+      const atBottom = await side.evaluate((el) =>
+        el.scrollTop + el.clientHeight >= el.scrollHeight - 2);
+      if (atBottom) break;
+    }
+    await expect.poll(() => side.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    await expect.poll(() => side.evaluate((el) =>
+      el.scrollTop + el.clientHeight >= el.scrollHeight - 2)).toBe(true);
+  } else {
+    const css = await side.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return { overflowY: cs.overflowY, overscroll: cs.overscrollBehaviorY || cs.overscrollBehavior };
+    });
+    expect(css.overflowY).toBe("auto");
+    expect(css.overscroll).toContain("contain");
+    await side.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  }
+  const theme2 = await page.evaluate(() =>
+    document.documentElement.getAttribute("data-theme"));
+  await page.locator("#sidebar .btn-theme").click();
+  await expect.poll(() => page.evaluate(() =>
+    document.documentElement.getAttribute("data-theme"))).not.toBe(theme2);
+});
+
+test("三身分閱讀入口與管理入口並存：訪客/一般/管理員皆有更新日誌，管理僅管理員", async ({ page }) => {
+  for (const user of [null, { uid: "alice1", email: "alice@example.test" }]) {
+    await open(page, { data: seedEntries(1, false), user,
+      local: { "changelogRead:test": "1" } });
+    await expect(page.locator("#changelog-entry")).toHaveCount(1);
+    await expect(page.locator("#changelog-entry")).toBeVisible();
+    const adminLink = page.locator('#sidebar a[data-order-id="changelog-admin"]');
+    await expect(adminLink).toBeHidden();
+    await page.click("#changelog-entry");
+    await expect(popup(page)).toContainText("更新日誌");
+    await page.keyboard.press("Escape");
+    await expect(popup(page)).toHaveCount(0);
+  }
+});
+
+test("管理員身分：閱讀入口與更新日誌管理並存", async ({ page }) => {
+  const data = seedEntries(1, false);
+  data["users-test/admin1"] = { changelogReadSeq: 1 };
+  await open(page, { data, user: { uid: "admin1", email: OWNER },
+    local: { "changelogRead:test": "1" } }, ADMIN_PAGE);
+  await expect(page.locator("#changelog-entry")).toHaveCount(1);
+  await expect(page.locator("#changelog-entry")).toBeVisible();
+  await expect(page.locator('#sidebar a[data-order-id="changelog-admin"]')).toBeVisible();
+  await page.click("#changelog-entry");
+  await expect(popup(page)).toContainText("更新日誌");
 });

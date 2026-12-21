@@ -172,9 +172,12 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 </style>
 <style>
 .cl-form label{display:block;font-weight:700;margin:12px 0 6px}
-.cl-form input[type=text],.cl-form select{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--input-bg,var(--surface-2));color:var(--ink);padding:9px 10px;font:inherit;min-height:2.5rem}
+.cl-form input[type=text],.cl-form select,.cl-form textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--input-bg,var(--surface-2));color:var(--ink);padding:9px 10px;font:inherit;min-height:2.5rem}
 .cl-item-row{display:grid;grid-template-columns:110px 1fr auto;gap:8px;margin-top:8px}
 @media (max-width:599px){.cl-item-row{grid-template-columns:96px 1fr auto}}
+.cl-form textarea{resize:none;overflow:hidden;line-height:1.55}
+#cl-paste{min-height:7.5rem}
+.cl-example{white-space:pre-wrap;background:var(--surface-2);border-radius:10px;padding:10px 12px;font-size:.88rem;line-height:1.6}
 .cl-row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;align-items:center}
 .cl-row button,.cl-list button{border:1px solid var(--line);background:var(--surface-2);color:var(--accent);border-radius:10px;font-weight:700;cursor:pointer;padding:8px 14px;min-height:2.5rem;font:inherit}
 .cl-row button.danger,.cl-list button.danger{color:var(--bad)}
@@ -188,9 +191,9 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 .cl-check input{width:20px;height:20px}
 #cl-preview{border:1px dashed var(--line);border-radius:12px;padding:6px 14px;margin-top:12px}
 </style>
-<link rel="stylesheet" href="../../shared/common.css?v=20261221a">
-<script src="../../shared/theme-init.js?v=20261221a"></script>
-<link rel="stylesheet" href="../../bg.css?v=20261221a"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
+<link rel="stylesheet" href="../../shared/common.css?v=20261221b">
+<script src="../../shared/theme-init.js?v=20261221b"></script>
+<link rel="stylesheet" href="../../bg.css?v=20261221b"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('test:currentUid')||'guest';}catch(e){}
   window.__authUid=uid; window.__authSessionVersion=0;
@@ -309,7 +312,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
 <nav class="sidebar" id="sidebar"><div class="brand">一念逍遙 <span class="test-badge">測試版</span></div><a href="../../">目錄</a><a href="../../刷怪計算機/" class="sub" data-order-id="shuaguai">刷怪計算機</a><a href="../../萬妖果計算機/" class="sub" data-order-id="wanyaoguo">萬妖果計算機</a><a href="../../星痕計算機/" class="sub" data-order-id="xinghen">星痕計算機</a><a href="../../寵物計算機/" class="sub" data-order-id="chongwu">寵物計算機</a><div class="side-sep" aria-hidden="true"></div><a href="../../../" class="sub return-formal" target="_blank" rel="noopener">返回正式版 ↗</a><a href="../" class="admin-only" hidden>管理員</a><a href="../公告設定/" class="sub admin-only" data-order-id="announcement" hidden>公告設定</a><a href="../接收的回饋/" class="sub admin-only" data-order-id="feedback" hidden>問題回報管理</a><a href="" class="sub active admin-only" data-order-id="changelog-admin" hidden>更新日誌管理</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
-<script src="../../shared/menu-order.js?v=20261221a"></script>
+<script src="../../shared/menu-order.js?v=20261221b"></script>
 
 <div class="wrap">
   <header class="page-head">
@@ -320,7 +323,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="../../shared/announcement.js?v=20261221a"></script>
+  </div><script src="../../shared/announcement.js?v=20261221b"></script>
 
   <section class="card" id="admin-gate">
     <h2>僅管理員</h2>
@@ -334,6 +337,20 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       <input type="text" id="cl-version" maxlength="20" placeholder="v39">
       <label for="cl-title">標題</label>
       <input type="text" id="cl-title" maxlength="100" placeholder="本次更新重點">
+      <label for="cl-paste">整篇貼上解析</label>
+      <textarea id="cl-paste" rows="6" placeholder="新增：&#10;- 第一項&#10;- 第二項&#10;優化：&#10;- 更快了"></textarea>
+      <div class="cl-row"><button type="button" id="cl-parse">解析並填入逐項</button></div>
+      <details><summary>範例格式</summary><div class="cl-example">新增：
+- 資料匯入功能
+調整:
+- 排序預設順序
+優化：
+- 載入更快
+修正：
+- 修好拖曳問題
+其他：
+- 其他說明
+（分類標題全形/半形冒號皆可、每行一項、空行忽略、最多 20 項、每項 200 字；解析後仍可逐項手動編輯）</div></details>
       <label>更新項目（1–20 項）</label>
       <div id="cl-items"></div>
       <div class="cl-row"><button type="button" id="cl-add-item">＋ 新增項目</button></div>
@@ -347,6 +364,29 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
         <button type="button" id="cl-reset">清空表單</button>
       </div>
       <p class="cl-notice" id="cl-notice" role="status" hidden></p>
+    </section>
+
+
+    <section class="card cl-form">
+      <h2>歷史版本補登</h2>
+      <p class="cl-notice">補登只進歷史紀錄，不觸發進站彈窗、未讀紅點，不影響已讀進度。靜態歷史已內建，補登同版本會覆蓋靜態顯示。</p>
+      <label for="cl-hist-env">身分</label>
+      <select id="cl-hist-env"><option value="test">測試版</option><option value="formal">正式版</option></select>
+      <label for="cl-hist-version">版本（例：v20、v39.1）</label>
+      <input type="text" id="cl-hist-version" maxlength="20" placeholder="v20">
+      <label for="cl-hist-date">日期（YYYY-MM-DD，不確定留空）</label>
+      <input type="text" id="cl-hist-date" maxlength="10" placeholder="2026-12-19">
+      <label for="cl-hist-title">標題</label>
+      <input type="text" id="cl-hist-title" maxlength="100" placeholder="本次更新重點">
+      <label for="cl-hist-paste">整篇貼上解析</label>
+      <textarea id="cl-hist-paste" rows="6" placeholder="新增：&#10;- 第一項&#10;修正：&#10;- 修好問題"></textarea>
+      <div id="cl-hist-preview" hidden></div>
+      <div class="cl-row">
+        <button type="button" id="cl-hist-preview-btn">預覽</button>
+        <button type="button" id="cl-hist-save">儲存補登</button>
+      </div>
+      <p class="cl-notice" id="cl-hist-notice" role="status" hidden></p>
+      <div class="cl-list" id="cl-hist-list"><p class="cl-notice">載入中…</p></div>
     </section>
 
     <section class="card">
@@ -384,8 +424,8 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 })();
 </script>
 
-<script src="../../shared/version.js?v=20261221a"></script><script src="../../shared/sidebar.js?v=20261221a"></script>
-<script src="../../shared/changelog.js?v=20261221a"></script>
+<script src="../../shared/version.js?v=20261221b"></script><script src="../../shared/sidebar.js?v=20261221b"></script>
+<script src="../../shared/changelog.js?v=20261221b"></script><script src="../../shared/data-import.js?v=20261221b"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -451,6 +491,24 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     notice.className = "cl-notice" + (isError ? " error" : "");
     notice.hidden = !text;
   }
+  function autoGrow(ta) {
+    ta.style.height = "auto";
+    ta.style.height = Math.max(ta.scrollHeight, 40) + "px";
+  }
+  var pasteBox = document.getElementById("cl-paste");
+  pasteBox.addEventListener("input", function () { autoGrow(pasteBox); });
+  document.getElementById("cl-parse").addEventListener("click", function () {
+    var r = Changelog.parsePaste(pasteBox.value);
+    var box = document.getElementById("cl-items");
+    box.textContent = "";
+    (r.items.length ? r.items : [{ category: "新增", text: "" }])
+      .forEach(function (it) { box.appendChild(itemRow(it.category, it.text)); });
+    var msgs = [];
+    if (r.items.length) msgs.push("已解析 " + r.items.length + " 項，可逐項手動編輯後預覽/存草稿/發布。");
+    r.warnings.forEach(function (w) { msgs.push("注意：" + w); });
+    r.errors.forEach(function (e) { msgs.push("異常：" + e); });
+    showNotice(msgs.join("\n"), r.errors.length > 0);
+  });
   function itemRow(category, text) {
     var row = document.createElement("div");
     row.className = "cl-item-row";
@@ -460,10 +518,12 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       var o = document.createElement("option"); o.value = c; o.textContent = c; sel.appendChild(o);
     });
     sel.value = Changelog.CATEGORIES.indexOf(category) >= 0 ? category : "新增";
-    var input = document.createElement("input");
-    input.type = "text"; input.maxLength = 200; input.placeholder = "更新內容（勿貼回報原文）";
+    var input = document.createElement("textarea");
+    input.rows = 1; input.placeholder = "更新內容（勿貼回報原文）";
     input.setAttribute("aria-label", "更新內容");
     input.value = text || "";
+    autoGrow(input);
+    input.addEventListener("input", function () { autoGrow(input); });
     var del = document.createElement("button");
     del.type = "button"; del.textContent = "移除";
     del.addEventListener("click", function () { row.remove(); });
@@ -473,7 +533,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   function collect() {
     var items = [];
     document.querySelectorAll("#cl-items .cl-item-row").forEach(function (row) {
-      var text = row.querySelector("input").value.trim();
+      var text = row.querySelector("textarea").value.trim();
       if (text) items.push({ category: row.querySelector("select").value, text: text });
     });
     return {
@@ -658,8 +718,81 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     btn.disabled = true;
     refreshEntries(refreshGen).then(function () { btn.disabled = false; });
   });
+
+  /* ===== v39.1 歷史補登（不碰 meta/已讀） ===== */
+  var histNotice = document.getElementById("cl-hist-notice");
+  function histShow(text, isError) {
+    histNotice.textContent = text;
+    histNotice.className = "cl-notice" + (isError ? " error" : "");
+    histNotice.hidden = !text;
+  }
+  var histPaste = document.getElementById("cl-hist-paste");
+  histPaste.addEventListener("input", function () { autoGrow(histPaste); });
+  function collectHistorical() {
+    var parsed = Changelog.parsePaste(histPaste.value);
+    if (!parsed.ok) { histShow(parsed.errors.join("；"), true); return null; }
+    var v = Changelog.validateHistorical({
+      env: document.getElementById("cl-hist-env").value,
+      version: document.getElementById("cl-hist-version").value,
+      date: document.getElementById("cl-hist-date").value,
+      title: document.getElementById("cl-hist-title").value,
+      items: parsed.items
+    });
+    if (!v.ok) { histShow(v.errors.join("；"), true); return null; }
+    return v.value;
+  }
+  document.getElementById("cl-hist-preview-btn").addEventListener("click", function () {
+    var data = collectHistorical(); if (!data) return;
+    var box = document.getElementById("cl-hist-preview");
+    box.textContent = ""; box.hidden = false;
+    Changelog.renderEntry(box, data);
+    histShow("預覽如下，確認後按儲存補登。");
+  });
+  document.getElementById("cl-hist-save").addEventListener("click", function () {
+    var data = collectHistorical(); if (!data) return;
+    Changelog.admin.saveHistorical(data).then(function () {
+      histShow("已補登 " + (data.env === "formal" ? "正式版 " : "測試版 ") + data.version + "，不觸發彈窗與紅點。");
+      refreshHistorical();
+    }).catch(function (e) { histShow("補登失敗：" + (e && e.message || e), true); });
+  });
+  function refreshHistorical() {
+    var list = document.getElementById("cl-hist-list");
+    return Changelog.admin.listHistorical().then(function (rows) {
+      list.textContent = "";
+      if (!rows.length) { list.innerHTML = '<p class="cl-notice">尚無補登紀錄（靜態歷史仍會顯示）。</p>'; return; }
+      Changelog.mergeHistory([], [], rows).forEach(function (en) {
+        var row = document.createElement("div"); row.className = "cl-row";
+        var label = document.createElement("span");
+        label.textContent = (en.env === "formal" ? "正式版 " : "測試版 ") + en.version + " " + en.title;
+        var edit = document.createElement("button"); edit.type = "button"; edit.textContent = "編輯";
+        edit.addEventListener("click", function () {
+          document.getElementById("cl-hist-env").value = en.env;
+          document.getElementById("cl-hist-version").value = en.version;
+          document.getElementById("cl-hist-date").value = en.date || "";
+          document.getElementById("cl-hist-title").value = en.title || "";
+          histPaste.value = Changelog.groupItems(en.items).map(function (g) {
+            return g.category + "：\n" + g.items.map(function (i) { return "- " + i.text; }).join("\n");
+          }).join("\n\n");
+          autoGrow(histPaste);
+          histShow("已載入補登內容，修改後按儲存補登。");
+        });
+        var del = document.createElement("button"); del.type = "button"; del.textContent = "刪除";
+        del.addEventListener("click", function () {
+          if (!confirm("刪除此補登？靜態歷史若有同版本將恢復顯示。")) return;
+          Changelog.admin.deleteHistorical(en.id).then(refreshHistorical)
+            .catch(function (e) { histShow("刪除失敗：" + (e && e.message || e), true); });
+        });
+        row.appendChild(label); row.appendChild(edit); row.appendChild(del);
+        list.appendChild(row);
+      });
+    }).catch(function () {
+      list.innerHTML = '<p class="cl-notice">補登清單載入失敗（Rules 可能尚未部署），靜態歷史不受影響。</p>';
+    });
+  }
+
   function refreshAll() {
     var gen = ++refreshGen;
+    refreshHistorical();
     Changelog.admin.getMeta().then(function (meta) {
       if (gen !== refreshGen) return;
       document.getElementById("cl-meta-info").textContent = meta
@@ -702,6 +835,6 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 })();
 </script>
 
-<script src="../../shared/problem-report.js?v=20261221a"></script><script src="../../shared/custom-select.js?v=20261221a"></script>
+<script src="../../shared/problem-report.js?v=20261221b"></script><script src="../../shared/custom-select.js?v=20261221b"></script>
 </body>
 </html>

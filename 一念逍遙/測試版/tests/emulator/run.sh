@@ -130,12 +130,19 @@ else
   # v39 僅測試版更新日誌 Rules 變體驗證（方案 A，R3）：獨立設定/port/demo
   # 專案分片（firebase-changelog.json 指向 firestore.rules.v39-test-only，
   # port 與既有各組全數唯一，check_ports 驗證），串在 formal 段之後循序
-  # 執行，不動既有 cross 分片；174 項數量守衛或任一斷言失敗 STATUS 非零
+  # 執行，不動既有 cross 分片；183 項數量守衛或任一斷言失敗 STATUS 非零
   # 使 Job 失敗。整合草案測試已封存（*.archived.js），不得在此執行。
   if [ "$STATUS" -eq 0 ]; then
     echo "=== 僅測試版更新日誌 Rules 測試（demo-yinian-changelog）==="
     EMU_FS_PORT=18380 EMU_PROJECT=demo-yinian-changelog \
       "$FB" emulators:exec --config emulator/firebase-changelog.json --project demo-yinian-changelog --only firestore,auth "node emulator/changelog-test-only-rules.test.js"
+    STATUS=$?
+  fi
+  # v39.1 B-036 雙向匯入 Emulator 驗證：同僅測試版變體分片，10 項數量守衛。
+  if [ "$STATUS" -eq 0 ]; then
+    echo "=== 雙向匯入 Rules 測試（demo-yinian-changelog）==="
+    EMU_FS_PORT=18380 EMU_PROJECT=demo-yinian-changelog \
+      "$FB" emulators:exec --config emulator/firebase-changelog.json --project demo-yinian-changelog --only firestore,auth "node emulator/data-import-rules.test.js"
     STATUS=$?
   fi
 fi

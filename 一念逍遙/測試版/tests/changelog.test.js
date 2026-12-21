@@ -102,6 +102,32 @@ const input = (v, popup) => ({ version: v, title: "標題", items: [{ category: 
 (async () => {
   /* ---------- 驗證（對齊 Rules 白名單） ---------- */
   t("合法輸入", api.validateInput(input("v39", true)).ok);
+  t("整篇貼上解析全半冒號條列空行", (() => {
+    const r = api.parsePaste("新增：\n- 甲\n• 乙\n\n調整: 丙\n優化：\n1. 丁\n修正：戊\n其他：\n己");
+    return r.ok && eq(r.items.map(x => x.category + ":" + x.text),
+      ["新增:甲", "新增:乙", "調整:丙", "優化:丁", "修正:戊", "其他:己"]);
+  })());
+  t("貼上禁新增新增重複", eq(
+    api.parsePaste("新增：新增 資料匯入").items,
+    [{ category: "新增", text: "資料匯入" }]));
+  t("貼上異常明確不遺漏", (() => {
+    const many = "新增：\n" + Array.from({ length: 21 }, (_, i) => "- 項" + i).join("\n");
+    const r = api.parsePaste("無分類行\n" + many + "\n修正：\n- " + "字".repeat(201));
+    return r.items.length === 20 && r.warnings.length >= 1 &&
+      r.errors.some(e => e.includes("超過 20 項")) &&
+      r.errors.some(e => e.includes("項20"));
+  })());
+  t("貼上空內容錯誤", !api.parsePaste("  \n\n").ok);
+  t("優化分類合法", api.validateInput({ version: "v1", title: "t", popup: false, items: [{ category: "優化", text: "更快" }] }).ok);
+  t("分組順序/空隱藏/同類原順序/歷史相容", (() => {
+    const g = api.groupItems([
+      { category: "修正", text: "修1" }, { category: "新增", text: "新1" },
+      { category: "優化", text: "優1" }, { category: "修正", text: "修2" },
+      { category: "舊分類", text: "舊1" }]);
+    return eq(g.map(x => x.category), ["新增", "優化", "修正", "其他"]) &&
+      eq(g[2].items.map(x => x.text), ["修1", "修2"]) &&
+      eq(g[3].items.map(x => x.text), ["舊1"]);
+  })());
   t("分類非法拒絕", !api.validateInput({ version: "v1", title: "t", popup: false, items: [{ category: "功能", text: "x" }] }).ok);
   t("items 夾帶欄位拒絕", !api.validateInput({ version: "v1", title: "t", popup: false, items: [{ category: "新增", text: "x", email: "a@b.c" }] }).ok);
   t("21 項拒絕", !api.validateInput({ version: "v1", title: "t", popup: false,
@@ -344,6 +370,33 @@ const input = (v, popup) => ({ version: v, title: "標題", items: [{ category: 
   t("Playwright 清單含 changelog.spec.js",
     ["test:ui", "test:ui:chromium", "test:ui:firefox", "test:ui:webkit"]
       .every((k) => pkg.scripts[k].includes("changelog.spec.js")));
+
+
+  /* v39.1 完整歷史：靜態資料/排序/去重/搜尋/補登驗證/永久入口 */
+  const histData = require(path.join(root, "shared", "changelog-history-data.js"));
+  const mergedHist = api.mergeHistory(histData, [], []);
+  const testVers = mergedHist.filter((e) => e.env === "test").map((e) => e.version);
+  t("歷史含 v1 至 v39.1", testVers.includes("v1") && testVers.includes("v37") &&
+    testVers.includes("v39") && testVers[0] === "v39.1");
+  t("歷史新到舊含小版本", api.compareVersion("v39.1", "v39") < 0 &&
+    api.compareVersion("v9", "v10") > 0 && api.compareVersion("v39", "v39.1") > 0);
+  t("正式測試分開", mergedHist.some((e) => e.env === "formal" && e.version === "v38") &&
+    mergedHist.some((e) => e.env === "formal" && e.version === "v19"));
+  const dedup = api.mergeHistory(histData,
+    [{ version: "v39", title: "動態", items: [{ category: "新增", text: "x" }] }],
+    [{ env: "test", version: "v39", title: "補登", items: [{ category: "新增", text: "y" }] }]);
+  t("歷史去重補登優先且 popup 強制關", dedup.filter((e) => e.env === "test" && e.version === "v39").length === 1 &&
+    dedup.find((e) => e.version === "v39").title === "補登" &&
+    dedup.every((e) => e.popup === false && e.historical === true));
+  t("歷史搜尋版本與關鍵字", api.searchHistory(mergedHist, "v20", "test").length === 1 &&
+    api.searchHistory(mergedHist, "寵物", "test").length >= 1 &&
+    api.searchHistory(mergedHist, "v39.1", "formal").length === 0);
+  t("補登驗證白名單", api.validateHistorical({ env: "formal", version: "v38", date: "2026-12-21",
+    title: "t", items: [{ category: "優化", text: "x" }] }).ok &&
+    !api.validateHistorical({ env: "prod", version: "v1", title: "t",
+      items: [{ category: "新增", text: "x" }] }).ok);
+  t("永久入口在版本標籤下且標籤可點", js.includes('host.querySelector(".brand")') &&
+    js.includes("__changelogBound") && js.includes("查看更新日誌"));
 
   console.log("\n通過 " + pass + " / 失敗 " + fail);
   process.exit(fail ? 1 : 0);

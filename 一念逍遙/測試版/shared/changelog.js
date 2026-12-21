@@ -15,6 +15,7 @@
     env: "test",
     collection: "changelog-test",
     draftsCollection: "changelog-test-drafts",
+    historyCollection: "changelog-test-history",
     metaDoc: "changelog-test-meta", /* public/ 之下 */
     usersCollection: "users-test",
     readKey: "changelogRead:test",
@@ -23,7 +24,21 @@
     pageSize: 20,
     maxRequery: 5
   };
-  var CATEGORIES = ["新增", "修正", "調整", "其他"];
+  /* v39.1 分類分組：標題順序固定 新增/調整/優化/修正/其他，空分類隱藏，
+     同類保留原順序；歷史未知分類歸入其他（相容舊資料）。 */
+  var CATEGORIES = ["新增", "調整", "優化", "修正", "其他"];
+  var CATEGORY_COLORS = { "新增": "#1a9e54", "調整": "#2563eb", "優化": "#9333ea",
+    "修正": "#d97706", "其他": "#6b7280" };
+  function groupItems(items) {
+    var groups = {};
+    CATEGORIES.forEach(function (c) { groups[c] = []; });
+    (items || []).forEach(function (it) {
+      var c = it && CATEGORIES.indexOf(it.category) >= 0 ? it.category : "其他";
+      groups[c].push(it);
+    });
+    return CATEGORIES.filter(function (c) { return groups[c].length > 0; })
+      .map(function (c) { return { category: c, items: groups[c] }; });
+  }
   var LIMITS = { version: 20, title: 100, items: 20, text: 200 };
 
   /* ---------- 純邏輯 ---------- */
@@ -65,6 +80,117 @@
       errors: errors,
       value: { version: version, title: title, items: items, popup: input.popup === true }
     };
+  }
+
+  /* 整篇貼上解析：分類標題全/半形冒號（標題可獨行或同行帶第一項）、
+     每行一項、忽略空行、條列符號（- • · * 1. 1、）自動去除；
+     異常明確回報且不遺漏：無分類行歸其他並警告、未知標題警告、
+     超過 20 項/200 字列入 errors（超額行原文保留在 errors 中）；
+     項目開頭重複分類標籤（如「新增：新增 X」）去除，避免「新增新增」重複。 */
+  function parsePaste(text) {
+    var items = [], errors = [], warnings = [];
+    var current = null;
+    var lines = String(text == null ? "" : text).split(/\r\n|\r|\n/);
+    function pushItem(cat, raw, lineNo) {
+      var t = raw.trim();
+      if (!t) return;
+      var dup = new RegExp("^" + cat + "(\\s*[:：]\\s*|\\s+)");
+      if (dup.test(t)) t = t.replace(dup, "").trim();
+      if (!t) { warnings.push("第 " + lineNo + " 行僅有分類標籤，已忽略"); return; }
+      if (items.length >= LIMITS.items) {
+        errors.push("第 " + lineNo + " 行超過 " + LIMITS.items + " 項上限，未加入：「" + t + "」");
+        return;
+      }
+      if (charLen(t) > LIMITS.text)
+        errors.push("第 " + lineNo + " 行超過 " + LIMITS.text + " 字（" + charLen(t) + " 字），請手動縮短");
+      items.push({ category: cat, text: t });
+    }
+    lines.forEach(function (rawLine, idx) {
+      var lineNo = idx + 1;
+      var line = rawLine.trim();
+      if (!line) return;
+      var head = line.match(/^(新增|調整|優化|修正|其他)\s*[:：]\s*(.*)$/);
+      if (head) {
+        current = head[1];
+        if (head[2]) pushItem(current, head[2].replace(/^[-•·*]\s*/, ""), lineNo);
+        return;
+      }
+      var unknownHead = line.match(/^([^\s:：]{1,8})\s*[:：]\s*(.*)$/);
+      var bullet = line.replace(/^[-•·*]\s*/, "").replace(/^\d+[.、)]\s*/, "");
+      if (unknownHead && bullet === line && !current) {
+        warnings.push("第 " + lineNo + " 行未知分類「" + unknownHead[1] + "」，已歸入其他");
+        current = "其他";
+        if (unknownHead[2]) pushItem("其他", unknownHead[2], lineNo);
+        return;
+      }
+      if (!current) {
+        warnings.push("第 " + lineNo + " 行尚無分類標題，已歸入其他");
+        current = "其他";
+      }
+      pushItem(current, bullet, lineNo);
+    });
+    if (!items.length) errors.push("未解析到任何項目，請依範例格式貼上");
+    return { items: items, errors: errors, warnings: warnings,
+      ok: errors.length === 0 };
+  }
+
+  /* ---------- v39.1 完整歷史版本（靜態優先、動態去重、補登不觸發彈窗/紅點） ---------- */
+  function parseVersion(v) {
+    var m = String(v || "").trim().toLowerCase().match(/^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?$/);
+    return m ? [Number(m[1]), Number(m[2] || 0), Number(m[3] || 0)] : null;
+  }
+  function compareVersion(a, b) { /* 新到舊：回傳負值表示 a 較新排前 */
+    var x = parseVersion(a), y = parseVersion(b);
+    if (x && y) { for (var i = 0; i < 3; i++) if (x[i] !== y[i]) return y[i] - x[i]; return 0; }
+    if (x) return -1; if (y) return 1;
+    return String(a).localeCompare(String(b));
+  }
+  function historyKey(e) { return (e.env || "test") + ":" + String(e.version || "").trim().toLowerCase(); }
+  /* 合併靜態/動態發布/管理員補登：同 env+version 去重，補登 > 動態 > 靜態。
+     歷史條目一律 historical=true、popup=false，不進 meta/已讀判定。 */
+  function mergeHistory(staticList, dynamicList, backfillList) {
+    var map = {};
+    function put(e, rank) {
+      if (!e || !e.version) return;
+      var k = historyKey(e);
+      if (!map[k] || rank >= map[k]._rank) {
+        map[k] = Object.assign({}, e, { env: e.env || "test", historical: true, popup: false, _rank: rank });
+      }
+    }
+    (staticList || []).forEach(function (e) { put(e, 1); });
+    (dynamicList || []).forEach(function (e) { put(e, 2); });
+    (backfillList || []).forEach(function (e) { put(e, 3); });
+    return Object.keys(map).map(function (k) { var e = map[k]; delete e._rank; return e; })
+      .sort(function (a, b) {
+        if (a.env !== b.env) return a.env === "test" ? -1 : 1;
+        return compareVersion(a.version, b.version);
+      });
+  }
+  function searchHistory(list, query, env) {
+    var q = String(query || "").trim().toLowerCase();
+    return (list || []).filter(function (e) {
+      if (env && e.env !== env) return false;
+      if (!q) return true;
+      var hay = [e.version, e.title, e.date].concat((e.items || []).map(function (i) { return i.category + " " + i.text; }))
+        .join(" ").toLowerCase();
+      return hay.indexOf(q) >= 0;
+    });
+  }
+  /* 管理員補登驗證：env/version/date/title/items 白名單，popup 強制 false。 */
+  function validateHistorical(input) {
+    input = input || {};
+    var errors = [];
+    var env = input.env === "formal" ? "formal" : (input.env === "test" ? "test" : "");
+    if (!env) errors.push("env 須為 test 或 formal");
+    var version = typeof input.version === "string" ? input.version.trim() : "";
+    if (!version || charLen(version) > LIMITS.version) errors.push("version 須為 1–" + LIMITS.version + " 字");
+    var date = typeof input.date === "string" ? input.date.trim() : "";
+    if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) errors.push("date 須為 YYYY-MM-DD 或留空（待確認）");
+    var v = validateInput({ version: version || "v0", title: input.title, items: input.items, popup: false });
+    errors = errors.concat(v.errors.filter(function (e) { return e.indexOf("version") !== 0; }));
+    return { ok: errors.length === 0, errors: errors,
+      value: { env: env, version: version, date: date, title: v.value.title,
+        items: v.value.items, historical: true, popup: false } };
   }
 
   function mergeReadSeq(a, b) {
@@ -193,6 +319,7 @@
     return {
       col: db.collection(CONFIG.collection),
       drafts: db.collection(CONFIG.draftsCollection),
+      history: db.collection(CONFIG.historyCollection),
       meta: db.collection("public").doc(CONFIG.metaDoc),
       users: db.collection(CONFIG.usersCollection)
     };
@@ -346,6 +473,22 @@
       return { entries: out, cursor: out.length === CONFIG.pageSize ? last : null };
     });
   }
+
+  function listHistorical(db) {
+    return refs(db).history.get().then(function (snap) {
+      var out = []; snap.forEach(function (d) { out.push(Object.assign({ id: d.id }, d.data())); });
+      return out;
+    });
+  }
+  /* 補登只寫歷史集合，不碰 meta/latestSeq/已讀，故不觸發彈窗與紅點。 */
+  function saveHistorical(db, input, deps) {
+    var v = validateHistorical(input);
+    if (!v.ok) return Promise.reject(new Error(v.errors.join("；")));
+    var id = v.value.env + "-" + v.value.version.toLowerCase().replace(/[^a-z0-9.]+/g, "-");
+    var data = Object.assign({}, v.value, { updatedAt: deps.serverTimestamp() });
+    return refs(db).history.doc(id).set(data).then(function () { return id; });
+  }
+  function deleteHistorical(db, id) { return refs(db).history.doc(String(id)).delete(); }
   function getMeta(db) { return refs(db).meta.get().then(snapData); }
   function getEntry(db, seq) { return refs(db).col.doc(String(seq)).get().then(snapData); }
 
@@ -375,7 +518,10 @@
   }
 
   var api = {
-    CONFIG: CONFIG, CATEGORIES: CATEGORIES, LIMITS: LIMITS,
+    CONFIG: CONFIG, CATEGORIES: CATEGORIES, CATEGORY_COLORS: CATEGORY_COLORS,
+    groupItems: groupItems, parsePaste: parsePaste, LIMITS: LIMITS,
+    parseVersion: parseVersion, compareVersion: compareVersion,
+    mergeHistory: mergeHistory, searchHistory: searchHistory, validateHistorical: validateHistorical,
     validateInput: validateInput, mergeReadSeq: mergeReadSeq,
     decideUnread: decideUnread, shouldSync: shouldSync, cacheValid: cacheValid,
     classifyPrecheck: classifyPrecheck, planDelete: planDelete,
@@ -385,6 +531,7 @@
     deleteEntry: deleteEntry, bumpRevision: bumpRevision,
     saveDraft: saveDraft, deleteDraft: deleteDraft, listDrafts: listDrafts,
     listEntries: listEntries, getMeta: getMeta, getEntry: getEntry,
+    listHistorical: listHistorical, saveHistorical: saveHistorical, deleteHistorical: deleteHistorical,
     markReadCloud: markReadCloud, readCloudSeq: readCloudSeq
   };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
@@ -455,11 +602,18 @@ function injectStyle() {
     ".changelog-dialog .cl-entry{border-top:1px solid var(--line,#aab0d4);padding:12px 0}" +
     ".changelog-dialog .cl-entry:first-of-type{border-top:none}" +
     ".changelog-dialog .cl-ver{font-weight:900;color:var(--accent,#3d4196)}" +
-    ".changelog-dialog ul{margin:8px 0;padding-left:1.2em;line-height:1.65}" +
-    ".changelog-dialog .cl-cat{font-weight:700;margin-right:6px}" +
+    ".cl-entry ul.cl-items{margin:2px 0 10px;padding-left:1.35em;line-height:1.65;list-style:disc}" +
+    ".cl-entry .cl-cat-head{font-weight:800;margin:10px 0 2px;font-size:1rem}" +
+    ".cl-entry .cl-ver{font-weight:900;color:var(--accent,#3d4196)}" +
+    ".cl-entry .cl-meta{color:var(--muted,#5d6285);font-size:.85rem}" +
+    "@media(max-width:560px){.changelog-overlay{padding:8px}.changelog-dialog{padding:14px;max-height:92vh;border-radius:12px}.cl-entry ul.cl-items{padding-left:1.2em;line-height:1.6}.cl-entry .cl-cat-head{margin:8px 0 2px}}" +
     ".changelog-dialog .cl-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}" +
     ".changelog-dialog button{border:1px solid var(--line,#aab0d4);background:var(--surface-2,#f2f3fa);color:var(--accent,#3d4196);border-radius:10px;font-weight:700;cursor:pointer;padding:8px 16px;min-height:2.5rem;font:inherit}" +
-    ".changelog-dialog .cl-note{color:var(--muted,#5d6285);font-size:.85rem;line-height:1.55}";
+    ".changelog-dialog .cl-note{color:var(--muted,#5d6285);font-size:.85rem;line-height:1.55}" +
+    ".cl-search{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--line,#aab0d4);border-radius:10px;font:inherit;background:var(--surface-2,#f2f3fa);color:inherit;margin:8px 0}" +
+    ".cl-tabs{display:flex;gap:8px;margin:4px 0 8px}.cl-tabs button[aria-pressed='true']{background:var(--accent,#3d4196);color:#fff}" +
+    ".cl-hist-head{width:100%;text-align:left;display:flex;justify-content:space-between;gap:8px;align-items:center}" +
+    ".cl-env{font-size:.78rem;border:1px solid var(--line,#aab0d4);border-radius:999px;padding:1px 8px;white-space:nowrap}";
   document.head.appendChild(s);
 }
 
@@ -489,10 +643,31 @@ function mountSidebarEntry(container) {
   dot.hidden = true;
   dot.setAttribute("aria-hidden", "true");
   a.appendChild(dot);
-  a.addEventListener("click", function (e) { e.preventDefault(); openHistory(a); });
-  var anchor = host.querySelector(".side-email,.btn-theme");
-  if (anchor && anchor.parentNode === host) host.insertBefore(a, anchor);
+  function openFromSidebar(opener) {
+    /* 手機：先收側欄再開歷史，避免遮罩疊層；Esc 只關歷史（既有逐層） */
+    host.classList.remove("open");
+    var backdrop = document.getElementById("side-backdrop");
+    if (backdrop) backdrop.classList.remove("show");
+    openHistory(opener || a);
+  }
+  a.addEventListener("click", function (e) { e.preventDefault(); openFromSidebar(a); });
+  /* 永久入口：左選單版本標籤（.brand）正下方，全員含訪客可見，不參與排序 */
+  var brand = host.querySelector(".brand");
+  if (brand && brand.parentNode === host) host.insertBefore(a, brand.nextSibling);
   else host.appendChild(a);
+  /* 版本標籤本身可點開歷史（唯讀），鍵盤 Enter/Space 支援 */
+  var badge = host.querySelector(".test-badge,.formal-badge,.version-badge");
+  if (badge && !badge.__changelogBound) {
+    badge.__changelogBound = true;
+    badge.setAttribute("role", "button");
+    badge.setAttribute("tabindex", "0");
+    badge.setAttribute("aria-label", "查看更新日誌");
+    badge.style.cursor = "pointer";
+    badge.addEventListener("click", function (e) { e.preventDefault(); openFromSidebar(badge); });
+    badge.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openFromSidebar(badge); }
+    });
+  }
   state.entryEl = a; state.dotEl = dot;
   renderDot();
   return a;
@@ -521,16 +696,23 @@ function renderEntry(container, entry) {
     m.className = "cl-meta"; m.textContent = date;
     box.appendChild(m);
   }
-  var ul = document.createElement("ul");
-  (entry.items || []).forEach(function (it) {
-    var li = document.createElement("li");
-    var cat = document.createElement("span");
-    cat.className = "cl-cat"; cat.textContent = it.category || "";
-    li.appendChild(cat);
-    li.appendChild(document.createTextNode(it.text || ""));
-    ul.appendChild(li);
+  /* 分類分組渲染：管理員預覽與玩家彈窗/歷史共用同一函式，版式統一。 */
+  groupItems(entry.items).forEach(function (g) {
+    var h = document.createElement("div");
+    h.className = "cl-cat-head";
+    h.setAttribute("data-category", g.category);
+    h.style.color = CATEGORY_COLORS[g.category];
+    h.textContent = g.category + "：";
+    box.appendChild(h);
+    var ul = document.createElement("ul");
+    ul.className = "cl-items";
+    g.items.forEach(function (it) {
+      var li = document.createElement("li");
+      li.textContent = (it && it.text) || "";
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
   });
-  box.appendChild(ul);
   container.appendChild(box);
   return box;
 }
@@ -667,6 +849,23 @@ function showPopup(entry, token) {
   ok.focus();
 }
 
+function loadStaticHistory() {
+  if (window.ChangelogHistoryData) return Promise.resolve(window.ChangelogHistoryData);
+  return new Promise(function (resolve) {
+    var src = "";
+    var scripts = document.querySelectorAll("script[src]");
+    for (var i = 0; i < scripts.length; i++) {
+      if (/changelog\.js(\?|$)/.test(scripts[i].getAttribute("src") || "")) { src = scripts[i].src; break; }
+    }
+    if (!src) { resolve([]); return; }
+    var el = document.createElement("script");
+    el.src = src.replace(/changelog\.js/, "changelog-history-data.js");
+    el.onload = function () { resolve(window.ChangelogHistoryData || []); };
+    el.onerror = function () { resolve([]); };
+    document.head.appendChild(el);
+  });
+}
+
 function openHistory(opener) {
   if (state.historyEl) return Promise.resolve();
   var token = state.token;
@@ -676,6 +875,26 @@ function openHistory(opener) {
   var h = document.createElement("h2");
   h.textContent = "更新日誌";
   made.dialog.appendChild(h);
+  var search = document.createElement("input");
+  search.type = "search"; search.className = "cl-search";
+  search.placeholder = "搜尋版本號或關鍵字";
+  search.setAttribute("aria-label", "搜尋版本號或關鍵字");
+  made.dialog.appendChild(search);
+  var tabs = document.createElement("div"); tabs.className = "cl-tabs";
+  var env = CONFIG.env === "formal" ? "formal" : "test";
+  var tabBtns = {};
+  [["test", "測試版"], ["formal", "正式版"]].forEach(function (pair) {
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = pair[1];
+    b.setAttribute("aria-pressed", env === pair[0] ? "true" : "false");
+    b.addEventListener("click", function () {
+      env = pair[0];
+      Object.keys(tabBtns).forEach(function (k) { tabBtns[k].setAttribute("aria-pressed", k === env ? "true" : "false"); });
+      draw();
+    });
+    tabBtns[pair[0]] = b; tabs.appendChild(b);
+  });
+  made.dialog.appendChild(tabs);
   var list = document.createElement("div");
   made.dialog.appendChild(list);
   var note = document.createElement("p");
@@ -693,33 +912,72 @@ function openHistory(opener) {
   made.overlay.addEventListener("click", function (e) { if (e.target === made.overlay) closeDialog("history"); });
   close.focus();
 
-  function render(entries, fromCache) {
+  var all = [], dynamicLatestSeq = null, fromCache = false;
+  function draw() {
+    var rows = searchHistory(all, search.value, env);
     list.textContent = "";
-    if (!entries.length) note.textContent = "目前尚無更新紀錄。";
-    else {
-      entries.forEach(function (en) { renderEntry(list, en); });
-      note.textContent = fromCache ? "目前顯示本機快取，可能非最新。" : "";
-      /* 只標實際渲染到的最新條目；meta 指向未渲染版（已刪/競態）時紅點保留。 */
-      if (isInt(entries[0].seq)) advanceRead(entries[0].seq, { token: token });
-    }
+    if (!rows.length) { note.textContent = "查無符合的更新紀錄。"; return; }
+    rows.forEach(function (en, idx) {
+      var wrap = document.createElement("div"); wrap.className = "cl-entry";
+      var head = document.createElement("button");
+      head.type = "button"; head.className = "cl-hist-head";
+      var left = document.createElement("span");
+      left.textContent = (en.version || "") + " " + (en.title || "") +
+        (en.date ? "（" + en.date + "）" : "（日期待確認）") + (en.pending ? "・待確認" : "");
+      var badge = document.createElement("span"); badge.className = "cl-env";
+      badge.textContent = en.env === "formal" ? "正式版" : "測試版";
+      head.appendChild(left); head.appendChild(badge);
+      var body = document.createElement("div");
+      body.hidden = idx !== 0; /* 預設展開最新版本 */
+      head.setAttribute("aria-expanded", idx === 0 ? "true" : "false");
+      head.addEventListener("click", function () {
+        body.hidden = !body.hidden;
+        head.setAttribute("aria-expanded", body.hidden ? "false" : "true");
+      });
+      var inner = document.createElement("div");
+      renderEntry(inner, en);
+      body.appendChild(inner);
+      wrap.appendChild(head); wrap.appendChild(body);
+      list.appendChild(wrap);
+    });
+    note.textContent = fromCache ? "目前顯示本機快取與靜態歷史，可能非最新。" : "";
+  }
+  search.addEventListener("input", draw);
+
+  function finish(dynamic, backfill, cached) {
+    if (!isCurrent(token) || state.historyEl !== made.overlay) return;
+    fromCache = !!cached;
+    return loadStaticHistory().then(function (staticList) {
+      if (!isCurrent(token) || state.historyEl !== made.overlay) return;
+      all = mergeHistory(staticList, dynamic, backfill);
+      draw();
+      /* 只標實際渲染到的動態最新條目；靜態/補登歷史不影響已讀與紅點。 */
+      if (isInt(dynamicLatestSeq)) advanceRead(dynamicLatestSeq, { token: token });
+    });
   }
   var f = fb();
   if (!f) {
     var c = loadCache();
-    render(c && c.entries ? c.entries : [], true);
-    return Promise.resolve();
+    var cachedEntries = c && c.entries ? c.entries : [];
+    if (cachedEntries.length && isInt(cachedEntries[0].seq)) dynamicLatestSeq = cachedEntries[0].seq;
+    return finish(cachedEntries, [], true);
   }
-  return listEntries(f.db).then(function (res) {
+  return Promise.all([
+    listEntries(f.db),
+    listHistorical(f.db).catch(function () { return []; }) /* Rules 未部署時優雅降級 */
+  ]).then(function (res) {
     if (!isCurrent(token) || state.historyEl !== made.overlay) return;
-    state.historyEntries = res.entries;
-    state.historyCursor = res.cursor;
-    more.hidden = !res.cursor;
+    state.historyEntries = res[0].entries;
+    state.historyCursor = res[0].cursor;
+    more.hidden = !res[0].cursor;
     saveCache();
-    render(res.entries, false);
+    if (res[0].entries.length && isInt(res[0].entries[0].seq)) dynamicLatestSeq = res[0].entries[0].seq;
+    return finish(res[0].entries, res[1], false);
   }).catch(function () {
-    if (!isCurrent(token) || state.historyEl !== made.overlay) return;
     var c2 = loadCache();
-    render(c2 && c2.entries ? c2.entries : [], true);
+    var ce = c2 && c2.entries ? c2.entries : [];
+    if (ce.length && isInt(ce[0].seq)) dynamicLatestSeq = ce[0].seq;
+    return finish(ce, [], true);
   }).then(function () {
     more.addEventListener("click", function () {
       if (!state.historyCursor || !isCurrent(token)) return;
@@ -729,7 +987,12 @@ function openHistory(opener) {
         state.historyEntries = state.historyEntries.concat(res.entries);
         state.historyCursor = res.cursor;
         more.hidden = !res.cursor;
-        res.entries.forEach(function (en) { renderEntry(list, en); });
+        return listHistorical(f.db).catch(function () { return []; }).then(function (backfill) {
+          return loadStaticHistory().then(function (staticList) {
+            all = mergeHistory(staticList, state.historyEntries, backfill);
+            draw();
+          });
+        });
       }).catch(function () { note.textContent = "載入更多失敗，請檢查網路後再試。"; })
         .then(function () { more.disabled = false; });
     });
@@ -844,7 +1107,10 @@ var Changelog = Object.assign({}, api, {
     deleteDraft: function (id) { return adminCall(function (db) { return deleteDraft(db, id); }); },
     listDrafts: function () { var f = fb(); return f ? listDrafts(f.db) : Promise.reject(new Error("Firebase 尚未載入")); },
     listEntries: function (cursor) { var f = fb(); return f ? listEntries(f.db, cursor) : Promise.reject(new Error("Firebase 尚未載入")); },
-    getMeta: function () { var f = fb(); return f ? getMeta(f.db) : Promise.reject(new Error("Firebase 尚未載入")); }
+    getMeta: function () { var f = fb(); return f ? getMeta(f.db) : Promise.reject(new Error("Firebase 尚未載入")); },
+    listHistorical: function () { var f = fb(); return f ? listHistorical(f.db) : Promise.reject(new Error("Firebase 尚未載入")); },
+    saveHistorical: function (input) { var f = fb(); return f ? saveHistorical(f.db, input, f.deps) : Promise.reject(new Error("Firebase 尚未載入")); },
+    deleteHistorical: function (id) { var f = fb(); return f ? deleteHistorical(f.db, id) : Promise.reject(new Error("Firebase 尚未載入")); }
   }
 });
 window.Changelog = Changelog;

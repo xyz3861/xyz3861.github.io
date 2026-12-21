@@ -48,7 +48,7 @@ var s=document.getElementById("sidebar");
 if(!s)return;
 if(!document.getElementById("sidebar-v39-style")){
   var st=document.createElement("style");st.id="sidebar-v39-style";
-  st.textContent=".sidebar .side-sep{border-top:1px solid var(--line);margin:8px 10px 4px}"+
+  st.textContent=".sidebar{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin}.sidebar::-webkit-scrollbar{width:6px}.sidebar::-webkit-scrollbar-thumb{background:var(--line);border-radius:999px}.sidebar>*{flex-shrink:0}"+".sidebar .side-sep{border-top:1px solid var(--line);margin:8px 10px 4px}"+
     ".sidebar a.return-formal{margin-left:18px;padding-left:14px;border-left:2px solid var(--line);border-radius:0 10px 10px 0;font-size:.9rem;color:var(--muted)}"+
     ".sidebar a.return-formal:hover{color:var(--accent)}";
   (document.head||document.documentElement).appendChild(st);
