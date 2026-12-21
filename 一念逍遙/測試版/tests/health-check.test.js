@@ -231,10 +231,20 @@ const formalCfg=JSON.parse(fs.readFileSync(path.join(BASE,'tests/emulator/fireba
 t('正式feedback port組鎖定', formalCfg.firestore.rules==='firestore.rules.formal-candidate'&&formalCfg.emulators.firestore.port===18280&&formalCfg.emulators.auth.port===19299&&formalCfg.emulators.hub.port===14700&&formalCfg.emulators.logging.port===14800&&formalCfg.emulators.firestore.websocketPort===19400);
 t('正式feedback測試串入run.sh', runSh.includes('formal-feedback-watchdog.js')&&runSh.includes('formal-feedback-preflight.js')&&runSh.includes('formal-feedback-rules.test.js')&&runSh.includes('demo-formal-feedback')&&runSh.includes('firebase-formal.json'));
 
-// v39 整合串接鎖定：更新日誌 Rules 分片、npm test 新測試、Playwright testMatch
+// v39 方案 A 串接鎖定：僅測試版日誌 Rules 變體分片/雜湊/174 數量、整合草案保留封存、npm test 新測試、Playwright testMatch
 const changelogCfg=JSON.parse(fs.readFileSync(path.join(BASE,'tests/emulator/firebase-changelog.json'),'utf8'));
-t('更新日誌Rules port組鎖定', changelogCfg.firestore.rules==='firestore.rules.v39-draft'&&changelogCfg.emulators.firestore.port===18380&&changelogCfg.emulators.auth.port===19499&&changelogCfg.emulators.hub.port===14900&&changelogCfg.emulators.logging.port===15000&&changelogCfg.emulators.firestore.websocketPort===19500);
-t('更新日誌Rules測試串入run.sh', runSh.includes('changelog-rules.test.js')&&runSh.includes('demo-yinian-changelog')&&runSh.includes('firebase-changelog.json'));
+t('僅測試版日誌Rules port組鎖定', changelogCfg.firestore.rules==='firestore.rules.v39-test-only'&&changelogCfg.emulators.firestore.port===18380&&changelogCfg.emulators.auth.port===19499&&changelogCfg.emulators.hub.port===14900&&changelogCfg.emulators.logging.port===15000&&changelogCfg.emulators.firestore.websocketPort===19500);
+t('僅測試版日誌Rules測試串入run.sh', runSh.includes('changelog-test-only-rules.test.js')&&runSh.includes('EMU_FS_PORT=18380')&&runSh.includes('EMU_PROJECT=demo-yinian-changelog')&&runSh.includes('firebase-changelog.json')&&!runSh.includes('node emulator/changelog-rules.test.js'));
+const testOnlyRules=fs.readFileSync(path.join(BASE,'tests/emulator/firestore.rules.v39-test-only'));
+t('僅測試版Rules變體SHA256鎖定', crypto.createHash('sha256').update(testOnlyRules).digest('hex')==='4d28db8504d3cda3e0fe9b473e41137501b918afd03ce1d0fce0b43d7c1da4ff');
+const draftA=fs.readFileSync(path.join(BASE,'firestore.rules.v39-draft'));
+const draftB=fs.readFileSync(path.join(BASE,'tests/emulator/firestore.rules.v39-draft'));
+t('整合草案保留且兩副本SHA256鎖定', crypto.createHash('sha256').update(draftA).digest('hex')==='9c6b3e1c8597a3c4e409e3315186bdadfc2a1d53e008584a2658d4f931d78b65'&&crypto.createHash('sha256').update(draftB).digest('hex')==='9c6b3e1c8597a3c4e409e3315186bdadfc2a1d53e008584a2658d4f931d78b65'&&fs.existsSync(path.join(BASE,'tests/emulator/changelog-rules.integration-draft.archived.js')));
+const testOnlyTest=fs.readFileSync(path.join(BASE,'tests/emulator/changelog-test-only-rules.test.js'),'utf8');
+const testOnlyDirect=(testOnlyTest.match(/(?<![A-Za-z_.])t\("/g)||[]).length;
+const testOnlyBad=(testOnlyTest.match(/await badPublish\(/g)||[]).length;
+const testOnlyTamper=(testOnlyTest.match(/await tamper\(/g)||[]).length;
+t('僅測試版斷言數量鎖定174', testOnlyDirect===126&&testOnlyBad===20&&testOnlyTamper===8&&testOnlyDirect+testOnlyBad*2+testOnlyTamper===174&&testOnlyTest.includes('EXPECTED_TOTAL = 174')&&testOnlyTest.includes('total !== EXPECTED_TOTAL'));
 t('npm test含v39新測試', ['calculators-v39.test.js','pet-v39.test.js','changelog.test.js','custom-select-esc.test.js'].every(f=>testsPkg.scripts.test.includes('node '+f)));
 t('Playwright testMatch含v39 spec', (()=>{const c=fs.readFileSync(path.join(BASE,'tests/playwright.config.js'),'utf8');return ['ui-playwright.spec.js','menu-order-drag.spec.js','pet-v39.spec.js'].every(f=>c.includes('"'+f+'"'));})());
 t('lint涵蓋新檔(glob)', testsPkg.scripts.lint.includes('shared/*.js')&&testsPkg.scripts.lint.includes('tests/*.js')&&testsPkg.scripts.lint.includes('tests/emulator/*.js'));

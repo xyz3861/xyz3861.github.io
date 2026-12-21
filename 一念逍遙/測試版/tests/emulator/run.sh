@@ -127,12 +127,15 @@ else
     FB="$FB" node emulator/formal-feedback-watchdog.js bash -c 'node emulator/formal-feedback-preflight.js && "$FB" emulators:exec --config emulator/firebase-formal.json --project demo-formal-feedback --only firestore,auth "node emulator/formal-feedback-rules.test.js"' 
     STATUS=$?
   fi
-  # v39 更新日誌 Rules Emulator 驗證（B-011，R3）：獨立設定/port/demo 專案
-  # 分片（firebase-changelog.json，port 與既有各組全數唯一，check_ports 驗證），
-  # 串在 formal 段之後循序執行，不動既有 cross 分片；失敗 STATUS 非零使 Job 失敗。
+  # v39 僅測試版更新日誌 Rules 變體驗證（方案 A，R3）：獨立設定/port/demo
+  # 專案分片（firebase-changelog.json 指向 firestore.rules.v39-test-only，
+  # port 與既有各組全數唯一，check_ports 驗證），串在 formal 段之後循序
+  # 執行，不動既有 cross 分片；174 項數量守衛或任一斷言失敗 STATUS 非零
+  # 使 Job 失敗。整合草案測試已封存（*.archived.js），不得在此執行。
   if [ "$STATUS" -eq 0 ]; then
-    echo "=== 更新日誌 Rules 測試（demo-yinian-changelog）==="
-    "$FB" emulators:exec --config emulator/firebase-changelog.json --project demo-yinian-changelog --only firestore,auth "node emulator/changelog-rules.test.js"
+    echo "=== 僅測試版更新日誌 Rules 測試（demo-yinian-changelog）==="
+    EMU_FS_PORT=18380 EMU_PROJECT=demo-yinian-changelog \
+      "$FB" emulators:exec --config emulator/firebase-changelog.json --project demo-yinian-changelog --only firestore,auth "node emulator/changelog-test-only-rules.test.js"
     STATUS=$?
   fi
 fi
