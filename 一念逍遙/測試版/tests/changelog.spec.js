@@ -231,35 +231,46 @@ async function open(page, cfg, url) {
 const state = (page) => page.evaluate(() => window.Changelog && window.Changelog.getState());
 const fakeGet = (page, path) => page.evaluate((p) => window.__fake.get(p), path);
 const popup = (page) => page.locator(".changelog-overlay .changelog-dialog");
+const channel = (page) => page.locator("#changelog-channel");
 const dot = (page) => page.locator("#changelog-entry .changelog-dot");
 
-test("首次使用只彈最新版，關閉後已讀推進且紅點消失", async ({ page }) => {
+test("首次使用只彈最新版通知，關閉不消失、進詳細才已讀", async ({ page }) => {
   await open(page, { data: seedEntries(3, true), user: null });
   await expect(popup(page)).toBeVisible();
+  await expect(popup(page)).toContainText("更新通知");
   await expect(popup(page)).toContainText("v3");
-  await expect(popup(page)).not.toContainText("標題2");
+  await expect(popup(page)).not.toContainText("項目3"); /* 彈窗僅通知，不顯示完整內容 */
   await expect(dot(page)).toBeVisible();
-  await popup(page).getByRole("button", { name: "我知道了" }).click();
+  await popup(page).getByRole("button", { name: "關閉" }).click();
   await expect(popup(page)).toHaveCount(0);
-  await expect(dot(page)).toBeHidden();
+  await expect(dot(page)).toBeVisible(); /* 關閉不消失：紅點保留 */
+  expect(await page.evaluate(() => localStorage.getItem("changelogRead:test"))).toBeNull();
+  await page.click("#changelog-entry"); /* 永久入口進獨立頻道頁 */
+  await expect(channel(page)).toBeVisible();
+  await expect(channel(page)).toContainText("v5");
+  await expect(dot(page)).toBeVisible(); /* 只看列表不標已讀 */
+  await channel(page).locator(".cl-card").filter({ hasText: "從刷怪到四大計算機" }).click();
+  await expect(dot(page)).toBeHidden(); /* 進詳細才標 */
   expect(await page.evaluate(() => localStorage.getItem("changelogRead:test"))).toBe("3");
 });
 
-test("popup=false 未讀亮紅點不彈窗，開完整紀錄渲染後消除", async ({ page }) => {
+test("popup=false 未讀亮紅點不彈窗，進詳細後消除", async ({ page }) => {
   await open(page, { data: seedEntries(2, false), user: null,
     local: { "changelogRead:test": "1" } });
   await expect(dot(page)).toBeVisible();
   await expect(popup(page)).toHaveCount(0);
   await page.click("#changelog-entry");
-  await expect(popup(page)).toContainText("標題2");
-  await expect(popup(page)).toContainText("標題1");
+  await expect(channel(page)).toBeVisible();
+  await channel(page).locator(".cl-card").filter({ hasText: "從刷怪到四大計算機" }).click();
+  await expect(channel(page)).toContainText("標題2");
+  await expect(channel(page)).toContainText("標題1");
   await expect(dot(page)).toBeHidden();
   expect((await state(page)).readSeq).toBe(2);
-  await page.keyboard.press("Escape");
-  await expect(popup(page)).toHaveCount(0);
+  await page.keyboard.press("Escape"); /* 頻道頁 Esc 不關閉移除 */
+  await expect(channel(page)).toBeVisible();
 });
 
-test("彈窗閱讀期間發布新版：關閉只標實際顯示版，紅點保留", async ({ page }) => {
+test("彈窗通知期間發布新版：關閉不標已讀，紅點保留", async ({ page }) => {
   await open(page, { data: seedEntries(2, true), user: null,
     local: { "changelogRead:test": "1" } });
   await expect(popup(page)).toContainText("v2");
@@ -273,14 +284,14 @@ test("彈窗閱讀期間發布新版：關閉只標實際顯示版，紅點保�
   });
   await expect.poll(async () => (await state(page)).meta.latestSeq).toBe(3);
   await expect(popup(page)).toContainText("v2");
-  await popup(page).getByRole("button", { name: "我知道了" }).click();
+  await popup(page).getByRole("button", { name: "關閉" }).click();
   await expect(popup(page)).toHaveCount(0);
-  expect((await state(page)).readSeq).toBe(2);
-  expect(await page.evaluate(() => localStorage.getItem("changelogRead:test"))).toBe("2");
+  expect((await state(page)).readSeq).toBe(1); /* 關閉不標已讀 */
+  expect(await page.evaluate(() => localStorage.getItem("changelogRead:test"))).toBe("1");
   await expect(dot(page)).toBeVisible();
 });
 
-test("查看完整紀錄：歷史未渲染到最新版時不得誤標新版已讀", async ({ page }) => {
+test("前往更新日誌：跳頻道詳細且只標實際通知版，不誤標新版", async ({ page }) => {
   await open(page, { data: seedEntries(2, true), user: null,
     local: { "changelogRead:test": "1" } });
   await expect(popup(page)).toContainText("v2");
@@ -290,10 +301,11 @@ test("查看完整紀錄：歷史未渲染到最新版時不得誤標新版已�
       latestVersion: "v3", latestPopup: true, revision: 11, updatedAt: 2 });
     return window.Changelog.sync(true);
   });
-  await popup(page).getByRole("button", { name: "查看完整紀錄" }).click();
-  await expect(popup(page)).toContainText("標題2");
+  await popup(page).getByRole("button", { name: "前往更新日誌" }).click();
+  await expect(channel(page)).toBeVisible();
+  await expect(channel(page)).toContainText("標題2"); /* 直達 v2 所屬主版本詳細 */
   await expect.poll(async () => (await state(page)).readSeq).toBe(2);
-  await expect(dot(page)).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("changelogRead:test"))).toBe("2");
 });
 
 test("問題回報面板開啟中彈窗延後，關閉後再彈（互斥）", async ({ page }) => {
@@ -312,18 +324,18 @@ test("問題回報面板開啟中彈窗延後，關閉後再彈（互斥）", as
   await expect(popup(page)).toContainText("v2");
 });
 
-test("Esc 逐層：彈窗 Esc 只關彈窗並標已讀，歷史 Esc 只關歷史", async ({ page }) => {
+test("Esc 逐層：彈窗 Esc 只關通知不標已讀，頻道頁 Esc 不移除", async ({ page }) => {
   await open(page, { data: seedEntries(2, true), user: null,
     local: { "changelogRead:test": "1" } });
   await expect(popup(page)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(popup(page)).toHaveCount(0);
-  expect((await state(page)).readSeq).toBe(2);
-  await expect(dot(page)).toBeHidden();
+  expect((await state(page)).readSeq).toBe(1);
+  await expect(dot(page)).toBeVisible();
   await page.click("#changelog-entry");
-  await expect(popup(page)).toBeVisible();
+  await expect(channel(page)).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(popup(page)).toHaveCount(0);
+  await expect(channel(page)).toBeVisible();
   await expect(page.locator("#sidebar")).toBeVisible();
 });
 
@@ -390,12 +402,9 @@ test("離線已讀佇列：online 事件重同步並寫回雲端", async ({ page
     local: { "changelogRead:test": "1" } });
   await expect(popup(page)).toContainText("v2");
   await page.evaluate(() => window.__fake.failNextSet("users-test/userA"));
-  await popup(page).getByRole("button", { name: "我知道了" }).click();
-  await expect(popup(page)).toHaveCount(0);
-  await page.waitForTimeout(300);
-  expect((await fakeGet(page, "users-test/userA")).changelogReadSeq).toBe(1);
-  expect(await page.evaluate(() =>
-    localStorage.getItem("changelogRead:test:userA"))).toBe("2");
+  await popup(page).getByRole("button", { name: "前往更新日誌" }).click();
+  await expect(channel(page)).toBeVisible();
+  /* 前往時已讀佇列寫入 pending，頻道頁同步成功後清除並寫回雲端 */
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await expect.poll(async () =>
     (await fakeGet(page, "users-test/userA")).changelogReadSeq).toBe(2);
@@ -472,7 +481,51 @@ test("管理員已發布 >20 筆分頁：載入更多後編輯/開關/刪除保�
 });
 
 
-test("永久入口：訪客版本標籤下更新日誌、標籤可點、歷史搜尋與正式測試切換、Esc 關閉可重看", async ({ page }) => {
+test("已讀僅進詳細：列表瀏覽不標，點卡進詳細才標", async ({ page }) => {
+  await open(page, { data: seedEntries(2, false), user: null,
+    local: { "changelogRead:test": "1" } });
+  await page.click("#changelog-entry");
+  await expect(channel(page).locator(".cl-card").first()).toBeVisible();
+  await page.waitForTimeout(500);
+  expect((await state(page)).readSeq).toBe(1); /* 列表不標 */
+  await channel(page).locator(".cl-card").filter({ hasText: "從刷怪到四大計算機" }).click();
+  await expect(channel(page).locator(".cl-back")).toBeVisible();
+  await expect.poll(async () => (await state(page)).readSeq).toBe(2); /* 詳細才標 */
+});
+
+test("補登與動態同版本別名合併：保留seq，進詳細紅點消除", async ({ page }) => {
+  const data = seedEntries(1, false);
+  data["changelog-test/2"] = { seq: 2, version: "v39.1.0", title: "動態版",
+    items: [{ category: "新增", text: "動態項目" }], popup: false,
+    publishedAt: 1700000000002, updatedAt: 1700000000002 };
+  data["public/changelog-test-meta"] = { maxSeq: 2, latestSeq: 2, latestVersion: "v39.1.0",
+    latestPopup: false, revision: 11, updatedAt: 2 };
+  data["changelog-test-history/test-v39.1"] = { env: "test", version: "v39.1",
+    date: "2026-12-22", title: "補登版", items: [{ category: "新增", text: "補登項目" }],
+    historical: true, popup: false };
+  await open(page, { data, user: null, local: { "changelogRead:test": "1" } });
+  await expect(dot(page)).toBeVisible();
+  await page.click("#changelog-entry");
+  await channel(page).locator(".cl-card").first().click(); /* v5 詳細 */
+  await expect(channel(page)).toContainText("補登項目"); /* 補登內容優先 */
+  await expect.poll(async () => (await state(page)).readSeq).toBe(2); /* seq 未被補登覆蓋 */
+  await expect(dot(page)).toBeHidden(); /* 紅點消除 */
+});
+
+test("詳細渲染失敗保留未讀與列表，不先行標已讀", async ({ page }) => {
+  const data = seedEntries(2, false);
+  data["changelog-test/2"].items = "壞資料"; /* renderEntry 將拋錯 */
+  await open(page, { data, user: null, local: { "changelogRead:test": "1" } });
+  await expect(dot(page)).toBeVisible();
+  await page.click("#changelog-entry");
+  await channel(page).locator(".cl-card").filter({ hasText: "從刷怪到四大計算機" }).click();
+  await expect(channel(page)).toContainText("未讀狀態保留");
+  await expect(channel(page).locator(".cl-card").first()).toBeVisible(); /* 列表未切換 */
+  expect((await state(page)).readSeq).toBe(1);
+  await expect(dot(page)).toBeVisible(); /* 紅點保留 */
+});
+
+test("永久入口：訪客版本標籤下更新日誌進頻道頁，主版本圖鑑搜尋與正式測試切換", async ({ page }) => {
   await open(page, { data: seedEntries(2, false), user: null,
     local: { "changelogRead:test": "2" } });
   const entryLink = page.locator("#changelog-entry");
@@ -486,60 +539,60 @@ test("永久入口：訪客版本標籤下更新日誌、標籤可點、歷史�
   expect(order).toBe(true);
   await expect(dot(page)).toBeHidden(); /* 已讀紅點消失、入口保留 */
   await expect(entryLink).toContainText("📖 更新日誌");
-  await page.click("#sidebar .test-badge");
-  await expect(popup(page).locator(".cl-card").first()).toContainText("v39.1");
-  await expect(popup(page)).toContainText("v1");
-  await popup(page).locator(".cl-card").first().click(); /* 點卡看完整詳情 */
-  await expect(popup(page).locator(".cl-back")).toBeVisible();
-  await expect(popup(page)).toContainText("🟢 新增");
-  await popup(page).locator(".cl-back").click(); /* 返回列表 */
-  await expect(popup(page).locator(".cl-card").first()).toContainText("v39.1");
-  await popup(page).locator(".cl-search").fill("寵物");
-  await expect(popup(page)).toContainText("v39");
-  await popup(page).locator(".cl-search").fill("");
-  await popup(page).getByRole("button", { name: "正式版" }).click();
-  await expect(popup(page)).toContainText("v38");
-  await expect(popup(page)).not.toContainText("v39.1");
-  await page.keyboard.press("Escape");
-  await expect(popup(page)).toHaveCount(0);
-  await entryLink.click(); /* 關閉後可重看 */
-  await expect(popup(page)).toContainText("更新日誌");
+  await page.click("#sidebar .test-badge"); /* 標籤可點進頻道頁 */
+  await expect(channel(page)).toBeVisible();
+  await expect(popup(page)).toHaveCount(0); /* 非彈窗 */
+  const vers = await channel(page).locator(".cl-card-ver").allTextContents();
+  expect(vers).toEqual(["v5", "v4", "v3", "v2", "v1"]); /* 主版本最新置頂 */
+  await channel(page).locator(".cl-card").first().click(); /* 點卡看子版本完整內容 */
+  await expect(channel(page).locator(".cl-back")).toBeVisible();
+  await expect(channel(page)).toContainText("v39.1");
+  await expect(channel(page)).toContainText("🟢 新增");
+  await channel(page).locator(".cl-back").click();
+  await expect(channel(page).locator(".cl-card-ver").first()).toHaveText("v5");
+  await channel(page).locator(".cl-search").fill("寵物");
+  await expect(channel(page)).toContainText("v5");
+  await channel(page).locator(".cl-search").fill("");
+  await channel(page).getByRole("button", { name: "正式版" }).click();
+  await expect(channel(page)).toContainText("v4");
+  await channel(page).locator(".cl-card").first().click();
+  await expect(channel(page)).toContainText("v38");
+  await expect(channel(page)).not.toContainText("v39.1");
+  await channel(page).locator(".cl-back").click();
+  await entryLink.click(); /* 入口保留可重進 */
+  await expect(channel(page)).toContainText("更新日誌");
 });
 
 test("版本圖鑑分頁：第一批進詳細返回恢復載入更多，再載入無重複且無更多保持隱藏", async ({ page }) => {
   await open(page, { data: seedEntries(25, false), user: null,
     local: { "changelogRead:test": "25" } });
   await page.click("#changelog-entry");
-  const dialog = popup(page);
+  const dialog = channel(page);
   const more = dialog.locator("button").filter({ hasText: /^載入更多$/ });
-  const card = (version) => dialog.locator(".cl-card").filter({
-    has: page.locator(".cl-card-ver", { hasText: new RegExp("^" + version + "$") })
+  const card = (id) => dialog.locator(".cl-card").filter({
+    has: page.locator(".cl-card-ver", { hasText: new RegExp("^" + id + "$") })
   });
-  await expect(card("v25")).toContainText("標題25");
-  await expect(card("v5")).not.toContainText("標題5"); /* 第一批僅 seq 25–6，v5 仍為靜態歷史 */
+  await expect(card("v5")).toBeVisible();
   await expect(more).toBeVisible();
   await expect(more).toBeEnabled();
 
-  await card("v25").click();
+  await card("v5").click();
   await expect(dialog.locator(".cl-back")).toBeVisible();
   await expect(more).toBeHidden();
   await dialog.locator(".cl-back").click();
-  await expect(card("v25")).toContainText("標題25");
+  await expect(card("v5")).toBeVisible();
   await expect(more).toBeVisible(); /* 返回依分頁狀態恢復，不得永久消失 */
   await expect(more).toBeEnabled();
 
   await more.click();
-  await expect(card("v5")).toContainText("標題5");
-  await expect(card("v1")).toContainText("標題1");
   await expect(more).toBeHidden(); /* 第二批 seq 5–1 已載完 */
-  const versions = await dialog.locator(".cl-card-ver").allTextContents();
-  expect(new Set(versions).size).toBe(versions.length);
-
-  await card("v25").click();
-  await expect(dialog.locator(".cl-back")).toBeVisible();
-  await expect(more).toBeHidden();
+  await card("v1").click();
+  await expect(dialog).toContainText("標題5");
+  await expect(dialog).toContainText("標題1");
+  const heads = await dialog.locator(".cl-ver").allTextContents();
+  expect(new Set(heads).size).toBe(heads.length); /* 子版本無重複 */
   await dialog.locator(".cl-back").click();
-  await expect(card("v1")).toContainText("標題1");
+  await expect(card("v1")).toBeVisible();
   await expect(more).toBeHidden(); /* 無更多時返回仍隱藏，不誤恢復 */
 });
 
@@ -632,9 +685,8 @@ test("三身分閱讀入口與管理入口並存：訪客/一般/管理員皆有
     const adminLink = page.locator('#sidebar a[data-order-id="changelog-admin"]');
     await expect(adminLink).toBeHidden();
     await page.click("#changelog-entry");
-    await expect(popup(page)).toContainText("更新日誌");
-    await page.keyboard.press("Escape");
-    await expect(popup(page)).toHaveCount(0);
+    await expect(channel(page)).toContainText("更新日誌");
+    await page.goto(BASE);
   }
 });
 
@@ -647,5 +699,5 @@ test("管理員身分：閱讀入口與更新日誌管理並存", async ({ page 
   await expect(page.locator("#changelog-entry")).toBeVisible();
   await expect(page.locator('#sidebar a[data-order-id="changelog-admin"]')).toBeVisible();
   await page.click("#changelog-entry");
-  await expect(popup(page)).toContainText("更新日誌");
+  await expect(channel(page)).toContainText("更新日誌");
 });
