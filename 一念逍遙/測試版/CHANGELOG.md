@@ -199,3 +199,5 @@
 - 2026-12-21 v39 B-011 最終複審兩項補正（方案第 25 節，T-077）：僅規劃與離線 Rules 草案註解，未開發未部署，正式維持 v38。
 
 - 2026-12-21 v39.1 備份完整性補正（T-092）：validateBackup 重算 fingerprint(data) 與 beforeFingerprint 比對、完整性標籤綁定 afterFingerprint，竄改（含 settings=null 保留指紋）一律拒絕且 force 不得繞過；寫入改 update 整體取代頂層欄位避免巢狀 settings 殘留；目的端無法辨識方案中止匯入/還原；指紋強化（舊備份相容）。離線開發，未推送、未部署 Rules、未改線上資料。
+
+- 2026-12-21 v39.1 Run #92 離線修正（T-093）：根因分類——(1) 測試隔離缺陷：一般 UI 測試連線上 Firebase，線上更新日誌發布後訪客進站彈窗非同步覆蓋頁面，攔截特殊名稱/改名/拖曳/寵物複製/activePresetId/側欄手勢（log 明載 changelog-overlay intercepts pointer events）；新增 tests/isolate-online.js 阻擋 gstatic 並預設已讀，假 Firebase 測試後註冊 route 優先，日誌專屬測試不載入、彈窗覆蓋不減。(2) 產品防護：側欄方向判斷改比例鎖定（垂直占優放行捲動、水平占優接管、對角線等待），modal 開啟時手勢不作用於遮罩後；快取版本 20261221c。(3) Emulator 測試缺陷：反向前兩端排序已相同卻預期寫入，改明確建立不同排序驗證寫入＋相同排序 noop；data-import 斷言逐項清點 14，EXPECTED_TOTAL 13→14，Emulator 每輪 45+69+29+14+125+183+14=479，health-check 雙守衛。(4) WebKit 安裝逾時屬環境/apt，CI 改善方案另提（B-035），不改 Workflow。離線修正，未推送、未重跑 Actions、未部署 Rules、未改正式版/線上資料。

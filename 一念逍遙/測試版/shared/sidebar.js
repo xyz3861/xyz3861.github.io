@@ -131,8 +131,12 @@ var EDGE=56,drag=null,suppressClick=null;
 function interactive(t){return !!(t&&t.closest&&t.closest("input,select,textarea,[contenteditable]"));}
 function hScrollable(t){for(var el=t;el&&el!==document.body;el=el.parentElement){if(el.scrollWidth>el.clientWidth+1){var ox=getComputedStyle(el).overflowX;if(ox==="auto"||ox==="scroll")return true;}}return false;}
 function clearDragStyle(){s.classList.remove("dragging");s.style.transform="";d.style.opacity="";d.style.visibility="";d.style.pointerEvents="";}
+function modalOpen(){
+  return document.body.classList.contains("pr-open")||
+    !!document.querySelector(".changelog-overlay:not([hidden]),.di-overlay:not([hidden]),[data-esc-modal]:not([hidden])");
+}
 document.addEventListener("touchstart",function(e){
-  if(!isMobile()||e.touches.length!==1||document.body.classList.contains("pr-open")){drag=null;return;}
+  if(!isMobile()||e.touches.length!==1||modalOpen()){drag=null;return;}
   var t=e.touches[0],open=s.classList.contains("open");
   if(open){if(!s.contains(e.target)&&e.target!==d){drag=null;return;}}
   else if(t.clientX>EDGE||interactive(e.target)||hScrollable(e.target)){drag=null;return;}
@@ -145,8 +149,13 @@ document.addEventListener("touchmove",function(e){
   var dx=t.clientX-drag.x0,dy=t.clientY-drag.y0;drag.x=t.clientX;
   drag.pts.push({x:t.clientX,t:Date.now()});
   if(!drag.locked){
-    if(Math.abs(dx)<10&&Math.abs(dy)<10)return;
-    if(Math.abs(dy)>=Math.abs(dx)||(drag.open&&dx>0)||(!drag.open&&dx<0)){drag=null;return;}
+    var ax=Math.abs(dx),ay=Math.abs(dy);
+    if(ax<10&&ay<10)return;
+    /* 方向判斷：垂直明顯占優才放行側欄捲動；水平明顯占優才接管開合；
+       對角線尚不明確時等待後續移動，避免捲動與左滑互相誤判。 */
+    if(ay>=10&&ay>ax*1.2){drag=null;return;}
+    if(ax<10||ax<=ay*1.2)return;
+    if((drag.open&&dx>0)||(!drag.open&&dx<0)){drag=null;return;}
     drag.locked=true;s.classList.add("dragging");
   }
   e.preventDefault();

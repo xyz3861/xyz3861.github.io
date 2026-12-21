@@ -158,7 +158,7 @@ t("清空不碰方案鍵", !/btn-reset[\s\S]{0,2000}chongwu\.presets/.test(html.
 const selects = [...html.matchAll(/<select id="(pet\d-(?:cur|tgt)-(?:grade|lv\d))"([^>]*)>/g)];
 t("24 個下拉", selects.length === 24);
 t("全部 data-custom-select", selects.every((x) => x[2].includes("data-custom-select")));
-t("載入 custom-select.js cache", html.includes('<script src="../shared/custom-select.js?v=20261221b"></script>'));
+t("載入 custom-select.js cache", html.includes('<script src="../shared/custom-select.js?v=20261221c"></script>'));
 t("CustomSelect.refresh 已接", html.includes("window.CustomSelect.refresh"));
 t("無未培養選項", !html.includes('<option value="未培養">'));
 for (const [v, label] of [["白","下品"],["綠","中品"],["綠+1","中品+1"],["藍","上品"],["藍+2","上品+2"],["紫","珍品"],["紫+2","珍品+2"]]) {

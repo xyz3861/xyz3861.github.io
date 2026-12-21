@@ -3,6 +3,8 @@
 // 執行：npx playwright test pet-v39.spec.js（需自備 config 或 --config 指向含 testMatch 的設定）
 "use strict";
 const { test, expect } = require("@playwright/test");
+const { isolateOnline } = require('./isolate-online');
+isolateOnline(test);
 const path = require("path");
 const { pathToFileURL } = require("url");
 

@@ -21,3 +21,9 @@
 5. **建議移除**：既有佔位 test.skip（由 cross-browser 覆蓋）；假覆蓋（測試內重寫邏輯驗自己：health 公式模擬、menu-order 自創 key、storage-failure 本地 persist、ui-regression 假 renderRows）與完全重複（八頁存在兩處、歷史版本字串）——僅建議，待確認後才移除。跨裝置固定等待約 73.5 秒/瀏覽器為最大單項成本，負向驗證保留。
 
 效率優化（v35）：workflow 範本加入 npm cache（setup-node cache）、Playwright 瀏覽器 cache、Firebase Emulator cache；實際 workflow 由使用者手動維護，須貼上 `tests/emulator/github-actions.yml` 後才生效，生效前耗時不宣稱改善。固定等待多為「延遲回寫不得復活」類負向驗證，保留；其餘以條件等待為主。
+
+## Run #92 修正後計數（2026-12-21）
+- UI 總計 128 項（127 passed / 1 skipped，既有 Emulator 刪除紀錄 skip 不變）。
+- Emulator 每輪 479 項：45+69+29+14+125+183+14（data-import 14，EXPECTED_TOTAL 守衛）。
+- 一般 UI 測試以 tests/isolate-online.js 隔離線上 Firebase/日誌彈窗；changelog/data-import 專屬假 Firebase 測試不受影響。
+- WebKit 本機缺系統函式庫無法啟動，待 CI 實跑，不標通過。

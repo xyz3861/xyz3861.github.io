@@ -16,7 +16,7 @@ const di = require(process.env.SITE_ROOT
   : "../../shared/data-import.js");
 
 let pass = 0, fail = 0;
-const EXPECTED_TOTAL = 13;
+const EXPECTED_TOTAL = 14; // 逐項清點：種子1+正式匯入4+反向2+跨帳號訪客3+還原1+巢狀/已讀/竄改3
 function t(name, cond) {
   if (cond) { pass++; console.log("ok -", name); }
   else { fail++; console.log("FAIL -", name); }
@@ -84,12 +84,22 @@ function compatDb(db) {
   t("merge 不帶已讀欄位、已讀不倒退", dst.changelogReadSeq === 5);
   t("方案已合併", dst.testPresets.length === 1);
 
+  /* 第一次正式->測試已使兩端排序相同；反向前明確建立不同排序，
+     分別驗證不同排序實際寫入與相同排序 noop。 */
+  await updateDoc(doc(alice, "users-test/alice-uid"), {
+    testMenuOrder: ["shuaguai", "wanyaoguo", "xinghen", "chongwu"] });
+  const backChoices = { calcs: { shuaguai: { settings: "keep", presets: true } },
+    order: "source" };
   const back = await di.executeImport(compatDb(alice), {
     uid: "alice-uid", srcEnv: "test", dstEnv: "formal",
-    choices: { calcs: { shuaguai: { settings: "keep", presets: true } },
-      order: "source" },
+    choices: backChoices,
     now: NOW + 1000, deviceId: "emu", storage, backupKey: "bk2" });
-  t("測試->正式反向匯入（排序）成功", back.noop === false);
+  const backAgain = await di.executeImport(compatDb(alice), {
+    uid: "alice-uid", srcEnv: "test", dstEnv: "formal",
+    choices: backChoices,
+    now: NOW + 1500, deviceId: "emu", storage, backupKey: "bk3" });
+  t("測試->正式反向匯入不同排序寫入、相同排序noop",
+    back.noop === false && backAgain.noop === true);
   const formal = (await getDoc(doc(alice, "users/alice-uid"))).data();
   t("正式排序已更新且設定保留",
     formal.menuOrder[0] === "shuaguai" && formal.settings.level === 10);
