@@ -126,7 +126,7 @@ t('v28管理統一風格手機', css.includes('.pr-filters')&&css.includes('.pr-
 t('v28私人備註失敗提示重試', adminPage.includes('重新讀取私人備註')&&adminPage.includes('已禁止儲存以免覆蓋'));
 
 // v34 雙向對話：完整欄位+降級、展開訂閱、雲端未讀、已讀連續推進、冪等/衝突重試、管理員墓碑刪除
-t('v5.1.0版本', fs.readFileSync(path.join(BASE,'shared/version.js'),'utf8').includes("var V='v5.1.0'"));
+t('v5.1.1版本', fs.readFileSync(path.join(BASE,'shared/version.js'),'utf8').includes("var V='v5.1.1'"));
 t('v34新回報完整欄位與fallback', ['sortAt:serverTs()','messageSeq:0','userUnreadCount:0','adminUnreadCount:1','statusSeq:0','userStatusUnread:false',"err.code==='permission-denied'"].every(x=>pr.includes(x)));
 t('v34對話展開訂閱50分頁', pr.includes("orderBy('seq','desc').limit(51)")&&pr.includes('顯示更早訊息')&&pr.includes("where('seq','<',minSeq)"));
 t('v34歷史合併原始舊回覆訊息', pr.includes("convEntry('使用者',d.createdAt")&&pr.includes("convEntry('管理員',d.replyAt")&&adminPage.includes("convEntry('使用者',d.createdAt"));
