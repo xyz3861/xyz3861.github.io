@@ -113,11 +113,9 @@ Claude `collab/claude/v311-changelog-spec.md`（commit `206fbc8`）：併入 v3.
 
 ---
 
-# 最終版（2026-12-22 23:5x）：Claude review-v311 必修三項——本機完成，推送卡在分支重建
+# 最終版（2026-12-22 23:5x）：Claude review-v311 必修三項——本機完成，推送改走新分支（見文末最新一節）
 
-狀態：**本機全部完成並 commit（`726794a`，疊在 `d872a48` 上）；遠端推送未執行**——必修 1 要求最終 commit 的 parent 直接是 `1240775`，但 GitHub 連接器（MCP）沒有刪除／重設分支 ref 的工具（47 個工具中無 delete_branch），`push_files` 只能在現有分支 head（`58902647`，parent `87b2c94`）之上加 commit；本機 git push 無憑證（HTTPS 需帳密、gh 未登入，不得向使用者索取 Token）。遠端 verify/v3.1.1 未被更動，仍為 `58902647`。
-
-**解除方式（擇一，需使用者或 Claude 動手）**：在 GitHub 網頁刪除遠端分支 `verify/v3.1.1`（或由 Claude 以其 GitHub App 刪除）。刪除後 Muse 即可 `create_branch`（from main `1240775409d7d6f2de1eb637087f8061b8e6cec4`）＋ `push_files` 推送下方 41 檔完整檔案集，新 commit 的 parent 即為 `1240775`，再由主對話觸發 rounds=3。
+狀態：**本機全部完成並 commit（`726794a`，疊在 `d872a48` 上）**。必修 1 要求最終 commit 的 parent 直接是 `1240775`，原分支 `verify/v3.1.1`（head `58902647`，parent `87b2c94`）無法重設 ref；經 Claude 定案改開新分支 `verify/v3.1.1-final` 推送，已完成，詳見文末「最終推送」一節。舊分支未刪除、未更動。
 
 ## 必修 2：版本號（已完成）
 
@@ -157,3 +155,31 @@ Claude `collab/claude/v311-changelog-spec.md`（commit `206fbc8`）：併入 v3.
 - 前兩批 35 檔（P-BUG-005 9 檔＋v3.1.0 日誌批 29 檔，重疊 3 檔計一次；內容與 `58902647` 相同，僅基底不同）。
 - 本批新增 6 檔：正式版 `shared/version.js`、正式版首頁／刷怪／管理員／管理員-公告設定／管理員-接收的回饋 index.html（正式版寵物／星痕／萬妖果已在前批 35 檔內，本批僅改其 version.js 快取參數）。
 - workflow 檔與 1240775 相同，不在檔案集內（未改 Workflow）。
+
+---
+
+# 最終推送（2026-12-23 00:0x）：新分支 verify/v3.1.1-final，parent 直達 1240775
+
+狀態：**已推送完成並驗證**。照 Claude 定案（不刪舊分支）：從 main `1240775409d7d6f2de1eb637087f8061b8e6cec4` 開新分支 **`verify/v3.1.1-final`**，以 push-files 推送相對 1240775 的 41 檔完整差異（內容以本機 `726794a` 為準）。
+
+- 遠端新 commit：**`d50a5fa1ef463618a4ed2968a098528262c1c6d2`**
+- **Parent 確認**：`list_commits` 歷史序為 `d50a5fa` → **`1240775`** → `147bca1`，新 commit 的 parent 即為 `1240775`，main 可快轉。✓
+- **驗證**：41 檔逐一以 `get_file_contents` 讀回 blob SHA，與本機 `726794a` 的 blob SHA **41/41 完全一致**；commit 統計 +363/−194 與本機 diff 相同。
+- CI：未觸發（由主對話於推送後觸發 rounds=3）。未併 main、未部署、未改 Workflow／Rules、未動玩家資料、未刪任何分支（舊 `verify/v3.1.1` 保留不動）。
+
+## 41 檔清單（相對 1240775）
+
+### 有內容改動（12 檔）
+
+- 正式版：`shared/version.js`（版本顯示改 v3.1.1）、寵物／星痕／萬妖果計算機 `index.html`（P-BUG-005 修復 1 行＋version.js 快取參數）。
+- 測試版：`shared/changelog-history-data.js`（新增正式版 v3.1.0、v3.1.1 兩筆日誌條目）、寵物／星痕／萬妖果計算機 `index.html`（P-BUG-005 修復 1 行＋快取參數）。
+- 測試版 tests：`tests/first-login-presets.spec.js`（新增，P-BUG-005 回歸測試）、`tests/package.json`、`tests/playwright.config.js`（註冊新 spec）、`tests/changelog.test.js`（日誌筆數／徽章期望同步）。
+
+### 只改快取參數（29 檔，內容經快取版號正規化比對與 1240775 完全相同）
+
+- 正式版（version.js 快取 `20261222b` → `20261222c`，8 頁中的其餘 5 頁）：首頁、刷怪計算機、管理員、管理員/公告設定、管理員/接收的回饋 `index.html`。
+- 測試版（全站快取統一升 `20261222u`）：首頁、刷怪計算機、更新日誌（主頁＋v1–v5＋正式版主頁與 v1–v3，共 10 頁）、管理員（主頁＋公告設定／接收的回饋／更新日誌管理，共 4 頁）`index.html`，共 16 頁。
+- 測試版 tests（僅快取版號期望值）：`cache-version`、`calculators-v39`、`custom-select-esc`、`health-check`、`menu-order`、`pet-v39`、`storage-failure`、`ui-regression`（皆 `.test.js`），共 8 檔。
+- 小計：正式版 5＋測試版頁面 16＋tests 8＝29 檔；連同「有內容改動」12 檔，合計 41 檔（逐檔清單以 git diff `1240775..726794a` 為準）。
+
+> 註：29 檔分類係以程式正規化比對判定（將 `20261222x` 版號正規化後內容與基底逐字相同者歸「只改快取參數」），12 檔為正規化後仍有差異者。
