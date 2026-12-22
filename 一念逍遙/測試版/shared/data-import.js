@@ -30,7 +30,14 @@
    建原始備份）；與 beforeFingerprint 相符＝未寫入，可安全丟棄；兩者
    皆不符＝保留 pending 並停止匯入，使用者匯出 JSON 後可明確確認將
    pending 封存（不刪除）解除封鎖。匯入與還原共用 Web Locks 跨分頁鎖
-   （不支援時降級直接執行，靠指紋核對與槽位防護）。詳見以下實作。
+   （不支援時降級直接執行，靠指紋核對與槽位防護）。
+   第二輪複審修補（同日）：結清 pending 時轉入正式槽失敗即中止匯入
+   並保留 pending（不吞例外假裝已結清）；備份寫入任何槽位前先檢查
+   900KB 上限，超限零寫入（匯入 pending、還原快照皆然；遷移已經
+   validateBackup 把關）；槽位讀取分「不存在／讀不懂」兩態，讀不懂
+   一律中止並保留原內容，不當空缺覆蓋；封存備份列入備份清單可見
+   可匯出可還原，未結清 pending 於清單僅可匯出與封存、不提供還原
+   按鈕（還原須經匯出 JSON 後明確處理）。詳見以下實作。
    純邏輯與交易流程可由 Node require 離線測試（tests/data-import.test.js）。 */
 (function () {
   "use strict";
@@ -338,21 +345,40 @@
       archive: base + ".archive" };
   }
   function defaultBackupBase(uid, env) { return "dataImport.backup:" + env + ":" + uid; }
+  /* 槽位讀取分三態：「不存在」回 null；「讀不懂」（getItem 丟例外、
+     JSON 解析失敗、型別不符）丟 slot-unreadable，絕不當成空缺——把
+     損毀內容當空槽覆蓋等於刪掉唯一備份（2026-12-22 Claude 複審 P3）。
+     所有讀槽路徑（遷移／轉入／結清／封存／清單）一律走此嚴格讀取。 */
+  function slotUnreadableError(key) {
+    var e = new Error("本機備份槽位內容無法讀取（" + key + "），已停止操作" +
+      "並保留原內容，請先匯出備份 JSON 或洽管理員處理");
+    e.code = "slot-unreadable";
+    return e;
+  }
   function readSlotRaw(storage, key) {
-    try {
-      var raw = storage.getItem(key);
-      if (!raw) return null;
-      return JSON.parse(raw);
-    } catch (e) { return null; }
+    var raw;
+    try { raw = storage.getItem(key); }
+    catch (e) { throw slotUnreadableError(key); }
+    if (raw === null || raw === undefined || raw === "") return null;
+    try { return JSON.parse(raw); }
+    catch (e) { throw slotUnreadableError(key); }
   }
   function readBackupSlot(storage, key) {
     var v = readSlotRaw(storage, key);
-    return isObj(v) ? v : null;
+    if (v === null) return null;
+    if (!isObj(v)) throw slotUnreadableError(key);
+    return v;
   }
   function readRollingSlot(storage, key) {
     var v = readSlotRaw(storage, key);
-    if (!Array.isArray(v)) return [];
+    if (v === null) return [];
+    if (!Array.isArray(v)) throw slotUnreadableError(key);
     return v.filter(isObj);
+  }
+  /* 備份序列化位元組數（寫入任何槽位前的容量檢查用）。 */
+  function backupBytes(backup) {
+    try { return utf8Bytes(JSON.stringify(backup)); }
+    catch (e) { return Infinity; }
   }
   /* 寫入後讀回逐字比對，不符視為失敗（呼叫端據此中止，絕不默默繼續）。 */
   function writeSlotVerified(storage, key, value) {
@@ -388,7 +414,8 @@
     var slots = backupSlots(base);
     return { original: readBackupSlot(storage, slots.original),
       rolling: readRollingSlot(storage, slots.rolling),
-      pending: readBackupSlot(storage, slots.pending) };
+      pending: readBackupSlot(storage, slots.pending),
+      archive: readRollingSlot(storage, slots.archive) };
   }
   function sameBackupContent(a, b) {
     return !!a && !!b && a.beforeFingerprint === b.beforeFingerprint &&
@@ -428,7 +455,8 @@
     var pending = readBackupSlot(storage, slots.pending);
     if (!pending) return null;
     var list = readSlotRaw(storage, slots.archive);
-    if (!Array.isArray(list)) list = [];
+    if (list === null) list = [];
+    if (!Array.isArray(list)) throw slotUnreadableError(slots.archive);
     list.unshift(pending);
     writeSlotVerified(storage, slots.archive, list);
     clearSlot(storage, slots.pending);
@@ -447,7 +475,10 @@
           typeof navigator.locks.request === "function")
         return navigator.locks.request(importLockName(env, uid), fn);
     } catch (e) {}
-    return fn();
+    /* 降級路徑同步例外正規化為 rejected Promise：槽位讀取等同步守衛
+       （如 slot-unreadable）丟出時，呼叫端一律以 .catch 收到，不因
+       同步丟出而卡死 UI（Web Locks 路徑本身即回傳 Promise）。 */
+    try { return fn(); } catch (e) { return Promise.reject(e); }
   }
   /* 完整性核對（force 不得繞過）：內容指紋須與 beforeFingerprint 一致；
      afterFingerprint 非 null 時完整性標籤須存在且相符。回傳錯誤字串或 null。 */
@@ -662,7 +693,8 @@
 
   /* pending 結清（ack lost 定案）：匯入開始前（鎖內）讀目的端指紋比對
      pending 的 before/afterFingerprint——相符 after＝前次其實已寫入，
-     把 pending 轉入正式槽（原始槽空缺時先建原始備份）；相符 before＝
+     把 pending 轉入正式槽（原始槽空缺時先建原始備份；轉入失敗即中止
+     本次匯入並保留 pending，不假裝已結清）；相符 before＝
      前次未寫入，安全丟棄；皆不符或 pending 驗證不過＝保留 pending 並
      以 pending-unresolved 停止匯入（出口：匯出 JSON 後封存，見
      archivePending）。pending 每帳號×目的端最多一份，未結清前新匯入
@@ -680,10 +712,20 @@
     return dstRef.get({ source: "server" }).then(function (snap) {
       var curFp = fingerprint(extract(snapData(snap), opts.dstEnv));
       if (pending.afterFingerprint && curFp === pending.afterFingerprint) {
+        /* 轉入失敗（配額不足等）絕不吞掉：中止本次匯入（Firestore
+           零寫入）、保留 pending 待下次結清；若假裝已轉入、續行匯入
+           寫入新 pending，會蓋掉這份唯一備份（2026-12-22 Claude
+           複審 P2：ack lost＋儲存已滿情境實測資料全失）。匯入成功
+           路徑轉入失敗留下的 pending，下次匯入亦走同一規則。 */
         try {
           promoteImportBackup(opts.storage, base, pending);
-          clearSlot(opts.storage, slots.pending);
-        } catch (e) {}
+        } catch (e) {
+          var perr = new Error("未結清備份轉入正式備份槽失敗，已停止本次" +
+            "匯入（未寫入任何資料），該備份仍保留：" + (e && e.message || e) +
+            "（若為儲存空間不足，請先匯出備份 JSON 後再試）");
+          perr.code = "backup-failed"; throw perr;
+        }
+        clearSlot(opts.storage, slots.pending);
         return "promoted";
       }
       if (curFp === pending.beforeFingerprint) {
@@ -736,6 +778,16 @@
       var expectedAfter = extract(
         Object.assign({}, snapData(snaps[1]), plan.write), opts.dstEnv);
       setAfterFingerprint(backup, fingerprint(expectedAfter));
+      /* 容量檢查必須在寫入 pending 之前：超過上限的備份寫進去也通不過
+         validateBackup、永遠無法還原，等於沒有備份（2026-12-22 Claude
+         複審 P2）。超限即中止，Firestore 零寫入。還原快照路徑同樣在
+         寫入前檢查（見 executeRestoreLocked）；舊備份遷移路徑已經
+         validateBackup（含容量）把關，超限不遷移、保留舊 key。 */
+      if (backupBytes(backup) > MAX_BACKUP_BYTES) {
+        var e1 = new Error("備份超過容量上限 " + MAX_BACKUP_BYTES +
+          " bytes，已禁止匯入（未寫入任何資料）。請先匯出備份 JSON 或縮減目的端資料後再試");
+        e1.code = "backup-failed"; throw e1;
+      }
       migrateLegacyBackup(opts.storage, base, opts.uid, opts.dstEnv);
       try {
         writeSlotVerified(opts.storage, slots.pending, backup);
@@ -832,6 +884,11 @@
         });
         snapshot = makeBackup(opts.uid, opts.env, current, now);
         setAfterFingerprint(snapshot, fingerprint(extract(merged, opts.env)));
+        if (backupBytes(snapshot) > MAX_BACKUP_BYTES) {
+          var e11 = new Error("還原前快照超過容量上限 " + MAX_BACKUP_BYTES +
+            " bytes，已中止還原（未寫入任何資料）。請先匯出備份 JSON 後再試");
+          e11.code = "snapshot-failed"; throw e11;
+        }
         migrateLegacyBackup(opts.storage, base, opts.uid, opts.env);
         try {
           addRollingBackup(opts.storage, base, snapshot);
@@ -1060,10 +1117,19 @@
     var entries = backupEntries();
     if (!entries.length) act.appendChild(el("span", null, "尚無本機備份"));
     entries.forEach(function (entry) {
-      var restoreBtn = el("button", "di-restore", "還原：" + entry.label);
-      restoreBtn.type = "button";
-      restoreBtn.addEventListener("click", function () { doRestore(false, entry.backup); });
-      act.appendChild(restoreBtn);
+      if (!entry.backup) { /* 槽位讀不懂：顯示錯誤，不假裝沒有備份 */
+        act.appendChild(el("span", null, entry.label));
+        return;
+      }
+      /* 未結清 pending 不提供還原（結果未明，還原可能蓋掉已完成的
+         匯入）：僅可匯出 JSON 與封存；匯出的 JSON 可經下方「還原
+         JSON 備份」明確處理。原始／滾動／封存備份皆可還原。 */
+      if (entry.kind !== "pending") {
+        var restoreBtn = el("button", "di-restore", "還原：" + entry.label);
+        restoreBtn.type = "button";
+        restoreBtn.addEventListener("click", function () { doRestore(false, entry.backup); });
+        act.appendChild(restoreBtn);
+      }
       var expBtn = el("button", "di-export-entry", "匯出：" + entry.label);
       expBtn.type = "button";
       expBtn.addEventListener("click", function () { downloadBackup(entry.backup); });
@@ -1098,13 +1164,20 @@
     body.appendChild(act);
     msg("預設僅補空缺並合併方案，不覆寫目的端、不刪除來源或目的端方案。");
   }
-  /* 備份清單（原始→滾動→pending）：原始槽標示「最早可得」；
-     listBackups 會順帶把舊單一 key 備份遷移至原始槽。 */
+  /* 備份清單（原始→滾動→pending→封存）：原始槽標示「最早可得」；
+     listBackups 會順帶把舊單一 key 備份遷移至原始槽。任一槽位讀不懂
+     時回一筆錯誤項顯示，不把損毀備份假裝成不存在。 */
   function backupEntries() {
     var s = ls();
     if (!s || !state.user) return [];
-    var list = listBackups(s, state.user.uid, state.dstEnv,
-      backupKey(state.user.uid, state.dstEnv));
+    var list;
+    try {
+      list = listBackups(s, state.user.uid, state.dstEnv,
+        backupKey(state.user.uid, state.dstEnv));
+    } catch (e) {
+      return [{ kind: "unreadable", backup: null,
+        label: "備份讀取失敗：" + (e && e.message || e) }];
+    }
     var out = [];
     function fmt(b) {
       try { return new Date(b.createdAt).toLocaleString(); } catch (e) { return ""; }
@@ -1116,6 +1189,9 @@
     });
     if (list.pending)
       out.push({ kind: "pending", backup: list.pending, label: "未完成匯入的備份 · " + fmt(list.pending) });
+    list.archive.forEach(function (b, i) {
+      out.push({ kind: "archive", backup: b, label: "封存備份 " + (i + 1) + " · " + fmt(b) });
+    });
     return out;
   }
   function doRestore(force, backupOverride) {
@@ -1150,7 +1226,7 @@
   }
   function exportBackup() {
     if (!canUse()) { msg("資料匯入尚未開放。"); return; }
-    var entries = backupEntries();
+    var entries = backupEntries().filter(function (e) { return !!e.backup; });
     if (!entries.length) { msg("尚無本機備份可匯出。"); return; }
     downloadBackup(entries[0].backup);
   }

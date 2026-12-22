@@ -965,6 +965,109 @@ async function main() {
     }
   });
 
+  /* --- 2026-12-22 Claude 複審第二輪（backup-probe.js 三情境入庫） --- */
+  await t("ack lost 後儲存已滿：結清轉入失敗中止匯入、pending 保留、解除後結清成功", async () => {
+    const db = fakeDb({ users: { u1: { settings: { a: 1 }, presets: [] } },
+      "users-test": { u1: { testSettings: { a: 100 }, testPresets: [] } } });
+    const m = {}; let full = false;
+    const storage = { _m: m,
+      getItem: k => (k in m ? m[k] : null),
+      /* full：只能覆寫既有 key，新增 key 丟配額例外（模擬空間已滿） */
+      setItem: (k, v) => { if (full && !(k in m)) throw new Error("QuotaExceededError"); m[k] = String(v); },
+      removeItem: k => { delete m[k]; } };
+    const dbUnknown = { collection: db.collection,
+      runTransaction: (fn) => db.runTransaction(fn).then(() => {
+        throw Object.assign(new Error("ack lost"), { code: "unknown" });
+      }) };
+    const srcOpts = (now) => ({ user: ADMIN, uid: "u1", srcEnv: "formal",
+      dstEnv: "test",
+      choices: { calcs: { shuaguai: { settings: "source", presets: true } },
+        order: "keep" },
+      now, deviceId: "d", makeId, storage });
+    await assert.rejects(di.executeImport(dbUnknown, srcOpts(NOW)),
+      (e) => e.code === "unknown");
+    assert.strictEqual(db._store["users-test"].u1.testSettings.a, 1); /* 其實已寫入 */
+    full = true; /* 儲存已滿：原始槽是新 key，轉入必然失敗 */
+    db._store.users.u1 = { settings: { a: 2 }, presets: [] };
+    await assert.rejects(di.executeImport(db, srcOpts(NOW + 1000)),
+      (e) => e.code === "backup-failed");
+    assert.strictEqual(db._store["users-test"].u1.testSettings.a, 1); /* 中止＝零寫入 */
+    const mid = di.listBackups(storage, "u1", "test");
+    assert.strictEqual(mid.original, null); /* 未假裝已轉入 */
+    assert.ok(mid.pending, "pending 必須保留");
+    assert.strictEqual(mid.pending.data.calcs.shuaguai.settings.a, 100); /* 唯一原始備份還在 */
+    full = false; /* 解除已滿後重試：先結清轉入原始槽，再完成匯入 */
+    const r = await di.executeImport(db, srcOpts(NOW + 2000));
+    assert.strictEqual(r.noop, false);
+    assert.strictEqual(db._store["users-test"].u1.testSettings.a, 2);
+    const list = di.listBackups(storage, "u1", "test");
+    assert.strictEqual(list.original.data.calcs.shuaguai.settings.a, 100);
+    assert.strictEqual(list.pending, null);
+  });
+  await t("備份超過 900KB：匯入中止、Firestore 零寫入、不寫 pending", async () => {
+    const db = fakeDb({ users: { u1: { settings: { a: 2 }, presets: [] } },
+      "users-test": { u1: { testSettings: { a: 100, pad: "x".repeat(950 * 1024) },
+        testPresets: [] } } });
+    const storage = fakeStorage2(false);
+    const before = JSON.stringify(db._store);
+    await assert.rejects(di.executeImport(db, { user: ADMIN, uid: "u1",
+      srcEnv: "formal", dstEnv: "test",
+      choices: { calcs: { shuaguai: { settings: "source", presets: true } },
+        order: "keep" },
+      now: NOW, deviceId: "d", makeId, storage }),
+      (e) => e.code === "backup-failed");
+    assert.strictEqual(JSON.stringify(db._store), before); /* 零寫入 */
+    assert.deepStrictEqual(Object.keys(storage._m), []); /* pending 也未寫 */
+  });
+  await t("原始槽內容損毀：匯入中止、不覆蓋、原字串保留", async () => {
+    const db = fakeDb({ users: { u1: formalDoc }, "users-test": { u1: testDoc } });
+    const storage = fakeStorage2(false);
+    storage.setItem("bk.original", "{broken");
+    const before = JSON.stringify(db._store);
+    await assert.rejects(di.executeImport(db, { user: ADMIN, uid: "u1",
+      srcEnv: "formal", dstEnv: "test", choices: {}, now: NOW,
+      deviceId: "d", makeId, storage, backupKey: "bk" }),
+      (e) => e.code === "slot-unreadable");
+    assert.strictEqual(storage.getItem("bk.original"), "{broken");
+    assert.strictEqual(JSON.stringify(db._store), before);
+  });
+  await t("pending 槽內容損毀：匯入中止、不覆蓋、原字串保留", async () => {
+    const db = fakeDb({ users: { u1: formalDoc }, "users-test": { u1: testDoc } });
+    const storage = fakeStorage2(false);
+    storage.setItem("bk.pending", "{broken-pending");
+    const before = JSON.stringify(db._store);
+    await assert.rejects(di.executeImport(db, { user: ADMIN, uid: "u1",
+      srcEnv: "formal", dstEnv: "test", choices: {}, now: NOW,
+      deviceId: "d", makeId, storage, backupKey: "bk" }),
+      (e) => e.code === "slot-unreadable");
+    assert.strictEqual(storage.getItem("bk.pending"), "{broken-pending");
+    assert.strictEqual(JSON.stringify(db._store), before);
+  });
+  await t("封存備份列入 listBackups 清單、內容不變且驗證通過", async () => {
+    const db = fakeDb({ users: { u1: formalDoc }, "users-test": { u1: testDoc } });
+    const storage = fakeStorage2(false);
+    await di.executeImport(db, { user: ADMIN, uid: "u1", srcEnv: "formal",
+      dstEnv: "test", choices: {}, now: NOW, deviceId: "d", makeId, storage });
+    const dbUnknown = { collection: db.collection,
+      runTransaction: (fn) => db.runTransaction(fn).then(() => {
+        throw Object.assign(new Error("ack lost"), { code: "unknown" });
+      }) };
+    db._store.users.u1 = { ...formalDoc, settings: { level: 111 } };
+    await assert.rejects(di.executeImport(dbUnknown, { user: ADMIN, uid: "u1",
+      srcEnv: "formal", dstEnv: "test",
+      choices: { calcs: { shuaguai: { settings: "source", presets: false } },
+        order: "keep" },
+      now: NOW + 1000, deviceId: "d", makeId, storage }),
+      (e) => e.code === "unknown");
+    const archived = di.archivePending(storage, "u1", "test");
+    assert.ok(archived);
+    const list = di.listBackups(storage, "u1", "test");
+    assert.strictEqual(list.pending, null);
+    assert.strictEqual(list.archive.length, 1); /* 封存列入清單（UI 可見可匯出） */
+    assert.deepStrictEqual(list.archive[0], archived);
+    assert.strictEqual(di.validateBackup(list.archive[0], "u1", "test").ok, true);
+  });
+
   console.log(JSON.stringify({ total: pass + fail, passed: pass, failed: fail }));
   if (fail) process.exit(1);
 }
