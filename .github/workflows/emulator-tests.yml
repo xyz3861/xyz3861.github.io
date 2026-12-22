@@ -98,15 +98,17 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ hashFiles('一念逍遙/測試版/tests/package-lock.json') }}
       - name: 安裝 ${{ matrix.browser }} 系統相依（apt 卡住時中止重試）
-        timeout-minutes: 12
+        timeout-minutes: 17
         run: |
           echo "playwright-cache-hit=${{ steps.pw-cache.outputs.cache-hit }}" >> "$GITHUB_STEP_SUMMARY"
           printf 'Acquire::Retries "3";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/99ci-timeout >/dev/null
           for n in 1 2 3; do
             # 以 root 執行 timeout，逾時才能一併結束底下的 apt-get
-            if sudo timeout -k 15 210 env "PATH=$PATH" npx playwright install-deps ${{ matrix.browser }}; then exit 0; fi
+            if sudo timeout -k 15 300 env "PATH=$PATH" npx playwright install-deps ${{ matrix.browser }}; then exit 0; fi
             echo "::warning::系統相依安裝第 $n 次失敗或逾時"
             sudo dpkg --configure -a || true
+            # 下一次改用官方鏡像（預設鏡像可能很慢或停住）
+            sudo sed -i 's#//azure.archive.ubuntu.com#//archive.ubuntu.com#g' /etc/apt/apt-mirrors.txt /etc/apt/sources.list.d/*.sources 2>/dev/null || true
           done
           exit 1
       - name: 安裝 ${{ matrix.browser }} 本體
@@ -179,15 +181,17 @@ jobs:
           path: ~/.cache/firebase/emulators
           key: firebase-emulators-${{ runner.os }}-${{ hashFiles('一念逍遙/測試版/tests/package-lock.json') }}
       - name: 安裝 ${{ matrix.browser }} 系統相依（apt 卡住時中止重試）
-        timeout-minutes: 12
+        timeout-minutes: 17
         run: |
           echo "playwright-cache-hit=${{ steps.pw-cache.outputs.cache-hit }}" >> "$GITHUB_STEP_SUMMARY"
           printf 'Acquire::Retries "3";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/99ci-timeout >/dev/null
           for n in 1 2 3; do
             # 以 root 執行 timeout，逾時才能一併結束底下的 apt-get
-            if sudo timeout -k 15 210 env "PATH=$PATH" npx playwright install-deps ${{ matrix.browser }}; then exit 0; fi
+            if sudo timeout -k 15 300 env "PATH=$PATH" npx playwright install-deps ${{ matrix.browser }}; then exit 0; fi
             echo "::warning::系統相依安裝第 $n 次失敗或逾時"
             sudo dpkg --configure -a || true
+            # 下一次改用官方鏡像（預設鏡像可能很慢或停住）
+            sudo sed -i 's#//azure.archive.ubuntu.com#//archive.ubuntu.com#g' /etc/apt/apt-mirrors.txt /etc/apt/sources.list.d/*.sources 2>/dev/null || true
           done
           exit 1
       - name: 安裝 ${{ matrix.browser }} 本體
