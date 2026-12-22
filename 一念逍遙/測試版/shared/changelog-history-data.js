@@ -930,6 +930,20 @@
  },
  {
   "env": "formal",
+  "version": "v3.1.2",
+  "newVersion": "v3.1.2",
+  "date": "2026-12-23",
+  "title": "畫面較矮時，側欄可以往下滑",
+  "items": [
+   {
+    "category": "修正",
+    "text": "視窗高度不足時，側欄底部的亮暗切換按鈕被切掉、點不到的問題"
+   }
+  ],
+  "source": "v3.1.2發布結案"
+ },
+ {
+  "env": "formal",
   "version": "初版",
   "newVersion": "v1.0.0",
   "date": "",
