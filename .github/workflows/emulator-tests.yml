@@ -26,13 +26,15 @@ concurrency:
 # rounds=3 時共 18 個測試 Job（3 輪 × 3 瀏覽器 × UI/cross）＋ checks 1 個＋彙總 1 個；
 # checks 與 18 個測試 Job 同時執行（最多 19 個並行，在免費方案上限 20 內），彙總最後執行。
 # ESLint、npm audit 只執行一次（checks）；Node 測試與 Emulator Rules 維持每輪執行
-# （分別在每輪 UI/cross 的 chromium Job）。每輪每瀏覽器覆蓋不變：
-# UI 84 項（含既有跳過）、cross 25 項、dialogue-site 1 項。
+# （Node 測試在每輪 UI chromium Job；Rules 在 checks 依輪數重複）。每輪每瀏覽器覆蓋不變：
+# UI 全部項目（含既有跳過 1）、cross 25 項、dialogue-site 1 項。
+# WebKit UI 分三片：1、2 片在 webkit Job，第 3 片在同輪 chromium Job。
+# 並行數仍為 19（上限 20）：不新增 Job，只重新配對長短工作。
 jobs:
   checks:
-    name: checks (ESLint + npm audit，只執行一次)
+    name: checks (ESLint + npm audit 一次；Emulator Rules 依輪數執行)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: 一念逍遙/測試版/tests
@@ -49,6 +51,13 @@ jobs:
           node-version: 20
           cache: npm
           cache-dependency-path: 一念逍遙/測試版/tests/package-lock.json
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: 快取 Firebase Emulator
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ runner.os }}-${{ hashFiles('一念逍遙/測試版/tests/package-lock.json') }}
       - name: 安裝測試套件
         run: npm ci
       - name: ESLint 程式碼檢測（只執行一次）
@@ -56,6 +65,17 @@ jobs:
       - name: npm audit（僅報告，不阻擋、不自動升級，只執行一次）
         continue-on-error: true
         run: npm audit --audit-level=high || true
+      - name: Firebase Emulator Rules 測試（每輪一次，次數＝驗收輪數）
+        if: ${{ !cancelled() }}
+        env:
+          ROUNDS: ${{ github.event_name == 'workflow_dispatch' && inputs.rounds == '3' && '3' || '1' }}
+        run: |
+          STATUS=0
+          for r in $(seq 1 "$ROUNDS"); do
+            echo "=== Rules 第 $r / $ROUNDS 輪 ==="
+            time npm run test:emulator || STATUS=1
+          done
+          exit $STATUS
       - name: Job 耗時彙總
         if: always()
         run: echo "job-seconds=$(( $(date +%s) - $(cat /tmp/job-start) ))" >> "$GITHUB_STEP_SUMMARY"
@@ -104,7 +124,7 @@ jobs:
           printf 'Acquire::Retries "3";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/99ci-timeout >/dev/null
           for n in 1 2 3; do
             # 以 root 執行 timeout，逾時才能一併結束底下的 apt-get
-            if sudo timeout -k 15 300 env "PATH=$PATH" npx playwright install-deps ${{ matrix.browser }}; then exit 0; fi
+            if sudo timeout -k 15 300 env "PATH=$PATH" npx playwright install-deps ${{ matrix.browser }} ${{ matrix.browser == 'chromium' && 'webkit' || '' }}; then exit 0; fi
             echo "::warning::系統相依安裝第 $n 次失敗或逾時"
             sudo dpkg --configure -a || true
             # 下一次改用官方鏡像（預設鏡像可能很慢或停住）
@@ -115,7 +135,7 @@ jobs:
         if: steps.pw-cache.outputs.cache-hit != 'true'
         timeout-minutes: 8
         run: npx playwright install ${{ matrix.browser }}
-      - name: Playwright 瀏覽器測試（UI workers=2，84 項含既有跳過）
+      - name: Playwright 瀏覽器測試（UI workers=2）
         env:
           BASE_URL: http://127.0.0.1:8765/一念逍遙/測試版/
         run: |
@@ -123,7 +143,41 @@ jobs:
           SERVER_PID=$!
           trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
           curl --fail --retry 5 --retry-connrefused http://127.0.0.1:8765/
-          time npm run test:ui:${{ matrix.browser }}
+          if [ "${{ matrix.browser }}" != "webkit" ]; then
+            time npm run test:ui:${{ matrix.browser }}
+            exit $?
+          fi
+          # WebKit 分三片：第 1、2 片在此，第 3 片在同輪 chromium Job。
+          # PW_BROWSER 只影響輸出目錄名稱，分開才不會蓋掉前一片的失敗紀錄。
+          STATUS=0
+          for n in 1 2; do
+            PW_BROWSER=webkit-p$n npm run test:ui -- --project=webkit --shard=$n/3 || STATUS=1
+          done
+          exit $STATUS
+      - name: 快取 Playwright WebKit（chromium Job 代跑第 3 片）
+        if: ${{ !cancelled() && matrix.browser == 'chromium' }}
+        id: wk-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright-webkit
+          key: playwright-p3-${{ runner.os }}-webkit-${{ hashFiles('一念逍遙/測試版/tests/package-lock.json') }}
+      - name: 安裝 WebKit 本體（第 3 片用）
+        if: ${{ !cancelled() && matrix.browser == 'chromium' && steps.wk-cache.outputs.cache-hit != 'true' }}
+        timeout-minutes: 8
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: /home/runner/.cache/ms-playwright-webkit
+        run: npx playwright install webkit
+      - name: WebKit UI 第 3 片（同輪；第 1、2 片在 webkit Job）
+        if: ${{ !cancelled() && matrix.browser == 'chromium' }}
+        env:
+          BASE_URL: http://127.0.0.1:8765/一念逍遙/測試版/
+          PLAYWRIGHT_BROWSERS_PATH: /home/runner/.cache/ms-playwright-webkit
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory "$GITHUB_WORKSPACE" > /tmp/yinian-server-wk.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          curl --fail --retry 5 --retry-connrefused http://127.0.0.1:8765/
+          PW_BROWSER=webkit-p3 npm run test:ui -- --project=webkit --shard=3/3
       - name: Job 耗時彙總
         if: always()
         run: echo "job-seconds=$(( $(date +%s) - $(cat /tmp/job-start) ))" >> "$GITHUB_STEP_SUMMARY"
@@ -138,6 +192,7 @@ jobs:
             一念逍遙/測試版/tests/test-results-*
             一念逍遙/測試版/tests/playwright-report-*
             /tmp/yinian-server.log
+            /tmp/yinian-server-wk.log
 
   cross:
     name: test (cross, round ${{ matrix.round }}, ${{ matrix.browser }})
@@ -198,9 +253,6 @@ jobs:
         if: steps.pw-cache.outputs.cache-hit != 'true'
         timeout-minutes: 8
         run: npx playwright install ${{ matrix.browser }}
-      - name: Firebase Emulator Rules 測試（每輪 chromium 執行）
-        if: matrix.browser == 'chromium'
-        run: time npm run test:emulator
       - name: Firebase 跨裝置整合測試（獨立 Emulator 分片平行，cross 25 項＋dialogue-site 1 項）
         run: time npm run test:cross:${{ matrix.browser }}
       - name: Job 耗時彙總
