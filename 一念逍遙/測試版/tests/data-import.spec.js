@@ -165,6 +165,59 @@ test("一般玩家無入口無橫幅、直接呼叫執行函式被拒（P-BUG-00
   expect(after.testSettings).toEqual({}); /* 未被寫入 */
 });
 
+test("匯入轉入失敗：訊息說明備份在未完成區、不謊稱可還原（第三輪）", async ({ page }) => {
+  await setup(page, { "users/u1": formal, "users-test/u1": testDoc });
+  /* 讓正式槽（original／rolling）寫入必定失敗，備份只能留在 pending */
+  await page.evaluate(() => {
+    const orig = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (String(k).endsWith(".original") || String(k).endsWith(".rolling"))
+        throw new Error("QuotaExceededError");
+      return orig.call(this, k, v);
+    };
+  });
+  await page.locator(".di-entry").click();
+  await page.locator(".di-go").click();
+  await expect(page.locator(".di-msg")).toContainText("未完成區");
+  const msgText = await page.locator(".di-msg").textContent();
+  expect(msgText).toContain("匯入完成");
+  expect(msgText).toContain("匯出");
+  expect(msgText).not.toContain("可還原");
+  /* 匯入本身有完成、資料已寫入 */
+  const after = await page.evaluate(() => window.__fakeDI.get("users-test/u1"));
+  expect(after.testSettings).toEqual({ level: 10 });
+  /* 未完成備份列在清單可匯出，但沒有還原按鈕 */
+  await expect(page.locator(".di-box")).toContainText("未完成匯入的備份");
+  await expect(page.locator(".di-restore")).toHaveCount(0);
+});
+
+test("封存失敗：顯示錯誤訊息、未完成備份保持不動（第三輪）", async ({ page }) => {
+  await setup(page, { "users/u1": formal, "users-test/u1": testDoc });
+  page.on("dialog", (d) => d.accept());
+  /* 造一份未結清 pending（指紋不符情境的出口情境） */
+  await page.evaluate(() => {
+    const di = window.__dataImport;
+    const cur = di.extract(window.__fakeDI.get("users-test/u1"), "test");
+    const b = di.makeBackup("u1", "test", cur, Date.now());
+    di.setAfterFingerprint(b, "fp-not-matching");
+    localStorage.setItem("dataImport.backup:test:u1.pending", JSON.stringify(b));
+    /* 封存槽寫入必定失敗 */
+    const orig = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (String(k).endsWith(".archive")) throw new Error("QuotaExceededError");
+      return orig.call(this, k, v);
+    };
+  });
+  await page.locator(".di-entry").click();
+  await expect(page.locator(".di-box")).toContainText("未完成匯入的備份");
+  await page.locator(".di-archive-pending").click();
+  await expect(page.locator(".di-msg")).toContainText("封存失敗");
+  const pending = await page.evaluate(() =>
+    localStorage.getItem("dataImport.backup:test:u1.pending"));
+  expect(pending).toContain("fp-not-matching"); /* pending 原封不動 */
+  await expect(page.locator(".di-box")).toContainText("未完成匯入的備份");
+});
+
 test("日誌分組渲染順序顏色標籤空隱藏", async ({ page }) => {
   await setup(page, { "users/u1": formal, "users-test/u1": testDoc });
   const heads = await page.evaluate(() => {

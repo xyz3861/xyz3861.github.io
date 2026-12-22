@@ -37,6 +37,11 @@
    validateBackup 把關）；槽位讀取分「不存在／讀不懂」兩態，讀不懂
    一律中止並保留原內容，不當空缺覆蓋；封存備份列入備份清單可見
    可匯出可還原，未結清 pending 於清單僅可匯出與封存、不提供還原
+   第三輪複審修補（同日）：備份清單改逐槽讀取——單一槽位損毀只讓
+   該槽顯示錯誤，其他完好槽照常可匯出／還原（寫入路徑維持嚴格中止
+   不覆蓋）；匯入在寫入 Firestore 之前先確認原始／滾動槽可讀，讀不
+   懂即零寫入中止；backupStored 為 pending 時 UI 改顯示未完成區文案
+   （不再謊稱可還原）；封存操作失敗顯示錯誤訊息且 pending 保持不動
    按鈕（還原須經匯出 JSON 後明確處理）。詳見以下實作。
    純邏輯與交易流程可由 Node require 離線測試（tests/data-import.test.js）。 */
 (function () {
@@ -408,14 +413,31 @@
       return legacy;
     } catch (e) { return null; }
   }
+  /* 逐槽容錯讀取（清單專用）：單一槽損毀只回該槽的錯誤，不拖垮整份
+     清單——其他完好槽照常可匯出／還原（2026-12-22 Claude 複審第三輪
+     P2：第二輪任一槽損毀整份清單消失、還叫使用者匯出不存在的項目）。
+     注意這只用於「讀取展示」；所有寫入路徑仍走嚴格讀取，讀不懂即
+     中止、絕不覆蓋。 */
+  function tryReadSlot(readFn) {
+    try { return { value: readFn(), error: null }; }
+    catch (e) { return { value: null, error: e }; }
+  }
   function listBackups(storage, uid, env, base) {
     base = base || defaultBackupBase(uid, env);
-    migrateLegacyBackup(storage, base, uid, env);
     var slots = backupSlots(base);
-    return { original: readBackupSlot(storage, slots.original),
-      rolling: readRollingSlot(storage, slots.rolling),
-      pending: readBackupSlot(storage, slots.pending),
-      archive: readRollingSlot(storage, slots.archive) };
+    /* 遷移讀槽失敗（原始／舊 key 損毀）不擋清單：記下錯誤供 UI 顯示，
+       損毀內容保留原字串不覆蓋，待人工處理。 */
+    var migrationError = null;
+    try { migrateLegacyBackup(storage, base, uid, env); }
+    catch (e) { migrationError = e; }
+    var o = tryReadSlot(function () { return readBackupSlot(storage, slots.original); });
+    var r = tryReadSlot(function () { return readRollingSlot(storage, slots.rolling); });
+    var p = tryReadSlot(function () { return readBackupSlot(storage, slots.pending); });
+    var a = tryReadSlot(function () { return readRollingSlot(storage, slots.archive); });
+    return { original: o.value, rolling: r.value || [],
+      pending: p.value, archive: a.value || [],
+      errors: { original: o.error, rolling: r.error,
+        pending: p.error, archive: a.error, migration: migrationError } };
   }
   function sameBackupContent(a, b) {
     return !!a && !!b && a.beforeFingerprint === b.beforeFingerprint &&
@@ -760,6 +782,14 @@
     var base = opts.backupKey || defaultBackupBase(opts.uid, opts.dstEnv);
     var slots = backupSlots(base);
     return reconcilePending(db, opts, base, slots).then(function () {
+    /* 寫入 Firestore 之前先確認原始／滾動槽可讀：滾動槽損毀時若先
+       寫入、之後才在轉入時失敗，匯入雖完成但備份卡在未完成區，且
+       原始槽尚空缺時風險更高——讀不懂就零寫入中止（寫入路徑維持
+       嚴格；清單才逐槽容錯）。2026-12-22 Claude 複審第三輪 P2。 */
+    if (opts.storage) {
+      readBackupSlot(opts.storage, slots.original);
+      readRollingSlot(opts.storage, slots.rolling);
+    }
     return Promise.all([
       srcRef.get({ source: "server" }), dstRef.get({ source: "server" })
     ]).then(function (snaps) {
@@ -1106,7 +1136,13 @@
         storage: ls(), backupKey: backupKey(uid, state.dstEnv)
       }).then(function (r) {
         if (tChk.checked && srcTheme && s) s.setItem(ENVS[state.dstEnv].themeKey, srcTheme);
-        msg(r.noop ? "無可匯入差異，未寫入。" : "匯入完成。目的端備份已保存，可還原。");
+        /* backupStored=pending 表示備份只暫存在未完成區、沒有還原
+           按鈕，文案必須照實說（第二輪清單拿掉 pending 還原後，原
+           文案「可還原」變成不實，2026-12-22 Claude 複審第三輪 P2） */
+        msg(r.noop ? "無可匯入差異，未寫入。"
+          : r.backupStored === "pending"
+            ? "匯入完成。目的端備份暫存於未完成區，請先匯出 JSON 保存，下次匯入會自動結清。"
+            : "匯入完成。目的端備份已保存，可還原。");
         markHandled();
         loadPreview(true);
       }).catch(function (e) {
@@ -1142,8 +1178,16 @@
           if (!window.confirm("請先匯出這份未完成備份的 JSON 保存。封存後它會移入封存區（不刪除），並解除匯入封鎖。確定封存？")) return;
           var s2 = ls();
           if (!s2 || !state.user) return;
-          archivePending(s2, state.user.uid, state.dstEnv,
-            backupKey(state.user.uid, state.dstEnv));
+          /* 封存失敗（空間不足／封存槽損毀）要顯示錯誤，不可無聲
+             無息；失敗時 archivePending 在清 pending 之前丟出，
+             未完成備份保持不動（2026-12-22 Claude 複審第三輪 P3） */
+          try {
+            archivePending(s2, state.user.uid, state.dstEnv,
+              backupKey(state.user.uid, state.dstEnv));
+          } catch (e) {
+            msg("封存失敗，未完成備份未更動：" + (e && e.message || e));
+            return;
+          }
           msg("已封存未完成備份，匯入封鎖解除。");
           loadPreview(true);
         });
@@ -1165,8 +1209,9 @@
     msg("預設僅補空缺並合併方案，不覆寫目的端、不刪除來源或目的端方案。");
   }
   /* 備份清單（原始→滾動→pending→封存）：原始槽標示「最早可得」；
-     listBackups 會順帶把舊單一 key 備份遷移至原始槽。任一槽位讀不懂
-     時回一筆錯誤項顯示，不把損毀備份假裝成不存在。 */
+     listBackups 會順帶把舊單一 key 備份遷移至原始槽。清單逐槽讀取：
+     單一槽位讀不懂時只有該槽回錯誤項顯示，其他完好槽照常列出，
+     不把損毀備份假裝成不存在、也不拖垮整份清單。 */
   function backupEntries() {
     var s = ls();
     if (!s || !state.user) return [];
@@ -1182,16 +1227,31 @@
     function fmt(b) {
       try { return new Date(b.createdAt).toLocaleString(); } catch (e) { return ""; }
     }
+    /* 逐槽錯誤項：只有損毀的那一槽顯示錯誤，其他完好槽照常列出
+       （可匯出／可還原），不因一槽損毀整份清單消失（第三輪 P2）。 */
+    function slotErr(kind, name, err) {
+      out.push({ kind: "unreadable", slot: kind, backup: null,
+        label: name + "讀取失敗：" + (err && err.message || err) });
+    }
+    var errs = list.errors || {};
     if (list.original)
       out.push({ kind: "original", backup: list.original, label: "原始備份（最早可得）· " + fmt(list.original) });
-    list.rolling.forEach(function (b, i) {
+    else if (errs.original) slotErr("original", "原始備份", errs.original);
+    if (errs.rolling) slotErr("rolling", "滾動備份", errs.rolling);
+    else list.rolling.forEach(function (b, i) {
       out.push({ kind: "rolling", backup: b, label: "備份 " + (i + 1) + " · " + fmt(b) });
     });
     if (list.pending)
       out.push({ kind: "pending", backup: list.pending, label: "未完成匯入的備份 · " + fmt(list.pending) });
-    list.archive.forEach(function (b, i) {
+    else if (errs.pending) slotErr("pending", "未完成備份", errs.pending);
+    if (errs.archive) slotErr("archive", "封存備份", errs.archive);
+    else list.archive.forEach(function (b, i) {
       out.push({ kind: "archive", backup: b, label: "封存備份 " + (i + 1) + " · " + fmt(b) });
     });
+    /* 舊 key 損毀（原始槽完好或不存在時才會走到）另外提示，不重複
+       報原始槽的錯誤。 */
+    if (errs.migration && !errs.original)
+      slotErr("legacy", "舊備份", errs.migration);
     return out;
   }
   function doRestore(force, backupOverride) {

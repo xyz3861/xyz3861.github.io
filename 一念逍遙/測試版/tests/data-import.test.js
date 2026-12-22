@@ -1068,6 +1068,68 @@ async function main() {
     assert.strictEqual(di.validateBackup(list.archive[0], "u1", "test").ok, true);
   });
 
+  /* --- 2026-12-22 Claude 複審第三輪（review-71127ab） --- */
+  await t("滾動槽損毀：清單仍列原始備份、匯入零寫入中止", async () => {
+    const db = fakeDb({ users: { u1: formalDoc }, "users-test": { u1: testDoc } });
+    const storage = fakeStorage2(false);
+    await di.executeImport(db, { user: ADMIN, uid: "u1", srcEnv: "formal",
+      dstEnv: "test", choices: {}, now: NOW, deviceId: "d", makeId, storage });
+    const K = di.defaultBackupBase("u1", "test");
+    storage.setItem(K + ".rolling", "{broken-rolling");
+    const list = di.listBackups(storage, "u1", "test"); /* 逐槽讀取，不丟出 */
+    assert.ok(list.original, "原始備份完好，仍須列出");
+    assert.strictEqual(di.validateBackup(list.original, "u1", "test").ok, true);
+    assert.deepStrictEqual(list.rolling, []);
+    assert.ok(list.errors && list.errors.rolling, "滾動槽錯誤須記錄供 UI 顯示");
+    assert.strictEqual(list.errors.original, null);
+    db._store.users.u1 = { ...formalDoc, settings: { level: 55 } };
+    const dstBefore = JSON.stringify(db._store["users-test"]);
+    await assert.rejects(di.executeImport(db, { user: ADMIN, uid: "u1",
+      srcEnv: "formal", dstEnv: "test",
+      choices: { calcs: { shuaguai: { settings: "source", presets: false } },
+        order: "keep" },
+      now: NOW + 1000, deviceId: "d", makeId, storage }),
+      (e) => e.code === "slot-unreadable");
+    assert.strictEqual(JSON.stringify(db._store["users-test"]), dstBefore); /* 零寫入 */
+    assert.strictEqual(storage.getItem(K + ".pending"), null); /* pending 也未寫 */
+    assert.strictEqual(storage.getItem(K + ".rolling"), "{broken-rolling"); /* 原字串保留 */
+  });
+  await t("封存槽損毀：清單仍列原始備份、匯入照常完成", async () => {
+    const db = fakeDb({ users: { u1: formalDoc }, "users-test": { u1: testDoc } });
+    const storage = fakeStorage2(false);
+    const K = di.defaultBackupBase("u1", "test");
+    storage.setItem(K + ".archive", "{broken-archive");
+    const r = await di.executeImport(db, { user: ADMIN, uid: "u1",
+      srcEnv: "formal", dstEnv: "test", choices: {}, now: NOW,
+      deviceId: "d", makeId, storage });
+    assert.strictEqual(r.noop, false);
+    assert.strictEqual(r.backupStored, "original");
+    const list = di.listBackups(storage, "u1", "test");
+    assert.ok(list.original, "原始備份仍列出");
+    assert.deepStrictEqual(list.archive, []);
+    assert.ok(list.errors && list.errors.archive, "封存槽錯誤須記錄供 UI 顯示");
+    assert.strictEqual(storage.getItem(K + ".archive"), "{broken-archive"); /* 不覆蓋 */
+  });
+  await t("原始槽損毀：清單逐槽顯示錯誤、其他槽照常列出", async () => {
+    const db = fakeDb({ users: { u1: formalDoc }, "users-test": { u1: testDoc } });
+    const storage = fakeStorage2(false);
+    await di.executeImport(db, { user: ADMIN, uid: "u1", srcEnv: "formal",
+      dstEnv: "test", choices: {}, now: NOW, deviceId: "d", makeId, storage });
+    db._store.users.u1 = { ...formalDoc, settings: { level: 77 } };
+    await di.executeImport(db, { user: ADMIN, uid: "u1", srcEnv: "formal",
+      dstEnv: "test",
+      choices: { calcs: { shuaguai: { settings: "source", presets: false } },
+        order: "keep" },
+      now: NOW + 1000, deviceId: "d", makeId, storage });
+    const K = di.defaultBackupBase("u1", "test");
+    storage.setItem(K + ".original", "{broken-original");
+    const list = di.listBackups(storage, "u1", "test"); /* 不丟出 */
+    assert.strictEqual(list.original, null);
+    assert.ok(list.errors && list.errors.original, "原始槽錯誤須記錄");
+    assert.strictEqual(list.rolling.length, 1, "滾動備份照常列出");
+    assert.strictEqual(storage.getItem(K + ".original"), "{broken-original");
+  });
+
   console.log(JSON.stringify({ total: pass + fail, passed: pass, failed: fail }));
   if (fail) process.exit(1);
 }
