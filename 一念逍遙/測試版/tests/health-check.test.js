@@ -7,7 +7,7 @@ let pass = 0, fail = 0; const failures = [];
 function t(name, cond) { if (cond) pass++; else { fail++; failures.push(name); } }
 function walk(d) { return fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? ((e.name==='node_modules'||e.name.startsWith('test-results')||e.name.startsWith('playwright-report'))?[]:walk(path.join(d, e.name))) : [path.join(d, e.name)]); }
 const pages = walk(BASE).filter(f => f.endsWith('index.html')).sort();
-t('十九頁存在（十頁＋九實體別名目錄）', pages.length === 19);
+t('二十頁存在（十一頁＋九實體別名目錄）', pages.length === 20);
 const src = {}; pages.forEach(p => src[path.relative(BASE, p)] = fs.readFileSync(p, 'utf8'));
 
 for (const [rel, s] of Object.entries(src)) {
@@ -18,7 +18,7 @@ for (const [rel, s] of Object.entries(src)) {
   // 真 id 屬性（排除 data-order-id 等以 -id 結尾的屬性誤匹配）
   const ids = [...s.matchAll(/(?<![-\w])id="([^"]+)"/g)].map(m => m[1]);
   t(rel + ' 無重複id', new Set(ids).size === ids.length);
-  t(rel + ' 共用CSS快取版本統一', s.includes('common.css?v=20261223a'));
+  t(rel + ' 共用CSS快取版本統一', s.includes('common.css?v=20261223b'));
   t(rel + ' 無Storage.prototype覆寫', !s.includes('Storage.prototype'));
   t(rel + ' 無eval/document.write', !/eval\(|document\.write/.test(s));
   // 測試版資料隔離：不得出現正式集合寫入（users/ 需排除 users-test）
@@ -36,7 +36,7 @@ t('公告亮色變數', css.includes('#FFF4D6') && css.includes('#805600'));
 t('公告暗色變數', css.includes('#252B40') && css.includes('#FFD36A'));
 t('方案間距16/12', /preset-save\{[^}]*margin-bottom:16px/.test(css) && /\.preset-row\{[^}]*margin-top:12px/.test(css));
 // 四計算機：單一箭頭、改名保護、初始化鎖定
-for (const c of ['刷怪計算機', '萬妖果計算機', '星痕計算機', '寵物計算機']) {
+for (const c of ['刷怪計算機', '萬妖果計算機', '星痕計算機', '寵物計算機', '裝備計算機']) {
   const s = src[c + '/index.html'];
   t(c + ' 單一箭頭(無舊icon)', !s.includes('preset-toggle-icon') && s.includes('preset-chev'));
   t(c + ' 改名編輯狀態', s.includes('renameEdit'));
@@ -70,16 +70,16 @@ t('刷怪除零保護', (atk => atk > 0 ? 100 / atk : 0)(0) === 0);
 // v09：同步時間隔離 + 方案正規化比較
 for (const [rel, s] of Object.entries(src)) {
   t(rel + ' lastSyncAt測試版隔離', !s.includes("'shuaguai.lastSyncAt.'") && s.includes('test:shuaguai.lastSyncAt.'));
-  t(rel + ' 快取版本統一20261223a', s.includes('?v=20261223a') && !/202612(18e|19l|20h)/.test(s));
+  t(rel + ' 快取版本統一20261223b', s.includes('?v=20261223b') && !/202612(18e|19l|20h)/.test(s));
 }
-for (const c of ['刷怪計算機', '萬妖果計算機', '星痕計算機', '寵物計算機']) {
+for (const c of ['刷怪計算機', '萬妖果計算機', '星痕計算機', '寵物計算機', '裝備計算機']) {
   const s = src[c + '/index.html'];
-  t(c + ' 正規化比較', s.includes('__presetEqual') && s.includes('shared/preset-compare.js?v=20261223a'));
+  t(c + ' 正規化比較', s.includes('__presetEqual') && s.includes('shared/preset-compare.js?v=20261223b'));
   t(c + ' 無順序敏感方案比較', !/JSON\.stringify\(merged\) !== JSON\.stringify/.test(s));
 }
 
 // 下一階段：離線重連回寫未確認不得標已同步（四計算機）
-for (const c of ['刷怪計算機', '萬妖果計算機', '星痕計算機', '寵物計算機']) {
+for (const c of ['刷怪計算機', '萬妖果計算機', '星痕計算機', '寵物計算機', '裝備計算機']) {
   const s = src[c + '/index.html'];
   t(c + ' 回寫未確認不標已同步', s.includes('回寫未確認前不標已同步'));
   t(c + ' 無合併後先已同步再回寫', !/setStatus\("已同步[^"]*"\);\s*if \(writeQueued\)/.test(s)
@@ -88,12 +88,12 @@ for (const c of ['刷怪計算機', '萬妖果計算機', '星痕計算機', '�
 
 // v39 返回正式版（測試版側）：九頁全員可見（class return-formal、非 admin-only/hidden）、
 // 固定四計算機之後管理員區之前、新分頁；管理員三項序 公告→問題回報→更新日誌管理
-const formalHref={'index.html':'../','刷怪計算機/index.html':'../../','萬妖果計算機/index.html':'../../','星痕計算機/index.html':'../../','寵物計算機/index.html':'../../','管理員/index.html':'../../','管理員/公告設定/index.html':'../../../','管理員/接收的回饋/index.html':'../../../','管理員/更新日誌管理/index.html':'../../../','更新日誌/index.html':'../../'};
+const formalHref={'index.html':'../','刷怪計算機/index.html':'../../','萬妖果計算機/index.html':'../../','星痕計算機/index.html':'../../','寵物計算機/index.html':'../../','裝備計算機/index.html':'../../','管理員/index.html':'../../','管理員/公告設定/index.html':'../../../','管理員/接收的回饋/index.html':'../../../','管理員/更新日誌管理/index.html':'../../../','更新日誌/index.html':'../../'};
 for(const [rel,href] of Object.entries(formalHref)){
   const s=src[rel];
   const side=s.slice(s.indexOf('id="sidebar"'),s.indexOf('id="side-email"'));
   t(rel+' 返回正式版全員可見連結正確',s.includes('href="'+href+'" class="sub return-formal" target="_blank" rel="noopener">返回正式版 ↗</a>')&&(s.match(/返回正式版/g)||[]).length===1);
-  t(rel+' 返回正式版固定位（四計算機後管理員區前）',side.indexOf('data-order-id="chongwu"')>-1&&side.indexOf('data-order-id="chongwu"')<side.indexOf('class="side-sep"')&&side.indexOf('class="side-sep"')<side.indexOf('return-formal')&&side.indexOf('return-formal')<side.indexOf('>管理員</a>'));
+  t(rel+' 返回正式版固定位（五計算機後管理員區前）',side.indexOf('data-order-id="chongwu"')>-1&&side.indexOf('data-order-id="chongwu"')<side.indexOf('data-order-id="zhuangbei"')&&side.indexOf('data-order-id="zhuangbei"')<side.indexOf('class="side-sep"')&&side.indexOf('class="side-sep"')<side.indexOf('return-formal')&&side.indexOf('return-formal')<side.indexOf('>管理員</a>'));
   t(rel+' 管理員三項序',side.indexOf('data-order-id="announcement"')>-1&&side.indexOf('data-order-id="announcement"')<side.indexOf('data-order-id="feedback"')&&side.indexOf('data-order-id="feedback"')<side.indexOf('data-order-id="changelog-admin"'));
   t(rel+' 測試版識別',s.includes('<span class="test-badge">測試版</span>'));
 }
@@ -107,7 +107,7 @@ t('問題回報透明遮罩阻擋背景', pr.includes('pr-overlay')&&pr.includes
 t('問題回報下拉共用樣式', css.includes('.pr-select,.pr-filters select')&&css.includes('color-scheme:dark')&&pr.includes('class="pr-select"'));
 t('問題回報防重複', pr.includes('randomUUID')&&pr.includes('pending')&&pr.includes('sending'));
 t('問題回報不收集方案', !pr.includes('presets')&&pr.includes('不會附帶方案內容'));
-for(const rel of Object.keys(formalHref)) t(rel+' 問題回報載入', src[rel].includes('problem-report.js?v=20261223a'));
+for(const rel of Object.keys(formalHref)) t(rel+' 問題回報載入', src[rel].includes('problem-report.js?v=20261223b'));
 t('對話輸入重繪保留節點與焦點', pr.includes('preservedTa')&&pr.includes('pendingFocusTa.focus()'));
 t('管理員對話輸入重繪保留節點與焦點', src['管理員/接收的回饋/index.html'].includes('preservedTa')&&src['管理員/接收的回饋/index.html'].includes('pendingFocusTa.focus()'));
 t('管理改名且管理員頁無返回正式版卡片', src['管理員/接收的回饋/index.html'].includes('問題回報管理')&&!src['管理員/index.html'].slice(src['管理員/index.html'].indexOf('<nav class="list">')).includes('返回正式版')&&(src['管理員/index.html'].match(/返回正式版/g)||[]).length===1);
@@ -179,7 +179,7 @@ t('v37問題類型共用下拉展開', pr.includes('pr-listbox')&&pr.includes("a
 t('v37下拉Esc與外部點擊優先', pr.includes('if(ddOpen){e.preventDefault();e.stopPropagation();closeDropdown();sel.focus();return;}')&&pr.includes('if(ddOpen){closeDropdown();sel.focus();return;}closePanel();'));
 t('v37新增我的回報分頁預設新增未讀數', pr.includes('id="pr-tab-new"')&&pr.includes('id="pr-tab-my"')&&pr.includes('id="pr-tab-badge"')&&pr.includes("setTab('new')")&&pr.includes("prTab==='my'"));
 t('v37回報資訊分行使用者管理員', pr.includes('pr-meta-line')&&adminPage.includes('pr-meta-line')&&adminPage.includes('回報者：')&&pr.includes('時間：'));
-const ogPages={'index.html':'','刷怪計算機/index.html':'刷怪計算機/','萬妖果計算機/index.html':'萬妖果計算機/','星痕計算機/index.html':'星痕計算機/','寵物計算機/index.html':'寵物計算機/'};
+const ogPages={'index.html':'','刷怪計算機/index.html':'刷怪計算機/','萬妖果計算機/index.html':'萬妖果計算機/','星痕計算機/index.html':'星痕計算機/','寵物計算機/index.html':'寵物計算機/','裝備計算機/index.html':'裝備計算機/'};
 const ogTitles=new Set(),ogDescs=new Set();
 for(const [rel,sub] of Object.entries(ogPages)){
   const x=src[rel];
@@ -191,7 +191,7 @@ for(const [rel,sub] of Object.entries(ogPages)){
   ogTitles.add(ogt);ogDescs.add(ogd);
   t(rel+' v37 OG靜態正確', !!title&&title.includes('測試版')&&ogt===title&&ogd===desc&&desc.includes('測試版')&&decodeURIComponent(ogu)==='https://xyz3861.github.io/一念逍遙/測試版/'+sub);
 }
-t('v37 OG五頁文案互異', ogTitles.size===5&&ogDescs.size===5);
+t('v37 OG六頁文案互異', ogTitles.size===6&&ogDescs.size===6);
 for(const rel of ['管理員/index.html','管理員/公告設定/index.html','管理員/接收的回饋/index.html','管理員/更新日誌管理/index.html']){
   t(rel+' v37管理員無誤導預覽', !src[rel].includes('og:')&&src[rel].includes('noindex,nofollow')&&!src[rel].includes('一念逍遙計算機目錄'));
 }
@@ -251,7 +251,7 @@ t('lint涵蓋新檔(glob)', testsPkg.scripts.lint.includes('shared/*.js')&&tests
 
 // v39.1 B-036 雙向匯入鎖定：九頁載入、白名單、預設保留、備份/還原守衛、npm/Playwright 串接
 const diSrc=fs.readFileSync(path.join(BASE,'shared/data-import.js'),'utf8');
-for(const rel of Object.keys(formalHref)) t(rel+' 資料匯入載入', src[rel].includes('data-import.js?v=20261223a'));
+for(const rel of Object.keys(formalHref)) t(rel+' 資料匯入載入', src[rel].includes('data-import.js?v=20261223b'));
 t('匯入白名單排除已讀管理員', diSrc.includes('changelogReadSeq')===false||diSrc.includes('排除問題回報'));
 t('匯入預設僅補空缺', diSrc.includes('ch.settings || "fill"')&&diSrc.includes('空白來源永不覆寫'));
 t('匯入備份失敗禁止', diSrc.includes('backup-failed')&&diSrc.includes('備份失敗，已禁止匯入'));

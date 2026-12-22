@@ -1,0 +1,203 @@
+// 裝備計算機瀏覽器回歸：操作、上限、個別修改、方案、帳號隔離、雲端合併。
+// 假 Firebase（不連線上）；執行：npx playwright test equip.spec.js
+"use strict";
+const { test, expect } = require("@playwright/test");
+const { isolateOnline } = require("./isolate-online");
+isolateOnline(test);
+const BASE = (process.env.BASE_URL || "http://127.0.0.1:4173/" + encodeURIComponent("一念逍遙") + "/" + encodeURIComponent("測試版") + "/").replace(/\/?$/, "/");
+const URL_EQ = BASE + encodeURIComponent("裝備計算機") + "/";
+
+async function open(page) {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e && e.message || e)));
+  await page.goto(URL_EQ);
+  await expect(page.locator("#out-summary .stat")).toHaveCount(4);
+  return errors;
+}
+async function pick(page, id, text) {
+  await page.click("#" + id);
+  await page.locator(`#${id}-cs-list .cs-option`).filter({ hasText: new RegExp("^" + text) }).first().click();
+}
+const state = (page, uid = "guest") => page.evaluate((u) => JSON.parse(localStorage.getItem("test:" + u + ":zhuangbei.state.v1")), uid);
+
+test("預設全空、結果全部足夠", async ({ page }) => {
+  const errors = await open(page);
+  await expect(page.locator("#out-summary .v")).toHaveText(["足夠", "足夠", "足夠", "足夠"]);
+  await expect(page.locator("#btn-clear-items")).toBeDisabled();
+  expect(errors).toEqual([]);
+});
+
+test("缺、多、補天玉自動合成玉髓與計算明細", async ({ page }) => {
+  await open(page);
+  // 標準答案「多的玉合成髓（少量髓）」：金仙精5 230級仙魔3 → 太乙精1 120級
+  await pick(page, "cur-realm", "金仙"); await pick(page, "cur-star", "5"); await page.fill("#cur-lv", "230"); await pick(page, "cur-xianmo", "3 件");
+  await pick(page, "tar-realm", "太乙"); await pick(page, "tar-star", "1"); await page.fill("#tar-lv", "120");
+  const z = require("./equipment-cases.json").scenarios.find((s) => s.name === "多的玉合成髓（少量髓）");
+  const f = (v) => (v > 0 ? "尚缺 " : v < 0 ? "多 " : "") + (v ? Math.abs(v).toLocaleString("zh-TW") : "足夠");
+  await expect(page.locator("#out-summary .v")).toHaveText(z.diff.map(f));
+  await expect(page.locator("#out-jade")).toContainText(z.marrowMadeFromJade.toLocaleString("zh-TW") + " 補天玉髓");
+  await expect(page.locator("#out-have")).toBeHidden();
+  await page.click("#result-details summary");
+  await expect(page.locator("#out-have .v")).toHaveText(z.have.map((v) => v.toLocaleString("zh-TW")));
+  await expect(page.locator("#out-need .v")).toHaveText(z.need.map((v) => v.toLocaleString("zh-TW")));
+});
+
+test("超過上限直接存上限，之後調高不會跳回；最高精煉依境界", async ({ page }) => {
+  await open(page);
+  await page.fill("#cur-lv", "999");
+  await expect(page.locator("#cur-lv")).toHaveValue("120");
+  await expect(page.locator("#cur-lv-max")).toHaveText("已達上限 120");
+  await page.fill("#s0-cur-lv", "500");
+  await expect(page.locator("#s0-cur-lv")).toHaveValue("120");
+  await pick(page, "cur-star", "5");
+  await expect(page.locator("#cur-lv")).toHaveValue("120");
+  await expect(page.locator("#cur-lv-max")).toHaveText("上限 170");
+  await expect(page.locator("#s0-cur-lv")).toHaveValue("120");
+  // 太乙有精煉 6，換回真仙會壓到 5
+  await expect(page.locator("#cur-star-cs-list .cs-option")).toHaveCount(6);
+  await pick(page, "cur-realm", "太乙"); await pick(page, "cur-star", "6"); await page.fill("#cur-lv", "260");
+  await pick(page, "cur-realm", "真仙");
+  await expect(page.locator("#cur-star")).toHaveValue("5");
+  await expect(page.locator("#cur-lv")).toHaveValue("220");
+  const s = await state(page);
+  expect([s["cur-star"], s["cur-lv"], s["s0-cur-lv"]]).toEqual(["5", "220", "120"]);
+});
+
+test("個別修改：與整套同值也保留、清空等級恢復跟隨、清除後全部跟隨", async ({ page }) => {
+  await open(page);
+  await page.fill("#cur-lv", "100");
+  await expect(page.locator("#s1-cur-lv")).toHaveAttribute("placeholder", "100");
+  await page.fill("#s0-cur-lv", "100");
+  await pick(page, "s3-tar-star", "2");
+  await expect(page.locator(".eq-cell.edited")).toHaveCount(2);
+  await page.fill("#cur-lv", "110");
+  await expect(page.locator("#s0-cur-lv")).toHaveValue("100");
+  await expect(page.locator("#s1-cur-lv")).toHaveAttribute("placeholder", "110");
+  await page.reload();
+  await expect(page.locator("#s0-cur-lv")).toHaveValue("100");
+  await expect(page.locator("#s3-tar-star")).toHaveValue("2");
+  await page.fill("#s0-cur-lv", "");
+  await expect(page.locator("#s0")).not.toHaveClass(/edited/);
+  await page.click("#btn-clear-items");
+  await expect(page.locator(".eq-cell.edited")).toHaveCount(0);
+  const s = await state(page);
+  expect(Object.keys(s)).toHaveLength(46);
+  expect(Object.keys(s).filter((k) => /^s\d/.test(k)).every((k) => s[k] === "")).toBe(true);
+  expect(s["cur-lv"]).toBe("110");
+});
+
+test("仙魔標示依數量套在法寶第一排", async ({ page }) => {
+  await open(page);
+  await pick(page, "cur-xianmo", "1 件"); await pick(page, "tar-xianmo", "3 件");
+  await expect(page.locator(".eq-tag.cur:visible")).toHaveCount(1);
+  await expect(page.locator(".eq-tag.tar:visible")).toHaveCount(3);
+  await expect(page.locator("#s3-cur-xianmo")).toBeVisible();
+  await expect(page.locator("#s6-tar-xianmo")).toBeHidden();
+});
+
+test("清空設定要按兩次，已儲存方案不變、可再載入", async ({ page }) => {
+  await open(page);
+  await page.click("#preset-toggle");
+  await page.fill("#cur-lv", "88"); await page.fill("#s8-tar-lv", "77");
+  await page.fill("#preset-name", "我的裝備"); await page.click("#btn-save-preset");
+  await page.click("#btn-reset");
+  await expect(page.locator("#cur-lv")).toHaveValue("88");
+  await page.click("#btn-reset");
+  await expect(page.locator("#cur-lv")).toHaveValue("");
+  await expect(page.locator("#s8-tar-lv")).toHaveValue("");
+  const row = page.locator(".preset-row", { hasText: "我的裝備" });
+  await row.getByRole("button", { name: "載入方案" }).click();
+  await row.getByRole("button", { name: "確認載入方案" }).click();
+  await expect(page.locator("#cur-lv")).toHaveValue("88");
+  await expect(page.locator("#s8-tar-lv")).toHaveValue("77");
+});
+
+for (const width of [320, 360, 390, 768, 1280]) {
+  test(`${width}px 不橫向捲動、九格不超出卡片`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await open(page);
+    await page.fill("#cur-lv", "999"); await pick(page, "tar-xianmo", "3 件");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    const bad = await page.evaluate(() => {
+      const c = document.getElementById("sec-items").getBoundingClientRect();
+      return [...document.querySelectorAll(".eq-cell,.eq-row input,.eq-row select")].filter((e) => {
+        const r = e.getBoundingClientRect(); return r.left < c.left || r.right > c.right || e.scrollWidth > e.clientWidth + 1;
+      }).length;
+    });
+    expect(bad).toBe(0);
+  });
+}
+
+/* ---- 假 Firebase：users-test/{uid} 以 merge 寫入，與 Firestore 相同會保留未寫的欄位 ---- */
+const SDK = `(() => {
+  const K = "__fakeCloud", load = () => JSON.parse(localStorage.getItem(K) || "{}");
+  const subs = []; let user = JSON.parse(localStorage.getItem("__fakeUser") || "null"); const authCbs = [];
+  const snap = (id) => { const d = load()[id]; return { exists: !!d, data: () => d, metadata: { fromCache: false, hasPendingWrites: false } }; };
+  const ref = (c, id) => ({ id,
+    set(data) { const all = load(); all[c + "/" + id] = Object.assign({}, all[c + "/" + id], JSON.parse(JSON.stringify(data)));
+      localStorage.setItem(K, JSON.stringify(all)); (window.__writes = window.__writes || []).push([c + "/" + id, data]); return Promise.resolve(); },
+    get: () => Promise.resolve(snap(c + "/" + id)),
+    onSnapshot(o, cb) { const f = typeof o === "function" ? o : cb; const s = [c + "/" + id, f]; subs.push(s); setTimeout(() => f(snap(c + "/" + id)), 0); return () => subs.splice(subs.indexOf(s), 1); },
+    collection: (n) => coll(c + "/" + id + "/" + n) });
+  const q = { where: () => q, orderBy: () => q, limit: () => q, get: () => Promise.resolve({ docs: [], empty: true, size: 0, forEach() {} }),
+    onSnapshot(o, cb) { const f = typeof o === "function" ? o : cb; setTimeout(() => f({ docs: [], empty: true, size: 0, forEach() {}, docChanges: () => [], metadata: { fromCache: false } }), 0); return () => {}; } };
+  const coll = (c) => Object.assign({}, q, { doc: (id) => ref(c, id || "auto") });
+  const fs = () => ({ collection: coll, runTransaction: () => Promise.reject(new Error("fake")) });
+  fs.FieldValue = { serverTimestamp: () => Date.now(), delete: () => null };
+  const a = { get currentUser() { return user; }, onAuthStateChanged(cb) { authCbs.push(cb); setTimeout(() => cb(user), 0); return () => {}; },
+    getRedirectResult: () => Promise.resolve({}), signOut: () => { window.__login(null); return Promise.resolve(); } };
+  const auth = () => a; auth.GoogleAuthProvider = function () {};
+  window.__login = (uid) => { user = uid ? { uid, email: uid + "@example.test", emailVerified: true } : null; localStorage.setItem("__fakeUser", JSON.stringify(user)); authCbs.forEach((cb) => cb(user)); };
+  window.firebase = { apps: [], initializeApp() { this.apps.push({}); return {}; }, app() { if (!this.apps.length) throw new Error("no-app"); return this.apps[0]; }, auth, firestore: fs };
+})();`;
+async function fakeCloud(page) {
+  await page.route(/gstatic\.com\/firebasejs\/.*\.js/, (r) => r.fulfill({ contentType: "application/javascript", body: r.request().url().includes("firebase-app-compat") ? SDK : "" }));
+}
+const cloud = (page, uid) => page.evaluate((u) => (JSON.parse(localStorage.getItem("__fakeCloud") || "{}"))["users-test/" + u], uid);
+const ready = (page, uid) => expect.poll(() => page.evaluate(() => [window.__authUid, window.__cloudLocked].join())).toBe(uid + ",false");
+
+test("切換帳號：A 的裝備資料不會出現在 B，切回 A 仍在", async ({ page }) => {
+  await fakeCloud(page);
+  const errors = await open(page);
+  await page.evaluate(() => window.__login("uA")); await ready(page, "uA");
+  await page.fill("#cur-lv", "66"); await page.fill("#s2-cur-lv", "55");
+  await expect.poll(async () => ((await cloud(page, "uA")) || {}).testZhuangbeiSettings?.["s2-cur-lv"]).toBe("55");
+  await page.evaluate(() => window.__login("uB")); await ready(page, "uB");
+  await expect(page.locator("#cur-lv")).toHaveValue(""); await expect(page.locator("#s2-cur-lv")).toHaveValue("");
+  expect(((await cloud(page, "uB")) || {}).testZhuangbeiSettings?.["cur-lv"] || "").toBe("");
+  await page.evaluate(() => window.__login("uA")); await ready(page, "uA");
+  await expect(page.locator("#cur-lv")).toHaveValue("66"); await expect(page.locator("#s2-cur-lv")).toHaveValue("55");
+  expect(errors).toEqual([]);
+});
+
+test("雲端：清除的個別修改寫成空字串，另一台裝置不會復活；只寫自己的欄位", async ({ page }) => {
+  await fakeCloud(page);
+  await open(page);
+  await page.evaluate(() => { localStorage.setItem("__fakeCloud", JSON.stringify({ "users-test/uA": { testChongwuSettings: { "bag-di": "7" }, other: 1 } })); window.__login("uA"); });
+  await ready(page, "uA");
+  await page.fill("#cur-lv", "100"); await page.fill("#s0-cur-lv", "90");
+  await expect.poll(async () => ((await cloud(page, "uA")) || {}).testZhuangbeiSettings?.["s0-cur-lv"]).toBe("90");
+  await page.click("#btn-clear-items");
+  await expect.poll(async () => (await cloud(page, "uA")).testZhuangbeiSettings["s0-cur-lv"]).toBe("");
+  const doc = await cloud(page, "uA");
+  expect(Object.keys(doc.testZhuangbeiSettings)).toHaveLength(46);
+  expect(doc.testChongwuSettings).toEqual({ "bag-di": "7" }); expect(doc.other).toBe(1);
+  // 模擬另一台裝置：清掉本機，只留雲端
+  await page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes("zhuangbei")).forEach((k) => localStorage.removeItem(k)));
+  await page.reload(); await ready(page, "uA");
+  await expect(page.locator("#cur-lv")).toHaveValue("100");
+  await expect(page.locator("#s0-cur-lv")).toHaveValue("");
+});
+
+test("空白裝置登入不會蓋掉雲端既有設定與方案", async ({ page }) => {
+  await fakeCloud(page);
+  await open(page);
+  const preset = { id: 1, name: "雲端方案", state: { "cur-lv": "50" }, updated_at: 1700000000000 };
+  await page.evaluate((p) => { localStorage.setItem("__fakeCloud", JSON.stringify({ "users-test/uA": { testZhuangbeiSettings: { "cur-realm": "4", "cur-star": "3", "cur-lv": "180" }, testZhuangbeiPresets: [p], testZhuangbeiUpdatedAt: 1700000000000, testZhuangbeiDeviceId: "other" } })); window.__login("uA"); }, preset);
+  await ready(page, "uA");
+  await expect(page.locator("#cur-lv")).toHaveValue("180");
+  await page.waitForTimeout(1200);
+  const doc = await cloud(page, "uA");
+  expect([doc.testZhuangbeiSettings["cur-realm"], doc.testZhuangbeiSettings["cur-lv"]]).toEqual(["4", "180"]);
+  expect(doc.testZhuangbeiPresets.map((p) => p.name)).toEqual(["雲端方案"]);
+});

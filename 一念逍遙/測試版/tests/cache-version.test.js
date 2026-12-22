@@ -12,7 +12,7 @@ function walk(d) {
       : [path.join(d, e.name)]);
 }
 const pages = walk(BASE).filter(f => f.endsWith('index.html')).sort();
-t('十九頁存在（十頁＋九實體別名目錄）', pages.length === 19);
+t('二十頁存在（十一頁＋九實體別名目錄）', pages.length === 20);
 const versions = {}; // asset -> Map(version -> [pages])
 for (const p of pages) {
   const rel = path.relative(BASE, p), s = fs.readFileSync(p, 'utf8');
@@ -27,14 +27,14 @@ for (const p of pages) {
 }
 for (const [asset, map] of Object.entries(versions)) {
   t('shared/' + asset + ' 全站單一快取版本', map.size === 1);
-  t('shared/' + asset + ' 快取版本統一20261223a', [...map.keys()].every(v => v === '20261223a'));
+  t('shared/' + asset + ' 快取版本統一20261223b', [...map.keys()].every(v => v === '20261223b'));
   if (map.size > 1) failures.push(asset + ' 版本不一致: ' + [...map.entries()].map(([v, ps]) => v + '=[' + ps.join(',') + ']').join(' '));
   t('shared/' + asset + ' 檔案存在', fs.existsSync(path.join(BASE, 'shared', asset)));
 }
-// 全站共用資源應十九頁都有引用（preset-* 僅四計算機）
+// 全站共用資源應二十頁都有引用（preset-* 僅五計算機）
 for (const asset of ['common.css', 'theme-init.js', 'announcement.js', 'sidebar.js', 'menu-order.js', 'problem-report.js', 'version.js', 'custom-select.js', 'changelog.js']) {
   const count = versions[asset] ? [...versions[asset].values()].flat().length : 0;
-  t('shared/' + asset + ' 十九頁皆引用', count === 19);
+  t('shared/' + asset + ' 二十頁皆引用', count === 20);
 }
 // 版本號一致性：shared/version.js 為唯一來源，十頁不得寫死版本號
 const versionJs = fs.readFileSync(path.join(BASE, 'shared/version.js'), 'utf8');

@@ -11,7 +11,7 @@ const { isolateOnline } = require('./isolate-online');
 isolateOnline(test);
 
 const BASE = (process.env.BASE_URL || 'http://127.0.0.1:4173/' + encodeURIComponent('一念逍遙') + '/' + encodeURIComponent('測試版') + '/').replace(/\/?$/, '/');
-const CALCS = ['刷怪計算機', '萬妖果計算機', '星痕計算機', '寵物計算機'];
+const CALCS = ['刷怪計算機', '萬妖果計算機', '星痕計算機', '寵物計算機', '裝備計算機'];
 const SPECIAL_NAMES = ['錯誤', '失敗', '無效', '請輸入', '再按一次', '確認取代', '一般中文', 'English', '123', '😀🎉'];
 
 // 亮色 / 深色提示顏色（shared/common.css 定義）
@@ -218,7 +218,7 @@ for (const calc of CALCS) {
 test.skip('刪除紀錄多裝置同步（需 Emulator）', async () => {});
 
 // ---- v13 新增：逐鍵寫入失敗完整還原（Ghost 復活情境）----
-const PREFIX = { '刷怪計算機': 'shuaguai', '萬妖果計算機': 'wanyaoguo', '星痕計算機': 'xinghen', '寵物計算機': 'chongwu' };
+const PREFIX = { '刷怪計算機': 'shuaguai', '萬妖果計算機': 'wanyaoguo', '星痕計算機': 'xinghen', '寵物計算機': 'chongwu', '裝備計算機': 'zhuangbei' };
 const FAIL_KEYS = ['presets.v1', 'presetsBackup.v1', 'deletedPresets.v1', 'activePresetId.v1', 'baselineState.v1'];
 async function presetKeysSnapshot(page, calc) {
   return page.evaluate(prefix => {
@@ -283,7 +283,7 @@ for (const calc of CALCS) {
 }
 
 // ---- v16 新增：目錄排序帳號隔離/雲端確認/失敗保護（假 Firebase，不碰真實資料）----
-const MENU_IDS = { '刷怪計算機': 'shuaguai', '萬妖果計算機': 'wanyaoguo', '星痕計算機': 'xinghen', '寵物計算機': 'chongwu' };
+const MENU_IDS = { '刷怪計算機': 'shuaguai', '萬妖果計算機': 'wanyaoguo', '星痕計算機': 'xinghen', '寵物計算機': 'chongwu', '裝備計算機': 'zhuangbei' };
 async function installMenuFake(page, seed) {
   await page.addInitScript(s => {
     try {
@@ -412,19 +412,19 @@ async function emitMenuSnapshot(page, uid, order, updatedAt, fromCache, hasPendi
 }
 
 test('v16 目錄排序期間切換帳號與登出：取消草稿並載入新帳號順序', async ({ page }) => {
-  const reverse = ['chongwu', 'xinghen', 'wanyaoguo', 'shuaguai'];
-  const guestOrder = ['xinghen', 'shuaguai', 'wanyaoguo', 'chongwu'];
+  const reverse = ['chongwu', 'xinghen', 'wanyaoguo', 'shuaguai', 'zhuangbei'];
+  const guestOrder = ['xinghen', 'shuaguai', 'wanyaoguo', 'chongwu', 'zhuangbei'];
   await installMenuFake(page, { uid: 'uidA', orders: {
-    uidA: [['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100],
+    uidA: [['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei'], 100],
     uidB: [reverse, 100],
     guest: [guestOrder, 100]
   }});
   await page.goto(BASE);
   await waitMenuSub(page, 'uidA');
-  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100, false);
+  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei'], 100, false);
   await page.click('#menu-order-start');
   await page.locator('.list .menu-order-item').first().locator('.menu-order-move').nth(2).click();
-  expect(await cardOrder(page)).toEqual(['wanyaoguo', 'shuaguai', 'xinghen', 'chongwu']);
+  expect(await cardOrder(page)).toEqual(['wanyaoguo', 'shuaguai', 'xinghen', 'chongwu', 'zhuangbei']);
   await page.evaluate(() => window.__fakeEmitAuth('uidB'));
   await expect(page.locator('#menu-order-start')).toBeVisible();
   await expect(page.locator('#menu-order-done')).toBeHidden();
@@ -442,9 +442,9 @@ test('v16 目錄排序期間切換帳號與登出：取消草稿並載入新帳�
 });
 
 test('v16 空白快取不回寫，伺服器既有排序確認後採用', async ({ page }) => {
-  const reverse = ['chongwu', 'xinghen', 'wanyaoguo', 'shuaguai'];
+  const reverse = ['chongwu', 'xinghen', 'wanyaoguo', 'shuaguai', 'zhuangbei'];
   await installMenuFake(page, { uid: 'uidA', orders: {
-    uidA: [['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100]
+    uidA: [['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei'], 100]
   }});
   await page.goto(BASE);
   await waitMenuSub(page, 'uidA');
@@ -457,21 +457,21 @@ test('v16 空白快取不回寫，伺服器既有排序確認後採用', async (
 });
 
 test('v16 本機較新排序等伺服器確認後才回寫', async ({ page }) => {
-  const reverse = ['chongwu', 'xinghen', 'wanyaoguo', 'shuaguai'];
+  const reverse = ['chongwu', 'xinghen', 'wanyaoguo', 'shuaguai', 'zhuangbei'];
   await installMenuFake(page, { uid: 'uidA', orders: { uidA: [reverse, 300] } });
   await page.goto(BASE);
   await waitMenuSub(page, 'uidA');
   await emitMenuSnapshot(page, 'uidA', null, 0, true);
   await page.waitForTimeout(100);
   expect(await page.evaluate(() => window.__fakeFirebase.writes.length)).toBe(0);
-  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 200, false);
+  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei'], 200, false);
   await expect.poll(() => page.evaluate(() => window.__fakeFirebase.writes.length)).toBe(1);
   expect(await page.evaluate(() => window.__fakeFirebase.writes[0].data.testMenuOrder)).toEqual(reverse);
 });
 
 test('v16 目錄排序本機儲存失敗保留草稿，修正後可完成', async ({ page }) => {
   await installMenuFake(page, { uid: 'guest', orders: {
-    guest: [['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100]
+    guest: [['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei'], 100]
   }});
   await page.addInitScript(() => {
     const orig = Storage.prototype.setItem;
@@ -485,7 +485,7 @@ test('v16 目錄排序本機儲存失敗保留草稿，修正後可完成', asyn
   await page.goto(BASE);
   await page.click('#menu-order-start');
   await page.locator('.list .menu-order-item').first().locator('.menu-order-move').nth(2).click();
-  const draft = ['wanyaoguo', 'shuaguai', 'xinghen', 'chongwu'];
+  const draft = ['wanyaoguo', 'shuaguai', 'xinghen', 'chongwu', 'zhuangbei'];
   expect(await cardOrder(page)).toEqual(draft);
   await page.evaluate(() => { window.__failMenuOrder = true; });
   await page.click('#menu-order-done');
@@ -493,7 +493,7 @@ test('v16 目錄排序本機儲存失敗保留草稿，修正後可完成', asyn
   await expect(page.locator('#menu-order-status')).toContainText('草稿已保留');
   expect(await cardOrder(page)).toEqual(draft);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('test:guest:shuaguai.menuOrder.v1')).order))
-    .toEqual(['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu']);
+    .toEqual(['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei']);
   await page.evaluate(() => { window.__failMenuOrder = false; });
   await page.click('#menu-order-done');
   await expect(page.locator('#menu-order-start')).toBeVisible();
@@ -502,11 +502,11 @@ test('v16 目錄排序本機儲存失敗保留草稿，修正後可完成', asyn
 
 test('v16 目錄排序雲端寫入失敗顯示狀態並自動重試', async ({ page }) => {
   await installMenuFake(page, { uid: 'uidA', orders: {
-    uidA: [['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100]
+    uidA: [['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei'], 100]
   }});
   await page.goto(BASE);
   await waitMenuSub(page, 'uidA');
-  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100, false);
+  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei'], 100, false);
   await page.evaluate(() => { window.__fakeFirebase.writeFailures = 1; });
   await page.click('#menu-order-start');
   await page.locator('.list .menu-order-item').first().locator('.menu-order-move').nth(2).click();
@@ -518,16 +518,16 @@ test('v16 目錄排序雲端寫入失敗顯示狀態並自動重試', async ({ p
 });
 
 test('v16 編輯中遠端排序更新保留草稿，取消後套用雲端', async ({ page }) => {
-  const reverse = ['chongwu', 'xinghen', 'wanyaoguo', 'shuaguai'];
+  const reverse = ['chongwu', 'xinghen', 'wanyaoguo', 'shuaguai', 'zhuangbei'];
   await installMenuFake(page, { uid: 'uidA', orders: {
-    uidA: [['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100]
+    uidA: [['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei'], 100]
   }});
   await page.goto(BASE);
   await waitMenuSub(page, 'uidA');
-  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100, false);
+  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei'], 100, false);
   await page.click('#menu-order-start');
   await page.locator('.list .menu-order-item').first().locator('.menu-order-move').nth(2).click();
-  const draft = ['wanyaoguo', 'shuaguai', 'xinghen', 'chongwu'];
+  const draft = ['wanyaoguo', 'shuaguai', 'xinghen', 'chongwu', 'zhuangbei'];
   await emitMenuSnapshot(page, 'uidA', reverse, 200, false);
   expect(await cardOrder(page)).toEqual(draft);
   await expect(page.locator('#menu-order-status')).toContainText('草稿已保留');
@@ -562,7 +562,7 @@ async function seedLastSync(page, uid, at) {
 test('v17 首頁圖示：等待伺服器同步中、快取不標已同步、確認一致後已同步並更新時間', async ({ page }) => {
   const oldAt = Date.now() - 86400000;
   await installMenuFake(page, { uid: 'uidA', orders: {
-    uidA: [['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100]
+    uidA: [['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei'], 100]
   }});
   await seedLastSync(page, 'uidA', oldAt);
   await page.goto(BASE);
@@ -570,12 +570,12 @@ test('v17 首頁圖示：等待伺服器同步中、快取不標已同步、確�
   await expect.poll(async () => (await syncIconState(page)).state).toBe('syncing');
   expect((await syncIconState(page)).label).toContain('同步中');
   // 快取快照：仍同步中，時間不更新
-  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100, true);
+  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei'], 100, true);
   await page.waitForTimeout(150);
   expect((await syncIconState(page)).state).toBe('syncing');
   expect(await lastSyncAt(page, 'uidA')).toBe(oldAt);
   // 伺服器確認一致：已同步，時間更新，提示顯示已同步與今天時間
-  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100, false);
+  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei'], 100, false);
   await expect.poll(async () => (await syncIconState(page)).state).toBe('synced');
   expect((await syncIconState(page)).label).toContain('已同步');
   expect(await lastSyncAt(page, 'uidA')).toBeGreaterThan(oldAt);
@@ -588,17 +588,17 @@ test('v17 首頁圖示：等待伺服器同步中、快取不標已同步、確�
   await expect.poll(async () => (await syncIconState(page)).state).toBe('offline');
   await page.context().setOffline(false);
   await expect.poll(async () => (await syncIconState(page)).state).toBe('syncing');
-  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100, false);
+  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei'], 100, false);
   await expect.poll(async () => (await syncIconState(page)).state).toBe('synced');
 });
 
 test('v17 排序寫入失敗不更新時間、重試成功後已同步並更新時間', async ({ page }) => {
   await installMenuFake(page, { uid: 'uidA', orders: {
-    uidA: [['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100]
+    uidA: [['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei'], 100]
   }});
   await page.goto(BASE);
   await waitMenuSub(page, 'uidA');
-  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100, false);
+  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei'], 100, false);
   await expect.poll(async () => (await syncIconState(page)).state).toBe('synced');
   const syncedAt = await lastSyncAt(page, 'uidA');
   expect(syncedAt).toBeGreaterThan(0);
@@ -613,16 +613,16 @@ test('v17 排序寫入失敗不更新時間、重試成功後已同步並更新�
 });
 
 test('v17 帳號切換時間隔離、舊帳號延遲寫入不污染、登出隱藏圖示', async ({ page }) => {
-  const reverse = ['chongwu', 'xinghen', 'wanyaoguo', 'shuaguai'];
+  const reverse = ['chongwu', 'xinghen', 'wanyaoguo', 'shuaguai', 'zhuangbei'];
   const oldB = Date.now() - 86400000;
   await installMenuFake(page, { uid: 'uidA', orders: {
-    uidA: [['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100],
+    uidA: [['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei'], 100],
     uidB: [reverse, 100]
   }});
   await seedLastSync(page, 'uidB', oldB);
   await page.goto(BASE);
   await waitMenuSub(page, 'uidA');
-  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100, false);
+  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei'], 100, false);
   await expect.poll(async () => (await syncIconState(page)).state).toBe('synced');
   const atA = await lastSyncAt(page, 'uidA');
   // A 的排序寫入延遲中切換到 B：A 寫入完成不得標 B 已同步或更新 B 時間
@@ -638,7 +638,7 @@ test('v17 帳號切換時間隔離、舊帳號延遲寫入不污染、登出隱�
   expect((await syncIconState(page)).state).toBe('syncing');
   expect(await lastSyncAt(page, 'uidB')).toBe(oldB);
   // 舊帳號快照也不污染
-  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100, false);
+  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei'], 100, false);
   await page.waitForTimeout(150);
   expect((await syncIconState(page)).state).toBe('syncing');
   expect(await lastSyncAt(page, 'uidB')).toBe(oldB);
@@ -654,13 +654,13 @@ test('v17 帳號切換時間隔離、舊帳號延遲寫入不污染、登出隱�
 });
 
 test('v17 編輯衝突圖示不標已同步、取消套用雲端後已同步', async ({ page }) => {
-  const reverse = ['chongwu', 'xinghen', 'wanyaoguo', 'shuaguai'];
+  const reverse = ['chongwu', 'xinghen', 'wanyaoguo', 'shuaguai', 'zhuangbei'];
   await installMenuFake(page, { uid: 'uidA', orders: {
-    uidA: [['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100]
+    uidA: [['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei'], 100]
   }});
   await page.goto(BASE);
   await waitMenuSub(page, 'uidA');
-  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100, false);
+  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei'], 100, false);
   await expect.poll(async () => (await syncIconState(page)).state).toBe('synced');
   const syncedAt = await lastSyncAt(page, 'uidA');
   await page.click('#menu-order-start');
@@ -678,8 +678,8 @@ test('v17 編輯衝突圖示不標已同步、取消套用雲端後已同步', a
 
 // ---- v18 新增：hasPendingWrites 未確認快照 ----
 test('v18 未確認快照不標已同步，寫入拒絕保留舊時間', async ({ page }) => {
-  const order = ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'];
-  const draft = ['wanyaoguo', 'shuaguai', 'xinghen', 'chongwu'];
+  const order = ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei'];
+  const draft = ['wanyaoguo', 'shuaguai', 'xinghen', 'chongwu', 'zhuangbei'];
   await installMenuFake(page, { uid: 'uidA', orders: { uidA: [order, 100] } });
   await page.goto(BASE);
   await waitMenuSub(page, 'uidA');
@@ -700,8 +700,8 @@ test('v18 未確認快照不標已同步，寫入拒絕保留舊時間', async (
 });
 
 test('v18 未確認快照後寫入成功才標已同步並更新時間', async ({ page }) => {
-  const order = ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'];
-  const draft = ['wanyaoguo', 'shuaguai', 'xinghen', 'chongwu'];
+  const order = ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei'];
+  const draft = ['wanyaoguo', 'shuaguai', 'xinghen', 'chongwu', 'zhuangbei'];
   await installMenuFake(page, { uid: 'uidA', orders: { uidA: [order, 100] } });
   await page.goto(BASE);
   await waitMenuSub(page, 'uidA');
@@ -723,11 +723,11 @@ test('v18 未確認快照後寫入成功才標已同步並更新時間', async (
 
 test('v19 離線取消排序不標已同步不更新時間、連線取消亦然、重連重新確認', async ({ page }) => {
   await installMenuFake(page, { uid: 'uidA', orders: {
-    uidA: [['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100]
+    uidA: [['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei'], 100]
   }});
   await page.goto(BASE);
   await waitMenuSub(page, 'uidA');
-  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100, false);
+  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei'], 100, false);
   await expect.poll(async () => (await syncIconState(page)).state).toBe('synced');
   const syncedAt = await lastSyncAt(page, 'uidA');
   // 連線時取消：不更新時間
@@ -749,7 +749,7 @@ test('v19 離線取消排序不標已同步不更新時間、連線取消亦然�
   await page.context().setOffline(false);
   await expect.poll(async () => (await syncIconState(page)).state).toBe('syncing');
   expect(await lastSyncAt(page, 'uidA')).toBe(syncedAt);
-  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu'], 100, false);
+  await emitMenuSnapshot(page, 'uidA', ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei'], 100, false);
   await expect.poll(async () => (await syncIconState(page)).state).toBe('synced');
   expect(await lastSyncAt(page, 'uidA')).toBeGreaterThan(syncedAt);
 });
@@ -1192,7 +1192,7 @@ test('v31 問題類型七項預設請選擇、未選不得送出、透明遮罩�
 for (const theme of ['light', 'dark']) {
 for (const chunk of [0, 1]) {
 test('v32 右下角浮動按鈕：全頁不重疊、刷怪垂直間距12px、安全距離、' + theme + '-' + (chunk + 1) + (theme === 'light' && chunk === 1 ? '與桌面' : ''), async ({ page }) => {
-  const paths = ['', '刷怪計算機/', '萬妖果計算機/', '星痕計算機/', '寵物計算機/', '管理員/', '管理員/公告設定/', '管理員/接收的回饋/'].slice(chunk * 4, chunk * 4 + 4);
+  const paths = ['', '刷怪計算機/', '萬妖果計算機/', '星痕計算機/', '寵物計算機/', '裝備計算機/', '管理員/', '管理員/公告設定/', '管理員/接收的回饋/'].slice(chunk * 5, chunk * 5 + 5);
   const overlap = (a, b) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
   {
     await page.setViewportSize({ width: 390, height: 844 });

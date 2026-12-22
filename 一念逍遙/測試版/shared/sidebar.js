@@ -12,7 +12,7 @@ function adminHrefs(prefix){prefix=prefix||"";return{
   announcement:prefix+"管理員/公告設定/",
   feedback:prefix+"管理員/接收的回饋/",
   "changelog-admin":prefix+"管理員/更新日誌管理/"};}
-var CALC_IDS=[["刷怪計算機","shuaguai"],["萬妖果計算機","wanyaoguo"],["星痕計算機","xinghen"],["寵物計算機","chongwu"]];
+var CALC_IDS=[["刷怪計算機","shuaguai"],["萬妖果計算機","wanyaoguo"],["星痕計算機","xinghen"],["寵物計算機","chongwu"],["裝備計算機","zhuangbei"]];
 function calcIdOfHref(href){var h=decodeURIComponent(String(href||""));for(var i=0;i<CALC_IDS.length;i++)if(h.indexOf(CALC_IDS[i][0])>=0)return CALC_IDS[i][1];return null;}
 var api={formalHref:formalHref,adminHrefs:adminHrefs,calcIdOfHref:calcIdOfHref};
 if(typeof module!=="undefined"&&module.exports){module.exports=api;return;}

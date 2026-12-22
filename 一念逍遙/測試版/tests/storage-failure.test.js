@@ -48,6 +48,7 @@ const CALCS = [
   ['萬妖果計算機', '__wyPresets', 'testWanyaoguoDeletedPresets'],
   ['星痕計算機', '__xhPresets', 'testXinghenDeletedPresets'],
   ['寵物計算機', '__cwPresets', 'testChongwuDeletedPresets'],
+  ['裝備計算機', '__zbPresets', 'testZhuangbeiDeletedPresets'],
 ];
 for (const [calc, glob, delField] of CALCS) {
   const s = fs.readFileSync(path.join(BASE, calc, 'index.html'), 'utf8');
@@ -167,7 +168,7 @@ for (const failKey of TXKEYS.slice(0, 5)) {
 // 靜態檢查四頁 v13 接入
 for (const [calc] of CALCS) {
   const s = fs.readFileSync(path.join(BASE, calc, 'index.html'), 'utf8');
-  t(calc + ' v13 載入preset-tx', s.includes('shared/preset-tx.js?v=20261223a'));
+  t(calc + ' v13 載入preset-tx', s.includes('shared/preset-tx.js?v=20261223b'));
   t(calc + ' v13 交易begin/commit', s.includes('presetTx.begin()') && s.includes('presetTx.commit()') && s.includes('presetTx.rollback()'));
   t(calc + ' v13 還原失敗提示', s.includes('RESTORE_FAIL_MSG') && s.includes('無法完整還原'));
   t(calc + ' v13 不建議清除本站資料', s.includes('不要清除本站資料') && !s.includes('請清理瀏覽器儲存空間'));

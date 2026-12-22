@@ -1,5 +1,5 @@
 /* 目錄／管理員自訂排序：卡片與側欄順序一致（v39 B-032 兩組獨立）。
-   calc 組：四計算機，本機鍵 shuaguai.menuOrder.v1 {order,updatedAt}（v38 格式不變），
+   calc 組：五計算機，本機鍵 shuaguai.menuOrder.v1 {order,updatedAt}（v38 格式不變），
      雲端 users-test 欄位 testMenuOrder / testMenuOrderUpdatedAt。
    admin 組：公告設定→問題回報管理→更新日誌管理（預設），本機獨立鍵
      shuaguai.menuOrder.testAdmin.v1，雲端 testAdminMenuOrder / testAdminMenuOrderUpdatedAt；
@@ -13,13 +13,14 @@
    同步失敗有限重試、本機儲存失敗保留草稿、首頁雲端圖示串接（calc 組）。 */
 (function () {
   "use strict";
-  var DEFAULT_ORDER = ["shuaguai", "wanyaoguo", "xinghen", "chongwu"];
+  var DEFAULT_ORDER = ["shuaguai", "wanyaoguo", "xinghen", "chongwu", "zhuangbei"];
   var ADMIN_DEFAULT_ORDER = ["announcement", "feedback", "changelog-admin"];
   var HREF_ID = [
     ["刷怪計算機", "shuaguai"],
     ["萬妖果計算機", "wanyaoguo"],
     ["星痕計算機", "xinghen"],
-    ["寵物計算機", "chongwu"]
+    ["寵物計算機", "chongwu"],
+    ["裝備計算機", "zhuangbei"]
   ];
   var ADMIN_HREF_ID = [
     ["更新日誌管理", "changelog-admin"],

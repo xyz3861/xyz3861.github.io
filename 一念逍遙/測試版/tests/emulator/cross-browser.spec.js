@@ -30,6 +30,8 @@ const CALCS = [
     probe: { input: '#xh-attr-0', key: 'xh-attr-0', v1: '4.5', v2: '5.5', v3: '6.5', v9: '9.5' } },
   { name: '寵物計算機', prefix: 'chongwu', field: 'testChongwuPresets', deleted: 'testChongwuDeletedPresets',
     probe: { input: '#bag-body', key: 'bag-body', v1: '3', v2: '9', v3: '12', v9: '21' } },
+  { name: '裝備計算機', prefix: 'zhuangbei', field: 'testZhuangbeiPresets', deleted: 'testZhuangbeiDeletedPresets',
+    probe: { input: '#cur-lv', key: 'cur-lv', v1: '11', v2: '22', v3: '33', v9: '99' } },
 ];
 
 test.setTimeout(240000);
@@ -440,7 +442,7 @@ test('首頁目錄排序與同步狀態：雙裝置畫面/本機/Emulator 一致
   await a.page.click('#menu-order-done');
   const hrefsA = await a.page.locator('.list .menu-order-item a.tool').evaluateAll(els => els.map(e => e.getAttribute('href')));
   expect(hrefsA[1]).toBe(firstHref);
-  const doc = await waitEmu(user.uid, d => Array.isArray(d.testMenuOrder) && d.testMenuOrder.length === 4,
+  const doc = await waitEmu(user.uid, d => Array.isArray(d.testMenuOrder) && d.testMenuOrder.length === 5,
     '目錄排序入庫');
   // 本機物件的 order 與雲端陣列比對（非整個物件比陣列）
   const localA = await a.page.evaluate(u =>

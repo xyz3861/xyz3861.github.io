@@ -32,22 +32,22 @@ const presetArb = fc.record({
 });
 const presetListArb = fc.uniqueArray(presetArb, { selector: p => p.id, maxLength: 8 });
 
-// 目錄排序：正規化結果永遠是預設四 id 的排列、冪等
-check("normalize 為四 id 排列", fc.property(orderArb, arr => {
+// 目錄排序：正規化結果永遠是預設五 id 的排列、冪等
+check("normalize 為五 id 排列", fc.property(orderArb, arr => {
   const out = menu.normalize(arr);
-  return out.length === 4 && D.every(id => out.includes(id)) && new Set(out).size === 4;
+  return out.length === 5 && D.every(id => out.includes(id)) && new Set(out).size === 5;
 }));
 check("normalize 冪等", fc.property(orderArb, arr =>
   JSON.stringify(menu.normalize(menu.normalize(arr))) === JSON.stringify(menu.normalize(arr))));
 // 移動：結果仍為排列、只交換相鄰或不動、原陣列不變
 check("move 保持排列且不改原陣列", fc.property(
-  fc.shuffledSubarray(D, { minLength: 4, maxLength: 4 }),
+  fc.shuffledSubarray(D, { minLength: 5, maxLength: 5 }),
   fc.constantFrom(...D, "bogus"), fc.constantFrom(-1, 1),
   (arr, id, dir) => {
     const before = arr.slice();
     const out = menu.move(arr, id, dir);
     if (JSON.stringify(arr) !== JSON.stringify(before)) return false;
-    if (!(out.length === 4 && D.every(x => out.includes(x)))) return false;
+    if (!(out.length === 5 && D.every(x => out.includes(x)))) return false;
     const changed = out.filter((x, i) => x !== before[i]).length;
     return changed === 0 || changed === 2;
   }));
