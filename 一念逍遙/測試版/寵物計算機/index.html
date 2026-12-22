@@ -249,11 +249,11 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 .result-details h3{margin:14px 0 8px;font-size:.95rem}
 #out-supplement ul{margin:0;padding-left:1.2em;line-height:1.65;font-size:.9rem}
 </style>
-<link rel="stylesheet" href="../shared/common.css?v=20261222i">
-<script src="../shared/theme-init.js?v=20261222i"></script>
-<script src="../shared/preset-compare.js?v=20261222i"></script>
-<script src="../shared/preset-notice.js?v=20261222i"></script><script src="../shared/preset-tx.js?v=20261222i"></script>
-<link rel="stylesheet" href="../bg.css?v=20261222i"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
+<link rel="stylesheet" href="../shared/common.css?v=20261222j">
+<script src="../shared/theme-init.js?v=20261222j"></script>
+<script src="../shared/preset-compare.js?v=20261222j"></script>
+<script src="../shared/preset-notice.js?v=20261222j"></script><script src="../shared/preset-tx.js?v=20261222j"></script>
+<link rel="stylesheet" href="../bg.css?v=20261222j"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('test:currentUid')||'guest';}catch(e){}
   window.__authUid=uid; window.__authSessionVersion=0;
@@ -444,7 +444,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
 <nav class="sidebar" id="sidebar"><div class="brand">一念逍遙 <span class="test-badge">測試版</span></div><a href="../">目錄</a><a href="../刷怪計算機/" class="sub" data-order-id="shuaguai">刷怪計算機</a><a href="../萬妖果計算機/" class="sub" data-order-id="wanyaoguo">萬妖果計算機</a><a href="../星痕計算機/" class="sub" data-order-id="xinghen">星痕計算機</a><a href="../寵物計算機/" class="sub active" data-order-id="chongwu">寵物計算機</a><div class="side-sep" aria-hidden="true"></div><a href="../../" class="sub return-formal" target="_blank" rel="noopener">返回正式版 ↗</a><a href="../管理員/" class="admin-only" hidden>管理員</a><a href="../管理員/公告設定/" class="sub admin-only" data-order-id="announcement" hidden>公告設定</a><a href="../管理員/接收的回饋/" class="sub admin-only" data-order-id="feedback" hidden>問題回報管理</a><a href="../管理員/更新日誌管理/" class="sub admin-only" data-order-id="changelog-admin" hidden>更新日誌管理</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
-<script src="../shared/menu-order.js?v=20261222i"></script>
+<script src="../shared/menu-order.js?v=20261222j"></script>
 
 <div class="wrap">
   <header class="page-head">
@@ -455,7 +455,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="../shared/announcement.js?v=20261222i"></script>
+  </div><script src="../shared/announcement.js?v=20261222j"></script>
 
 
 
@@ -589,7 +589,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   </section>
 </div>
 
-<script src="../shared/custom-select.js?v=20261222i"></script>
+<script src="../shared/custom-select.js?v=20261222j"></script>
 <script>
 (function () {
   "use strict";
@@ -864,12 +864,12 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
     var sig = lvls.join(",");
     if (row.dataset.sig !== sig) {
       row.dataset.sig = sig;
-      row.innerHTML = '<span class="shortcut-label">' + (group === "cur" ? "目前" : "目標") + "三靈同步</span>"
+      row.innerHTML = '<span class="shortcut-label">' + (group === "cur" ? "目前" : "目標") + "化形同步</span>"
         + lvls.map(function (v) {
           /* 目前組顯示化1/化2/化3（對應 10/20/30 級），底層 data-level 與儲存值不變；目標組維持級數。 */
           var label = group === "cur" && v >= 10 ? "化" + (v / 10) : String(v);
           return '<button type="button" class="btn-small shortcut-btn" data-pet="' + i + '" data-group="' + group
-            + '" data-level="' + v + '" aria-label="' + (group === "cur" ? "目前三靈同步設為 " + label + "（" + v + " 級）" : "目標三靈同步設為 " + v + ' 級') + '">' + label + "</button>";
+            + '" data-level="' + v + '" aria-label="' + (group === "cur" ? "目前化形同步設為 " + label + "（" + v + " 級）" : "目標化形同步設為 " + v + ' 級') + '">' + label + "</button>";
         }).join("");
     }
     Array.prototype.forEach.call(row.querySelectorAll(".shortcut-btn"), function (b) {
@@ -1129,7 +1129,7 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
 })();
 </script>
 
-<script src="../shared/version.js?v=20261222i"></script><script src="../shared/sidebar.js?v=20261222i"></script>
+<script src="../shared/version.js?v=20261222j"></script><script src="../shared/sidebar.js?v=20261222j"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -1721,6 +1721,6 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
 
 
 
-<script src="../shared/problem-report.js?v=20261222i"></script><script src="../shared/changelog.js?v=20261222i"></script><script src="../shared/data-import.js?v=20261222i"></script>
+<script src="../shared/problem-report.js?v=20261222j"></script><script src="../shared/changelog.js?v=20261222j"></script><script src="../shared/data-import.js?v=20261222j"></script>
 </body>
 </html>
