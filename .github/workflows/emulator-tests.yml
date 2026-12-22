@@ -30,7 +30,7 @@ concurrency:
 # UI 全部項目（含既有跳過 1）、cross 25 項、dialogue-site 1 項。
 # cfg 是分工表：b=瀏覽器、s=這台跑的分片、wk=順便代跑的 WebKit UI 分片、d=1 另跑 dialogue-site。
 # rounds=3：每輪 6 台，共 19 個並行（上限 20）；WebKit UI 第 3 片由同輪 chromium Job 代跑。
-# rounds=1（含 push）：並行位有空，慢的測試多拆幾台，共 16 個並行；測試項目與 rounds=3 每輪相同。
+# rounds=1（含 push）：並行位有空，慢的測試多拆幾台，共 18 個並行（留 2 個給同時進行的網站部署）；測試項目與 rounds=3 每輪相同。
 # 分片有沒有漏，由 tests/workflow-coverage.test.js 檢查。
 jobs:
   checks:
@@ -207,7 +207,7 @@ jobs:
         cfg: >-
           ${{ github.event_name == 'workflow_dispatch' && inputs.rounds == '3'
           && fromJSON('[{"b":"chromium","s":"1/2 2/2","d":1},{"b":"firefox","s":"1/2 2/2","d":1},{"b":"webkit","s":"1/2 2/2","d":1}]')
-          || fromJSON('[{"b":"chromium","s":"1/4 2/4"},{"b":"chromium","s":"3/4 4/4","d":1},{"b":"firefox","s":"1/4 2/4"},{"b":"firefox","s":"3/4 4/4","d":1},{"b":"webkit","s":"1/5 2/5"},{"b":"webkit","s":"3/5 4/5"},{"b":"webkit","s":"5/5","d":1}]') }}
+          || fromJSON('[{"b":"chromium","s":"1/4 2/4"},{"b":"chromium","s":"3/4 4/4","d":1},{"b":"firefox","s":"1/5 2/5"},{"b":"firefox","s":"3/5 5/5","d":1},{"b":"firefox","s":"4/5"},{"b":"webkit","s":"1/5"},{"b":"webkit","s":"2/5"},{"b":"webkit","s":"3/5 5/5","d":1},{"b":"webkit","s":"4/5"}]') }}
     defaults:
       run:
         working-directory: 一念逍遙/測試版/tests
