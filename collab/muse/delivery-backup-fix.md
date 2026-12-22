@@ -22,7 +22,7 @@
 
 - `tests/data-import.test.js`：第一輪 52 項 → 第二輪 **57 項全過**（新增 5 項，名稱見下方對應表）。
 - ESLint 0 error；`npm test` 全鏈 exit 0（第二輪實跑）。
-- Playwright Chromium：`data-import.spec.js` 7/7 通過（第二輪實跑，含側欄入口→預覽→匯入→還原全流程）。其餘 UI spec 與第一輪差異僅快取版本字串，完整 UI 套件由 CI 三輪覆蓋。
+- Playwright Chromium 全 UI 套件第二輪實跑全過：`data-import.spec.js` 7/7（含側欄入口→預覽→匯入→還原全流程），其餘五支 spec 71 passed／1 skipped（既有跳過）。
 - Claude 的驗收腳本對照跑（判定未放寬，僅調整介面接法，見下節）：
   - `backup-repro.js`：4/4 PASS
   - `backup-accept.js`：6/6 PASS
