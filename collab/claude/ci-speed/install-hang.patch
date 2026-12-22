@@ -1,0 +1,63 @@
+diff --git a/tmp/wf.main.yml b/new.yml
+index 4dd98d8..9805c34 100644
+--- a/tmp/wf.main.yml
++++ b/new.yml
+@@ -97,14 +97,22 @@ jobs:
+         with:
+           path: ~/.cache/ms-playwright
+           key: playwright-${{ runner.os }}-${{ matrix.browser }}-${{ hashFiles('一念逍遙/測試版/tests/package-lock.json') }}
+-      - name: 安裝 ${{ matrix.browser }}
++      - name: 安裝 ${{ matrix.browser }} 系統相依（apt 卡住時中止重試）
++        timeout-minutes: 12
+         run: |
+           echo "playwright-cache-hit=${{ steps.pw-cache.outputs.cache-hit }}" >> "$GITHUB_STEP_SUMMARY"
+-          if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then
+-            npx playwright install-deps ${{ matrix.browser }}
+-          else
+-            npx playwright install --with-deps ${{ matrix.browser }}
+-          fi
++          printf 'Acquire::Retries "3";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/99ci-timeout >/dev/null
++          for n in 1 2 3; do
++            # 以 root 執行 timeout，逾時才能一併結束底下的 apt-get
++            if sudo timeout -k 15 210 env "PATH=$PATH" npx playwright install-deps ${{ matrix.browser }}; then exit 0; fi
++            echo "::warning::系統相依安裝第 $n 次失敗或逾時"
++            sudo dpkg --configure -a || true
++          done
++          exit 1
++      - name: 安裝 ${{ matrix.browser }} 本體
++        if: steps.pw-cache.outputs.cache-hit != 'true'
++        timeout-minutes: 8
++        run: npx playwright install ${{ matrix.browser }}
+       - name: Playwright 瀏覽器測試（UI workers=2，84 項含既有跳過）
+         env:
+           BASE_URL: http://127.0.0.1:8765/一念逍遙/測試版/
+@@ -170,14 +178,22 @@ jobs:
+         with:
+           path: ~/.cache/firebase/emulators
+           key: firebase-emulators-${{ runner.os }}-${{ hashFiles('一念逍遙/測試版/tests/package-lock.json') }}
+-      - name: 安裝 ${{ matrix.browser }}
++      - name: 安裝 ${{ matrix.browser }} 系統相依（apt 卡住時中止重試）
++        timeout-minutes: 12
+         run: |
+-          echo "playwright-cache-hit=${{ steps.pw-cache.outputs.cache-hit }} firebase-cache-hit=${{ steps.fb-cache.outputs.cache-hit }}" >> "$GITHUB_STEP_SUMMARY"
+-          if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then
+-            npx playwright install-deps ${{ matrix.browser }}
+-          else
+-            npx playwright install --with-deps ${{ matrix.browser }}
+-          fi
++          echo "playwright-cache-hit=${{ steps.pw-cache.outputs.cache-hit }}" >> "$GITHUB_STEP_SUMMARY"
++          printf 'Acquire::Retries "3";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/99ci-timeout >/dev/null
++          for n in 1 2 3; do
++            # 以 root 執行 timeout，逾時才能一併結束底下的 apt-get
++            if sudo timeout -k 15 210 env "PATH=$PATH" npx playwright install-deps ${{ matrix.browser }}; then exit 0; fi
++            echo "::warning::系統相依安裝第 $n 次失敗或逾時"
++            sudo dpkg --configure -a || true
++          done
++          exit 1
++      - name: 安裝 ${{ matrix.browser }} 本體
++        if: steps.pw-cache.outputs.cache-hit != 'true'
++        timeout-minutes: 8
++        run: npx playwright install ${{ matrix.browser }}
+       - name: Firebase Emulator Rules 測試（每輪 chromium 執行）
+         if: matrix.browser == 'chromium'
+         run: time npm run test:emulator
