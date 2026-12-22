@@ -12,6 +12,8 @@ function t(name, fn) {
 const NOW = 1766000000000;
 let idSeq = 900000;
 const makeId = () => ++idSeq;
+/* P-BUG-004：執行層守衛用的管理員身分（站內管理員 Email + 已驗證） */
+const ADMIN = { uid: "u1", email: "jerry10655156@gmail.com", emailVerified: true };
 
 const formalDoc = {
   settings: { level: 10, auto: false, zero: 0 },
@@ -191,7 +193,7 @@ async function main() {
   await t("交易匯入正式->測試、來源不變、白名單外不搬", async () => {
     const db = fakeDb({ users: { u1: formalDoc }, "users-test": { u1: testDoc } });
     const storage = fakeStorage(false);
-    const r = await di.executeImport(db, { uid: "u1", srcEnv: "formal", dstEnv: "test",
+    const r = await di.executeImport(db, { user: ADMIN, uid: "u1", srcEnv: "formal", dstEnv: "test",
       choices: {}, now: NOW, deviceId: "devX", makeId,
       storage, backupKey: "bk" });
     assert.strictEqual(r.noop, false);
@@ -199,14 +201,14 @@ async function main() {
     assert.strictEqual(db._store["users-test"].u1.changelogReadSeq, 7); /* 未被來源 9 覆寫 */
     assert.deepStrictEqual(db._store.users.u1, formalDoc); /* 來源不變 */
     assert.ok(storage._m.bk); /* 備份已存 */
-    const again = await di.executeImport(db, { uid: "u1", srcEnv: "formal", dstEnv: "test",
+    const again = await di.executeImport(db, { user: ADMIN, uid: "u1", srcEnv: "formal", dstEnv: "test",
       choices: {}, now: NOW + 1, deviceId: "devX", makeId, storage, backupKey: "bk2" });
     assert.strictEqual(again.noop, true); /* 重複匯入冪等 */
   });
   await t("交易匯入測試->正式（反向）", async () => {
     const db = fakeDb({ users: { u1: { settings: {} } },
       "users-test": { u1: { testSettings: { level: 5 }, testPresets: [{ id: 9, name: "丁" }] } } });
-    const r = await di.executeImport(db, { uid: "u1", srcEnv: "test", dstEnv: "formal",
+    const r = await di.executeImport(db, { user: ADMIN, uid: "u1", srcEnv: "test", dstEnv: "formal",
       choices: {}, now: NOW, deviceId: "devX", makeId,
       storage: fakeStorage(false), backupKey: "bk" });
     assert.strictEqual(r.noop, false);
@@ -215,7 +217,7 @@ async function main() {
   });
   await t("備份失敗禁止匯入", async () => {
     const db = fakeDb({ users: { u1: formalDoc }, "users-test": { u1: testDoc } });
-    await assert.rejects(di.executeImport(db, { uid: "u1", srcEnv: "formal", dstEnv: "test",
+    await assert.rejects(di.executeImport(db, { user: ADMIN, uid: "u1", srcEnv: "formal", dstEnv: "test",
       choices: {}, now: NOW, deviceId: "d", makeId,
       storage: fakeStorage(true), backupKey: "bk" }),
       (e) => e.code === "backup-failed");
@@ -224,13 +226,13 @@ async function main() {
   await t("還原交易與新修改阻擋/強制", async () => {
     const db = fakeDb({ users: { u1: formalDoc }, "users-test": { u1: testDoc } });
     const storage = fakeStorage(false);
-    const r = await di.executeImport(db, { uid: "u1", srcEnv: "formal", dstEnv: "test",
+    const r = await di.executeImport(db, { user: ADMIN, uid: "u1", srcEnv: "formal", dstEnv: "test",
       choices: {}, now: NOW, deviceId: "d", makeId, storage, backupKey: "bk" });
     db._store["users-test"].u1.testSettings = { level: 123 }; /* 匯入後新修改 */
-    await assert.rejects(di.executeRestore(db, { uid: "u1", env: "test",
+    await assert.rejects(di.executeRestore(db, { user: ADMIN, uid: "u1", env: "test",
       backup: r.backup, now: NOW + 10, deviceId: "d", force: false,
       deleteField: () => "__DELETE__" }), (e) => e.code === "restore-blocked");
-    const ok = await di.executeRestore(db, { uid: "u1", env: "test",
+    const ok = await di.executeRestore(db, { user: ADMIN, uid: "u1", env: "test",
       backup: r.backup, now: NOW + 10, deviceId: "d", force: true,
       deleteField: () => "__DELETE__" });
     assert.strictEqual(ok.noop, false);
@@ -325,7 +327,7 @@ async function main() {
       assert.strictEqual(JSON.stringify(plan).includes(di.DELETE), false);
     }
     const db = fakeDb({ "users-test": { u1: { ...testDoc, testSettings: { level: 99 } } } });
-    await assert.rejects(di.executeRestore(db, { uid: "u1", env: "test",
+    await assert.rejects(di.executeRestore(db, { user: ADMIN, uid: "u1", env: "test",
       backup: tampered, now: NOW, deviceId: "d", force: true,
       deleteField: () => "__DELETE__" }), (e) => e.code === "backup-invalid");
     assert.deepStrictEqual(db._store["users-test"].u1.testSettings, { level: 99 });
@@ -337,7 +339,7 @@ async function main() {
     assert.strictEqual(di.validateBackup(b, "u1", "test").ok, true);
     const db = fakeDb({ "users-test": { u1: { testSettings: { level: 1 },
       testPresets: [{ id: 1, name: "甲" }], changelogReadSeq: 3 } } });
-    const ok = await di.executeRestore(db, { uid: "u1", env: "test", backup: b,
+    const ok = await di.executeRestore(db, { user: ADMIN, uid: "u1", env: "test", backup: b,
       now: NOW, deviceId: "d", force: true, deleteField: () => "__DELETE__" });
     assert.strictEqual(ok.noop, false);
     assert.strictEqual("testSettings" in db._store["users-test"].u1, false);
@@ -372,7 +374,7 @@ async function main() {
     const db = fakeDb({ "users-test": { u1: {
       testSettings: { level: 2, nested: { a: 9, extra: 1 }, stale: true },
       testWanyaoguoSettings: { grade: 3 }, changelogReadSeq: 5 } } });
-    await di.executeRestore(db, { uid: "u1", env: "test", backup: b,
+    await di.executeRestore(db, { user: ADMIN, uid: "u1", env: "test", backup: b,
       now: NOW, deviceId: "d", force: true, deleteField: () => "__DELETE__" });
     assert.deepStrictEqual(db._store["users-test"].u1.testSettings,
       { level: 1, nested: { a: 1 } }); /* extra/stale 無殘留 */
@@ -383,7 +385,7 @@ async function main() {
     const db = fakeDb({ users: { u1: { settings: { level: 10 } } },
       "users-test": { u1: { testSettings: { level: 1, stale: 2, nested: { x: 1 } },
         testWanyaoguoSettings: { grade: 7 }, changelogReadSeq: 4 } } });
-    await di.executeImport(db, { uid: "u1", srcEnv: "formal", dstEnv: "test",
+    await di.executeImport(db, { user: ADMIN, uid: "u1", srcEnv: "formal", dstEnv: "test",
       choices: { calcs: { shuaguai: { settings: "source", presets: false } }, order: "keep" },
       now: NOW, deviceId: "d", makeId, storage: fakeStorage(false), backupKey: "bk" });
     assert.deepStrictEqual(db._store["users-test"].u1.testSettings, { level: 10 });
@@ -393,13 +395,13 @@ async function main() {
   await t("目的端含無法辨識方案時匯入/還原中止不遺失", async () => {
     const db = fakeDb({ users: { u1: formalDoc },
       "users-test": { u1: { testSettings: {}, testPresets: [{ id: 1, name: "甲" }, { weird: true }] } } });
-    await assert.rejects(di.executeImport(db, { uid: "u1", srcEnv: "formal", dstEnv: "test",
+    await assert.rejects(di.executeImport(db, { user: ADMIN, uid: "u1", srcEnv: "formal", dstEnv: "test",
       choices: {}, now: NOW, deviceId: "d", makeId,
       storage: fakeStorage(false), backupKey: "bk" }),
       (e) => e.code === "dst-lossy-presets");
     assert.strictEqual(db._store["users-test"].u1.testPresets.length, 2);
     const b = goodBackup();
-    await assert.rejects(di.executeRestore(db, { uid: "u1", env: "test", backup: b,
+    await assert.rejects(di.executeRestore(db, { user: ADMIN, uid: "u1", env: "test", backup: b,
       now: NOW, deviceId: "d", force: true, deleteField: () => "__DELETE__" }),
       (e) => e.code === "dst-lossy-presets");
     assert.strictEqual(db._store["users-test"].u1.testPresets.length, 2);
@@ -417,6 +419,66 @@ async function main() {
     b3.data.order = ["shuaguai"];
     b3.beforeFingerprint = di.fingerprint(b3.data); di.setAfterFingerprint(b3, null);
     assert.strictEqual(di.validateBackup(b3, "u1", "test").ok, false);
+  });
+
+  /* --- 2026-12-22 P-BUG-004 管理員守衛（執行層、fail closed） --- */
+  await t("isAdminUser：管理員 Email 且已驗證才通過", () => {
+    assert.strictEqual(di.isAdminUser(ADMIN), true);
+    assert.strictEqual(di.isAdminUser({ uid: "u1", email: "player@example.com", emailVerified: true }), false);
+    assert.strictEqual(di.isAdminUser({ uid: "u1", email: "jerry10655156@gmail.com", emailVerified: false }), false);
+    assert.strictEqual(di.isAdminUser({ uid: "u1", email: "jerry10655156@gmail.com" }), false);
+    assert.strictEqual(di.isAdminUser(null), false);
+    assert.strictEqual(di.isAdminUser(undefined), false);
+  });
+  await t("非管理員執行匯入一律拒絕且不寫入（無身分/一般玩家/未驗證/uid 不符）", async () => {
+    const badUsers = [undefined, null,
+      { uid: "u1", email: "player@example.com", emailVerified: true },
+      { uid: "u1", email: "jerry10655156@gmail.com", emailVerified: false },
+      { uid: "u2", email: "jerry10655156@gmail.com", emailVerified: true }];
+    for (const bad of badUsers) {
+      const db = fakeDb({ users: { u1: formalDoc }, "users-test": { u1: testDoc } });
+      await assert.rejects(di.executeImport(db, { user: bad, uid: "u1",
+        srcEnv: "formal", dstEnv: "test", choices: {}, now: NOW,
+        deviceId: "d", makeId, storage: fakeStorage(false), backupKey: "bk" }),
+        (e) => e.code === "access-denied");
+      assert.deepStrictEqual(db._store["users-test"].u1, testDoc); /* 目的端未動 */
+      assert.deepStrictEqual(db._store.users.u1, formalDoc); /* 來源未動 */
+    }
+  });
+  await t("Feature Flag 三態：canUseImport 判斷矩陣（P-BUG-004）", () => {
+    const player = { uid: "u9", email: "player@example.com", emailVerified: true };
+    const playerUnverified = { uid: "u9", email: "player@example.com", emailVerified: false };
+    const listed = { uid: "u8", email: "tester@example.com", emailVerified: true };
+    const listedUnverified = { uid: "u8", email: "tester@example.com", emailVerified: false };
+    const LIST = ["tester@example.com"];
+    assert.strictEqual(di.ACCESS_MODE, "ADMIN_ONLY"); /* 目前預設未開放 */
+    /* ADMIN_ONLY（預設）：僅管理員 */
+    assert.strictEqual(di.canUseImport(ADMIN), true);
+    assert.strictEqual(di.canUseImport(player), false);
+    assert.strictEqual(di.canUseImport(null), false);
+    /* TEST_USERS：管理員 + 名單內已驗證玩家 */
+    assert.strictEqual(di.canUseImport(ADMIN, "TEST_USERS", LIST), true);
+    assert.strictEqual(di.canUseImport(listed, "TEST_USERS", LIST), true);
+    assert.strictEqual(di.canUseImport(listedUnverified, "TEST_USERS", LIST), false);
+    assert.strictEqual(di.canUseImport(player, "TEST_USERS", LIST), false);
+    /* ALL_USERS：所有已登入且已驗證玩家；未驗證仍拒絕 */
+    assert.strictEqual(di.canUseImport(player, "ALL_USERS"), true);
+    assert.strictEqual(di.canUseImport(playerUnverified, "ALL_USERS"), false);
+    assert.strictEqual(di.canUseImport(null, "ALL_USERS"), false);
+    /* 未知模式 fail closed */
+    assert.strictEqual(di.canUseImport(player, "WHATEVER"), false);
+  });
+  await t("非管理員執行還原一律拒絕且不寫入", async () => {
+    const b = goodBackup();
+    for (const bad of [undefined,
+        { uid: "u1", email: "player@example.com", emailVerified: true },
+        { uid: "u1", email: "jerry10655156@gmail.com", emailVerified: false }]) {
+      const db = fakeDb({ "users-test": { u1: testDoc } });
+      await assert.rejects(di.executeRestore(db, { user: bad, uid: "u1", env: "test",
+        backup: b, now: NOW, deviceId: "d", force: true,
+        deleteField: () => "__DELETE__" }), (e) => e.code === "access-denied");
+      assert.deepStrictEqual(db._store["users-test"].u1, testDoc);
+    }
   });
 
   console.log(JSON.stringify({ total: pass + fail, passed: pass, failed: fail }));

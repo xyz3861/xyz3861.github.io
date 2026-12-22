@@ -1,7 +1,15 @@
 /* v39.1 B-036 雙向資料匯入（正式版 <-> 測試版，同一登入帳號、玩家主動）。
    定案（2026-12-21）：主題僅同瀏覽器複製；本機自動備份 + JSON 匯出/還原；
    不跨版本同步刪除方案；不提供完全取代方案列表；雙向偵測、來源變化才再提示
-   （稍後/不再提醒）；側欄「資料匯入」一般玩家與管理員皆適用，排除管理員資料。
+   （稍後/不再提醒）；匯入資料範圍排除管理員資料。
+   開放狀態（2026-12-22，P-BUG-004）：使用者澄清「不是不能、是還沒
+   開放」，改為 Feature Flag 三態（ACCESS_MODE，單一設定點）：ADMIN_ONLY
+   （預設，僅管理員）／TEST_USERS（管理員＋指定測試玩家名單）／ALL_USERS
+   （所有已登入且 Email 已驗證的玩家）。六個位置共用 canUseImport 判斷：
+   側欄入口、開啟面板、預覽、執行匯入、執行還原、偵測橫幅；身分以
+   Firebase Auth 當下使用者為準，不認 localStorage 或呼叫端自稱身分，
+   驗證失敗一律拒絕（fail closed）；模組內部執行函式本身亦驗證，
+   非僅 UI 隱藏。日後開放只改 ACCESS_MODE 一處（TEST_USERS 另填名單）。
    安全：預設保留目的端、覆寫須明確選擇；備份失敗禁止匯入；還原前檢查
    匯入後新修改、禁止無提示覆蓋；Firestore transaction 原子核對來源/目的端；
    不沿用來源時間戳；區分空白/預設/有效 0/false；JSON 還原驗證帳號/版本/
@@ -33,6 +41,50 @@
   var MAX_BACKUP_BYTES = 900 * 1024;
   var MAX_PRESETS = 500;
   var DELETE = "__DATA_IMPORT_DELETE__";
+  var ADMIN_EMAIL = "jerry10655156@gmail.com";
+  /* 管理員判定：與站內其他管理員判斷一致（Email 相符）且 Email 已驗證；
+     只認 Firebase Auth 的使用者物件，不認 localStorage／快取自稱身分。 */
+  function isAdminUser(user) {
+    return !!user && user.email === ADMIN_EMAIL && user.emailVerified === true;
+  }
+  /* ===== Feature Flag 三態開關（P-BUG-004，單一設定點） =====
+     日後調整開放狀態只改 ACCESS_MODE；TEST_USERS 時另填 TEST_USER_EMAILS。
+     採程式內常數而非遠端設定：讀不到遠端設定之風險不存在，常數本身
+     即 fail closed 預設（ADMIN_ONLY），且變更必經發布與 CI 驗證。 */
+  var ACCESS_MODE = "ADMIN_ONLY"; /* ADMIN_ONLY | TEST_USERS | ALL_USERS */
+  var TEST_USER_EMAILS = []; /* TEST_USERS 模式的指定測試玩家 Email */
+  /* 開放狀態判斷（六個位置共用）：管理員任何模式皆可用；其餘依模式。
+     mode／allowlist 參數僅供離線測試注入，正式呼叫一律不傳、用常數。 */
+  function canUseImport(user, mode, allowlist) {
+    if (!user || !user.uid) return false;
+    if (isAdminUser(user)) return true;
+    var m = mode || ACCESS_MODE;
+    if (m === "ALL_USERS") return user.emailVerified === true;
+    if (m === "TEST_USERS") {
+      var list = allowlist || TEST_USER_EMAILS;
+      return user.emailVerified === true && !!user.email &&
+        list.indexOf(user.email) >= 0;
+    }
+    return false; /* ADMIN_ONLY 或未知模式：一律拒絕（fail closed） */
+  }
+  /* 執行層守衛（P-BUG-004）：瀏覽器環境一律以 firebase.auth().currentUser
+     為準，忽略呼叫端傳入的 user，避免自稱身分；Node 離線測試無 firebase
+     全域時才用 opts.user。不符開放狀態、或 Auth 使用者 uid 與 opts.uid
+     不一致，一律回傳 access-denied（fail closed），且在任何讀寫之前攔截。 */
+  function accessGuardError(opts) {
+    var user = opts && opts.user;
+    try {
+      if (typeof firebase !== "undefined" && firebase.auth) {
+        user = firebase.auth().currentUser || null;
+      }
+    } catch (e) { user = null; }
+    if (!canUseImport(user) || !opts || user.uid !== opts.uid) {
+      var err = new Error("資料匯入尚未開放");
+      err.code = "access-denied";
+      return err;
+    }
+    return null;
+  }
 
   function fields(env, calc) {
     var p = calc[env];
@@ -470,6 +522,8 @@
      transaction 內重讀核對來源/目的指紋與預覽一致（他裝置改動即中止）-> 原子寫入。
      storage: {getItem,setItem}（本機）；backupKey 由呼叫端給。 */
   function executeImport(db, opts) {
+    var guardErr = accessGuardError(opts || {});
+    if (guardErr) return Promise.reject(guardErr);
     var srcRef = docRef(db, opts.srcEnv, opts.uid);
     var dstRef = docRef(db, opts.dstEnv, opts.uid);
     return Promise.all([
@@ -519,6 +573,8 @@
   }
 
   function executeRestore(db, opts) {
+    var guardErr = accessGuardError(opts || {});
+    if (guardErr) return Promise.reject(guardErr);
     var v = validateBackup(opts.backup, opts.uid, opts.env);
     if (!v.ok) {
       var err = new Error("備份驗證失敗：" + v.errors.join("；"));
@@ -559,6 +615,8 @@
     buildPlan: buildPlan, makeBackup: makeBackup, validateBackup: validateBackup,
     restorePlan: restorePlan, shouldPrompt: shouldPrompt, fingerprint: fingerprint,
     executeImport: executeImport, executeRestore: executeRestore, equal: equal, utf8Bytes: utf8Bytes,
+    ADMIN_EMAIL: ADMIN_EMAIL, isAdminUser: isAdminUser,
+    ACCESS_MODE: ACCESS_MODE, TEST_USER_EMAILS: TEST_USER_EMAILS, canUseImport: canUseImport,
     fingerprintLegacy: fingerprintLegacy, fingerprintMatches: fingerprintMatches,
     integrityError: integrityError, setAfterFingerprint: setAfterFingerprint
   };
@@ -573,6 +631,11 @@
   function ls() {
     try { return window.localStorage; } catch (e) { return null; }
   }
+  /* 身分一律即時讀 Firebase Auth，不用快取或先前狀態（P-BUG-004）。 */
+  function freshUser() {
+    try { return firebase.auth().currentUser || null; } catch (e) { return null; }
+  }
+  function canUse() { return canUseImport(freshUser()); }
   function backupKey(uid, env) { return "dataImport.backup:" + env + ":" + uid; }
   function detectKey(uid) { return "dataImport.detect:" + CURRENT_ENV + ":" + uid; }
   function deviceId() {
@@ -657,6 +720,7 @@
     dirRow.appendChild(dirSel);
     body.appendChild(dirRow);
     if (!state.user) { msg("請先登入 Google 帳號，匯入限同一帳號的正式版與測試版資料。"); return; }
+    if (!canUseImport(state.user)) { msg("資料匯入尚未開放。"); return; }
     if (!state.preview) { msg("讀取中…"); return; }
     var selects = {};
     CALCS.forEach(function (calc) {
@@ -701,6 +765,9 @@
     go.type = "button";
     go.addEventListener("click", function () {
       if (state.busy) return;
+      var fresh = freshUser();
+      if (!canUseImport(fresh)) { msg("資料匯入尚未開放。"); return; }
+      state.user = fresh;
       var choices = { calcs: {}, order: selects.__order.value };
       CALCS.forEach(function (calc) {
         choices.calcs[calc.id] = {
@@ -716,7 +783,7 @@
       state.busy = true; go.disabled = true;
       var uid = state.user.uid;
       executeImport(firebase.firestore(), {
-        uid: uid, srcEnv: state.srcEnv, dstEnv: state.dstEnv,
+        uid: uid, user: state.user, srcEnv: state.srcEnv, dstEnv: state.dstEnv,
         choices: choices, deviceId: deviceId(),
         storage: ls(), backupKey: backupKey(uid, state.dstEnv)
       }).then(function (r) {
@@ -754,10 +821,13 @@
     catch (e) { return null; }
   }
   function doRestore(force, backupOverride) {
+    var fresh = freshUser();
+    if (!canUseImport(fresh)) { msg("資料匯入尚未開放。"); return; }
+    state.user = fresh;
     var backup = backupOverride || currentBackup();
     if (!backup) { msg("尚無本機備份。"); return; }
     executeRestore(firebase.firestore(), {
-      uid: state.user.uid, env: state.dstEnv, backup: backup,
+      uid: state.user.uid, user: state.user, env: state.dstEnv, backup: backup,
       deviceId: deviceId(), force: force,
       deleteField: function () { return firebase.firestore.FieldValue.delete(); }
     }).then(function (r) {
@@ -772,6 +842,7 @@
     });
   }
   function exportBackup() {
+    if (!canUse()) { msg("資料匯入尚未開放。"); return; }
     var backup = currentBackup();
     if (!backup) { msg("尚無本機備份可匯出。"); return; }
     var blob = new window.Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
@@ -782,6 +853,9 @@
     setTimeout(function () { window.URL.revokeObjectURL(a.href); }, 1000);
   }
   function importBackupFile(file) {
+    var fresh = freshUser();
+    if (!canUseImport(fresh)) { msg("資料匯入尚未開放。"); return; }
+    state.user = fresh;
     file.text().then(function (text) {
       var obj;
       try { obj = JSON.parse(text); } catch (e) { msg("JSON 格式錯誤。"); return; }
@@ -791,7 +865,7 @@
     });
   }
   function loadPreview(keepMsg) {
-    if (!state.user) { renderPreview(); return; }
+    if (!canUseImport(state.user)) { renderPreview(); return; }
     var uid = state.user.uid, db = firebase.firestore();
     Promise.all([
       docRef(db, state.srcEnv, uid).get({ source: "server" }),
@@ -811,7 +885,8 @@
     });
   }
   function openPanel() {
-    try { state.user = firebase.auth().currentUser || null; } catch (e) {}
+    state.user = freshUser();
+    if (!canUseImport(state.user)) return; /* 未開放對象不得開啟面板（入口亦不顯示） */
     buildPanel();
     panel.hidden = false;
     state.preview = null;
@@ -837,7 +912,7 @@
   /* 雙向偵測：檢查另一端 -> 目前端；24h 節流，訪客不查，
      與更新日誌彈窗互斥（彈窗開著時延後）。 */
   function detect() {
-    if (!state.user || !ls()) return;
+    if (!canUseImport(state.user) || !ls()) return; /* 偵測橫幅僅開放對象（P-BUG-004） */
     var rec = detectRecord(), now = Date.now();
     if (rec.lastCheck && now - rec.lastCheck < 24 * 3600 * 1000) return;
     if (document.querySelector("[data-esc-modal]:not([hidden])")) return;
@@ -889,9 +964,14 @@
     banner.appendChild(view); banner.appendChild(later); banner.appendChild(never);
     banner.hidden = false;
   }
-  function injectSidebar() {
+  /* 入口僅開放對象可見（P-BUG-004）：登入狀態每次輪詢同步，
+     未開放對象（含未登入）移除既有入口，符合開放狀態才注入。 */
+  function syncEntry() {
     var s = document.getElementById("sidebar");
-    if (!s || s.querySelector(".di-entry")) return;
+    if (!s) return;
+    var existing = s.querySelector(".di-entry");
+    if (!canUse()) { if (existing) existing.remove(); return; }
+    if (existing) return;
     var a = el("a", "sub di-entry", "資料匯入");
     a.href = "#data-import";
     a.addEventListener("click", function (e) { e.preventDefault(); openPanel(); });
@@ -899,7 +979,7 @@
     if (email) s.insertBefore(a, email); else s.appendChild(a);
   }
   function init() {
-    injectSidebar();
+    syncEntry();
     if (!window.firebase || !firebase.apps.length) { setTimeout(init, 400); return; }
     /* 不註冊 onAuthStateChanged（避免干擾其他模組監聽順序）：本機輪詢
        currentUser 偵測登入/切換，帳號切換即作廢預覽。 */
@@ -908,7 +988,7 @@
       var user = null;
       try { user = firebase.auth().currentUser; } catch (e) {}
       var uid = user && user.uid;
-      if (uid === lastUid) { state.user = user || null; return; }
+      if (uid === lastUid) { state.user = user || null; syncEntry(); return; }
       var prevUid = lastUid;
       lastUid = uid; state.user = user || null;
       if (prevUid && uid !== prevUid) {
@@ -916,6 +996,11 @@
         if (panel) panel.hidden = true;
         if (banner) banner.hidden = true;
       }
+      if (!canUseImport(user)) {
+        if (panel) panel.hidden = true;
+        if (banner) banner.hidden = true;
+      }
+      syncEntry();
       if (user) setTimeout(detect, 1500);
     }, 1000);
   }

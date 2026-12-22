@@ -1,5 +1,7 @@
 // v39.1 B-036 雙向匯入 Playwright：假 firebase，側欄入口->預覽->匯入->還原、
 // 偵測提示稍後/不再提醒。不連線上、無憑證。
+// 2026-12-22 P-BUG-004：匯入改限管理員，正向流程改用管理員假身分
+// （專用測試資料），另加一般玩家／訪客負向案例（無入口、呼叫被拒）。
 "use strict";
 const { test, expect } = require("@playwright/test");
 const BASE = (process.env.BASE_URL || "http://127.0.0.1:4173/" +
@@ -81,10 +83,12 @@ function fakeInit(cfg) {
   } catch (e) {}
 }
 
-async function setup(page, data, local) {
+const ADMIN_USER = { uid: "u1", email: "jerry10655156@gmail.com", emailVerified: true };
+const PLAYER_USER = { uid: "u1", email: "player@example.com", emailVerified: true };
+async function setup(page, data, local, user) {
   await page.route("**www.gstatic.com/**", (r) => r.abort());
   await page.addInitScript(fakeInit, {
-    user: { uid: "u1", email: "player@example.com" },
+    user: user === undefined ? ADMIN_USER : user,
     data, local: local || {}
   });
   await page.goto(BASE);
@@ -133,12 +137,32 @@ test("偵測提示稍後提醒後不再出現於本次", async ({ page }) => {
   await expect(page.locator(".di-banner")).toBeHidden();
 });
 
-test("訪客不偵測、面板提示登入", async ({ page }) => {
+test("訪客無入口、不偵測（P-BUG-004）", async ({ page }) => {
   await page.route("**www.gstatic.com/**", (r) => r.abort());
   await page.addInitScript(fakeInit, { user: null, data: {}, local: {} });
   await page.goto(BASE);
-  await page.locator(".di-entry").click();
-  await expect(page.locator(".di-box")).toContainText("請先登入");
+  await expect(page.locator(".di-entry")).toHaveCount(0);
+  await expect(page.locator(".di-banner")).toHaveCount(0);
+});
+
+test("一般玩家無入口無橫幅、直接呼叫執行函式被拒（P-BUG-004）", async ({ page }) => {
+  await setup(page, { "users/u1": formal, "users-test/u1": testDoc }, {}, PLAYER_USER);
+  await expect(page.locator(".di-entry")).toHaveCount(0);
+  await expect(page.locator(".di-banner")).toHaveCount(0);
+  /* 即使自稱管理員傳入 executeImport，瀏覽器層以 Auth 當下使用者為準拒絕 */
+  const code = await page.evaluate(async () => {
+    try {
+      await window.__dataImport.executeImport(firebase.firestore(), {
+        uid: "u1",
+        user: { uid: "u1", email: "jerry10655156@gmail.com", emailVerified: true },
+        srcEnv: "formal", dstEnv: "test", choices: {},
+        storage: window.localStorage, backupKey: "bk-neg", deviceId: "d" });
+      return "not-rejected";
+    } catch (e) { return e.code || String(e); }
+  });
+  expect(code).toBe("access-denied");
+  const after = await page.evaluate(() => window.__fakeDI.get("users-test/u1"));
+  expect(after.testSettings).toEqual({}); /* 未被寫入 */
 });
 
 test("日誌分組渲染順序顏色標籤空隱藏", async ({ page }) => {

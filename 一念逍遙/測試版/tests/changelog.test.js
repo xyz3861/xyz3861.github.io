@@ -523,7 +523,7 @@ const input = (v, popup) => ({ version: v, title: "標題", items: [{ category: 
       const h = fs.readFileSync(f, "utf8");
       return h.includes('id="changelog-channel"') && h.includes('rel="canonical"') &&
         !/http-equiv="refresh"|location\.replace|location\.href\s*=\s*["'][^"']*\?env=/.test(h) &&
-        h.includes("shared/changelog.js?v=20261222n");
+        h.includes("shared/changelog.js?v=20261222o");
     }) && js.includes("實體別名目錄乾淨網址") && js.includes("changelogScroll:");
   })());
   console.log("\n通過 " + pass + " / 失敗 " + fail);
