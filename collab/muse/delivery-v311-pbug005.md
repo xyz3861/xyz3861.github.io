@@ -183,3 +183,40 @@ Claude `collab/claude/v311-changelog-spec.md`（commit `206fbc8`）：併入 v3.
 - 小計：正式版 5＋測試版頁面 16＋tests 8＝29 檔；連同「有內容改動」12 檔，合計 41 檔（逐檔清單以 git diff `1240775..726794a` 為準）。
 
 > 註：29 檔分類係以程式正規化比對判定（將 `20261222x` 版號正規化後內容與基底逐字相同者歸「只改快取參數」），12 檔為正規化後仍有差異者。
+
+---
+
+# RC（2026-12-23）：Run #129 根因修法——新分支 verify/v3.1.1-rc，parent 直達 1240775
+
+狀態：**已推送完成並驗證**。Run #129（`verify/v3.1.1-final`／`d50a5fa`）18/20，唯一實質失敗為 ui round1 chromium 的 `changelog.spec.js:549`（頻道頁 `.cl-card-ver` 抓到空陣列）。Claude 根因定案（`collab/claude/run129-rootcause.md`，`a4fb4b3`）：測試本身的時序問題、非產品 bug——`allTextContents()` 不等待，卡片要等資料檔載完才畫，慢一點就讀到 `[]`；main（1240775）同法重現、一樣失敗，非本批造成。
+
+## 修法（只改這一處，未動任何產品程式）
+
+測試版 `tests/changelog.spec.js` 第 548–549 行：
+
+```js
+// 改前
+const vers = await channel(page).locator(".cl-card-ver").allTextContents();
+expect(vers).toEqual(["v5", "v4", "v3", "v2", "v1"]);
+// 改後（期望值與順序完全相同，改用會等待的斷言，不是放寬）
+await expect(channel(page).locator(".cl-card-ver")).toHaveText(["v5", "v4", "v3", "v2", "v1"]); /* 主版本最新置頂 */
+```
+
+## 推送
+
+- 新分支 **`verify/v3.1.1-rc`**（自 main `1240775409d7d6f2de1eb637087f8061b8e6cec4` 建立），不刪任何舊分支。
+- 遠端新 commit：**`2eb397295ce98b45dfedcf4bb5d07afe444a5b69`**（單一 commit）。
+- **Parent 確認**：`list_commits` 歷史序為 `2eb3972` → **`1240775`** → `147bca1`，parent 即為 `1240775`，main 可快轉。✓
+- 檔案集：相對 1240775 共 **42 檔**＝最終版 41 檔＋本 RC 的 `tests/changelog.spec.js` 修法（本機 commit `f008748`，基底鏈 `1240775 → f1feda5 → d872a48 → 726794a → f008748`）。
+- **驗證**：42 檔逐一讀回 blob SHA，與本機 `f008748` **42/42 完全一致**。
+
+## 本機測試結果
+
+- `changelog.spec.js`（Chromium）：**23 passed**。
+- `npm test` 全鏈：exit 0（17 套件全過，無連動失敗）。
+- `npm run lint`：exit 0。
+
+## 後續
+
+- CI 未觸發（由主對話於推送後對 `verify/v3.1.1-rc` 觸發 rounds=3，驗收標準 20 Job 全綠）。
+- 未併 main、未部署、未改 Workflow／Rules、未動玩家資料、未刪任何分支。
