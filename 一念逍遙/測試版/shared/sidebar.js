@@ -208,8 +208,12 @@ if(typeof document!=="undefined"){
 function upd(){var t=st?st.textContent:"";el.textContent=t&&t!=="未登入"?t:"";}
 upd();if(st&&window.MutationObserver)new MutationObserver(upd).observe(st,{childList:true,characterData:true,subtree:true});})();
 (function(){
+  /* AUTH-001：管理員 UI 只能在 Firebase Auth 回呼確認身分後揭示。
+     authResolved 區分「尚未解析」（一律隱藏）與「已解析為登出」（同樣隱藏），
+     本機快取 shuaguai.authEmail.v1 只供預填 Email 文字，不得用於判斷管理員。 */
+  var authResolved=false;
   function apply(user){
-    var cached='';try{cached=__store.getItem('shuaguai.authEmail.v1')||'';}catch(e){} var isOwner=!!((user&&user.email==='jerry10655156@gmail.com')||(!user&&cached==='jerry10655156@gmail.com'));
+    var isOwner=!!(authResolved&&user&&user.email==='jerry10655156@gmail.com');
     document.querySelectorAll('.admin-only').forEach(function(el){el.hidden=!isOwner;});
     var gate=document.getElementById('admin-gate');
     if(gate)gate.hidden=isOwner;
@@ -218,7 +222,7 @@ upd();if(st&&window.MutationObserver)new MutationObserver(upd).observe(st,{child
   }
   function init(){
     if(!window.firebase||!firebase.apps.length){setTimeout(init,400);return;}
-    firebase.auth().onAuthStateChanged(apply);
+    firebase.auth().onAuthStateChanged(function(user){authResolved=true;apply(user);});
   }
   apply(null);init();
 })();

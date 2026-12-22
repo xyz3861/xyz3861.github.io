@@ -154,9 +154,54 @@ test('返回正式版固定四計算機後管理員區前、訪客可見、另�
   await expect(page.locator('#sidebar a.admin-only:not([hidden])')).toHaveCount(0);
 });
 
+function fakeFirebaseInit(ownerEmail) {
+  if (window.__fakeAuth) return;
+  var user = { uid: 'u-owner', email: ownerEmail };
+  function coll() {
+    return { doc: function () { return docRef(); },
+      where: function () { return this; }, orderBy: function () { return this; },
+      limit: function () { return this; },
+      get: function () { return Promise.resolve({ docs: [], empty: true, size: 0, forEach: function () {} }); },
+      onSnapshot: function (cb) {
+        setTimeout(function () { cb({ docs: [], empty: true, size: 0, forEach: function () {} }); }, 0);
+        return function () {};
+      } };
+  }
+  function docRef() {
+    return { get: function () { return Promise.resolve({ exists: false, data: function () { return undefined; } }); },
+      set: function () { return Promise.resolve(); },
+      update: function () { return Promise.resolve(); },
+      delete: function () { return Promise.resolve(); },
+      onSnapshot: function (cb) {
+        setTimeout(function () { cb({ exists: false, data: function () { return undefined; } }); }, 0);
+        return function () {};
+      },
+      collection: function () { return coll(); } };
+  }
+  function firestoreFn() { return { collection: coll,
+    runTransaction: function (fn) { return Promise.resolve().then(function () { return fn({ get: function () { return Promise.resolve({ exists: false, data: function () { return undefined; } }); }, set: function () {}, update: function () {} }); }); } }; }
+  firestoreFn.FieldValue = { serverTimestamp: function () { return Date.now(); },
+    delete: function () { return { __delete: true }; } };
+  var auth = { get currentUser() { return user; },
+    onAuthStateChanged: function (cb) {
+      setTimeout(function () { cb(user); }, 0);
+      return function () {};
+    },
+    signOut: function () { return Promise.resolve(); },
+    signInWithPopup: function () { return Promise.reject(new Error('mock')); },
+    signInWithRedirect: function () { return Promise.resolve(); },
+    getRedirectResult: function () { return Promise.resolve(null); } };
+  function authFn() { return auth; }
+  authFn.GoogleAuthProvider = function () {};
+  window.firebase = { apps: [{}], initializeApp: function () {},
+    auth: authFn, firestore: firestoreFn };
+  window.__fakeAuth = true;
+}
+
 test('管理員頁：非管理員無工具列；管理員可拖曳且 calc 鍵逐字不變', async ({ page }) => {
-  // 假管理員以本機快取信箱模擬；擋 gstatic 避免真 Auth 回呼（user=null）
-  // 清除快取造成 Firefox 競態（Chromium 回呼較慢曾僥倖通過）。不連線上 Firebase。
+  // AUTH-001 後：管理員身分只認 Firebase Auth 回呼確認，不再以本機快取信箱模擬。
+  // 第一階段擋 gstatic（Auth 未解析）→ 無工具列；第二階段注入假 Firebase（管理員）。
+  // 不連線上 Firebase。
   await page.route('**://www.gstatic.com/**', route => route.abort());
   await page.setViewportSize({ width: 480, height: 1000 });
   await page.goto(BASE + encodeURIComponent('管理員') + '/');
@@ -164,8 +209,8 @@ test('管理員頁：非管理員無工具列；管理員可拖曳且 calc 鍵�
   await expect(page.locator('.list a.tool')).toHaveCount(3);
   await expect(page.locator('.list')).not.toContainText('返回正式版');
 
+  await page.addInitScript(fakeFirebaseInit, OWNER);
   await seed(page, [
-    ['test:guest:shuaguai.authEmail.v1', OWNER],
     ['test:guest:shuaguai.menuOrder.v1',
       JSON.stringify({ order: ['chongwu', 'shuaguai', 'xinghen', 'wanyaoguo'], updatedAt: 100 })]
   ]);
@@ -180,8 +225,9 @@ test('管理員頁：非管理員無工具列；管理員可拖曳且 calc 鍵�
   expect((await cardIds(page))[2]).toBe('announcement');
   await page.click('#menu-order-done');
   expect(await sidebarIds(page, 'admin')).toEqual(await cardIds(page));
+  // 假管理員 uid 為 u-owner，管理員排序存入該 uid 的命名空間（不再是 guest）
   expect(await page.evaluate(() =>
-    JSON.parse(localStorage.getItem('test:guest:shuaguai.menuOrder.testAdmin.v1')).order))
+    JSON.parse(localStorage.getItem('test:u-owner:shuaguai.menuOrder.testAdmin.v1')).order))
     .toEqual(await cardIds(page));
   expect(await page.evaluate(() =>
     localStorage.getItem('test:guest:shuaguai.menuOrder.v1'))).toBe(calcBefore);

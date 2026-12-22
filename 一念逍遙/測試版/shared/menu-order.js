@@ -236,10 +236,7 @@
       pendingAuthUid == null;
   }
   function isAdmin() {
-    try {
-      var cached = window.__store && __store.getItem("shuaguai.authEmail.v1");
-      if (cached === OWNER_EMAIL) return true;
-    } catch (e) {}
+    /* AUTH-001：不得以本機快取信箱判斷管理員，只認 Firebase Auth 目前使用者。 */
     try {
       var u = window.firebase && firebase.apps && firebase.apps.length &&
         firebase.auth && firebase.auth().currentUser;
