@@ -79,25 +79,58 @@ check_ports() {
     console.log(`port 隔離檢查通過：${seen.size} 個 port 全數唯一`);
   '
 }
+# CROSS_SHARDS：這台機器跑哪一片或哪兩片（例 "1/4 2/4"），每片各用一個獨立 Emulator。
+# CROSS_DIALOGUE=1：另跑 dialogue-site，並確認所有分片加總等於全部、每片非空。
+# 兩者都不設定＝"1/2 2/2"＋dialogue-site，與原本單機執行相同。
+check_parts() { # $1=browser $2=總片數
+  local n sum=0 total k
+  count_tests() { "$PW" test --config emulator/playwright.config.js --project="$1" "${@:2}" --list | sed -n 's/^Total: \([1-9][0-9]*\) tests\{0,1\} .*/\1/p'; }
+  total="$(count_tests "$1" emulator/cross-browser.spec.js)"
+  for k in $(seq 1 "$2"); do
+    n="$(count_tests "$1" --shard="$k/$2" emulator/cross-browser.spec.js)"
+    if [ -z "$n" ]; then echo "錯誤：cross 分片 $k/$2 是空的" >&2; return 1; fi
+    sum=$((sum + n))
+  done
+  echo "分機檢查 $1: cross total=$total ${2} 片加總=$sum"
+  if [ -z "$total" ] || [ "$sum" -ne "$total" ]; then echo "錯誤：分機覆蓋不完整" >&2; return 1; fi
+}
 if [ "${1:-}" = "cross" ]; then
   BROWSER="${2:-chromium}"
+  CROSS_SHARDS="${CROSS_SHARDS:-1/2 2/2}"; DIALOGUE="${CROSS_DIALOGUE:-1}"
+  if ! [[ "$CROSS_SHARDS" =~ ^[1-9]/([1-9])(\ [1-9]/([1-9]))?$ && ( "$DIALOGUE" == 0 || "$DIALOGUE" == 1 ) ]] ||
+     [ "${BASH_REMATCH[3]:-${BASH_REMATCH[1]}}" != "${BASH_REMATCH[1]}" ]; then
+    echo "錯誤：CROSS_SHARDS／CROSS_DIALOGUE 格式不正確：$CROSS_SHARDS／$DIALOGUE" >&2; exit 1
+  fi
+  read -r SHARD_A SHARD_B <<< "$CROSS_SHARDS"; SHARDS="${SHARD_A#*/}"
   gen_config emulator/firebase.json 19101 18081 14401 14501 19201 emulator/firebase-shard1.json
   gen_config emulator/firebase.json 19102 18082 14402 14502 19202 emulator/firebase-shard2.json
   gen_config emulator/firebase-dialogue.json 19103 18083 14403 14503 19203 emulator/firebase-dialogue-shard.json
   check_ports || exit 1
-  check_shards "$BROWSER" || exit 1
+  if [ "$DIALOGUE" -eq 1 ]; then
+    check_shards "$BROWSER" || exit 1
+    if [ "$SHARDS" -ne 2 ]; then check_parts "$BROWSER" "$SHARDS" || exit 1; fi
+  fi
+  echo "本機 cross 分片：$CROSS_SHARDS；dialogue-site=$DIALOGUE"
   EMU_PROJECT=demo-yinian-s1 EMU_AUTH_PORT=19101 EMU_FS_PORT=18081 PW_SHARD_SUFFIX=-s1 \
     "$FB" emulators:exec --config emulator/firebase-shard1.json --project demo-yinian-s1 --only firestore,auth \
-    "$PW test --config emulator/playwright.config.js --project=$BROWSER --shard=1/2 emulator/cross-browser.spec.js" > /tmp/yinian-cross-s1.log 2>&1 &
+    "$PW test --config emulator/playwright.config.js --project=$BROWSER --shard=$SHARD_A emulator/cross-browser.spec.js" > /tmp/yinian-cross-s1.log 2>&1 &
   P1=$!
-  EMU_PROJECT=demo-yinian-s2 EMU_AUTH_PORT=19102 EMU_FS_PORT=18082 PW_SHARD_SUFFIX=-s2 \
-    "$FB" emulators:exec --config emulator/firebase-shard2.json --project demo-yinian-s2 --only firestore,auth \
-    "$PW test --config emulator/playwright.config.js --project=$BROWSER --shard=2/2 emulator/cross-browser.spec.js" > /tmp/yinian-cross-s2.log 2>&1 &
-  P2=$!
-  EMU_PROJECT=demo-yinian-d1 EMU_AUTH_PORT=19103 EMU_FS_PORT=18083 PW_SHARD_SUFFIX=-d1 \
-    "$FB" emulators:exec --config emulator/firebase-dialogue-shard.json --project demo-yinian-d1 --only firestore,auth \
-    "$PW test --config emulator/playwright.config.js --project=$BROWSER emulator/dialogue-site.spec.js" > /tmp/yinian-dialogue.log 2>&1 &
-  P3=$!
+  P2=""
+  : > /tmp/yinian-cross-s2.log
+  if [ -n "$SHARD_B" ]; then
+    EMU_PROJECT=demo-yinian-s2 EMU_AUTH_PORT=19102 EMU_FS_PORT=18082 PW_SHARD_SUFFIX=-s2 \
+      "$FB" emulators:exec --config emulator/firebase-shard2.json --project demo-yinian-s2 --only firestore,auth \
+      "$PW test --config emulator/playwright.config.js --project=$BROWSER --shard=$SHARD_B emulator/cross-browser.spec.js" > /tmp/yinian-cross-s2.log 2>&1 &
+    P2=$!
+  fi
+  P3=""
+  : > /tmp/yinian-dialogue.log
+  if [ "$DIALOGUE" -eq 1 ]; then
+    EMU_PROJECT=demo-yinian-d1 EMU_AUTH_PORT=19103 EMU_FS_PORT=18083 PW_SHARD_SUFFIX=-d1 \
+      "$FB" emulators:exec --config emulator/firebase-dialogue-shard.json --project demo-yinian-d1 --only firestore,auth \
+      "$PW test --config emulator/playwright.config.js --project=$BROWSER emulator/dialogue-site.spec.js" > /tmp/yinian-dialogue.log 2>&1 &
+    P3=$!
+  fi
   STATUS=0
   for pid in $P1 $P2 $P3; do wait $pid || STATUS=1; done
   cat /tmp/yinian-cross-s1.log /tmp/yinian-cross-s2.log /tmp/yinian-dialogue.log

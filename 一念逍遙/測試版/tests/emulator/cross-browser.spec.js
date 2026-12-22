@@ -234,6 +234,29 @@ async function expectSyncState(page, state) {
 test.beforeEach(async () => { await clearEmulators(); });
 
 for (const calc of CALCS) {
+test(`${calc.name} 關閉頁面後重新登入：同裝置與新裝置資料皆保留`, async ({ browser }) => {
+  const user = await makeUser('alice@example.test');
+  const a = await newDevice(browser);
+  const b = await newDevice(browser);
+  await openCalc(a.page, calc); await signIn(a.page, user);
+  await setProbe(a.page, calc, calc.probe.v1);
+  await createPreset(a.page, '關閉保留方案');
+  await expectThreeWay(a.page, user.uid, calc, [{ name: '關閉保留方案', probe: calc.probe.v1 }]);
+  // 關閉頁面 → 同 context 重開 → 登出再登入
+  await a.page.close();
+  a.page = await a.context.newPage();
+  await openCalc(a.page, calc);
+  await a.page.evaluate(async () => { await firebase.auth().signOut(); });
+  await signIn(a.page, user);
+  await expectThreeWay(a.page, user.uid, calc, [{ name: '關閉保留方案', probe: calc.probe.v1 }]);
+  // 全新裝置（無本機資料）登入，雲端資料保留
+  await openCalc(b.page, calc); await signIn(b.page, user);
+  await expectThreeWay(b.page, user.uid, calc, [{ name: '關閉保留方案', probe: calc.probe.v1 }]);
+  await a.context.close(); await b.context.close();
+});
+}
+
+for (const calc of CALCS) {
   test(`${calc.name} 雙裝置：新增/數值修改/載入/改名/離線刪除不復活，三處內容一致`, async ({ browser }) => {
     const user = await makeUser('alice@example.test');
     const a = await newDevice(browser);
@@ -520,29 +543,6 @@ test(`${calc.name} 離線編輯後重新整理：本機資料保留，重連後�
   const expected = [{ name: '整理前方案', probe: calc.probe.v1 }, { name: '離線整理方案', probe: calc.probe.v2 }];
   await expectThreeWay(a.page, user.uid, calc, expected);
   await expectThreeWay(b.page, user.uid, calc, expected);
-  await a.context.close(); await b.context.close();
-});
-}
-
-for (const calc of CALCS) {
-test(`${calc.name} 關閉頁面後重新登入：同裝置與新裝置資料皆保留`, async ({ browser }) => {
-  const user = await makeUser('alice@example.test');
-  const a = await newDevice(browser);
-  const b = await newDevice(browser);
-  await openCalc(a.page, calc); await signIn(a.page, user);
-  await setProbe(a.page, calc, calc.probe.v1);
-  await createPreset(a.page, '關閉保留方案');
-  await expectThreeWay(a.page, user.uid, calc, [{ name: '關閉保留方案', probe: calc.probe.v1 }]);
-  // 關閉頁面 → 同 context 重開 → 登出再登入
-  await a.page.close();
-  a.page = await a.context.newPage();
-  await openCalc(a.page, calc);
-  await a.page.evaluate(async () => { await firebase.auth().signOut(); });
-  await signIn(a.page, user);
-  await expectThreeWay(a.page, user.uid, calc, [{ name: '關閉保留方案', probe: calc.probe.v1 }]);
-  // 全新裝置（無本機資料）登入，雲端資料保留
-  await openCalc(b.page, calc); await signIn(b.page, user);
-  await expectThreeWay(b.page, user.uid, calc, [{ name: '關閉保留方案', probe: calc.probe.v1 }]);
   await a.context.close(); await b.context.close();
 });
 }
