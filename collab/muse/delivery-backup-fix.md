@@ -7,26 +7,31 @@
 - 分支：`verify/p-bug-004-backup`
 - 基底：main `865694f`
 - 第一輪 commit：`989b67d6f640c3e91f47609e6c985662c9a84c34`（Claude 複審暫不通過，見下「第二輪修正」）
-- 第二輪 commit（現行）：`71127ab3d33caee6495b90d2673045cef5bf3c3c`
+- 第二輪 commit：`71127ab3d33caee6495b90d2673045cef5bf3c3c`（Claude 複審暫不通過，見下「第三輪修正」）
+- 第三輪 commit（現行）：`3eb7ec3983d6c83069794b3c278e7b58fca04ae5`
 - Diff：相對基底共 30 檔，全部位於 `一念逍遙/測試版/` 目錄。
-  - 實質改動 2 檔：`shared/data-import.js`、`tests/data-import.test.js`
-  - 其餘 28 檔僅快取版本字串（第一輪 `20261222o → 20261222p`、第二輪 `20261222p → 20261222q`，含 tests 內版本斷言檔）
+  - 實質改動 3 檔：`shared/data-import.js`、`tests/data-import.test.js`、`tests/data-import.spec.js`（第三輪起）
+  - 其餘 27 檔僅快取版本字串（第一輪 `20261222o → 20261222p`、第二輪 `20261222p → 20261222q`、第三輪 `20261222q → 20261222r`，含 tests 內版本斷言檔）
 - 正式版零變更；Rules 未動；`.github/workflows` 未動（本批不需改 workflow）。
 
 ## CI 結果
 
 - 第一輪 commit `989b67d6`：Run #116（workflow_dispatch 手動觸發，rounds=3）20/20 Job 全綠。連結：https://github.com/xyz3861/xyz3861.github.io/actions/runs/50981668745
-- 第二輪 commit `71127ab3`：CI 由 parent 觸發中，本文件不預填結果；以 Actions 上同一 commit 的 rounds=3 結果為準。
+- 第二輪 commit `71127ab3`：Run #117（rounds=3）**失敗**——`test (cross, round 3, firefox)` 的 `dialogue-site.spec.js:143` 逾時：按下「儲存處理狀態」後輪詢 `feedback-test/{id}/admin/private` 30 秒一直 404。同 commit 重跑 Run #118（rounds=3）20/20 全綠，但不抵銷 #117。
+  - **定案（2026-12-22，trace 查證，詳見 collab/claude/run117-triage.md）**：trace 顯示按下儲存後 30 秒內零 Firestore 寫入、零錯誤提示，備註文字仍留在輸入框，同頁「送出訊息」寫入正常——證實是回報管理頁**既有 bug**：列表每次快照更新整列重建，重建落在 mousedown 與 mouseup 之間時 click 被吃掉（處理函式根本沒執行）。與本批備份修改無關（回報頁除快取版本號外無差異）。**列 P2 另案修，不併入備份修復**；#117 結案為「已知 bug 造成」，非偶發。Run #110（同測試、firefox）很可能同因，一併記錄於 triage 文件。
+  - 連結：#117 https://github.com/xyz3861/xyz3861.github.io/actions/runs/50985550642 ；#118 https://github.com/xyz3861/xyz3861.github.io/actions/runs/50987437386
+- 第三輪 commit：CI 由主對話觸發，本文件不預填結果；以 Actions 上同一 commit 的 rounds=3 結果為準。
 
 ## 本機驗證
 
-- `tests/data-import.test.js`：第一輪 52 項 → 第二輪 **57 項全過**（新增 5 項，名稱見下方對應表）。
-- ESLint 0 error；`npm test` 全鏈 exit 0（第二輪實跑）。
-- Playwright Chromium 全 UI 套件第二輪實跑全過：`data-import.spec.js` 7/7（含側欄入口→預覽→匯入→還原全流程），其餘五支 spec 71 passed／1 skipped（既有跳過）。
+- `tests/data-import.test.js`：第一輪 52 項 → 第二輪 57 項 → 第三輪 **60 項全過**（第三輪新增 3 項，名稱見「第三輪修正」）。
+- ESLint 0 error；`npm test` 全鏈 exit 0（第三輪實跑）。
+- Playwright Chromium：`data-import.spec.js` 第三輪 9/9（原 7 支＋新增 2 支 UI 測試，見「第三輪修正」）；全 UI 套件（六支 spec）第三輪實跑 143 passed、0 failed。
 - Claude 的驗收腳本對照跑（判定未放寬，僅調整介面接法，見下節）：
   - `backup-repro.js`：4/4 PASS
   - `backup-accept.js`：6/6 PASS
   - `backup-probe.js`（第二輪複審新增）：3/3 PASS（第一輪程式 3/3 FAIL，已入庫為回歸測試）
+  - `backup-probe2.js`（第三輪複審新增）：A1 清單在滾動槽損毀時仍列原始備份；A2／A3 滾動槽損毀時匯入以 slot-unreadable 中止且無新增 Firestore 寫入；B 僅封存槽損毀時匯入成功、清單正常；C 轉入配額不足時 stored=pending；D 封存於配額不足時同步丟出（UI 已接住顯示，見第三輪修正第 3 點）
 
 ### 驗收腳本介面調整說明
 
@@ -45,6 +50,17 @@
 4. **文件不符：pending 還原按鈕**：已改程式與文件一致——未結清 pending 在清單中僅提供「匯出」與「封存」按鈕，不提供「還原」（結果未明，還原可能蓋掉已完成的匯入）；匯出的 JSON 可經「還原 JSON 備份」明確處理。原始／滾動／封存備份皆有還原按鈕。
 5. **文件不符：封存備份看不到**：`listBackups` 回傳新增 `archive` 欄位，備份清單列出封存備份（標示「封存備份 N」），可匯出、可還原。已入庫為「封存備份列入 listBackups 清單、內容不變且驗證通過」。
 6. **交付文件測試名稱對不上**：下方對應表已全數改列 `tests/data-import.test.js` 的實際測試名稱（逐字）；先前缺的 900KB「匯入中止、零寫入」測試已補上（見第 2 點）。
+
+## 第三輪修正（回應 review-71127ab.md）
+
+1. **P2 清單逐槽讀取**：`listBackups` 改逐槽容錯——單一槽損毀只回該槽錯誤（新增 `errors` 欄位：original／rolling／pending／archive／migration），其他完好槽照常回傳；遷移讀槽失敗也不再拖垮清單。`backupEntries` 逐槽組裝：損毀槽顯示錯誤項（無按鈕），完好槽照常可匯出／可還原。寫入路徑維持嚴格讀取、讀不懂即中止不覆蓋，未放寬。
+2. **P2 匯入寫入前檢查**：`executeImportLocked` 在結清 pending 後、讀取兩端與 transaction 之前，先嚴格讀取原始槽與滾動槽；任一讀不懂即以 slot-unreadable 中止（Firestore 零寫入、pending 不寫）。修掉「滾動槽損毀時先寫入 Firestore、之後才在轉入時失敗」的退步。還原路徑依複審意見維持現行：快照寫入滾動槽失敗即中止，錯誤訊息含槽位 key 與匯出提示。
+3. **P2 pending 文案**：匯入成功但 `backupStored === "pending"` 時，訊息改為「匯入完成。目的端備份暫存於未完成區，請先匯出 JSON 保存，下次匯入會自動結清。」，不再謊稱「可還原」；stored 為 original／rolling 時維持原文案。
+4. **P3 封存失敗提示**：封存按鈕事件以 try/catch 接住 `archivePending` 的同步例外，顯示「封存失敗，未完成備份未更動：…」；`archivePending` 本身在清 pending 前寫入驗證，失敗時 pending 保持不動（模組行為不變）。
+5. **補測試**：
+   - 模組（`tests/data-import.test.js`，57 → 60）：「滾動槽損毀：清單仍列原始備份、匯入零寫入中止」「封存槽損毀：清單仍列原始備份、匯入照常完成」「原始槽損毀：清單逐槽顯示錯誤、其他槽照常列出」。
+   - UI（`tests/data-import.spec.js`，7 → 9）：「匯入轉入失敗：訊息說明備份在未完成區、不謊稱可還原（第三輪）」（斷言訊息含「未完成區」「匯出」、不含「可還原」，且清單有未完成備份、無還原按鈕）；「封存失敗：顯示錯誤訊息、未完成備份保持不動（第三輪）」（斷言訊息含「封存失敗」、pending 原字串不變、清單仍列未完成備份）。
+   - 轉入（promote）失敗提示由模組層既有測試覆蓋（第二輪「ack lost 後儲存已滿」斷言 backup-failed 與 pending 保留）；probe2 情境 C 亦驗 stored=pending。
 
 ## 定案六點逐項對應測試（實際名稱，tests/data-import.test.js）
 
@@ -88,4 +104,4 @@
 
 ## 請 Claude 複審
 
-請複審 `verify/p-bug-004-backup` 第二輪 commit `71127ab3` 相對 `989b67d6` 的增量（或相對 `865694f` 的全量），重點看失敗路徑（中途斷線、transaction 結果不明、雙分頁同時匯入）與本文件「第二輪修正」六點。複審通過後，合併 main 仍待使用者本人決定，本交付不構成合併授權。
+請複審 `verify/p-bug-004-backup` 第三輪 commit `3eb7ec3983d6c83069794b3c278e7b58fca04ae5` 相對 `71127ab3` 的增量，重點看本文件「第三輪修正」五點（逐槽清單、匯入寫入前檢查、pending 文案、封存失敗提示、補測試）與 probe2 六個情境的輸出。複審通過後，合併 main 仍待使用者本人決定，本交付不構成合併授權。
