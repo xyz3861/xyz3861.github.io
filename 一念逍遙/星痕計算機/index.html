@@ -570,7 +570,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 })();
 </script>
 
-<script src="../shared/version.js?v=20261222b"></script><script src="../shared/sidebar.js?v=20261222a"></script>
+<script src="../shared/version.js?v=20261222c"></script><script src="../shared/sidebar.js?v=20261222a"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -817,7 +817,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   var presets = lsGet("xinghen.presets.v1", []);
   var deleted = lsGet("xinghen.deletedPresets.v1", []);
   var pendingConfirm = null;
-  document.addEventListener('test-auth-changed',function(e){if(!e.detail||e.detail.session!==window.__authSessionVersion)return;presets=lsGet("xinghen.presets.v1",[]);deleted=lsGet("xinghen.deletedPresets.v1",[]);activePresetId=lsGet("xinghen.activePresetId.v1",null);baseline=lsGet("xinghen.baselineState.v1",null);pendingConfirm=null;renameEdit=null;lastPresetSig=null;presetRenderDeferred=false;renderPresets();});
+  document.addEventListener('test-auth-changed',function(e){if(!e.detail||e.detail.session!==window.__authSessionVersion)return;presets=lsGet("xinghen.presets.v1",[]);deleted=lsGet("xinghen.deletedPresets.v1",[]);activePresetId=lsGet("xinghen.activePresetId.v1",null);baseline=lsGet("xinghen.baselineState.v1",null)||getState();pendingConfirm=null;renameEdit=null;lastPresetSig=null;presetRenderDeferred=false;renderPresets();});
   var activePresetId = lsGet("xinghen.activePresetId.v1", null);
   var baseline = lsGet("xinghen.baselineState.v1", null);
   if (!baseline) { baseline = getState(); lsSet("xinghen.baselineState.v1", baseline); }

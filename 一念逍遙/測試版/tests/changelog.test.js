@@ -418,10 +418,10 @@ const input = (v, popup) => ({ version: v, title: "標題", items: [{ category: 
     api.mainVersionOf({ env: "test", version: "v7" }) === "v1" &&
     api.mainVersionOf({ env: "formal", version: "初版" }) === "v1" &&
     groups[0].entries.some((e) => e.version === "v39.1"));
-  t("五主版本玩家文案與公開筆數3/3/10/14/8", (() => {
+  t("五主版本玩家文案與公開筆數3/3/12/14/8", (() => {
     const all = api.groupMainVersions(mergedHist);
     const want = { v5: ["寵物養成與跨版本匯入", 3], v4: ["問題回報可以接著聊", 3],
-      v3: ["追蹤我的回報", 10], v2: ["常用工具排前面", 14], v1: ["從刷怪到四大計算機", 8] };
+      v3: ["追蹤我的回報", 12], v2: ["常用工具排前面", 14], v1: ["從刷怪到四大計算機", 8] };
     return all.every((g) => want[g.id] && g.name === want[g.id][0] &&
       g.entries.length === want[g.id][1] && g.summary.length > 0);
   })());
@@ -456,7 +456,7 @@ const input = (v, popup) => ({ version: v, title: "標題", items: [{ category: 
     const formal = m.filter((e) => e.env === "formal");
     return test.length === 1 && test[0].seq === 5 && formal.length === 1 && formal[0].title === "正式";
   })());
-  t("47筆定案新編號映射與錨點", histData.length === 47 &&
+  t("49筆定案新編號映射與錨點", histData.length === 49 &&
     histData.every((e) => e.newVersion === api.mappedVersion(e.env, e.version)) &&
     api.mappedVersion("formal", "v38") === "v3.0.0" &&
     api.mappedVersion("test", "v39.1") === "v5.1.0" &&
@@ -471,7 +471,7 @@ const input = (v, popup) => ({ version: v, title: "標題", items: [{ category: 
     return fv2.badge === "正式版 v2.0.0–v2.1.1" && fv2.entries.length === 3 &&
       fv2.entries.every((e) => e.env === "formal") &&
       tv2.badge === "測試版 v2.1.0–v2.7.1" && tv2.entries.length === 11 &&
-      tv3.badge.startsWith("測試版 ") && fv3.badge === "正式版 v3.0.0";
+      tv3.badge.startsWith("測試版 ") && fv3.badge === "正式版 v3.0.0–v3.1.1";
   })());
   t("正式v16功能分類v2.1.0測試v11工程不升minor", api.mappedVersion("formal", "v16") === "v2.1.0" &&
     api.mappedVersion("formal", "v19") === "v2.1.1" &&
@@ -487,12 +487,12 @@ const input = (v, popup) => ({ version: v, title: "標題", items: [{ category: 
     api.searchHistory(mergedHist, "v39.1", "test").length === 0 &&
     api.searchHistory(mergedHist, "v5.1.0", "test").length === 1 &&
     api.searchHistory(mergedHist, "v5.1.0", "formal").length === 0);
-  t("47筆玩家視角38公開9隱藏無管理員工程詞", (() => {
+  t("49筆玩家視角40公開9隱藏無管理員工程詞", (() => {
     const vis = histData.filter((e) => !e.publicHidden);
     const banned = ["管理員", "原 v", "Rules", "Emulator", "私人備註", "commit", "menuOrder", "users-test", "feedback-test", "shared/", "tests/"];
-    return histData.length === 47 && vis.length === 38 &&
+    return histData.length === 49 && vis.length === 40 &&
       histData.filter((e) => e.publicHidden).length === 9 &&
-      api.searchHistory(mergedHist, "").length === 38 &&
+      api.searchHistory(mergedHist, "").length === 40 &&
       vis.every((e) => banned.every((b) => !(e.title + e.items.map((i) => i.text).join(" ")).includes(b))) &&
       !js.includes("（原 ");
   })());
@@ -523,7 +523,7 @@ const input = (v, popup) => ({ version: v, title: "標題", items: [{ category: 
       const h = fs.readFileSync(f, "utf8");
       return h.includes('id="changelog-channel"') && h.includes('rel="canonical"') &&
         !/http-equiv="refresh"|location\.replace|location\.href\s*=\s*["'][^"']*\?env=/.test(h) &&
-        h.includes("shared/changelog.js?v=20261222s");
+        h.includes("shared/changelog.js?v=20261222u");
     }) && js.includes("實體別名目錄乾淨網址") && js.includes("changelogScroll:");
   })());
   console.log("\n通過 " + pass + " / 失敗 " + fail);

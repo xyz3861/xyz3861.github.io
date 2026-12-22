@@ -545,8 +545,7 @@ test("永久入口：訪客版本標籤下更新日誌進頻道頁，主版本�
   await page.click("#sidebar .test-badge"); /* 標籤可點進頻道頁 */
   await expect(channel(page)).toBeVisible();
   await expect(popup(page)).toHaveCount(0); /* 非彈窗 */
-  const vers = await channel(page).locator(".cl-card-ver").allTextContents();
-  expect(vers).toEqual(["v5", "v4", "v3", "v2", "v1"]); /* 主版本最新置頂 */
+  await expect(channel(page).locator(".cl-card-ver")).toHaveText(["v5", "v4", "v3", "v2", "v1"]); /* 主版本最新置頂 */
   await channel(page).locator(".cl-card").first().click(); /* 點卡進獨立 URL 主版本頁（非 modal） */
   await expect(page).toHaveURL(/\/v5\/$/); expect(page.url()).not.toContain("?");
   await expect(popup(page)).toHaveCount(0);
