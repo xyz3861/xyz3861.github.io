@@ -20,7 +20,7 @@
 - 第二輪 commit `71127ab3`：Run #117（rounds=3）**失敗**——`test (cross, round 3, firefox)` 的 `dialogue-site.spec.js:143` 逾時：按下「儲存處理狀態」後輪詢 `feedback-test/{id}/admin/private` 30 秒一直 404。同 commit 重跑 Run #118（rounds=3）20/20 全綠，但不抵銷 #117。
   - **定案（2026-12-22，trace 查證，詳見 collab/claude/run117-triage.md）**：trace 顯示按下儲存後 30 秒內零 Firestore 寫入、零錯誤提示，備註文字仍留在輸入框，同頁「送出訊息」寫入正常——證實是回報管理頁**既有 bug**：列表每次快照更新整列重建，重建落在 mousedown 與 mouseup 之間時 click 被吃掉（處理函式根本沒執行）。與本批備份修改無關（回報頁除快取版本號外無差異）。**列 P2 另案修，不併入備份修復**；#117 結案為「已知 bug 造成」，非偶發。Run #110（同測試、firefox）很可能同因，一併記錄於 triage 文件。
   - 連結：#117 https://github.com/xyz3861/xyz3861.github.io/actions/runs/50985550642 ；#118 https://github.com/xyz3861/xyz3861.github.io/actions/runs/50987437386
-- 第三輪 commit：CI 由主對話觸發，本文件不預填結果；以 Actions 上同一 commit 的 rounds=3 結果為準。
+- 第三輪 commit `3eb7ec39`：Run #119（workflow_dispatch 手動觸發，rounds=3）20/20 Job 全綠，總耗時 7 分 3 秒。連結：https://github.com/xyz3861/xyz3861.github.io/actions/runs/50994072874
 
 ## 本機驗證
 
