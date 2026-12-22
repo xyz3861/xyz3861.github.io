@@ -1,0 +1,144 @@
+// 正式版寵物計算機升級 Playwright 回歸（v3.1.0 第 4 項，Claude 複審明列）：
+// 直接開正式版檔案驗證舊存檔開啟／儲存／重載、新舊版互開值域、清空與複製。
+// 以本機 HTTP 靜態伺服器載入正式版寵物頁，localStorage 種子模擬 v38 舊資料；
+// 不連 Firebase（isolateOnline 阻擋 gstatic）、無憑證。
+// 執行：npx playwright test formal-pet.spec.js
+"use strict";
+const { test, expect } = require("@playwright/test");
+const { isolateOnline } = require("./isolate-online");
+isolateOnline(test);
+const BASE = (process.env.BASE_URL || "http://127.0.0.1:4173/" + encodeURIComponent("一念逍遙") + "/").replace(/\/?$/, "/");
+const PAGE = BASE + encodeURIComponent("寵物計算機") + "/";
+const STATE_KEY = "guest:chongwu.state.v1";
+const PRESETS_KEY = "guest:chongwu.presets.v1";
+
+// v38（移植前正式版）選項值域：新版存入的每個值都必須能在 v38 頁面開啟
+const V38_GRADES = ["無寵物", "未培養", "白", "綠", "綠+1", "藍", "藍+1", "藍+2", "紫", "紫+1", "紫+2", "靈品", "靈品+1", "靈品+2", "靈品+3", "靈品+4", "靈品+5", "仙品", "仙品+1", "仙品+2", "仙品+3", "仙品+4", "仙品+5", "仙品+5（全滿）"];
+const V38_LVS = ["未啟動", ...Array.from({ length: 30 }, (_, i) => String(i + 1))];
+
+async function open(page, state, presets) {
+  await page.addInitScript(([sk, pk, st, pr]) => {
+    // 同 pet-v39.spec：種子只執行一次且 fail-closed，避免 reload 被舊種子覆寫
+    try {
+      if (sessionStorage.getItem("__formalPetSeeded")) return;
+      sessionStorage.setItem("__formalPetSeeded", "1");
+      if (sessionStorage.getItem("__formalPetSeeded") !== "1") return;
+    } catch (e) { return; }
+    localStorage.clear();
+    if (st) localStorage.setItem(sk, JSON.stringify(st));
+    if (pr) localStorage.setItem(pk, JSON.stringify(pr));
+  }, [STATE_KEY, PRESETS_KEY, state || null, presets || null]);
+  await page.goto(PAGE);
+}
+
+test("預設：未用卡片自動收合、下拉新名與自訂元件標記", async ({ page }) => {
+  await open(page);
+  await expect(page.locator("#pet1-body")).toBeHidden();
+  await expect(page.locator("#pet1-summary")).toContainText("未使用");
+  await page.click("#pet1-toggle");
+  await expect(page.locator("#pet1-body")).toBeVisible();
+  await expect(page.locator("select[data-custom-select]")).toHaveCount(24);
+  const gradeTexts = await page.$$eval("#pet1-cur-grade option", (os) => os.map((o) => o.textContent));
+  expect(gradeTexts).toContain("下品");
+  expect(gradeTexts).toContain("珍品+2");
+  expect(gradeTexts).not.toContain("未培養");
+  expect(gradeTexts).not.toContain("白");
+  await expect(page.locator("#pet1-cur-lv0-field")).toBeHidden();
+  await expect(page.locator("#pet1-cur-shortcuts")).toBeHidden();
+  await expect(page.locator("#pet1-cur-unlock")).toContainText("無寵物時天地人上限 0");
+});
+
+test("v38 舊存檔開啟：未培養顯示下品、原值不被改寫、儲存重載維持", async ({ page }) => {
+  const seed = {
+    "pet1-cur-grade": "仙品", "pet1-cur-lv0": "10", "pet1-cur-lv1": "10", "pet1-cur-lv2": "10",
+    "pet2-cur-grade": "未培養", "bag-body": "2", "bag-di": "7",
+  };
+  await open(page, seed);
+  await expect(page.locator("#pet1-cur-grade")).toHaveValue("仙品");
+  await expect(page.locator("#pet2-cur-grade")).toHaveValue("未培養");
+  const shown = await page.$eval("#pet2-cur-grade", (s) => s.options[s.selectedIndex].textContent);
+  expect(shown).toBe("下品");
+  // 開啟不得自動改寫：localStorage 中未培養與其他原值逐字保留
+  let saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), STATE_KEY);
+  expect(saved["pet2-cur-grade"]).toBe("未培養");
+  expect(saved["bag-di"]).toBe("7");
+  // 儲存→重載：改背包後新值保存，舊值仍在
+  await page.fill("#bag-di", "9");
+  await page.dispatchEvent("#bag-di", "input");
+  saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), STATE_KEY);
+  expect(saved["bag-di"]).toBe("9");
+  await page.reload();
+  await expect(page.locator("#bag-di")).toHaveValue("9");
+  await expect(page.locator("#pet2-cur-grade")).toHaveValue("未培養");
+});
+
+test("超限舊存檔：保留原始值、禁止計算、不自動修正", async ({ page }) => {
+  await open(page, {
+    "pet1-cur-grade": "仙品", "pet1-cur-lv2": "10", "pet1-cur-lv1": "10", "pet1-cur-lv0": "9",
+  });
+  await expect(page.locator("#pet1-body")).toBeVisible();
+  await expect(page.locator("#pet1-summary")).toContainText("需修正");
+  await expect(page.locator("#pet1-errors")).toContainText("突破仙品須天地人全部達 10 級");
+  await expect(page.locator("#out-summary")).toContainText("禁止計算");
+  await expect(page.locator("#pet1-cur-lv0")).toHaveValue("9");
+  const saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), STATE_KEY);
+  expect(saved["pet1-cur-lv0"]).toBe("9"); // 未被自動補滿或截斷
+});
+
+test("未達靈品舊靈脈：隱藏欄位＋設0二次確認修正入口", async ({ page }) => {
+  await open(page, { "pet1-cur-grade": "紫", "pet1-cur-lv2": "5" });
+  await expect(page.locator("#pet1-cur-lv2-field")).toBeHidden();
+  await expect(page.locator("#pet1-cur-fix0")).toBeVisible();
+  await expect(page.locator("#out-summary")).toContainText("禁止計算");
+  await page.click("#pet1-cur-fix0");
+  await expect(page.locator("#pet1-cur-fix0")).toHaveText("確認將天地人設為 0");
+  await expect(page.locator("#pet1-cur-lv2")).toHaveValue("5");
+  await page.click("#pet1-cur-fix0");
+  await expect(page.locator("#pet1-cur-lv2")).toHaveValue("未啟動");
+  await expect(page.locator("#out-summary")).not.toContainText("禁止計算");
+});
+
+test("清空設定：二次確認、僅清目前與背包、方案不動、重新整理維持", async ({ page }) => {
+  const presets = [{ id: 1, name: "舊方案", state: { "pet1-cur-grade": "仙品" }, updated_at: 1 }];
+  await open(page, {
+    "pet1-cur-grade": "仙品", "pet1-cur-lv0": "10", "pet1-cur-lv1": "10", "pet1-cur-lv2": "10",
+    "pet1-tgt-grade": "仙品+2", "pet1-tgt-lv0": "20", "bag-body": "5", "bag-di": "3",
+  }, presets);
+  const presetBefore = await page.evaluate((k) => localStorage.getItem(k), PRESETS_KEY);
+  await page.click("#btn-reset");
+  await expect(page.locator("#btn-reset")).toHaveText("確認清空");
+  await expect(page.locator("#pet1-cur-grade")).toHaveValue("仙品");
+  await page.click("#btn-reset");
+  await expect(page.locator("#pet1-cur-grade")).toHaveValue("無寵物");
+  await expect(page.locator("#bag-body")).toHaveValue("");
+  await expect(page.locator("#pet1-tgt-grade")).toHaveValue("仙品+2");
+  await expect(page.locator("#reset-notice")).toContainText("已清空設定，所有欄位回到空白。");
+  expect(await page.evaluate((k) => localStorage.getItem(k), PRESETS_KEY)).toBe(presetBefore);
+  await page.reload();
+  await expect(page.locator("#pet1-cur-grade")).toHaveValue("無寵物");
+  await expect(page.locator("#pet1-tgt-grade")).toHaveValue("仙品+2");
+});
+
+test("複製目前至目標＋前置補齊摘要（案例A）＋新版存檔值域", async ({ page }) => {
+  await open(page, {
+    "pet1-cur-grade": "靈品+5", "pet1-cur-lv2": "6", "pet1-cur-lv1": "7", "pet1-cur-lv0": "8",
+    "pet1-tgt-grade": "仙品", "pet1-tgt-lv2": "6", "pet1-tgt-lv1": "7", "pet1-tgt-lv0": "8",
+  });
+  await expect(page.locator("#hint-pet1")).toContainText("一階化形");
+  await page.click("#result-details summary");
+  await expect(page.locator("#out-supplement")).toContainText("已包含於總需求，請勿重複加總");
+  await expect(page.locator("#out-summary")).toContainText("尚缺");
+  await page.click("#pet1-copy");
+  await expect(page.locator("#pet1-tgt-grade")).toHaveValue("靈品+5");
+  // 新版存入的值必須全部落在 v38 值域（舊分頁／回滾開啟相容）
+  const saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), STATE_KEY);
+  for (const [k, v] of Object.entries(saved)) {
+    if (/-grade$/.test(k)) {
+      const allowed = k.includes("-tgt-") ? ["維持原狀", ...V38_GRADES] : V38_GRADES;
+      expect(allowed, k + "=" + v).toContain(v);
+    } else if (/-lv\d$/.test(k)) {
+      const allowed = k.includes("-tgt-") ? ["維持原狀", ...V38_LVS] : V38_LVS;
+      expect(allowed, k + "=" + v).toContain(v);
+    }
+  }
+});
