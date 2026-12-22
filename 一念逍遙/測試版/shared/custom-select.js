@@ -49,6 +49,22 @@
     });
     return out;
   }
+  /* 祖先元素是否建立 stacking context（UI-001）：.card 的 backdrop-filter
+     等屬性會建立 stacking context，使卡片內的 .cs-listbox（z-index:90）
+     被困在該卡片層級內，遭 DOM 順序在後的下一張卡片遮擋。
+     cs 為 getComputedStyle 的同名欄位字串集合（純函式，Node 可測）。 */
+  function createsStackingContext(cs) {
+    if (!cs) return false;
+    if (cs.transform && cs.transform !== "none") return true;
+    if (cs.filter && cs.filter !== "none") return true;
+    if (cs.backdropFilter && cs.backdropFilter !== "none") return true;
+    if (cs.webkitBackdropFilter && cs.webkitBackdropFilter !== "none") return true;
+    if (cs.perspective && cs.perspective !== "none") return true;
+    if (cs.isolation && cs.isolation === "isolate") return true;
+    if (cs.opacity !== undefined && cs.opacity !== "" && parseFloat(cs.opacity) < 1) return true;
+    if (cs.position && cs.position !== "static" && cs.zIndex && cs.zIndex !== "auto") return true;
+    return false;
+  }
 
   var api = {
     ESC_PRIORITY: ESC_PRIORITY,
@@ -56,7 +72,8 @@
     nextEnabledIndex: nextEnabledIndex,
     firstEnabledIndex: firstEnabledIndex,
     lastEnabledIndex: lastEnabledIndex,
-    visibleOptionIndexes: visibleOptionIndexes
+    visibleOptionIndexes: visibleOptionIndexes,
+    createsStackingContext: createsStackingContext
   };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
   if (typeof document === "undefined") return;
@@ -172,6 +189,36 @@
     sel.__customSelect = inst;
     instances.push(inst);
 
+    /* UI-001：展開時暫時提升「會建立 stacking context 的祖先」之 z-index，
+       使清單不被後續同層卡片（如 .card{backdrop-filter}）遮擋；
+       關閉時逐一還原 inline style 原值。不改各頁 CSS、不限定特定頁面。 */
+    var elevatedHosts = [];
+    function elevateHosts() {
+      clearHosts();
+      var el = wrap.parentElement;
+      while (el && el !== document.body && el !== document.documentElement) {
+        var cs = window.getComputedStyle(el);
+        if (createsStackingContext({
+          transform: cs.transform, filter: cs.filter,
+          backdropFilter: cs.backdropFilter, webkitBackdropFilter: cs.webkitBackdropFilter,
+          perspective: cs.perspective, isolation: cs.isolation,
+          opacity: cs.opacity, position: cs.position, zIndex: cs.zIndex
+        })) {
+          elevatedHosts.push({ el: el, position: el.style.position, zIndex: el.style.zIndex });
+          if (cs.position === "static") el.style.position = "relative";
+          el.style.zIndex = "50";
+        }
+        el = el.parentElement;
+      }
+    }
+    function clearHosts() {
+      elevatedHosts.forEach(function (h) {
+        h.el.style.position = h.position;
+        h.el.style.zIndex = h.zIndex;
+      });
+      elevatedHosts = [];
+    }
+
     function rebuild() {
       list.textContent = "";
       /* 跳過 option.hidden；元素記原始索引 __csIndex，paint/choose 不偏移 */
@@ -236,6 +283,7 @@
       instances.forEach(function (o) { if (o !== inst) o.close(); });
       rebuild();
       inst.openState = true;
+      elevateHosts();
       list.hidden = false;
       sel.setAttribute("aria-expanded", "true");
       var flags = disabledFlags(sel);
@@ -248,6 +296,7 @@
     function closeList() {
       if (!inst.openState) return;
       inst.openState = false;
+      clearHosts();
       list.hidden = true;
       sel.setAttribute("aria-expanded", "false");
       sel.removeAttribute("aria-activedescendant");

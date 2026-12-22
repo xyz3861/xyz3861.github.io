@@ -88,6 +88,17 @@ t("問題回報面板讓行不連帶", csJs.includes('"pr-panel"'));
 t("data-esc-modal 彈窗層", csJs.includes("data-esc-modal") && csJs.includes("data-esc-close"));
 t("深淺色與捲軸樣式", csJs.includes("color-scheme:dark") && csJs.includes("::-webkit-scrollbar") &&
   csJs.includes("var(--surface)") && csJs.includes("var(--accent)"));
+/* UI-001：stacking context 判定（.card 的 backdrop-filter 會把清單困在
+   卡片層級內、遭下一張卡片遮擋；展開時須提升祖先層級、關閉還原） */
+t("backdrop-filter 建立 stacking context", cs.createsStackingContext({ backdropFilter: "blur(6px)", transform: "none", filter: "none", perspective: "none", isolation: "auto", opacity: "1", position: "static", zIndex: "auto" }) === true);
+t("transform 建立 stacking context", cs.createsStackingContext({ transform: "translateX(0)", filter: "none", perspective: "none", opacity: "1", position: "static", zIndex: "auto" }) === true);
+t("定位+z-index 建立 stacking context", cs.createsStackingContext({ transform: "none", filter: "none", perspective: "none", opacity: "1", position: "relative", zIndex: "50" }) === true);
+t("一般靜態元素不建立 stacking context", cs.createsStackingContext({ transform: "none", filter: "none", backdropFilter: "none", perspective: "none", isolation: "auto", opacity: "1", position: "static", zIndex: "auto" }) === false);
+t("position:relative 無 z-index 不建立", cs.createsStackingContext({ transform: "none", filter: "none", perspective: "none", opacity: "1", position: "relative", zIndex: "auto" }) === false);
+t("空值不建立 stacking context", cs.createsStackingContext(null) === false && cs.createsStackingContext({}) === false);
+t("展開提升祖先層級、關閉還原", csJs.includes("elevateHosts()") && csJs.includes("clearHosts()") &&
+  csJs.includes("createsStackingContext({") && csJs.includes('el.style.zIndex = "50"'));
+
 const sbJs = fs.readFileSync(path.join(root, "shared", "sidebar.js"), "utf8");
 t("sidebar Esc 最底層註冊", sbJs.includes('esc.register("sidebar",10'));
 t("sidebar 返回正式版全員可見", sbJs.includes('classList.remove("admin-only")') &&
@@ -96,7 +107,7 @@ const moJs = fs.readFileSync(path.join(root, "shared", "menu-order.js"), "utf8")
 t("menu-order 拖曳 Esc 層", moJs.includes('esc.register("menu-order-drag", 40'));
 ["index.html", "管理員/index.html"].forEach(function (rel) {
   const s = fs.readFileSync(path.join(root, rel), "utf8");
-  t(rel + " 載入 custom-select", s.includes("shared/custom-select.js?v=20261222k"));
+  t(rel + " 載入 custom-select", s.includes("shared/custom-select.js?v=20261222l"));
   t(rel + " 返回正式版恰一處且非 admin-only",
     (s.match(/返回正式版/g) || []).length === 1 && !s.includes('admin-only" target="_blank" rel="noopener" hidden>返回正式版'));
 });

@@ -100,11 +100,11 @@ t('失效 active 零張 current', rows.every(r => !r.classList.contains('current
 for (const c of ['刷怪計算機', '萬妖果計算機', '星痕計算機', '寵物計算機']) {
   const s = fs.readFileSync(path.join(BASE, c, 'index.html'), 'utf8');
   t(c + ' current toggle', s.includes('row.classList.toggle("current", p.id === activePresetId)'));
-  t(c + ' 載入 preset-notice', s.includes('shared/preset-notice.js?v=20261222k'));
+  t(c + ' 載入 preset-notice', s.includes('shared/preset-notice.js?v=20261222l'));
   t(c + ' 刪除警告提示', s.includes('將被刪除'));
   t(c + ' 成功提示明確 success', /已儲存方案「" \+ (p\.name|name) \+ "」。", "success"\)/.test(s));
   t(c + ' 空白名稱明確 error', s.includes('請輸入方案名稱。", "error")'));
-  t(c + ' 快取版本統一20261222k', s.includes('?v=20261222k') && !/202612(18e|19l|20h)/.test(s));
+  t(c + ' 快取版本統一20261222l', s.includes('?v=20261222l') && !/202612(18e|19l|20h)/.test(s));
 }
 
 // ---- common.css 顏色定義（亮/暗/系統暗；非 computed style 量測）----
@@ -135,6 +135,11 @@ t('問題回報點外/Esc收合', prJs.includes('closePanel') && prJs.includes("
 t('問題回報三角形紅色亮暗', prJs.includes('#pr-btn .pr-warn{color:#B91C1C}') && prJs.includes('#F87171'));
 
 t('v32浮動按鈕統一堆疊12px安全距離', css.includes('--float-gap:12px')&&css.includes('env(safe-area-inset-bottom')&&css.includes('.jump-btn{display:inline-flex')&&prJs.includes('height:var(--float-btn-h,40px)'));
+
+// ---- UI-002：星痕表格星等下拉文字不得截斷（縮小箭頭保留區與內距） ----
+const xhHtml = fs.readFileSync(path.join(BASE, '星痕計算機/index.html'), 'utf8');
+t('UI-002 星痕表格下拉縮小內距', xhHtml.includes('.xh-table select[data-custom-select]{padding:7px 19px 7px 5px'));
+t('UI-002 星痕表格欄位內距縮小', xhHtml.includes('.xh-table td{padding:8px 5px}'));
 
 console.log(`通過 ${pass} / 失敗 ${fail} / 總計 ${pass + fail}`);
 if (failures.length) console.log('失敗項目:\n- ' + failures.join('\n- '));

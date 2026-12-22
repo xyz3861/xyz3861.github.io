@@ -1643,3 +1643,54 @@ test('v35修正 管理員：messageSeq=0未讀歸零、草稿隔離/非當前送
   await expect(r3.locator('input[aria-label="管理員私人備註"]')).toBeEnabled();
   await expect(r3.getByRole('button', { name: '儲存處理狀態' })).toBeEnabled();
 });
+
+/* UI-001（P2）：寵物目標血脈下拉展開後不得被下一張卡片遮擋。
+   根因：.card{backdrop-filter} 建立 stacking context，清單（z-index:90）
+   被困在所屬卡片層級內，遭 DOM 在後的下一張卡片覆蓋；
+   共用元件 custom-select.js 展開時提升祖先層級、關閉還原。 */
+test('UI-001 寵物下拉清單不被下一張卡片遮擋', async ({ page }) => {
+  await page.goto(BASE + encodeURIComponent('寵物計算機') + '/');
+  const sel = page.locator('#pet1-tgt-grade');
+  if (!(await page.locator('#pet1-body').isVisible())) await page.click('#pet1-toggle');
+  await expect(sel).toBeVisible();
+  await sel.evaluate(el => {
+    const r = el.getBoundingClientRect();
+    window.scrollBy(0, r.top - 120); // 讓清單向下展開、跨到下一張卡片上方
+  });
+  await sel.dispatchEvent('mousedown');
+  const list = page.locator('#pet1-tgt-grade-cs-list');
+  await expect(list).toBeVisible();
+  const covered = await page.evaluate(() => {
+    const l = document.querySelector('#pet1-tgt-grade-cs-list');
+    const r = l.getBoundingClientRect();
+    const pts = [
+      [r.left + r.width / 2, r.bottom - 6],
+      [r.left + 8, r.bottom - 6],
+      [r.right - 8, r.bottom - 6],
+      [r.left + r.width / 2, r.top + r.height / 2]
+    ];
+    return pts.some(([x, y]) => {
+      const top = document.elementFromPoint(x, y);
+      return !(top && (top === l || l.contains(top)));
+    });
+  });
+  expect(covered).toBe(false);
+});
+
+/* UI-002（P2）：星痕表格（固定版面九欄）星等下拉的二字標籤不得截斷：
+   可用文字寬（欄寬−左右內距−邊框）須 >= 以 computed font 量測的標籤寬。 */
+test('UI-002 星痕表格星等下拉文字不截斷', async ({ page }) => {
+  await page.goto(BASE + encodeURIComponent('星痕計算機') + '/');
+  const m = await page.evaluate(() => {
+    const sel = document.querySelector('#xh-star-0');
+    const cs = getComputedStyle(sel);
+    const ctx = document.createElement('canvas').getContext('2d');
+    ctx.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+    const need = Math.max.apply(null, ['零星', '一星', '二星', '三星'].map(s => ctx.measureText(s).width));
+    const avail = sel.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+      - (parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth));
+    return { need, avail };
+  });
+  expect(m.avail).toBeGreaterThanOrEqual(m.need);
+});
+
