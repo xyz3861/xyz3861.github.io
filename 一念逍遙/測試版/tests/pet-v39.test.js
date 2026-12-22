@@ -153,12 +153,12 @@ t("目標仙品+2填21/10/15 有效21/20/20 二階", s2.tgtStage === 2);
 /* ---- 靜態結構：清空/下拉/改名/簡化 ---- */
 t("清空按鈕在方案卡之前", html.indexOf('id="btn-reset"') > 0 && html.indexOf('id="btn-reset"') < html.indexOf('id="sec-presets"'));
 t("清空文案", html.includes('id="btn-reset">清空設定</button>'));
-t("二次確認文案", html.includes("確認清空") && html.includes("已儲存方案不受影響") && html.includes("已清空設定，所有欄位回到空白。"));
+t("二次確認文案", html.includes("確認清空") && html.includes("已儲存方案不受影響") && html.includes("已清空目前狀態與背包，目標與方案未變更。"));
 t("清空不碰方案鍵", !/btn-reset[\s\S]{0,2000}chongwu\.presets/.test(html.slice(html.indexOf('btn-reset").addEventListener'))));
 const selects = [...html.matchAll(/<select id="(pet\d-(?:cur|tgt)-(?:grade|lv\d))"([^>]*)>/g)];
 t("24 個下拉", selects.length === 24);
 t("全部 data-custom-select", selects.every((x) => x[2].includes("data-custom-select")));
-t("載入 custom-select.js cache", html.includes('<script src="../shared/custom-select.js?v=20261222r"></script>'));
+t("載入 custom-select.js cache", html.includes('<script src="../shared/custom-select.js?v=20261222s"></script>'));
 t("CustomSelect.refresh 已接", html.includes("window.CustomSelect.refresh"));
 t("無未培養選項", !html.includes('<option value="未培養">'));
 for (const [v, label] of [["白","下品"],["綠","中品"],["綠+1","中品+1"],["藍","上品"],["藍+2","上品+2"],["紫","珍品"],["紫+2","珍品+2"]]) {

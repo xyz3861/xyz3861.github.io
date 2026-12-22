@@ -144,7 +144,7 @@
       "html[data-theme=\"dark\"] select[data-custom-select]{color-scheme:dark}" +
       "html[data-theme=\"light\"] select[data-custom-select]{color-scheme:light}" +
       "@media (prefers-color-scheme:dark){html:not([data-theme]) select[data-custom-select]{color-scheme:dark}}" +
-      ".cs-listbox{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:90;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.28);padding:6px;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--line) transparent}" +
+      ".cs-listbox{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:90;background:linear-gradient(var(--surface),var(--surface)),var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.28);padding:6px;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--line) transparent}" +
       ".cs-listbox[hidden]{display:none}" +
       ".cs-listbox.up{top:auto;bottom:calc(100% + 6px)}" +
       ".cs-listbox::-webkit-scrollbar{width:8px}" +

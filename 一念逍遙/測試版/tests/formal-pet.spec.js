@@ -112,7 +112,7 @@ test("清空設定：二次確認、僅清目前與背包、方案不動、重�
   await expect(page.locator("#pet1-cur-grade")).toHaveValue("無寵物");
   await expect(page.locator("#bag-body")).toHaveValue("");
   await expect(page.locator("#pet1-tgt-grade")).toHaveValue("仙品+2");
-  await expect(page.locator("#reset-notice")).toContainText("已清空設定，所有欄位回到空白。");
+  await expect(page.locator("#reset-notice")).toContainText("已清空目前狀態與背包，目標與方案未變更。");
   expect(await page.evaluate((k) => localStorage.getItem(k), PRESETS_KEY)).toBe(presetBefore);
   await page.reload();
   await expect(page.locator("#pet1-cur-grade")).toHaveValue("無寵物");
@@ -141,4 +141,45 @@ test("複製目前至目標＋前置補齊摘要（案例A）＋新版存檔值�
       expect(allowed, k + "=" + v).toContain(v);
     }
   }
+});
+
+// 第二批複審必修：.cs-listbox 底色不得半透明（淺色 --surface 為 rgba .86，
+// 須以 linear-gradient 疊在不透明 --bg 上合成不透明底色，後方文字不得透出）。
+async function listboxBgAlpha(page) {
+  const list = page.locator("#pet1-cur-grade-cs-list");
+  await expect(list).toBeVisible();
+  return list.evaluate((el) => {
+    const c = getComputedStyle(el).backgroundColor.match(/rgba?\(([^)]+)\)/);
+    if (!c) return -1;
+    const parts = c[1].split(",").map((s) => parseFloat(s));
+    return parts.length === 4 ? parts[3] : 1;
+  });
+}
+
+test("下拉清單底色不透明：淺色主題", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => localStorage.setItem("shuaguai.theme.v1", "light"));
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  if (await page.locator("#pet1-body").evaluate((el) => el.hidden)) {
+    await page.click("#pet1-toggle");
+  }
+  await expect(page.locator("#pet1-body")).toBeVisible();
+  await page.locator("#pet1-cur-grade").dispatchEvent("mousedown");
+  expect(await listboxBgAlpha(page)).toBe(1);
+});
+
+test.describe("跟隨系統深色", () => {
+  test.use({ colorScheme: "dark" });
+  test("下拉清單底色不透明：跟隨系統深色（未手動選主題）", async ({ page }) => {
+    await open(page);
+    const hasTheme = await page.evaluate(() => document.documentElement.hasAttribute("data-theme"));
+    expect(hasTheme).toBe(false);
+    if (await page.locator("#pet1-body").evaluate((el) => el.hidden)) {
+      await page.click("#pet1-toggle");
+    }
+    await expect(page.locator("#pet1-body")).toBeVisible();
+    await page.locator("#pet1-cur-grade").dispatchEvent("mousedown");
+    expect(await listboxBgAlpha(page)).toBe(1);
+  });
 });

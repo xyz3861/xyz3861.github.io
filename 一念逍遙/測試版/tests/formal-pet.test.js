@@ -121,7 +121,7 @@ console.log("  [阻擋例] " + blocked.slice(0, 3).join(" | "));
 const html = formalHtml;
 t("清空按鈕在方案卡之前", html.indexOf('id="btn-reset"') > 0 && html.indexOf('id="btn-reset"') < html.indexOf('id="sec-presets"'));
 t("清空文案", html.includes('id="btn-reset">清空設定</button>'));
-t("二次確認文案", html.includes("確認清空") && html.includes("已儲存方案不受影響") && html.includes("已清空設定，所有欄位回到空白。"));
+t("二次確認文案", html.includes("確認清空") && html.includes("已儲存方案不受影響") && html.includes("已清空目前狀態與背包，目標與方案未變更。"));
 const selects = [...html.matchAll(/<select id="(pet\d-(?:cur|tgt)-(?:grade|lv\d))"([^>]*)>/g)];
 t("24 個下拉", selects.length === 24);
 t("全部 data-custom-select", selects.every((x) => x[2].includes("data-custom-select")));
