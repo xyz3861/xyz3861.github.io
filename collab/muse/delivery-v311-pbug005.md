@@ -110,3 +110,50 @@ Claude `collab/claude/v311-changelog-spec.md`（commit `206fbc8`）：併入 v3.
 - 版本號：**v3.1.1**（規格明定仍待宇澤確認）。
 - 日誌草稿（玩家視角，待確認）：分類「修正」——「修正新裝置第一次登入時，方案載入與儲存按了沒反應、需重新整理才正常的問題」。
 - 依規格，v3.1.1 自身條目等宇澤確認草稿後才另行加入；本批資料檔只加了正式版 v3.1.0 一筆。
+
+---
+
+# 最終版（2026-12-22 23:5x）：Claude review-v311 必修三項——本機完成，推送卡在分支重建
+
+狀態：**本機全部完成並 commit（`726794a`，疊在 `d872a48` 上）；遠端推送未執行**——必修 1 要求最終 commit 的 parent 直接是 `1240775`，但 GitHub 連接器（MCP）沒有刪除／重設分支 ref 的工具（47 個工具中無 delete_branch），`push_files` 只能在現有分支 head（`58902647`，parent `87b2c94`）之上加 commit；本機 git push 無憑證（HTTPS 需帳密、gh 未登入，不得向使用者索取 Token）。遠端 verify/v3.1.1 未被更動，仍為 `58902647`。
+
+**解除方式（擇一，需使用者或 Claude 動手）**：在 GitHub 網頁刪除遠端分支 `verify/v3.1.1`（或由 Claude 以其 GitHub App 刪除）。刪除後 Muse 即可 `create_branch`（from main `1240775409d7d6f2de1eb637087f8061b8e6cec4`）＋ `push_files` 推送下方 41 檔完整檔案集，新 commit 的 parent 即為 `1240775`，再由主對話觸發 rounds=3。
+
+## 必修 2：版本號（已完成）
+
+- `一念逍遙/shared/version.js`：顯示版本 `v3.1.0` → **`v3.1.1`**（`__FORMAL_VERSION` 同步，註解同步更新）。
+- 8 頁 `version.js` 快取參數 `20261222b` → **`20261222c`**（首頁、刷怪、寵物、星痕、萬妖果、管理員、管理員/公告設定、管理員/接收的回饋）。
+
+## 必修 3：v3.1.1 日誌條目（已完成，文字為使用者 23:46 確認版）
+
+寫入 `一念逍遙/測試版/shared/changelog-history-data.js`，置於 formal v3.1.0 條目之後、初版之前：
+
+```json
+{
+  "env": "formal",
+  "version": "v3.1.1",
+  "newVersion": "v3.1.1",
+  "date": "2026-12-22",
+  "title": "首次登入可直接使用方案",
+  "items": [
+    { "category": "修正", "text": "新裝置第一次登入時，方案載入與儲存按了沒反應、需重新整理才正常的問題" }
+  ],
+  "source": "v3.1.1發布結案"
+}
+```
+
+- 連動：測試版全站快取統一升 **`20261222t` → `20261222u`**（28 檔 244 處，機制同前批）。
+- 測試期望同步（changelog.test.js）：總筆數 48 → **49**、公開 39 → **40**、隱藏維持 9、v3 主版本 11 → **12**、正式版 v3 徽章 → **`正式版 v3.0.0–v3.1.1`**。
+
+## 本機測試結果
+
+- ESLint：0 error。
+- `npm test` 全鏈：exit 0（17 套件全過；changelog.test.js 110/110，含新期望）。
+- Playwright Chromium：`first-login-presets.spec.js`＋`changelog.spec.js`＋`formal-pet.spec.js` 共 **45/45 passed**。
+- Firefox／WebKit 待 CI（rounds=3，主對話於推送後觸發）。
+
+## 待推送完整檔案集（相對 1240775，共 41 檔；本機 `git diff 1240775..726794a`）
+
+- 前兩批 35 檔（P-BUG-005 9 檔＋v3.1.0 日誌批 29 檔，重疊 3 檔計一次；內容與 `58902647` 相同，僅基底不同）。
+- 本批新增 6 檔：正式版 `shared/version.js`、正式版首頁／刷怪／管理員／管理員-公告設定／管理員-接收的回饋 index.html（正式版寵物／星痕／萬妖果已在前批 35 檔內，本批僅改其 version.js 快取參數）。
+- workflow 檔與 1240775 相同，不在檔案集內（未改 Workflow）。
