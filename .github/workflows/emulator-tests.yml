@@ -122,13 +122,15 @@ jobs:
         run: |
           echo "playwright-cache-hit=${{ steps.pw-cache.outputs.cache-hit }}" >> "$GITHUB_STEP_SUMMARY"
           printf 'Acquire::Retries "3";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/99ci-timeout >/dev/null
+          # azure 鏡像偶爾慢到卡滿逾時：先用官方鏡像，第 2 次換回 azure，第 3 次再用官方並放寬時間
           for n in 1 2 3; do
+            if [ "$n" = 2 ]; then FROM=//archive.ubuntu.com; TO=//azure.archive.ubuntu.com; else FROM=//azure.archive.ubuntu.com; TO=//archive.ubuntu.com; fi
+            sudo sed -i "s#$FROM#$TO#g" /etc/apt/apt-mirrors.txt /etc/apt/sources.list.d/*.sources 2>/dev/null || true
+            if [ "$n" = 3 ]; then LIMIT=300; else LIMIT=90; fi
             # 以 root 執行 timeout，逾時才能一併結束底下的 apt-get
-            if sudo timeout -k 15 300 env "PATH=$PATH" npx playwright install-deps ${{ matrix.browser }} ${{ matrix.browser == 'chromium' && 'webkit' || '' }}; then exit 0; fi
+            if sudo timeout -k 15 "$LIMIT" env "PATH=$PATH" npx playwright install-deps ${{ matrix.browser }} ${{ matrix.browser == 'chromium' && 'webkit' || '' }}; then exit 0; fi
             echo "::warning::系統相依安裝第 $n 次失敗或逾時"
             sudo dpkg --configure -a || true
-            # 下一次改用官方鏡像（預設鏡像可能很慢或停住）
-            sudo sed -i 's#//azure.archive.ubuntu.com#//archive.ubuntu.com#g' /etc/apt/apt-mirrors.txt /etc/apt/sources.list.d/*.sources 2>/dev/null || true
           done
           exit 1
       - name: 安裝 ${{ matrix.browser }} 本體
@@ -240,13 +242,15 @@ jobs:
         run: |
           echo "playwright-cache-hit=${{ steps.pw-cache.outputs.cache-hit }}" >> "$GITHUB_STEP_SUMMARY"
           printf 'Acquire::Retries "3";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/99ci-timeout >/dev/null
+          # azure 鏡像偶爾慢到卡滿逾時：先用官方鏡像，第 2 次換回 azure，第 3 次再用官方並放寬時間
           for n in 1 2 3; do
+            if [ "$n" = 2 ]; then FROM=//archive.ubuntu.com; TO=//azure.archive.ubuntu.com; else FROM=//azure.archive.ubuntu.com; TO=//archive.ubuntu.com; fi
+            sudo sed -i "s#$FROM#$TO#g" /etc/apt/apt-mirrors.txt /etc/apt/sources.list.d/*.sources 2>/dev/null || true
+            if [ "$n" = 3 ]; then LIMIT=300; else LIMIT=90; fi
             # 以 root 執行 timeout，逾時才能一併結束底下的 apt-get
-            if sudo timeout -k 15 300 env "PATH=$PATH" npx playwright install-deps ${{ matrix.browser }}; then exit 0; fi
+            if sudo timeout -k 15 "$LIMIT" env "PATH=$PATH" npx playwright install-deps ${{ matrix.browser }}; then exit 0; fi
             echo "::warning::系統相依安裝第 $n 次失敗或逾時"
             sudo dpkg --configure -a || true
-            # 下一次改用官方鏡像（預設鏡像可能很慢或停住）
-            sudo sed -i 's#//azure.archive.ubuntu.com#//archive.ubuntu.com#g' /etc/apt/apt-mirrors.txt /etc/apt/sources.list.d/*.sources 2>/dev/null || true
           done
           exit 1
       - name: 安裝 ${{ matrix.browser }} 本體
