@@ -203,10 +203,12 @@ test("仙品+2 30/20/20：不得單降19、快捷一次完整操作", async ({ p
   expect(await disabled("pet1-cur-lv2", "19")).toBe(false); // 天靈可降
   const btns = page.locator("#pet1-cur-shortcuts .shortcut-btn");
   await expect(btns).toHaveCount(3);
-  // 目前組顯示化1/化2/化3，底層 data-level 仍為 10/20/30；目標組維持級數顯示
+  // 目前／目標組皆顯示化1/化2/化3，底層 data-level 仍為 10/20/30
   await expect(btns).toHaveText(["化1", "化2", "化3"]);
   expect(await btns.evaluateAll((bs) => bs.map((b) => b.dataset.level))).toEqual(["10", "20", "30"]);
-  await expect(page.locator("#pet1-tgt-shortcuts .shortcut-btn")).toHaveText(["10", "20", "30"]);
+  const tgtBtns = page.locator("#pet1-tgt-shortcuts .shortcut-btn");
+  await expect(tgtBtns).toHaveText(["化1", "化2", "化3"]);
+  expect(await tgtBtns.evaluateAll((bs) => bs.map((b) => b.dataset.level))).toEqual(["10", "20", "30"]);
   // 手機寬度下化1/化2/化3 仍可見可點（與電腦版同一組按鈕）
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(btns.filter({ hasText: /^化2$/ })).toBeVisible();
