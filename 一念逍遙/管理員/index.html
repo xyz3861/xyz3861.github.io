@@ -391,7 +391,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   function showNotice(t) { if(!notice)return; notice.textContent = t; notice.hidden = false; }
   auth.getRedirectResult().catch(function(){}); auth.onAuthStateChanged(function (user) {
     try{if(user)__store.setItem("shuaguai.authEmail.v1",user.email);else __store.removeItem("shuaguai.authEmail.v1");}catch(e){}
-    var cachedEmail="";try{cachedEmail=__store.getItem("shuaguai.authEmail.v1")||"";}catch(e){} var isOwner = !!((user && user.email === "jerry10655156@gmail.com") || (!user && cachedEmail === "jerry10655156@gmail.com"));
+    var isOwner = !!(user && user.email === "jerry10655156@gmail.com");
     if(editEl)editEl.hidden = !isOwner;
     document.getElementById("auth-status").textContent = user ? user.email : "未登入";
     document.getElementById("btn-side-login").hidden = !!user;
@@ -428,7 +428,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     if(!window.firebase||!firebase.apps.length){setTimeout(init,500);return;}
     var box=document.getElementById('feedback-inbox'),list=document.getElementById('feedback-list');
     var __fbUnsub=null;firebase.auth().onAuthStateChanged(function(user){if(__fbUnsub){__fbUnsub();__fbUnsub=null;}
-      var cached='';try{cached=__store.getItem('shuaguai.authEmail.v1')||'';}catch(e){} var isOwner=!!((user&&user.email==='jerry10655156@gmail.com')||(!user&&cached==='jerry10655156@gmail.com'));
+      var isOwner=!!(user&&user.email==='jerry10655156@gmail.com');
       if(box)box.hidden=!isOwner; if(!box||!list)return;
       if(!isOwner)return;
       __fbUnsub=firebase.firestore().collection('feedback').orderBy('createdAt','desc').limit(50).onSnapshot(function(snap){
