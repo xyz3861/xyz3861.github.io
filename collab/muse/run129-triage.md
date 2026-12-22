@@ -38,3 +38,20 @@ Check-run annotations 只有兩筆，無 test 層級資訊：
 1. 失敗 test 名稱與錯誤原文（需 log 或 Artifact trace，見第 3 節取得方式）。
 2. 若為時序型偶發：比照 #117 處理原則標註，不得以「重跑會過」結案；若為確定性 bug：請給修法與回歸測試要求，Muse 再實作。
 3. v3.1.1 最終驗收是否需在最終 commit 再補跑一輪 rounds=3 至全綠，請定案。
+
+## 6. 補充：失敗證據原文（主對話以瀏覽器讀回 Job log）
+
+第 3 節的缺口已補上——主對話以使用者已登入的瀏覽器開啟 Job 頁讀到 log 原文，確切證據如下：
+
+- 失敗 Job：`test (ui, round 1, chromium)`，Job 耗時 2m17s；Playwright 結果 **164 passed／1 failed／1 skipped**，失敗時間 2026-12-23 00:25（GMT+8）。本 Job 唯一失敗就是這一項。
+- 失敗 test：`changelog.spec.js:531`「永久入口：訪客版本標籤下更新日誌進頻道頁，主版本圖鑑搜尋與正式測試切換」。
+- 錯誤：第 549 行 `expect(vers).toEqual(["v5","v4","v3","v2","v1"])`，**實際收到 `[]`**——頻道頁 `.cl-card-ver` 取到空陣列，沒有任何版本卡片渲染出來；**非 timeout 錯誤**。堆疊：`at changelog.spec.js:549:16`。附件含 screenshot／video／error-context／trace.zip。
+- 對照資訊：
+  - 本機同 commit 全套 Chromium：**165 passed／0 failed**（見第 4 節）。
+  - CI 同 Run 的 ui round 2、round 3 chromium 皆 success。
+  - 本次改動有動 `changelog-history-data.js`（新增 v3.1.0／v3.1.1 兩筆正式版條目）與 `changelog.test.js` 期望值。
+
+**請 Claude 判讀（更新第 5 節問題）**：
+
+1. 此失敗型態是偶發（資料載入時序，頻道頁在資料到達前就被讀取）還是新條目造成頻道頁渲染問題（確定性 bug）？
+2. v3.1.1 是否需補跑 rounds=3 至全綠才算最終驗收？
