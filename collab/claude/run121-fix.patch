@@ -1,0 +1,24 @@
+diff --git a/一念逍遙/測試版/tests/formal-pet.spec.js b/一念逍遙/測試版/tests/formal-pet.spec.js
+index 74e894f..8030b2c 100644
+--- a/一念逍遙/測試版/tests/formal-pet.spec.js
++++ b/一念逍遙/測試版/tests/formal-pet.spec.js
+@@ -7,7 +7,9 @@
+ const { test, expect } = require("@playwright/test");
+ const { isolateOnline } = require("./isolate-online");
+ isolateOnline(test);
+-const BASE = (process.env.BASE_URL || "http://127.0.0.1:4173/" + encodeURIComponent("一念逍遙") + "/").replace(/\/?$/, "/");
++// CI 的 BASE_URL 指向測試版目錄；本檔要測正式版，所以一律取上一層。
++const ENV_BASE = (process.env.BASE_URL || "http://127.0.0.1:4173/" + encodeURIComponent("一念逍遙") + "/").replace(/\/?$/, "/");
++const BASE = /\/(測試版|%E6%B8%AC%E8%A9%A6%E7%89%88)\/$/i.test(ENV_BASE) ? new URL("../", ENV_BASE).href : ENV_BASE;
+ const PAGE = BASE + encodeURIComponent("寵物計算機") + "/";
+ const STATE_KEY = "guest:chongwu.state.v1";
+ const PRESETS_KEY = "guest:chongwu.presets.v1";
+@@ -29,6 +31,8 @@ async function open(page, state, presets) {
+     if (pr) localStorage.setItem(pk, JSON.stringify(pr));
+   }, [STATE_KEY, PRESETS_KEY, state || null, presets || null]);
+   await page.goto(PAGE);
++  // 防呆：開錯到測試版頁面時直接指出原因
++  await expect(page.locator(".test-badge").first()).toContainText("正式版");
+ }
+ 
+ test("預設：未用卡片自動收合、下拉新名與自訂元件標記", async ({ page }) => {
