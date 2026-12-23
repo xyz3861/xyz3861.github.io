@@ -118,7 +118,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
       await p2.click("#btn-share-close"); await expect(p2.locator("#sec-share")).toBeHidden(); expect(p2.url()).not.toContain("#e=");
       expect(await values(p2, ids)).toEqual(mineAll);
       await p2.goto(url); await expect(p2.locator("#sec-share")).toBeVisible();
-      await p2.click("#btn-share-apply"); expect(await stored(p2, SITE.ns, c.key)).toEqual(mineStored);
+      await p2.click("#btn-share-apply"); await expect(p2.locator("#btn-share-apply")).toHaveText("確認套用"); expect(await stored(p2, SITE.ns, c.key)).toEqual(mineStored);
       await p2.click("#btn-share-apply"); await expect(p2.locator("#sec-share")).toBeHidden();
       expect(await values(p2, ids)).toEqual(c.fill);
       await p2.reload(); expect(await values(p2, ids)).toEqual(c.fill);
@@ -159,7 +159,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     expect((await cloud())[F + "Presets"].map((p) => p.name)).toEqual(["雲端方案"]);
   });
 
-  test("寵物：手動選靈品以下，天地人自動歸 0；載入舊資料不偷改", async ({ page }) => {
+  test("寵物：手動換血脈，天地人超過上限自動降到上限、靈品以下歸 0；載入舊資料不偷改", async ({ page }) => {
     const lv = (g) => values(page, [0, 1, 2].map((j) => `pet1-${g}-lv${j}`)).then((o) => Object.values(o).join());
     const choose = (id, v) => page.evaluate(([i, x]) => { const e = document.getElementById(i); e.value = x; for (const t of ["input", "change"]) e.dispatchEvent(new Event(t, { bubbles: true })); }, [id, v]);
     await open(page, SITE.base, "寵物計算機");
@@ -170,7 +170,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     await page.click("#pet1-cur-grade"); await page.locator("#pet1-cur-grade-cs-list .cs-option").filter({ hasText: /^中品$/ }).click();
     expect(await lv("cur")).toBe("未啟動,未啟動,未啟動"); expect(await lv("tgt")).toBe("維持原狀,維持原狀,維持原狀");
     await expect(page.locator("#out-summary")).not.toContainText("禁止計算"); await expect(page.locator("#pet1-errors")).toBeHidden();
-    await expect(page.locator("#pet1-msg")).toContainText("自動歸 0");
+    await expect(page.locator("#pet1-msg")).toContainText("已自動改為 0");
     /* 目標改成靈品以下：目前的等級不動，目標歸 0 */
     await fill(page, base); await choose("pet1-tgt-grade", "綠");
     expect(await lv("cur")).toBe("20,20,20"); expect(await lv("tgt")).toBe("未啟動,未啟動,未啟動");
@@ -178,8 +178,16 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     /* 目標血脈維持原狀、天地人另外指定：目前降級後一起歸 0 */
     await fill(page, Object.assign({}, base, { "pet1-tgt-grade": "維持原狀", "pet1-tgt-lv0": "30", "pet1-tgt-lv1": "維持原狀", "pet1-tgt-lv2": "維持原狀" })); await choose("pet1-cur-grade", "無寵物");
     expect(await lv("cur")).toBe("未啟動,未啟動,未啟動"); await expect(page.locator("#out-summary")).not.toContainText("禁止計算");
-    /* 靈品以上不受影響 */
-    await fill(page, base); await choose("pet1-cur-grade", "仙品+2"); expect(await lv("cur")).toBe("20,20,20");
+    /* 仙品+2 化3 → 仙品+1 變 20 → 靈品變 10；升回去不會自動加 */
+    const top = Object.assign({}, base, { "pet1-cur-grade": "仙品+2", "pet1-cur-lv0": "30", "pet1-cur-lv1": "30", "pet1-cur-lv2": "30", "pet1-tgt-grade": "仙品+3", "pet1-tgt-lv0": "維持原狀", "pet1-tgt-lv1": "維持原狀", "pet1-tgt-lv2": "維持原狀" });
+    await fill(page, top); await choose("pet1-cur-grade", "仙品+1"); expect(await lv("cur")).toBe("20,20,20");
+    await expect(page.locator("#out-summary")).not.toContainText("禁止計算");
+    await choose("pet1-cur-grade", "靈品+5"); expect(await lv("cur")).toBe("10,10,10"); await expect(page.locator("#out-summary")).not.toContainText("禁止計算");
+    await choose("pet1-cur-grade", "仙品+2"); expect(await lv("cur")).toBe("10,10,10");
+    /* 只降超過的；目標比目前低時，目標降到目標上限、目前不動 */
+    await fill(page, Object.assign({}, top, { "pet1-cur-lv0": "25", "pet1-cur-lv1": "20", "pet1-cur-lv2": "20" })); await choose("pet1-cur-grade", "仙品"); expect(await lv("cur")).toBe("20,20,20");
+    await fill(page, top); await choose("pet1-tgt-grade", "仙品"); expect(await lv("cur")).toBe("30,30,30"); expect(await lv("tgt")).toBe("20,20,20");
+    await expect(page.locator("#out-summary")).not.toContainText("禁止計算");
     /* 舊存檔不合法：照舊保留並提示 */
     await fill(page, Object.assign({}, base, { "pet1-cur-grade": "綠" })); await page.reload();
     expect(await lv("cur")).toBe("20,20,20"); await expect(page.locator("#pet1-errors")).toContainText("需修正");
@@ -195,6 +203,8 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
         await page.click("#xh-star-2");
         const opts = page.locator("#xh-star-2-cs-list .cs-option");
         await expect(opts).toHaveCount(4);
+        /* 文字不折行、四項一次看得到不用捲 */
+        expect(await page.locator("#xh-star-2-cs-list").evaluate((l) => [l.scrollHeight - l.clientHeight, ...[...l.children].map((o) => o.offsetHeight > 48)]), w + "x" + h + " " + place).toEqual([0, false, false, false, false]);
         const bad = await opts.evaluateAll((l) => l.filter((o) => {
           o.scrollIntoView({ block: "nearest" });
           const r = o.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);

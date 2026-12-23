@@ -278,7 +278,9 @@
         if (getComputedStyle(p).overflowY !== "visible") limit = Math.max(limit, p.getBoundingClientRect().top);
       }
       var above = r.top - limit - 14;
-      var up = below < 170 && above > below;
+      list.style.maxHeight = "none";
+      var need = Math.min(320, list.offsetHeight); /* 實際需要的高度：放得下就不捲 */
+      var up = below < Math.max(170, need) && above > below;
       list.classList.toggle("up", up);
       list.style.maxHeight = Math.max(96, Math.min(320, up ? above : below)) + "px";
     }

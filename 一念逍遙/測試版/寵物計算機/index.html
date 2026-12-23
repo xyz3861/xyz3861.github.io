@@ -1024,29 +1024,30 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
     $(id).addEventListener("input", function () { cancelPendingReset(); save(); render(); });
     $(id).addEventListener("change", function () { cancelPendingReset(); save(); render(); });
   });
-  /* 手動把血脈改成靈品以下：天地人沒有作用，直接歸 0（宇澤 2026-12-23）。
-     只認使用者改選單的 change；載入方案、雲端同步只送 input，舊資料照舊保留並提示。 */
-  function zeroIfLocked(i, group) {
-    var grade = $("pet" + i + "-" + group + "-grade").value;
-    if (group === "tgt" && grade === "維持原狀") grade = $("pet" + i + "-cur-grade").value;
-    if (!/^(below|none)$/.test(gradeCategory(grade))) return false;
-    var ids = [0, 1, 2].map(function (j) { return "pet" + i + "-" + group + "-lv" + j; })
-      .filter(function (id) { return !/^(未啟動|0|維持原狀)$/.test($(id).value); });
-    /* 目標「維持原狀」會跟著目前：目前仍有等級時，目標也要明確歸 0 */
-    if (group === "tgt" && $("pet" + i + "-tgt-grade").value !== "維持原狀"
-        && [0, 1, 2].some(function (j) { return parseLevel($("pet" + i + "-cur-lv" + j).value) > 0; }))
-      ids = [0, 1, 2].map(function (j) { return "pet" + i + "-tgt-lv" + j; });
-    if (!ids.length) return false;
-    ids.forEach(function (id) { applyValue(id, "未啟動"); });
+  /* 手動換血脈：天地人超過新血脈上限就降到上限，靈品以下歸 0（宇澤 2026-12-23）。
+     只認使用者改選單的 change；載入方案、雲端同步只送 input，舊資料照舊保留並提示。只降不升。 */
+  function fitToCap(i, group) {
+    var cur = $("pet" + i + "-cur-grade").value, grade = $("pet" + i + "-" + group + "-grade").value;
+    var cap = capFor(grade === "維持原狀" ? cur : grade), ids = [];
+    if (cap < 0) return -1;
+    [0, 1, 2].forEach(function (j) {
+      var v = $("pet" + i + "-" + group + "-lv" + j).value;
+      if (v === "維持原狀") v = $("pet" + i + "-cur-lv" + j).value; /* 目標跟著目前：超過目標上限也要降 */
+      if (parseLevel(v) > cap) ids.push("pet" + i + "-" + group + "-lv" + j);
+    });
+    if (!ids.length) return -1;
+    ids.forEach(function (id) { applyValue(id, cap ? String(cap) : "未啟動"); });
     commitFields(ids);
-    return true;
+    return cap;
   }
   [1, 2, 3].forEach(function (i) {
     ["cur", "tgt"].forEach(function (group) {
       $("pet" + i + "-" + group + "-grade").addEventListener("change", function () {
-        var done = zeroIfLocked(i, group);
-        if (group === "cur") done = zeroIfLocked(i, "tgt") || done;
-        $("pet" + i + "-msg").textContent = done ? "血脈未達靈品，天地人已自動歸 0。" : "";
+        var msg = (group === "cur" ? ["cur", "tgt"] : ["tgt"]).map(function (g) {
+          var cap = fitToCap(i, g);
+          return cap < 0 ? "" : (g === "cur" ? "目前" : "目標") + "天地人超過血脈上限，已自動改為 " + cap + "。";
+        }).join("");
+        $("pet" + i + "-msg").textContent = msg;
       });
     });
   });
