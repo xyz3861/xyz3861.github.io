@@ -15,6 +15,9 @@ function isolateOnline(test) {
         // 日誌專屬測試不載入本 helper，彈窗/未讀仍完整驗證。
         localStorage.setItem("changelogRead:test", "999999");
         localStorage.setItem("changelogRead", "999999");
+        // 有 popup 的版本每台裝置會通知一次，登入情境只看已讀不夠，需一併標為已通知。
+        localStorage.setItem("changelogPopupSeen:test", "999999");
+        localStorage.setItem("changelogPopupSeen", "999999");
       } catch (e) {}
     });
   });

@@ -104,6 +104,7 @@ async function open(page, state, presets, opts) {
       if (sessionStorage.getItem("__petV39Seeded") !== "1") return;
     } catch (e) { return; }
     localStorage.clear();
+    localStorage.setItem("changelogPopupSeen:test", "999999"); // 新版本通知由 changelog.spec.js 驗證，這裡不讓它擋住點擊
     if (u !== "guest") localStorage.setItem("test:currentUid", u);
     if (st) localStorage.setItem(sk, JSON.stringify(st));
     if (pr) localStorage.setItem(pk, JSON.stringify(pr));

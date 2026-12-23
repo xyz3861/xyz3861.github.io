@@ -158,6 +158,13 @@ async function wireEmulator(context) {
 }
 async function newDevice(browser) {
   const context = await browser.newContext();
+  // 新版本通知（每台裝置一次）由 changelog.spec.js 驗證；這裡是全新瀏覽器，先標為已通知，免得擋住點擊
+  await context.addInitScript(() => {
+    try {
+      localStorage.setItem('changelogPopupSeen:test', '999999');
+      localStorage.setItem('changelogPopupSeen', '999999');
+    } catch (e) { /* 空白頁沒有 localStorage */ }
+  });
   await wireEmulator(context);
   return { context, page: await context.newPage() };
 }

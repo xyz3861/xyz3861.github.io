@@ -205,10 +205,14 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   .page-head .sub,.page-head p{padding-right:150px}
 }
 
-.field.cur label{color:#7fb4d8}
-.field.cur select{border-color:rgba(127,180,216,.55)}
-.field.tgt label{color:var(--accent)}
-.field.tgt select{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+:root{--cur:#74c0f5;--tar:#ffab66}
+:root[data-theme="light"]{--cur:#1a64a0;--tar:#a84a00}
+@media (prefers-color-scheme:light){:root:not([data-theme]){--cur:#1a64a0;--tar:#a84a00}}
+/* 目前＝藍、目標＝橘（與裝備計算機同色） */
+.field.cur label{color:var(--cur)}
+.field.tgt label{color:var(--tar)}
+.field.cur select,.field.cur input{border-color:var(--cur);box-shadow:none}
+.field.tgt select,.field.tgt input{border-color:var(--tar);box-shadow:none}
 
 .field.bag-purple label{color:#c39bd8}.field.bag-purple input{border-color:rgba(195,155,216,.6)}
 .field.bag-blue label{color:#7fb4d8}.field.bag-blue input{border-color:rgba(127,180,216,.6)}
@@ -220,11 +224,11 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 /* 無障礙補正：上列紫/藍/綠為深色底配色，淺色底對比僅約 1.5–2.3:1（axe .gold>.k serious）；
    淺色改同色相深色（on #f6ecd2 分別 6.89/6.01/5.58:1），深色不變。 */
 html[data-theme="light"] .stat.c-purple .k,html[data-theme="light"] .field.bag-purple label{color:#7b2d8b}
-html[data-theme="light"] .stat.c-blue .k,html[data-theme="light"] .field.bag-blue label,html[data-theme="light"] .field.cur label{color:#1d5f7a}
+html[data-theme="light"] .stat.c-blue .k,html[data-theme="light"] .field.bag-blue label{color:#1d5f7a}
 html[data-theme="light"] .stat.c-green .k,html[data-theme="light"] .field.bag-green label{color:#256b1e}
 @media (prefers-color-scheme:light){
   html:not([data-theme]) .stat.c-purple .k,html:not([data-theme]) .field.bag-purple label{color:#7b2d8b}
-  html:not([data-theme]) .stat.c-blue .k,html:not([data-theme]) .field.bag-blue label,html:not([data-theme]) .field.cur label{color:#1d5f7a}
+  html:not([data-theme]) .stat.c-blue .k,html:not([data-theme]) .field.bag-blue label{color:#1d5f7a}
   html:not([data-theme]) .stat.c-green .k,html:not([data-theme]) .field.bag-green label{color:#256b1e}
 }
 /* v39 寵物：清空/快捷/收合/警告/明細（沿用刷怪 .reset 樣式） */
@@ -1139,7 +1143,7 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
 })();
 </script>
 
-<script src="../shared/version.js?v=20261223f"></script><script src="../shared/sidebar.js?v=20261223f"></script>
+<script src="../shared/version.js?v=20261223i"></script><script src="../shared/sidebar.js?v=20261223i"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -1731,5 +1735,5 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
 
 
 
-<script src="../shared/problem-report.js?v=20261220j"></script><script src="../shared/changelog.js?v=20261223f"></script></body>
+<script src="../shared/problem-report.js?v=20261220j"></script><script src="../shared/changelog.js?v=20261223i"></script></body>
 </html>
