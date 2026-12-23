@@ -443,10 +443,10 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
   <section class="card" id="sec-realm">
     <h2>境界</h2>
-    <p class="hint">主修境界決定萬妖果基礎修為；計算境界是目前要衝的境界與進度。</p>
+    <p class="hint">主修境界決定萬妖果基礎修為；計算境界是目前要衝的境界，沒改就跟著主修境界。</p>
     <div class="grid">
       <div class="field"><label for="in-main-realm">主修境界</label><select id="in-main-realm"></select></div>
-      <div class="field"><label for="in-calc-realm">計算境界</label><select id="in-calc-realm"></select></div>
+      <div class="field"><label for="in-calc-realm">計算境界</label><select id="in-calc-realm"><option value="" selected hidden></option></select></div>
       <div class="field"><label for="in-stage">前中後期</label><select id="in-stage"></select></div>
       <div class="field"><label for="in-progress">目前進度</label>
         <div class="input-wrap"><input id="in-progress" type="number" inputmode="decimal" min="0" step="any" placeholder="例如 10.4"><span class="unit">%</span></div>
@@ -456,6 +456,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       </select></div>
       <div class="stat stat-inline"><div class="k">目前重數</div><div class="v" id="out-current-stage">—</div></div>
     </div>
+    <div class="share-actions"><button type="button" class="btn-small" id="btn-clear-items" disabled>清除個別修改</button><span class="notice" id="items-msg" role="status"></span></div>
   </section>
 
   <section class="card" id="sec-altar">
@@ -621,7 +622,11 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
   function render() {
     var mainRealm = $("in-main-realm").value;
-    var calcRealm = $("in-calc-realm").value;
+    /* 計算境界沒改就跟著主修境界（值存空白、灰字顯示），同裝備個別微調 */
+    var calcSel = $("in-calc-realm"), follow = calcSel.value === "", calcRealm = calcSel.value || mainRealm;
+    if (calcSel.options[0].textContent !== mainRealm) calcSel.options[0].textContent = mainRealm;
+    calcSel.classList.toggle("is-follow", follow); calcSel.classList.toggle("is-edited", !follow);
+    $("btn-clear-items").disabled = follow;
     var stage = $("in-stage").value;
     var progress = num("in-progress");
     var isTop = $("in-top").value === "是";
@@ -675,6 +680,13 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     $(id).addEventListener("input", function () { save(); render(); });
     $(id).addEventListener("change", function () { save(); render(); });
   });
+  $("btn-clear-items").addEventListener("click", function () {
+    var sel = $("in-calc-realm");
+    sel.value = ""; sel.dispatchEvent(new Event("input", { bubbles: true }));
+    try { if (window.CustomSelect) window.CustomSelect.refresh(sel); } catch (e) {}
+    $("items-msg").textContent = "已清除個別修改，計算境界跟著主修境界。";
+  });
+  $("in-calc-realm").addEventListener("change", function () { $("items-msg").textContent = ""; });
 
   /* 亮版／暗版 */
   var themeBtn = $("btn-theme");

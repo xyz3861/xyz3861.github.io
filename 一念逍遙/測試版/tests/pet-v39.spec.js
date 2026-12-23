@@ -369,14 +369,14 @@ test("目標補齊明細與化形依有效等級（案例A）", async ({ page })
   await expect(page.locator("#out-summary")).toContainText("尚缺");
 });
 
-test("一鍵複製目前至目標、未培養舊值顯示下品", async ({ page }) => {
+test("目標沒改就跟著目前、未培養舊值顯示下品", async ({ page }) => {
   await open(page, {
     "pet1-cur-grade": "靈品", "pet1-cur-lv0": "10", "pet1-cur-lv1": "10", "pet1-cur-lv2": "10",
     "pet2-cur-grade": "未培養",
   });
-  await page.click("#pet1-copy");
-  await expect(page.locator("#pet1-tgt-grade")).toHaveValue("靈品");
-  await expect(page.locator("#pet1-tgt-lv0")).toHaveValue("10");
+  expect(await page.$eval("#pet1-tgt-grade", (s) => s.options[s.selectedIndex].textContent)).toBe("靈品");
+  expect(await page.$eval("#pet1-tgt-lv0", (s) => s.options[s.selectedIndex].textContent)).toBe("10");
+  await page.evaluate(() => document.getElementById("pet1-tgt-lv0").dispatchEvent(new Event("input", { bubbles: true })));
   const saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), STATE_KEY);
   expect(saved["pet2-cur-grade"]).toBe("未培養"); // 原始代碼保留
   await page.click("#pet2-toggle");

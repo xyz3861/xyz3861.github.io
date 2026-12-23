@@ -184,7 +184,8 @@ t("查看計算明細收納", html.includes("<summary>查看計算明細</summar
 t("尚缺/足夠簡化", html.includes("尚缺") && html.includes('"足夠"'));
 t("解鎖提示文案", html.includes("血脈達靈品後解鎖天地人靈脈（上限 10）"));
 t("設0修正入口", html.includes("將天地人設為 0") && html.includes("確認將天地人設為 0"));
-t("複製目前至目標 ×3", [...html.matchAll(/複製目前至目標/g)].length >= 3);
+t("清除個別修改 ×3（取代複製）", [...html.matchAll(/清除個別修改<\/button>/g)].length === 3 && !html.includes("複製目前至目標"));
+t("目標跟隨選項 12 個、不進清單", [...html.matchAll(/<option value="維持原狀" selected hidden>/g)].length === 12);
 t("卡片收合 toggle ×3", [...html.matchAll(/id="pet\d-toggle"/g)].length === 3);
 t("快捷列 ×6", [...html.matchAll(/id="pet\d-(?:cur|tgt)-shortcuts"/g)].length === 6);
 t("禁止計算不顯示部分結果", html.includes("禁止計算") && html.includes("不顯示部分結果"));

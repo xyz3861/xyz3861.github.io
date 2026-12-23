@@ -264,3 +264,7 @@ html[data-theme="light"] .sidebar .brand,html[data-theme="light"] .test-badge{co
 .share-item b.from{color:var(--cur,var(--accent))}.share-item b.to{color:var(--tar,var(--accent))}
 .share-item p.on{color:var(--accent);font-weight:900}
 .share-item small{display:block;color:var(--muted);margin-top:4px;line-height:1.5}
+/* 跟隨欄位（各計算機一致）：灰字＝跟著上面的設定，粗體＝自己改過 */
+.field select.is-follow{color:var(--muted)}
+.field select.is-edited{color:var(--ink);font-weight:900}
+.btn-small:disabled{opacity:.55;cursor:default}

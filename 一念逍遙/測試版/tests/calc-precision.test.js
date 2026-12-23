@@ -107,7 +107,7 @@ const HP = 0.6007; // 返虛一圖普通怪血量（預設 realm/map/monster）
 {
   const code = scriptsOf("萬妖果計算機/index.html").find(s => s.includes("out-current-stage"));
   const els = {};
-  const get = id => els[id] || (els[id] = { id, value: "", textContent: "", hidden: false, listeners: {},
+  const get = id => els[id] || (els[id] = { id, value: "", textContent: "", hidden: false, listeners: {}, options: [{ textContent: "" }], classList: { toggle() {} },
     appendChild() {}, addEventListener(ev, fn) { (this.listeners[ev] = this.listeners[ev] || []).push(fn); },
     setAttribute() {}, getAttribute() { return null; } });
   const sb = { console, __store: { getItem: () => null, setItem: () => {} },
@@ -128,6 +128,7 @@ const HP = 0.6007; // 返虛一圖普通怪血量（預設 realm/map/monster）
   t("萬妖果目前 100.0001% 圓滿", current(100.0001) === "大羅後期 圓滿");
   t("萬妖果目前 150% 圓滿", current(150) === "大羅後期 圓滿");
   t("萬妖果目前 0% 一重", current(0) === "大羅後期 一重");
+  set("in-calc-realm", ""); t("萬妖果計算境界空白＝跟著主修境界", current(0) === "大羅後期 一重" && current(99.99) === "大羅後期 二十重");
   set("in-calc-realm", "化神"); set("in-stage", "前期");
   t("萬妖果化神前期 99.9999% 八重不圓滿", current(99.9999) === "化神前期 八重");
   t("萬妖果化神前期 100% 圓滿", current(100) === "化神前期 圓滿");

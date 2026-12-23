@@ -134,7 +134,7 @@ for (const [v, label] of [["白", "下品"], ["綠", "中品"], ["綠+1", "中�
 }
 t("結果先看摘要", html.includes('id="out-summary"') && html.includes("尚缺"));
 t("查看計算明細收納", html.includes("<summary>查看計算明細</summary>"));
-t("複製目前至目標 ×3", [...html.matchAll(/複製目前至目標/g)].length >= 3);
+t("清除個別修改 ×3（取代複製）", [...html.matchAll(/清除個別修改<\/button>/g)].length === 3 && !html.includes("複製目前至目標"));
 t("卡片收合 toggle ×3", [...html.matchAll(/id="pet\d-toggle"/g)].length === 3);
 t("快捷列 ×6", [...html.matchAll(/id="pet\d-(?:cur|tgt)-shortcuts"/g)].length === 6);
 t("禁止計算不顯示部分結果", html.includes("禁止計算") && html.includes("不顯示部分結果"));

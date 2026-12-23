@@ -12,7 +12,7 @@ const JUMP = {
 /* code 是固定的舊連結：選項順序一改就會解錯，這裡會失敗 */
 const CASES = {
   萬妖果計算機: { key: "wanyaoguo", 
-    code: "1_8_8_1_10.4_1_12_8_6_0_5",
+    code: "1_8_9_1_10.4_1_12_8_6_0_5",
     fill: { "in-main-realm": "大羅", "in-calc-realm": "大羅", "in-stage": "中期", "in-progress": "10.4", "in-top": "否", "in-lv-exp": "12", "in-lv-qual": "8", "in-lv-surge": "6", "in-count": "5" },
     outs: ["out-current-stage", "out-per-fruit", "out-gain", "out-reach", "out-reach-pct"], sees: ["大羅中期", "10.4 %", "5 顆"] },
   星痕計算機: { key: "xinghen", code: "1_5.6_2__0__0_15.3_3__0__0__0__0",
@@ -158,6 +158,20 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     expect((await cloud())[F + "Presets"].map((p) => p.name)).toEqual(["雲端方案"]);
   });
 
+  test("萬妖果：計算境界沒改就跟著主修境界，改過變粗體，可清除；舊設定照舊", async ({ page }) => {
+    await open(page, SITE.base, "萬妖果計算機");
+    const text = () => page.$eval("#in-calc-realm", (s) => s.options[s.selectedIndex].textContent), out = () => page.locator("#out-reach").textContent();
+    const base = { "in-main-realm": "大羅", "in-stage": "中期", "in-progress": "10.4", "in-count": "5" };
+    await fill(page, base);
+    expect(await text()).toBe("大羅"); await expect(page.locator("#in-calc-realm")).toHaveClass(/is-follow/); await expect(page.locator("#btn-clear-items")).toBeDisabled();
+    const follow = await out(); await fill(page, { "in-calc-realm": "大羅" }); expect(await out()).toBe(follow); /* 跟隨與明選同值結果相同 */
+    await fill(page, { "in-calc-realm": "化神" }); await expect(page.locator("#in-calc-realm")).toHaveClass(/is-edited/); expect(await out()).not.toBe(follow);
+    await fill(page, { "in-main-realm": "化神" }); await fill(page, { "in-main-realm": "大羅" }); await expect(page.locator("#in-calc-realm")).toHaveValue("化神");
+    await page.reload(); await expect(page.locator("#in-calc-realm")).toHaveValue("化神");
+    await page.click("#btn-clear-items"); expect(await text()).toBe("大羅"); expect(await out()).toBe(follow);
+    await page.reload(); expect(await text()).toBe("大羅"); expect(await out()).toBe(follow);
+  });
+
   test("寵物：背包拿掉；本體三隻分開、精魄合計；舊存檔與舊方案有背包也照常使用", async ({ page }) => {
     await open(page, SITE.base, "寵物計算機");
     await fill(page, { "pet1-cur-grade": "白", "pet1-tgt-grade": "紫+2", "pet2-cur-grade": "紫+2", "pet2-tgt-grade": "白" });
@@ -178,6 +192,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
 
   test("寵物：手動換血脈，天地人超過上限自動降到上限、靈品以下歸 0；載入舊資料不偷改", async ({ page }) => {
     const lv = (g) => values(page, [0, 1, 2].map((j) => `pet1-${g}-lv${j}`)).then((o) => Object.values(o).join());
+    const shown = (g) => page.evaluate((x) => [0, 1, 2].map((j) => { const e = document.getElementById(`pet1-${x}-lv${j}`); return e.options[e.selectedIndex].textContent; }).join(), g);
     const choose = (id, v) => page.evaluate(([i, x]) => { const e = document.getElementById(i); e.value = x; for (const t of ["input", "change"]) e.dispatchEvent(new Event(t, { bubbles: true })); }, [id, v]);
     await open(page, SITE.base, "寵物計算機");
     const base = { "pet1-cur-grade": "仙品+3", "pet1-cur-lv0": "20", "pet1-cur-lv1": "20", "pet1-cur-lv2": "20", "pet1-tgt-grade": "仙品+3" };
@@ -185,12 +200,12 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     if (await page.locator("#pet1-body").isHidden()) await page.click("#pet1-toggle");
     /* 真的點下拉選單 */
     await page.click("#pet1-cur-grade"); await page.locator("#pet1-cur-grade-cs-list .cs-option").filter({ hasText: /^中品$/ }).click();
-    expect(await lv("cur")).toBe("未啟動,未啟動,未啟動"); expect(await lv("tgt")).toBe("10,10,10"); /* 目標仙品至少 10 */
+    expect(await lv("cur")).toBe("未啟動,未啟動,未啟動"); expect(await lv("tgt")).toBe("維持原狀,維持原狀,維持原狀"); expect(await shown("tgt")).toBe("10,10,10"); /* 目標仙品至少 10 */
     await expect(page.locator("#out-summary")).not.toContainText("禁止計算"); await expect(page.locator("#pet1-errors")).toBeHidden();
     await expect(page.locator("#pet1-msg")).toContainText("已依血脈自動調整");
     /* 目標改成靈品以下：目前的等級不動，目標歸 0 */
     await fill(page, base); await choose("pet1-tgt-grade", "綠");
-    expect(await lv("cur")).toBe("20,20,20"); expect(await lv("tgt")).toBe("未啟動,未啟動,未啟動");
+    expect(await lv("cur")).toBe("20,20,20"); expect(await shown("tgt")).toBe("未啟動,未啟動,未啟動");
     await expect(page.locator("#out-summary")).not.toContainText("禁止計算");
     /* 目標血脈維持原狀、天地人另外指定：目前降級後一起歸 0 */
     await fill(page, Object.assign({}, base, { "pet1-tgt-grade": "維持原狀", "pet1-tgt-lv0": "30", "pet1-tgt-lv1": "維持原狀", "pet1-tgt-lv2": "維持原狀" })); await choose("pet1-cur-grade", "無寵物");
@@ -203,22 +218,24 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     await choose("pet1-cur-grade", "仙品+2"); expect(await lv("cur")).toBe("10,10,10");
     /* 只降超過的；目標比目前低時，目標降到目標上限、目前不動 */
     await fill(page, Object.assign({}, top, { "pet1-cur-lv0": "25", "pet1-cur-lv1": "20", "pet1-cur-lv2": "20" })); await choose("pet1-cur-grade", "仙品"); expect(await lv("cur")).toBe("20,20,20");
-    await fill(page, top); await choose("pet1-tgt-grade", "仙品"); expect(await lv("cur")).toBe("30,30,30"); expect(await lv("tgt")).toBe("20,20,20");
+    await fill(page, top); await choose("pet1-tgt-grade", "仙品"); expect(await lv("cur")).toBe("30,30,30"); expect(await shown("tgt")).toBe("20,20,20");
     await expect(page.locator("#out-summary")).not.toContainText("禁止計算");
     /* 靈品變仙品：不足 10 的補到 10，已超過的不動；目標也一樣 */
     await fill(page, { "pet1-cur-grade": "靈品+5", "pet1-cur-lv0": "未啟動", "pet1-cur-lv1": "6", "pet1-cur-lv2": "10", "pet1-tgt-grade": "靈品+5", "pet1-tgt-lv0": "維持原狀", "pet1-tgt-lv1": "8", "pet1-tgt-lv2": "維持原狀" });
-    await choose("pet1-tgt-grade", "仙品"); expect(await lv("cur")).toBe("未啟動,6,10"); expect(await lv("tgt")).toBe("10,10,維持原狀");
+    await choose("pet1-tgt-grade", "仙品"); expect(await lv("cur")).toBe("未啟動,6,10"); expect(await lv("tgt")).toBe("維持原狀,10,維持原狀"); expect(await shown("tgt")).toBe("10,10,10");
     await choose("pet1-cur-grade", "仙品"); expect(await lv("cur")).toBe("10,10,10"); await expect(page.locator("#out-summary")).not.toContainText("禁止計算");
-    /* 目標仙品、目前調到 10 以下：維持原狀自動變 10 且不能選；目前調回來就恢復 */
-    await fill(page, { "pet1-cur-grade": "靈品+5", "pet1-cur-lv0": "10", "pet1-cur-lv1": "10", "pet1-cur-lv2": "10", "pet1-tgt-grade": "仙品", "pet1-tgt-lv0": "維持原狀", "pet1-tgt-lv1": "10", "pet1-tgt-lv2": "維持原狀" });
-    const keepOff = () => page.evaluate(() => document.querySelector('#pet1-tgt-lv0 option[value="維持原狀"]').disabled);
-    expect(await keepOff()).toBe(false);
-    await choose("pet1-cur-lv0", "9"); expect(await lv("tgt")).toBe("10,10,維持原狀"); expect(await keepOff()).toBe(true);
-    await choose("pet1-cur-lv0", "10"); expect(await lv("tgt")).toBe("維持原狀,10,維持原狀"); expect(await keepOff()).toBe(false);
-    await page.locator('#pet1-cur-shortcuts [data-level="0"]').click(); expect(await lv("tgt")).toBe("10,10,10");
-    await page.locator('#pet1-cur-shortcuts [data-level="10"]').click(); expect(await lv("tgt")).toBe("維持原狀,10,維持原狀");
-    await choose("pet1-cur-lv0", "9"); await choose("pet1-tgt-lv0", "15"); await choose("pet1-cur-lv0", "10"); expect(await lv("tgt")).toBe("15,10,維持原狀"); /* 自己選的不動 */
-    await fill(page, { "pet1-cur-grade": "仙品", "pet1-tgt-grade": "靈品+5", "pet1-tgt-lv0": "維持原狀", "pet1-tgt-lv1": "維持原狀", "pet1-tgt-lv2": "維持原狀" });
+    /* 目標跟著目前：灰字顯示實際會算的值，目前怎麼改都跟著；自己改的不動，清除後恢復 */
+    await fill(page, { "pet1-cur-grade": "靈品+5", "pet1-cur-lv0": "10", "pet1-cur-lv1": "10", "pet1-cur-lv2": "10", "pet1-tgt-grade": "仙品", "pet1-tgt-lv0": "維持原狀", "pet1-tgt-lv1": "維持原狀", "pet1-tgt-lv2": "維持原狀" });
+    await choose("pet1-cur-lv0", "9"); expect(await shown("tgt")).toBe("10,10,10"); expect(await lv("tgt")).toBe("維持原狀,維持原狀,維持原狀");
+    await choose("pet1-cur-grade", "仙品"); await choose("pet1-cur-lv0", "18"); expect(await shown("tgt")).toBe("18,10,10");
+    await choose("pet1-tgt-lv1", "15"); await choose("pet1-cur-lv1", "12"); expect(await shown("tgt")).toBe("18,15,10");
+    const look = (id) => page.evaluate((x) => { const c = getComputedStyle(document.getElementById(x)); return [c.color, c.fontWeight]; }, id);
+    expect(await look("pet1-tgt-lv0")).not.toEqual(await look("pet1-tgt-lv1")); expect((await look("pet1-tgt-lv1"))[1]).toBe("900");
+    await expect(page.locator("#pet2-clear")).toBeDisabled();
+    await page.click("#pet1-clear"); await expect(page.locator("#pet1-clear")).toBeDisabled(); await expect(page.locator("#pet1-msg")).toContainText("跟著目前");
+    expect(await shown("tgt")).toBe("18,12,10"); expect(await page.locator("#out-summary").innerText()).not.toContain("尚缺");
+    await page.click("#pet1-tgt-grade"); await expect(page.locator("#pet1-tgt-grade-cs-list")).not.toContainText("維持原狀"); await page.keyboard.press("Escape");
+    await fill(page, { "pet1-cur-grade": "仙品", "pet1-tgt-grade": "靈品+5" });
     const off = () => page.evaluate(() => [...document.getElementById("pet1-tgt-lv0").options].filter((o) => o.disabled).map((o) => o.value));
     await choose("pet1-tgt-grade", "仙品"); expect(await off()).toEqual(["未啟動", "1", "2", "3", "4", "5", "6", "7", "8", "9", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30"]);
     await choose("pet1-tgt-grade", "靈品"); expect((await off())[0]).toBe("11");

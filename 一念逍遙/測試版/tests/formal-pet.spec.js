@@ -121,7 +121,7 @@ test("清空設定：二次確認、目前與目標都恢復預設、方案不�
   await expect(page.locator("#pet1-tgt-grade")).toHaveValue("維持原狀");
 });
 
-test("複製目前至目標（案例A）＋新版存檔值域", async ({ page }) => {
+test("清除個別修改（案例A）＋新版存檔值域", async ({ page }) => {
   await open(page, {
     "pet1-cur-grade": "靈品+5", "pet1-cur-lv2": "6", "pet1-cur-lv1": "7", "pet1-cur-lv0": "8",
     "pet1-tgt-grade": "仙品", "pet1-tgt-lv2": "6", "pet1-tgt-lv1": "7", "pet1-tgt-lv0": "8",
@@ -129,8 +129,10 @@ test("複製目前至目標（案例A）＋新版存檔值域", async ({ page })
   await expect(page.locator("#hint-pet1")).toContainText("一階化形");
   await page.click("#result-details summary");
   await expect(page.locator("#out-summary")).toContainText("尚缺");
-  await page.click("#pet1-copy");
-  await expect(page.locator("#pet1-tgt-grade")).toHaveValue("靈品+5");
+  await page.click("#pet1-clear");
+  await expect(page.locator("#pet1-tgt-grade")).toHaveValue("維持原狀");
+  expect(await page.$eval("#pet1-tgt-grade", (s) => s.options[s.selectedIndex].textContent)).toBe("靈品+5");
+  await expect(page.locator("#pet1-clear")).toBeDisabled();
   // 新版存入的值必須全部落在 v38 值域（舊分頁／回滾開啟相容）
   const saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), STATE_KEY);
   for (const [k, v] of Object.entries(saved)) {

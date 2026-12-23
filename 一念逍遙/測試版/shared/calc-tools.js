@@ -98,7 +98,7 @@ function setup(cfg) {
   var specs = fields.map(function (id) {
     var el = $(id);
     if (el.tagName !== "SELECT") return {id: id, integer: el.step === "1"};
-    var opts = Array.prototype.filter.call(el.options, function (o) { return !o.hidden; }), def = 0;
+    var opts = Array.prototype.filter.call(el.options, function (o) { return !o.hidden || o.defaultSelected; }), def = 0; /* 預設的「跟隨」選項不進清單但要能分享 */
     opts.forEach(function (o, i) { if (o.defaultSelected) def = i; });
     return {id: id, options: opts.map(function (o) { return o.value; }), def: def, alias: cfg.alias};
   });
