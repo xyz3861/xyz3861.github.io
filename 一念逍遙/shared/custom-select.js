@@ -140,7 +140,7 @@
       "select[data-custom-select]{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background-color:var(--input-bg);color:var(--ink);padding:9px 30px 9px 10px;font:inherit;font-size:1rem;font-weight:500;line-height:1.4;min-height:2.5rem;appearance:none;-webkit-appearance:none;cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 18px) 55%,calc(100% - 12px) 55%;background-size:6px 6px;background-repeat:no-repeat}" +
       "select[data-custom-select]:hover{border-color:var(--accent)}" +
       "select[data-custom-select]:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}" +
-      "select[data-custom-select]:disabled{opacity:.55;cursor:not-allowed}" +
+      "select[data-custom-select]:disabled{opacity:.72;cursor:not-allowed}" +
       "html[data-theme=\"dark\"] select[data-custom-select]{color-scheme:dark}" +
       "html[data-theme=\"light\"] select[data-custom-select]{color-scheme:light}" +
       "@media (prefers-color-scheme:dark){html:not([data-theme]) select[data-custom-select]{color-scheme:dark}}" +

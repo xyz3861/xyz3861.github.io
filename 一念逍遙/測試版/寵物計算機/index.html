@@ -15,16 +15,16 @@
 :root{
   color-scheme:light dark;
   --bg:#e9ebf5;--surface:#ffffff;--surface-2:#f2f3fa;
-  --ink:#1c1f38;--muted:#5d6285;--line:#aab0d4;
+  --ink:#1c1f38;--muted:#3b4669;--line:#aab0d4;
   --accent:#3d4196;--accent-ink:#ffffff;
-  --gold:#9a7414;--gold-soft:#f6ecd2;--bad:#b42318;--bad-soft:#fbe7e4;
+  --gold:#574000;--gold-soft:#f6ecd2;--bad:#8a1810;--bad-soft:#fbe7e4;
   --input-bg:#ffffff;
   --shadow:0 1px 3px rgba(28,31,56,.08),0 8px 24px rgba(28,31,56,.06);
 }
 @media (prefers-color-scheme:dark){
   :root{
     --bg:#0c0f26;--surface:#171b3a;--surface-2:#1e2347;
-    --ink:#eceaf8;--muted:#a9acd2;--line:#565f9e;
+    --ink:#eceaf8;--muted:#c6cee6;--line:#565f9e;
     --accent:#aab1ff;--accent-ink:#14173a;
     --gold:#e3c878;--gold-soft:#2c2a18;--bad:#ff9a8f;--bad-soft:#3d1a16;
     --input-bg:#101331;
@@ -33,7 +33,7 @@
 }
 :root[data-theme="dark"]{color-scheme:dark;
   --bg:#0c0f26;--surface:#171b3a;--surface-2:#1e2347;
-  --ink:#eceaf8;--muted:#a9acd2;--line:#565f9e;
+  --ink:#eceaf8;--muted:#c6cee6;--line:#565f9e;
   --accent:#aab1ff;--accent-ink:#14173a;
   --gold:#e3c878;--gold-soft:#2c2a18;--bad:#ff9a8f;--bad-soft:#3d1a16;
   --input-bg:#101331;
@@ -41,9 +41,9 @@
 }
 :root[data-theme="light"]{color-scheme:light;
   --bg:#e9ebf5;--surface:#ffffff;--surface-2:#f2f3fa;
-  --ink:#1c1f38;--muted:#5d6285;--line:#aab0d4;
+  --ink:#1c1f38;--muted:#3b4669;--line:#aab0d4;
   --accent:#3d4196;--accent-ink:#ffffff;
-  --gold:#9a7414;--gold-soft:#f6ecd2;--bad:#b42318;--bad-soft:#fbe7e4;
+  --gold:#574000;--gold-soft:#f6ecd2;--bad:#8a1810;--bad-soft:#fbe7e4;
   --input-bg:#ffffff;
   --shadow:0 1px 3px rgba(28,31,56,.08),0 8px 24px rgba(28,31,56,.06);
 }
@@ -104,10 +104,10 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 }
 
 /* 公告欄 */
-:root{--warn:#9a7414;--warn-soft:#f6ecd2}
+:root{--warn:#574000;--warn-soft:#f6ecd2}
 @media (prefers-color-scheme:dark){:root{--warn:#e3c878;--warn-soft:#2c2a18}}
 :root[data-theme="dark"]{--warn:#e3c878;--warn-soft:#2c2a18}
-:root[data-theme="light"]{--warn:#9a7414;--warn-soft:#f6ecd2}
+:root[data-theme="light"]{--warn:#574000;--warn-soft:#f6ecd2}
 .announce-edit textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--ink);padding:9px 10px;font-size:1rem;font-family:inherit;min-height:64px}
 .announce-edit .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .announce-edit button{border:1px solid var(--line);background:var(--surface-2);color:var(--accent);border-radius:10px;font-weight:700;font-size:.9rem;cursor:pointer;padding:8px 14px;min-height:2.5rem}
@@ -147,8 +147,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 }
 
 @import url('https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=LXGW+WenKai+TC&display=swap');
-:root{--bg:#0a1024;--surface:rgba(18,24,52,.82);--surface-2:rgba(28,36,72,.78);--ink:#f0ead6;--muted:#a9b4d4;--line:#4a5a94;--accent:#d9b45b;--accent-ink:#241a05;--gold:#e3c878;--gold-soft:#2c2a18;--input-bg:rgba(10,16,38,.85)}
-:root[data-theme="light"]{--bg:#dfe7f2;--surface:rgba(255,255,255,.86);--surface-2:rgba(238,243,250,.85);--ink:#1c2440;--muted:#55618a;--line:#9aa8cc;--accent:#8a6a1c;--accent-ink:#ffffff;--gold:#9a7414;--gold-soft:#f6ecd2;--input-bg:rgba(255,255,255,.92)}
+:root,:root[data-theme="dark"]{--bg:#0a1024;--surface:rgba(18,24,52,.82);--surface-2:rgba(28,36,72,.78);--ink:#f0ead6;--muted:#c6cee6;--line:#4a5a94;--accent:#d9b45b;--accent-ink:#241a05;--gold:#e3c878;--gold-soft:#2c2a18;--input-bg:rgba(10,16,38,.85)}
+:root[data-theme="light"]{--bg:#dfe7f2;--surface:rgba(255,255,255,.86);--surface-2:rgba(238,243,250,.85);--ink:#1c2440;--muted:#3b4669;--line:#9aa8cc;--accent:#5a3f04;--accent-ink:#ffffff;--gold:#574000;--gold-soft:#f6ecd2;--input-bg:rgba(255,255,255,.92)}
 body{background:radial-gradient(1200px 600px at 80% -10%,rgba(217,180,91,.20),transparent 60%),radial-gradient(900px 500px at 10% 110%,rgba(64,160,150,.18),transparent 60%),linear-gradient(180deg,#0a1024,#101a3e 55%,#0a1024);background-attachment:fixed}
 :root[data-theme="light"] body{background:radial-gradient(1200px 600px at 80% -10%,rgba(217,180,91,.25),transparent 60%),linear-gradient(180deg,#e8eef7,#d5e0ef)}
 .card,.preset-row,.tool-card{backdrop-filter:blur(6px)}
@@ -205,9 +205,9 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   .page-head .sub,.page-head p{padding-right:150px}
 }
 
-:root{--cur:#74c0f5;--tar:#ffab66}
-:root[data-theme="light"]{--cur:#1a64a0;--tar:#a84a00}
-@media (prefers-color-scheme:light){:root:not([data-theme]){--cur:#1a64a0;--tar:#a84a00}}
+:root{--cur:#9bd3fb;--tar:#ffab66}
+:root[data-theme="light"]{--cur:#0d4574;--tar:#713000}
+@media (prefers-color-scheme:light){:root:not([data-theme]){--cur:#0d4574;--tar:#713000}}
 /* 目前＝藍、目標＝橘（與裝備計算機同色） */
 .field.cur label{color:var(--cur)}
 .field.tgt label{color:var(--tar)}
@@ -215,9 +215,19 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 .field.tgt select,.field.tgt input{border-color:var(--tar);box-shadow:none}
 
 
-.stat.c-purple .k{color:#c39bd8}.stat.c-purple{border-color:rgba(195,155,216,.6)}
-.stat.c-blue .k{color:#7fb4d8}.stat.c-blue{border-color:rgba(127,180,216,.6)}
+.stat.c-purple .k{color:#dcbfeb}.stat.c-purple{border-color:rgba(195,155,216,.6)}
+.stat.c-blue .k{color:#a6d0ec}.stat.c-blue{border-color:rgba(127,180,216,.6)}
 .stat.c-green .k{color:#8fd18a}.stat.c-green{border-color:rgba(143,209,138,.6)}
+/* 無障礙補正：上列紫/藍/綠為深色底配色，淺色底對比僅約 1.5–2.3:1（axe .gold>.k serious）；
+   淺色改同色相深色（on #f6ecd2 分別 6.89/6.01/5.58:1），深色不變。 */
+html[data-theme="light"] .stat.c-purple .k{color:#652073}
+html[data-theme="light"] .stat.c-blue .k{color:#144a61}
+html[data-theme="light"] .stat.c-green .k{color:#1b5215}
+@media (prefers-color-scheme:light){
+  html:not([data-theme]) .stat.c-purple .k{color:#652073}
+  html:not([data-theme]) .stat.c-blue .k{color:#144a61}
+  html:not([data-theme]) .stat.c-green .k{color:#1b5215}
+}
 
 @media (max-width:719px){
 }
@@ -230,7 +240,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 .reset.danger,.btn-small.danger{color:var(--bad);border-color:var(--bad)}
 .reset-row{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
 .reset-row .notice{margin:0}
-.warn-text{color:var(--warn,#9a7414);font-weight:700}
+.warn-text{color:var(--warn,#574000);font-weight:700}
 .ok-text{color:var(--accent);font-weight:700}
 .pet-head{gap:10px}
 .pet-head h2{flex:none}
@@ -253,11 +263,11 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 .result-details summary{cursor:pointer;font-weight:700;color:var(--accent);min-height:2.5rem;display:flex;align-items:center}
 .result-details h3{margin:14px 0 8px;font-size:.95rem}
 </style>
-<link rel="stylesheet" href="../shared/common.css?v=20261223o">
-<script src="../shared/theme-init.js?v=20261223o"></script>
-<script src="../shared/preset-compare.js?v=20261223o"></script>
-<script src="../shared/preset-notice.js?v=20261223o"></script><script src="../shared/preset-tx.js?v=20261223o"></script>
-<link rel="stylesheet" href="../bg.css?v=20261223o"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
+<link rel="stylesheet" href="../shared/common.css?v=20261223p">
+<script src="../shared/theme-init.js?v=20261223p"></script>
+<script src="../shared/preset-compare.js?v=20261223p"></script>
+<script src="../shared/preset-notice.js?v=20261223p"></script><script src="../shared/preset-tx.js?v=20261223p"></script>
+<link rel="stylesheet" href="../bg.css?v=20261223p"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('test:currentUid')||'guest';}catch(e){}
   window.__authUid=uid; window.__authSessionVersion=0;
@@ -448,10 +458,10 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 <body>
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
-<nav class="sidebar" id="sidebar"><div class="brand">一念逍遙 <span class="test-badge">測試版</span></div><a href="../">目錄</a><a href="../刷怪計算機/" class="sub" data-order-id="shuaguai">刷怪計算機</a><a href="../萬妖果計算機/" class="sub" data-order-id="wanyaoguo">萬妖果計算機</a><a href="../星痕計算機/" class="sub" data-order-id="xinghen">星痕計算機</a><a href="../寵物計算機/" class="sub active" data-order-id="chongwu">寵物計算機</a><a href="../裝備計算機/" class="sub" data-order-id="zhuangbei">裝備計算機</a><div class="side-sep" aria-hidden="true"></div><a href="../../" class="sub return-formal" target="_blank" rel="noopener">返回正式版 ↗</a><a href="../管理員/" class="admin-only" hidden>管理員</a><a href="../管理員/公告設定/" class="sub admin-only" data-order-id="announcement" hidden>公告設定</a><a href="../管理員/接收的回饋/" class="sub admin-only" data-order-id="feedback" hidden>問題回報管理</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
-<script src="../shared/menu-order.js?v=20261223o"></script>
+<nav class="sidebar" id="sidebar" aria-label="主要導覽"><div class="brand">一念逍遙 <span class="test-badge">測試版</span></div><a href="../">目錄</a><a href="../刷怪計算機/" class="sub" data-order-id="shuaguai">刷怪計算機</a><a href="../萬妖果計算機/" class="sub" data-order-id="wanyaoguo">萬妖果計算機</a><a href="../星痕計算機/" class="sub" data-order-id="xinghen">星痕計算機</a><a href="../寵物計算機/" class="sub active" data-order-id="chongwu">寵物計算機</a><a href="../裝備計算機/" class="sub" data-order-id="zhuangbei">裝備計算機</a><div class="side-sep" aria-hidden="true"></div><a href="../../" class="sub return-formal" target="_blank" rel="noopener">返回正式版 ↗</a><a href="../管理員/" class="admin-only" hidden>管理員</a><a href="../管理員/公告設定/" class="sub admin-only" data-order-id="announcement" hidden>公告設定</a><a href="../管理員/接收的回饋/" class="sub admin-only" data-order-id="feedback" hidden>問題回報管理</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
+<script src="../shared/menu-order.js?v=20261223p"></script>
 
-<div class="wrap">
+<main class="wrap">
   <header class="page-head">
     <h1>寵物計算機</h1>
     <p>填三隻靈獸目前與目標的血脈和化形等級，目標沒改的跟著目前；算出每隻還缺多少本體，以及滌靈、紫、藍、綠精魄還缺多少。</p>
@@ -460,7 +470,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="../shared/announcement.js?v=20261223o"></script>
+  </div><script src="../shared/announcement.js?v=20261223p"></script>
 
 
 
@@ -568,9 +578,9 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       <div class="stats" id="out-final"></div>
     </details>
   </section>
-</div>
+</main>
 
-<script src="../shared/custom-select.js?v=20261223o"></script>
+<script src="../shared/custom-select.js?v=20261223p"></script>
 <script>
 (function () {
   "use strict";
@@ -1113,7 +1123,7 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
 })();
 </script>
 
-<script src="../shared/calc-tools.js?v=20261223o"></script>
+<script src="../shared/calc-tools.js?v=20261223p"></script>
 <script>
 (function () {
   var T = window.CalcTools, fields = [];
@@ -1146,7 +1156,7 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
 })();
 </script>
 
-<script src="../shared/version.js?v=20261223o"></script><script src="../shared/sidebar.js?v=20261223o"></script>
+<script src="../shared/version.js?v=20261223p"></script><script src="../shared/sidebar.js?v=20261223p"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -1733,6 +1743,6 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
 
 
 
-<script src="../shared/problem-report.js?v=20261223o"></script><script src="../shared/changelog.js?v=20261223o"></script><script src="../shared/data-import.js?v=20261223o"></script>
+<script src="../shared/problem-report.js?v=20261223p"></script><script src="../shared/changelog.js?v=20261223p"></script><script src="../shared/data-import.js?v=20261223p"></script>
 </body>
 </html>

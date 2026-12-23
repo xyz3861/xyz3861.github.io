@@ -92,7 +92,7 @@ const pages = [
 pages.forEach(function (rel) {
   const s = fs.readFileSync(path.join(root, rel), "utf8");
   const depth = rel.split("/").length - 1;
-  const ver = "20261223o";
+  const ver = "20261223p";
   const expectSrc = "../".repeat(depth) + "shared/menu-order.js?v=" + ver;
   t(rel + " 載入 menu-order", s.includes('src="' + expectSrc + '"'));
   t(rel + " menuOrder 列入私有鍵（UID 隔離）", s.includes("presetOpen|authEmail|menuOrder"));
@@ -159,37 +159,20 @@ t("v19 cancel handler 不 reportSynced", !js.includes("else if (serverConfirmed 
 t("v19 斷線清除伺服器確認", js.includes('addEventListener("offline", function () {\n      serverConfirmed = false;'));
 t("v19 重連強制重新訂閱", js.includes("subscribeCloud(true)"));
 
-/* v39 B-032：兩組獨立排序（calc/admin 本機鍵與雲端欄位、normalize 分組） */
-const A = ["announcement", "feedback"];
-t("v39 管理員預設序", eq(api.ADMIN_DEFAULT_ORDER, A));
-t("v39 calc 本機鍵不變", api.GROUPS.calc.key === "shuaguai.menuOrder.v1");
-t("v39 admin 獨立本機鍵", api.GROUPS.admin.key === "shuaguai.menuOrder.testAdmin.v1");
-t("v39 雲端欄位分組", api.GROUPS.calc.cloudOrder === "testMenuOrder" &&
-  api.GROUPS.admin.cloudOrder === "testAdminMenuOrder" &&
-  api.GROUPS.admin.cloudAt === "testAdminMenuOrderUpdatedAt");
-t("v39 admin normalize 缺漏補預設位", eq(api.normalizeGroup(["feedback"], "admin"),
-  ["feedback", "announcement"]));
-t("v39 跨組 id 剔除（calc 混 admin）", eq(api.normalizeGroup(["announcement", "chongwu", "feedback"], "calc"),
+/* 管理員選單固定順序、不可調整；只剩目錄一組（宇澤 2026-12-23） */
+t("只有目錄可排序", eq(Object.keys(api.GROUPS), ["calc"]) && !("ADMIN_DEFAULT_ORDER" in api));
+t("本機鍵不變", api.GROUPS.calc.key === "shuaguai.menuOrder.v1");
+t("雲端欄位不變", api.GROUPS.calc.cloudOrder === "testMenuOrder" && api.GROUPS.calc.cloudAt === "testMenuOrderUpdatedAt");
+t("管理員與已移除 id 剔除", eq(api.normalizeGroup(["announcement", "return-formal", "chongwu", "feedback"], "calc"),
   ["chongwu", "shuaguai", "wanyaoguo", "xinghen", "zhuangbei"]));
-t("v39 跨組 id 剔除（admin 混 calc）", eq(api.normalizeGroup(["shuaguai", "feedback", "chongwu"], "admin"),
-  ["feedback", "announcement"]));
-t("v39 已移除入口 id 不重現", eq(api.normalizeGroup(["return-formal", "changelog-admin", "feedback", "announcement"], "admin"),
-  ["feedback", "announcement"]) &&
-  eq(api.normalizeGroup(["return-formal", "chongwu"], "calc"),
+t("舊格式 {order,updatedAt} 照用", eq(api.normalizeGroup(JSON.parse('{"order":["chongwu","shuaguai"],"updatedAt":5}').order, "calc"),
   ["chongwu", "shuaguai", "wanyaoguo", "xinghen", "zhuangbei"]));
-t("v39 舊格式 {order,updatedAt} 視為 calc", eq(
-  api.normalizeGroup(JSON.parse('{"order":["chongwu","shuaguai"],"updatedAt":5}').order, "calc"),
-  ["chongwu", "shuaguai", "wanyaoguo", "xinghen", "zhuangbei"]));
-t("v39 adminIdOfHref", api.adminIdOfHref("公告設定/") === "announcement" &&
-  api.adminIdOfHref("接收的回饋/") === "feedback" &&
-  api.adminIdOfHref("更新日誌管理/") === null &&
-  api.adminIdOfHref("../刷怪計算機/") === null);
-t("v39 idOfCard data-order-id 優先且跨組拒絕",
-  api.idOfCard("feedback", "公告設定/", "admin") === "feedback" &&
-  api.idOfCard("feedback", "刷怪計算機/", "calc") === null &&
-  api.idOfCard("return-formal", "../../", "admin") === null &&
-  api.idOfCard("changelog-admin", "更新日誌管理/", "admin") === null);
-t("v39 sameOrder 分組", api.sameOrder(["feedback"], ["feedback", "announcement"], A));
+t("管理員連結不算可排序卡片", api.idOfCard("feedback", "公告設定/", "admin") === null && api.idOfCard("feedback", "接收的回饋/", "calc") === null &&
+  api.idOfCard(null, "公告設定/", "calc") === null);
+const formalJs = fs.readFileSync(path.join(root, "..", "shared", "menu-order.js"), "utf8"), ENV_LINE = /  var ENV = \{[^}]*\};\n/;
+t("兩站同一份程式，只有 ENV 不同", formalJs.replace(ENV_LINE, "") === js.replace(ENV_LINE, "") && js.replace(ENV_LINE, "").length > 30000);
+t("正式版寫正式欄位、不碰測試資料", formalJs.includes('ENV = { users: "users", cloudOrder: "menuOrder", cloudAt: "menuOrderUpdatedAt" }') && !/users-test|testMenuOrder/.test(formalJs));
+t("程式不再讀寫管理員排序", !/testAdmin|AdminMenuOrder|G\.admin/.test(js));
 t("v39 完成只寫該組欄位（merge 單組）",
   js.includes("payload[group.def.cloudOrder]") && js.includes("{ merge: true }") &&
   !js.includes("testAdminMenuOrder:") && !js.includes("adminMenuOrder"));
@@ -200,13 +183,12 @@ t("v39 拖曳中斷還原保留模式", js.includes("visibilitychange") && js.in
   js.includes('esc.register("menu-order-drag", 40'));
 t("v39 排序模式攔截 click", js.includes("suppressClickUntil") && js.includes('closest(".menu-order-ctl")'));
 t("v39 無可排序對象不顯示工具列", js.includes("if (!group) return;"));
-t("v39 管理員排序僅管理員", js.includes('group.name === "admin" && !isAdmin()'));
 t("v39 衝突提示完成本機取消雲端", js.includes("完成排序將以草稿為準，取消則套用雲端排序"));
 t("v39 控制元件不巢狀於 a（wrapper）", js.includes("menu-order-item") && js.includes("item.appendChild(ctl)"));
 const adminPage = fs.readFileSync(path.join(root, "管理員/index.html"), "utf8");
-const adminCards = adminPage.slice(adminPage.indexOf('<nav class="list">'));
-t("v39 管理員頁卡片序與標記", adminCards.indexOf('data-order-id="announcement"') <
-  adminCards.indexOf('data-order-id="feedback"') &&
+const adminCards = adminPage.slice(adminPage.indexOf('<nav class="list"'));
+t("v39 管理員頁卡片序與標記", adminCards.indexOf('href="公告設定/"') > 0 && adminCards.indexOf('href="公告設定/"') <
+  adminCards.indexOf('href="接收的回饋/"') &&
   !adminCards.includes("changelog-admin") && (adminPage.match(/class="tool"/g) || []).length === 2);
 t("v39 管理員頁無返回正式版卡片、側欄恰一處",
   (adminPage.match(/返回正式版/g) || []).length === 1 &&
@@ -216,11 +198,11 @@ t("v39 返回正式版全員可見固定位", home.includes('class="side-sep"') 
   home.indexOf("return-formal") > home.indexOf('data-order-id="chongwu"') &&
   home.indexOf("return-formal") < home.indexOf(">管理員</a>"));
 t("v39 首頁/管理員頁載入 custom-select 與新 cache",
-  home.includes('shared/custom-select.js?v=20261223o') &&
-  home.includes('shared/sidebar.js?v=20261223o') &&
-  adminPage.includes('../shared/custom-select.js?v=20261223o') &&
-  adminPage.includes('../shared/menu-order.js?v=20261223o') &&
-  adminPage.includes('../shared/sidebar.js?v=20261223o'));
+  home.includes('shared/custom-select.js?v=20261223p') &&
+  home.includes('shared/sidebar.js?v=20261223p') &&
+  adminPage.includes('../shared/custom-select.js?v=20261223p') &&
+  adminPage.includes('../shared/menu-order.js?v=20261223p') &&
+  adminPage.includes('../shared/sidebar.js?v=20261223p'));
 const sidebarJs = fs.readFileSync(path.join(root, "shared", "sidebar.js"), "utf8");
 t("v39 sidebar 轉換冪等保底", sidebarJs.includes("return-formal") &&
   !sidebarJs.includes("changelog-admin") && sidebarJs.includes('esc.register("sidebar",10'));

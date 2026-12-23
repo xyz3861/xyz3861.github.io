@@ -16,7 +16,7 @@ const SPECIAL_NAMES = ['錯誤', '失敗', '無效', '請輸入', '再按一次'
 
 // 亮色 / 深色提示顏色（shared/common.css 定義）
 const COLOR = {
-  light: { success: 'rgb(20, 113, 63)', warning: 'rgb(154, 98, 0)', error: 'rgb(180, 35, 24)' },
+  light: { success: 'rgb(11, 82, 48)', warning: 'rgb(107, 67, 0)', error: 'rgb(138, 24, 16)' },
   dark: { success: 'rgb(95, 213, 152)', warning: 'rgb(255, 198, 92)', error: 'rgb(255, 154, 143)' },
 };
 

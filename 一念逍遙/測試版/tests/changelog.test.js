@@ -251,7 +251,7 @@ class FakeDb {
     });
   }
   t("測試版頻道頁實體目錄齊全", channelPages(root, ["", "正式版"]
-    .concat(groups.map((g) => g.id), api.groupMainVersions(hist, "formal").map((g) => "正式版/" + g.id)), "20261223o"));
+    .concat(groups.map((g) => g.id), api.groupMainVersions(hist, "formal").map((g) => "正式版/" + g.id)), "20261223p"));
 
   /* ---------- 正式版：程式除環境設定外逐字相同、日誌只含正式版且與測試版的正式版條目一致 ---------- */
   const FORMAL = path.join(root, "..");
@@ -267,14 +267,14 @@ class FakeDb {
   t("正式版版號等於最新日誌", fapi.latestMeta(fData, "formal").latestVersion === fv);
   t("正式版既有 seq 不得改動", eq(fData.filter((e) => e.seq <= 19).map((e) => [e.newVersion, e.seq]).sort((a, b) => a[1] - b[1]).map((x) => x[0]),
     ["v1.0.0", "v1.1.0", "v1.1.1", "v2.0.0", "v2.1.0", "v2.1.1", "v3.0.0", "v3.1.0", "v3.1.1", "v3.1.2", "v3.2.0", "v3.3.0", "v3.3.1", "v3.3.2", "v3.3.3", "v3.3.4", "v3.4.0", "v3.5.0", "v3.5.1"]));
-  t("正式版頻道頁實體目錄齊全", channelPages(FORMAL, [""].concat(fapi.groupMainVersions(fData, "formal").map((g) => g.id)), "20261223o"));
+  t("正式版頻道頁實體目錄齊全", channelPages(FORMAL, [""].concat(fapi.groupMainVersions(fData, "formal").map((g) => g.id)), "20261223p"));
   const formalPages = ["", "刷怪計算機", "萬妖果計算機", "星痕計算機", "寵物計算機", "裝備計算機", "管理員", "管理員/公告設定", "管理員/接收的回饋",
     "更新日誌", "更新日誌/v1", "更新日誌/v2", "更新日誌/v3"];
   for (const rel of formalPages) {
     const h = fs.readFileSync(path.join(FORMAL, rel, "index.html"), "utf8");
     const tags = h.match(/<script src="[^"]*"/g) || [];
     t("正式版 " + (rel || "首頁") + " 最後載入日誌一次", (h.match(/shared\/changelog\.js\?v=/g) || []).length === 1 &&
-      tags[tags.length - 1].includes("shared/changelog.js?v=20261223o") && !h.includes("data-import.js"));
+      tags[tags.length - 1].includes("shared/changelog.js?v=20261223p") && !h.includes("data-import.js"));
     if (rel.startsWith("更新日誌")) t("正式版 " + rel + " 不碰測試資料", !/test:|users-test|announcement-test|feedback/.test(h) &&
       h.includes('.doc("announcement")') && h.includes("zhuangbei\\.)/") && h.includes(">正式版</span>") &&
       decodeURIComponent((h.match(/rel="canonical" href="([^"]*)"/) || [])[1]) === "https://xyz3861.github.io/一念逍遙/" + rel + "/");

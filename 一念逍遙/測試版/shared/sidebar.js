@@ -74,7 +74,7 @@ function transform(){
     var id=calcIdOfHref(a.getAttribute("href"));
     if(id&&a.classList.contains("sub")){a.setAttribute("data-order-id",id);calcLinks.push(a);}
   });
-  /* 管理員兩項：確保存在、標記、預設序（menu-order 於 DOMContentLoaded 再套用已存順序） */
+  /* 管理員兩項：確保存在、標記、固定序 */
   var adminHead=byText("管理員")[0]||null;
   var defs=[["announcement","公告設定"],["feedback","問題回報管理"]];
   var adminLinks=defs.map(function(d){
@@ -103,9 +103,9 @@ function transform(){
   if(!anchor){var em=document.getElementById("side-email");anchor=em;}
   if(anchor){s.insertBefore(sep,anchor);s.insertBefore(ret,anchor);}
   else{s.appendChild(sep);s.appendChild(ret);}
-  /* 管理員連結依預設序排在管理員標題之後（已存順序由 menu-order 覆蓋） */
-  var ref=adminHead?adminHead.nextSibling:document.getElementById("side-email");
-  adminLinks.forEach(function(a){s.insertBefore(a,ref);});
+  /* 管理員連結固定順序，接在管理員標題之後（不提供排序） */
+  var prev=adminHead,mail=document.getElementById("side-email");
+  adminLinks.forEach(function(a){s.insertBefore(a,prev?prev.nextSibling:mail);if(prev)prev=a;});
   return ret;
 }
 transform();

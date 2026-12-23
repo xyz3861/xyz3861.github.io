@@ -376,7 +376,12 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
       const accents = new Set();
       for (const d of dirs) { await page.goto(SITE.base + d); expect(await bright(), scheme + " " + decodeURIComponent(d)).toBe(scheme);
         accents.add(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim())); }
-      expect([...accents]).toHaveLength(1); } /* 每一頁同一套配色 */
+      /* 自己按成暗／亮，配色要和跟著系統的一樣 */
+      const other = scheme === "light" ? "dark" : "light"; await page.emulateMedia({ colorScheme: other });
+      await page.evaluate(([k, v]) => localStorage.setItem(k, v), [SITE.ns + "shuaguai.theme.v1", scheme]);
+      for (const d of dirs) { await page.goto(SITE.base + d); expect(await bright()).toBe(scheme); accents.add(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim())); }
+      await page.evaluate((k) => localStorage.removeItem(k), SITE.ns + "shuaguai.theme.v1"); await page.emulateMedia({ colorScheme: scheme });
+      expect([...accents]).toEqual([scheme === "light" ? "#5a3f04" : "#d9b45b"]); } /* 每一頁同一套配色 */
     await open(page, SITE.base, "裝備計算機");
     for (const scheme of ["light", "dark", "light"]) { await page.emulateMedia({ colorScheme: scheme }); await expect.poll(bright).toBe(scheme); await expect(page.locator("#btn-theme")).toHaveText(scheme === "light" ? "🌙" : "☀️"); }
     await page.click("#btn-theme"); expect(await bright()).toBe("dark"); await page.emulateMedia({ colorScheme: "dark" }); await page.emulateMedia({ colorScheme: "light" });
@@ -400,5 +405,41 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     await open(page, SITE.base, "寵物計算機"); const v = () => page.locator("#out-summary .v").allInnerTexts();
     expect(await v()).toEqual(Array(7).fill("—"));
     await fill(page, { "pet2-cur-grade": "白" }); expect(await v()).toEqual(["—", "足夠", "—", "足夠", "足夠", "足夠", "足夠"]);
+  });
+
+  test("刷怪、萬妖果、星痕：下拉用網站樣式，選了會重新計算並存下來；分頁可用方向鍵", async ({ page }) => {
+    for (const [dir, id, pick] of [["刷怪計算機", "in-realm", "大乘"], ["萬妖果計算機", "in-main-realm", "大羅"], ["星痕計算機", "xh-star-1", "二星"]]) {
+      const errors = await open(page, SITE.base, dir);
+      expect(await page.evaluate(() => [...document.querySelectorAll("main select")].every((x) => x.hasAttribute("data-custom-select")))).toBe(true);
+      await page.click("#" + id); await expect(page.locator("#" + id + "-cs-list")).toBeVisible();
+      await page.locator("#" + id + "-cs-list .cs-option").filter({ hasText: new RegExp("^" + pick + "$") }).click();
+      await expect(page.locator("#" + id)).toHaveValue(pick); await page.waitForTimeout(500);
+      await page.reload(); await expect(page.locator("#" + id)).toHaveValue(pick); expect(errors).toEqual([]);
+    }
+    await open(page, SITE.base, "刷怪計算機"); await page.focus("#tab-panel"); await page.keyboard.press("ArrowRight");
+    await expect(page.locator("#tab-yanxi")).toBeFocused(); await expect(page.locator("#main-yanxi")).toBeVisible(); await expect(page.locator("#main-panel")).toBeHidden();
+    await page.keyboard.press("Home"); await expect(page.locator("#main-panel")).toBeVisible();
+  });
+
+  test("文字對比：亮暗兩版主要文字色在各種底色上都清楚", async ({ page }) => {
+    for (const scheme of ["light", "dark"]) { await page.emulateMedia({ colorScheme: scheme });
+      for (const d of ["", ...Object.keys(JUMP).map((x) => encodeURIComponent(x) + "/"), encodeURIComponent("更新日誌") + "/"]) {
+        await page.goto(SITE.base + d);
+        const low = await page.evaluate((light) => {
+          const v = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), base = light ? [213, 218, 227] : [17, 24, 50];
+          const rgb = (c) => { const e = document.createElement("i"); e.style.color = c; document.body.appendChild(e); const m = getComputedStyle(e).color.match(/[\d.]+/g).map(Number); e.remove(); return m; };
+          const over = (c) => { const m = rgb(c), a = m[3] === undefined ? 1 : m[3]; return base.map((b, i) => m[i] * a + b * (1 - a)); };
+          const lum = (c) => { const l = c.map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; };
+          const out = [];
+          for (const f of ["--ink", "--muted", "--gold", "--accent", "--cur", "--tar"]) for (const b of ["page", "--surface", "--surface-2", "--gold-soft", "--cur-soft", "--tar-soft"]) {
+            if (!v(f) || (b !== "page" && !v(b))) continue;
+            if ((/soft/.test(b) && f !== "--muted" && f !== "--ink" && b.slice(2, 5) !== f.slice(2, 5))) continue; /* 只比真的會放在一起的 */
+            const p = lum(rgb(v(f)).slice(0, 3)), q = lum(b === "page" ? base : over(v(b))), r = (Math.max(p, q) + 0.05) / (Math.min(p, q) + 0.05);
+            if (r < 6.5) out.push([f, b, r.toFixed(2)]);
+          }
+          return out;
+        }, scheme === "light");
+        expect(low, scheme + " " + decodeURIComponent(d)).toEqual([]);
+      } }
   });
 });

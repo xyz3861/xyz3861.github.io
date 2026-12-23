@@ -1,20 +1,17 @@
-/* 目錄／管理員自訂排序：卡片與側欄順序一致（v39 B-032 兩組獨立）。
-   calc 組：五計算機，本機鍵 shuaguai.menuOrder.v1 {order,updatedAt}（v38 格式不變），
-     雲端 users-test 欄位 testMenuOrder / testMenuOrderUpdatedAt。
-   admin 組：公告設定→問題回報管理（預設），本機獨立鍵
-     shuaguai.menuOrder.testAdmin.v1，雲端 testAdminMenuOrder / testAdminMenuOrderUpdatedAt；
-     僅管理員可操作。兩組獨立 draft/pendingPush/pendingRemote/衝突狀態，
-     完成只 merge 寫入該組欄位、只寫該組本機鍵，互不覆蓋（規劃第 17/18/19/22.3 節）。
-   拖曳：把手（touch-action 僅把手）＋Pointer Events 滑鼠/觸控、邊緣捲動、
+/* 目錄自訂排序：卡片與側欄順序一致。正式版與測試版同一份程式，只有 ENV 不同。
+   本機鍵 shuaguai.menuOrder.v1 {order,updatedAt}（依 UID 隔離）；雲端欄位見 ENV。
+   管理員選單固定「公告設定 → 問題回報管理」，不提供排序（宇澤 2026-12-23）；
+   以前存過的管理員排序不讀、不寫、不刪。
+   拖曳：把手（touch-action 僅把手）＋Pointer Events，滑鼠與手機觸控都能拖、邊緣捲動、
      中斷（pointercancel/失焦/切分頁/Esc）還原本次拖曳前並保留排序模式；
      ↑↓ 按鈕為鍵盤/無障礙替代，控制元件為卡片兄弟元素（不巢狀於 <a>）。
-   沿用 v16–v19 語意：帳號切換取消編輯、伺服器快照確認後才回寫、編輯衝突保留草稿
+   同步：帳號切換取消編輯、伺服器快照確認後才回寫、編輯衝突保留草稿
    （完成用本機、取消用雲端）、恢復預設免確認且完成才存、取消不標已同步、
-   同步失敗有限重試、本機儲存失敗保留草稿、首頁雲端圖示串接（calc 組）。 */
+   同步失敗有限重試、本機儲存失敗保留草稿、首頁雲端圖示串接。 */
 (function () {
   "use strict";
+  var ENV = { users: "users-test", cloudOrder: "testMenuOrder", cloudAt: "testMenuOrderUpdatedAt" };
   var DEFAULT_ORDER = ["shuaguai", "wanyaoguo", "xinghen", "chongwu", "zhuangbei"];
-  var ADMIN_DEFAULT_ORDER = ["announcement", "feedback"];
   var HREF_ID = [
     ["刷怪計算機", "shuaguai"],
     ["萬妖果計算機", "wanyaoguo"],
@@ -22,23 +19,13 @@
     ["寵物計算機", "chongwu"],
     ["裝備計算機", "zhuangbei"]
   ];
-  var ADMIN_HREF_ID = [
-    ["接收的回饋", "feedback"],
-    ["問題回報管理", "feedback"],
-    ["公告設定", "announcement"]
-  ];
   var GROUPS = {
     calc: {
       ids: DEFAULT_ORDER, key: "shuaguai.menuOrder.v1", label: "目錄",
-      cloudOrder: "testMenuOrder", cloudAt: "testMenuOrderUpdatedAt"
-    },
-    admin: {
-      ids: ADMIN_DEFAULT_ORDER, key: "shuaguai.menuOrder.testAdmin.v1", label: "管理員",
-      cloudOrder: "testAdminMenuOrder", cloudAt: "testAdminMenuOrderUpdatedAt"
+      cloudOrder: ENV.cloudOrder, cloudAt: ENV.cloudAt
     }
   };
   var MAX_SYNC_RETRIES = 5;
-  var OWNER_EMAIL = "jerry10655156@gmail.com";
 
   function normalize(order, known) {
     var base = known && known.length ? known.slice() : DEFAULT_ORDER.slice();
@@ -67,9 +54,8 @@
     return null;
   }
   function idOfHref(href) { return idFromTable(href, HREF_ID); }
-  function adminIdOfHref(href) { return idFromTable(href, ADMIN_HREF_ID); }
   function groupIdOfHref(href, group) {
-    return group === "admin" ? adminIdOfHref(href) : idOfHref(href);
+    return GROUPS[group] ? idOfHref(href) : null;
   }
   /* 卡片/側欄連結 id：data-order-id 優先（須屬該組），否則由 href 推導；
      跨組/未知/已移除 id 一律 null，不得由舊資料帶出。 */
@@ -124,13 +110,11 @@
 
   var api = {
     DEFAULT_ORDER: DEFAULT_ORDER,
-    ADMIN_DEFAULT_ORDER: ADMIN_DEFAULT_ORDER,
     GROUPS: GROUPS,
     normalize: normalize,
     normalizeGroup: normalizeGroup,
     move: move,
     idOfHref: idOfHref,
-    adminIdOfHref: adminIdOfHref,
     groupIdOfHref: groupIdOfHref,
     idOfCard: idOfCard,
     sameOrder: sameOrder,
@@ -212,8 +196,8 @@
       retryCount: 0, retryTimer: null
     };
   }
-  var G = { calc: makeGroupState("calc"), admin: makeGroupState("admin") };
-  var pageGroup = null; /* 本頁可排序組別（目錄 calc／管理員頁 admin／其餘 null） */
+  var G = { calc: makeGroupState("calc") };
+  var pageGroup = null; /* 本頁可排序組別（目錄 calc／其餘 null） */
 
   var activeUid = window.__authUid || "guest";
   var activeSession = Number(window.__authSessionVersion) || 0;
@@ -227,23 +211,12 @@
 
   var setModeUi = null;
   var statusEl = null;
-  var barEl = null;
 
   function isLoggedIn(uid) { return !!uid && uid !== "guest"; }
   function authMatches(uid, generation, session) {
     return uid === activeUid && generation === authGeneration &&
       (session == null || Number(session) === Number(activeSession)) &&
       pendingAuthUid == null;
-  }
-  function isAdmin() {
-    /* AUTH-001：不得以本機快取信箱判斷管理員，只認 Firebase Auth 目前使用者。 */
-    try {
-      var u = window.firebase && firebase.apps && firebase.apps.length &&
-        firebase.auth && firebase.auth().currentUser;
-      if (u && u.email === OWNER_EMAIL) return true;
-    } catch (e) {}
-    var link = document.querySelector("#sidebar a.admin-only:not([hidden])");
-    return !!link;
   }
   function isHomePage() {
     try {
@@ -315,15 +288,11 @@
     if (!links.length) return;
     var nav = links[0].parentNode;
     var anchor = null;
-    if (group.name === "calc") {
-      anchor = nav.querySelector(".side-sep") || nav.querySelector("a.return-formal");
-      if (!anchor) {
-        Array.prototype.forEach.call(nav.children, function (el) {
-          if (!anchor && el.classList && el.classList.contains("admin-only")) anchor = el;
-        });
-      }
-    } else {
-      anchor = document.getElementById("side-email") || nav.querySelector(".btn-theme");
+    anchor = nav.querySelector(".side-sep") || nav.querySelector("a.return-formal");
+    if (!anchor) {
+      Array.prototype.forEach.call(nav.children, function (el) {
+        if (!anchor && el.classList && el.classList.contains("admin-only")) anchor = el;
+      });
     }
     var byId = {};
     links.forEach(function (a) {
@@ -362,7 +331,7 @@
   }
   function applyAll(group, order) { applySidebar(group, order); applyCards(group, order); }
   function applyBoth() {
-    ["calc", "admin"].forEach(function (n) { applyAll(G[n], G[n].sorting && G[n].draft ? G[n].draft : G[n].current); });
+    ["calc"].forEach(function (n) { applyAll(G[n], G[n].sorting && G[n].draft ? G[n].draft : G[n].current); });
   }
 
   /* ---------- 拖曳（Pointer Events） ---------- */
@@ -463,7 +432,6 @@
   }
   function cancelAllSorting(applyCurrent) {
     cancelSorting(G.calc, applyCurrent);
-    cancelSorting(G.admin, applyCurrent);
   }
   function clearSyncState() {
     if (cloudUnsub) { try { cloudUnsub(); } catch (e) {} }
@@ -472,7 +440,7 @@
     cloudGeneration = -1;
     cloudSession = null;
     serverConfirmed = false;
-    ["calc", "admin"].forEach(function (n) {
+    ["calc"].forEach(function (n) {
       var g = G[n];
       g.pendingPush = null;
       g.pendingRemote = null;
@@ -483,9 +451,9 @@
     if (snapshotRetryTimer) { clearTimeout(snapshotRetryTimer); snapshotRetryTimer = null; }
   }
 
-  /* ---------- 雲端同步（users-test，兩組欄位分開 merge） ---------- */
+  /* ---------- 雲端同步（只 merge 排序欄位） ---------- */
   function cloudRef(uid) {
-    return firebase.firestore().collection("users-test").doc(uid);
+    return firebase.firestore().collection(ENV.users).doc(uid);
   }
   function schedulePushRetry(group, err, captured) {
     var label = group.def.label;
@@ -516,7 +484,6 @@
   function pushCloud(group) {
     var uid = activeUid;
     if (!isLoggedIn(uid) || pendingAuthUid != null) return false;
-    if (group.name === "admin" && !isAdmin()) return false;
     var captured = {
       uid: uid, generation: authGeneration, session: activeSession,
       order: group.current.slice(), updatedAt: group.localUpdatedAt
@@ -642,7 +609,7 @@
     var fromCache = !!(snap && snap.metadata && snap.metadata.fromCache);
     var hasPendingWrites = !!(snap && snap.metadata && snap.metadata.hasPendingWrites);
     if (fromCache || hasPendingWrites) {
-      var anyPending = G.calc.pendingPush || G.admin.pendingPush;
+      var anyPending = G.calc.pendingPush;
       if (anyPending && pageGroup) {
         setStatus("正在等待雲端確認，" + G[pageGroup].def.label + "排序將於確認後同步。", "info");
       }
@@ -654,7 +621,6 @@
     snapshotRetryCount = 0;
     var d = snap && snap.exists ? snap.data() : null;
     handleGroupSnapshot(G.calc, uid, generation, session, d);
-    handleGroupSnapshot(G.admin, uid, generation, session, d);
   }
   function handleSnapshotError(uid, generation, session, err) {
     if (!authMatches(uid, generation, session)) return;
@@ -713,7 +679,6 @@
     if (!window.firebase || !firebase.apps || !firebase.apps.length) { setTimeout(watchCloud, 500); return; }
     authListenerReady = true;
     firebase.auth().onAuthStateChanged(function (user) {
-      refreshToolbarVisibility();
       var uid = user ? user.uid : "guest";
       if (uid === activeUid) {
         pendingAuthUid = null;
@@ -736,12 +701,11 @@
     if (kind === "same") {
       pendingAuthUid = null;
       subscribeCloud();
-      refreshToolbarVisibility();
       return;
     }
     if (kind === "session-only") {
       activeSession = nextSession;
-      ["calc", "admin"].forEach(function (n) {
+      ["calc"].forEach(function (n) {
         if (G[n].sorting && G[n].sortingOwnerUid === activeUid) G[n].sortingOwnerSession = nextSession;
       });
       pendingAuthUid = null;
@@ -755,10 +719,8 @@
     if (nextSession != null) activeSession = nextSession;
     pendingAuthUid = null;
     loadLocal(G.calc);
-    loadLocal(G.admin);
     applyBoth();
     setStatus("");
-    refreshToolbarVisibility();
     if (isLoggedIn(activeUid)) {
       if (isOffline()) reportSync("offline", "目錄排序離線使用中，尚未同步；重新連線後將同步。");
       else reportSyncing("目錄排序同步中，正在等待雲端確認…");
@@ -837,18 +799,11 @@
       }
     });
   }
-  function refreshToolbarVisibility() {
-    if (!barEl || !pageGroup) return;
-    var show = pageGroup !== "admin" || isAdmin();
-    barEl.hidden = !show;
-    if (!show && G.admin.sorting) cancelSorting(G.admin, true);
-  }
   function buildToolbar() {
     var list = document.querySelector(".list");
     if (!list || document.getElementById("menu-order-bar")) return;
     var group = null;
     if (cardEls(G.calc).length) group = G.calc;
-    else if (cardEls(G.admin).length) group = G.admin;
     if (!group) return; /* 無可排序對象不顯示工具列 */
     pageGroup = group.name;
     injectStyle();
@@ -873,7 +828,6 @@
     bar.appendChild(start); bar.appendChild(done); bar.appendChild(cancel); bar.appendChild(reset);
     bar.appendChild(statusEl);
     list.parentNode.insertBefore(bar, list);
-    barEl = bar;
 
     function setMode(on) {
       group.sorting = on;
@@ -892,7 +846,6 @@
         setStatus("帳號切換中，請稍候再調整排序。", "warning");
         return;
       }
-      if (group.name === "admin" && !isAdmin()) return;
       group.draft = group.current.slice();
       group.sortingOwnerUid = activeUid;
       group.sortingOwnerSession = activeSession;
@@ -931,8 +884,7 @@
     });
     done.addEventListener("click", function () {
       if (!group.sorting || group.sortingOwnerUid !== activeUid ||
-          Number(group.sortingOwnerSession) !== Number(activeSession) || pendingAuthUid != null ||
-          (group.name === "admin" && !isAdmin())) {
+          Number(group.sortingOwnerSession) !== Number(activeSession) || pendingAuthUid != null) {
         cancelSorting(group, true);
         setStatus("帳號已切換，原排序草稿已取消，未寫入新帳號。", "error");
         return;
@@ -978,19 +930,11 @@
         e.preventDefault(); e.stopPropagation();
       }
     }, true);
-    refreshToolbarVisibility();
-    var nav = document.getElementById("sidebar");
-    if (nav && window.MutationObserver) {
-      new MutationObserver(refreshToolbarVisibility)
-        .observe(nav, { attributes: true, attributeFilter: ["hidden"], subtree: true });
-    }
   }
 
   function init() {
     loadLocal(G.calc);
-    loadLocal(G.admin);
     applySidebar(G.calc, G.calc.current);
-    applySidebar(G.admin, G.admin.current);
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", function () {
         applyBoth();
@@ -1005,7 +949,7 @@
     });
     window.addEventListener("storage", function (e) {
       if (!e || !e.key) return;
-      ["calc", "admin"].forEach(function (n) {
+      ["calc"].forEach(function (n) {
         var g = G[n];
         if (e.key.slice(-g.def.key.length) === g.def.key && !g.sorting) {
           loadLocal(g);
@@ -1021,13 +965,11 @@
     window.addEventListener("online", function () {
       if (!isLoggedIn(activeUid) || pendingAuthUid != null) return;
       G.calc.retryCount = 0;
-      G.admin.retryCount = 0;
       snapshotRetryCount = 0;
       reportSyncing("目錄排序同步中…");
-      var anyPending = G.calc.pendingPush || G.admin.pendingPush;
+      var anyPending = G.calc.pendingPush;
       if (anyPending && serverConfirmed) {
         if (G.calc.pendingPush) pushCloud(G.calc);
-        if (G.admin.pendingPush) pushCloud(G.admin);
       } else subscribeCloud(true);
     });
     if (isLoggedIn(activeUid)) {

@@ -136,7 +136,7 @@ test('舊資料注入含已移除/跨組 id 不重現、有效序保留', async 
   ]);
   await page.goto(BASE);
   expect(await cardIds(page)).toEqual(['chongwu', 'shuaguai', 'wanyaoguo', 'xinghen', 'zhuangbei']);
-  expect(await sidebarIds(page, 'admin')).toEqual(['feedback', 'announcement']);
+  expect(await sidebarIds(page, 'admin')).toEqual(['announcement', 'feedback']); // 管理員固定順序
   await expect(page.locator('#sidebar a.return-formal')).toHaveCount(1);
   await expect(page.locator('#sidebar a.return-formal')).toBeVisible();
 });
@@ -198,39 +198,44 @@ function fakeFirebaseInit(ownerEmail) {
   window.__fakeAuth = true;
 }
 
-test('管理員頁：非管理員無工具列；管理員可拖曳且 calc 鍵逐字不變', async ({ page }) => {
-  // AUTH-001 後：管理員身分只認 Firebase Auth 回呼確認，不再以本機快取信箱模擬。
-  // 第一階段擋 gstatic（Auth 未解析）→ 無工具列；第二階段注入假 Firebase（管理員）。
-  // 不連線上 Firebase。
+test('管理員選單固定順序、不能調整；舊的管理員排序不再套用', async ({ page }) => {
   await page.route('**://www.gstatic.com/**', route => route.abort());
-  await page.setViewportSize({ width: 480, height: 1000 });
-  await page.goto(BASE + encodeURIComponent('管理員') + '/');
-  await expect(page.locator('#menu-order-bar')).toBeHidden();
-  await expect(page.locator('.list a.tool')).toHaveCount(2);
-  await expect(page.locator('.list')).not.toContainText('返回正式版');
-
   await page.addInitScript(fakeFirebaseInit, OWNER);
-  await seed(page, [
-    ['test:guest:shuaguai.menuOrder.v1',
-      JSON.stringify({ order: ['chongwu', 'shuaguai', 'xinghen', 'wanyaoguo', 'zhuangbei'], updatedAt: 100 })]
-  ]);
-  await page.reload();
-  await expect(page.locator('#menu-order-start')).toBeVisible();
-  expect(await cardIds(page)).toEqual(['announcement', 'feedback']);
-  const calcBefore = await page.evaluate(() =>
-    localStorage.getItem('test:guest:shuaguai.menuOrder.v1'));
+  await seed(page, [['test:u-owner:shuaguai.menuOrder.testAdmin.v1', JSON.stringify({ order: ['feedback', 'announcement'], updatedAt: 100 })]]);
+  for (const base of [BASE, new URL('../', BASE).href]) {
+    await page.goto(base + encodeURIComponent('管理員') + '/');
+    await expect(page.locator('.list a.tool h2')).toHaveText(['公告設定', '問題回報管理']);
+    await page.waitForTimeout(300);
+    await expect(page.locator('#menu-order-bar')).toHaveCount(0);
+    await expect(page.locator('.list .menu-order-handle')).toHaveCount(0);
+    const side = await page.locator('#sidebar a.sub.admin-only').allTextContents();
+    expect(side.findIndex(x => x.includes('公告設定'))).toBeLessThan(side.findIndex(x => x.includes('問題回報管理')));
+  }
+  expect(await page.evaluate(() => localStorage.getItem('test:u-owner:shuaguai.menuOrder.testAdmin.v1'))).toContain('"updatedAt":100'); // 舊資料不動
+});
+
+test('正式版：手機觸控與滑鼠都能拖曳，存進正式版自己的排序', async ({ page }) => {
+  const F = new URL('../', BASE).href;
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(F);
   await page.click('#menu-order-start');
-  const itemH = (await page.locator('.list .menu-order-item').first().boundingBox()).height;
-  await dragHandle(page, 0, itemH + 24);
-  expect(await cardIds(page)).toEqual(['feedback', 'announcement']);
+  const h = (await page.locator('.list .menu-order-item').first().boundingBox()).height;
+  await page.evaluate(dy => {
+    const el = document.querySelector('.menu-order-handle'), r = el.getBoundingClientRect(), x = r.left + 5, y = r.top + 5;
+    const fire = (t, yy) => el.dispatchEvent(new window.PointerEvent(t, { pointerId: 7, pointerType: 'touch', isPrimary: true, bubbles: true, clientX: x, clientY: yy }));
+    fire('pointerdown', y); fire('pointermove', y + dy / 2); fire('pointermove', y + dy); fire('pointerup', y + dy);
+  }, h + 20);
+  expect((await cardIds(page))[0]).toBe('wanyaoguo');
+  await dragHandle(page, 0, h * 2 + 24);
+  const after = await cardIds(page);
+  expect(after[2]).toBe('wanyaoguo');
   await page.click('#menu-order-done');
-  expect(await sidebarIds(page, 'admin')).toEqual(await cardIds(page));
-  // 假管理員 uid 為 u-owner，管理員排序存入該 uid 的命名空間（不再是 guest）
-  expect(await page.evaluate(() =>
-    JSON.parse(localStorage.getItem('test:u-owner:shuaguai.menuOrder.testAdmin.v1')).order))
-    .toEqual(await cardIds(page));
-  expect(await page.evaluate(() =>
-    localStorage.getItem('test:guest:shuaguai.menuOrder.v1'))).toBe(calcBefore);
+  const read = () => page.evaluate(() => [JSON.parse(localStorage.getItem('guest:shuaguai.menuOrder.v1')).order, localStorage.getItem('test:guest:shuaguai.menuOrder.v1')]);
+  expect(await read()).toEqual([after, null]);
+  await page.reload();
+  expect(await cardIds(page)).toEqual(after);
+  const side = (await page.locator('#sidebar a.sub:not(.admin-only)').allTextContents()).map(x => x.trim());
+  expect(side).toEqual((await page.locator('.list a.tool h2').allTextContents()).map(x => x.trim()));
 });
 
 test('Esc 逐層：下拉→彈窗→手機側欄，每次一層', async ({ page }) => {

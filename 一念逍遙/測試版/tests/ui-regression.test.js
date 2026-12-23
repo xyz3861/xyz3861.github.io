@@ -100,22 +100,22 @@ t('失效 active 零張 current', rows.every(r => !r.classList.contains('current
 for (const c of ['刷怪計算機', '萬妖果計算機', '星痕計算機', '寵物計算機', '裝備計算機']) {
   const s = fs.readFileSync(path.join(BASE, c, 'index.html'), 'utf8');
   t(c + ' current toggle', s.includes('row.classList.toggle("current", p.id === activePresetId)'));
-  t(c + ' 載入 preset-notice', s.includes('shared/preset-notice.js?v=20261223o'));
+  t(c + ' 載入 preset-notice', s.includes('shared/preset-notice.js?v=20261223p'));
   t(c + ' 刪除警告提示', s.includes('將被刪除'));
   t(c + ' 成功提示明確 success', /已儲存方案「" \+ (p\.name|name) \+ "」。", "success"\)/.test(s));
   t(c + ' 空白名稱明確 error', s.includes('請輸入方案名稱。", "error")'));
-  t(c + ' 快取版本統一20261223o', s.includes('?v=20261223o') && !/202612(18e|19l|20h)/.test(s));
+  t(c + ' 快取版本統一20261223p', s.includes('?v=20261223p') && !/202612(18e|19l|20h)/.test(s));
 }
 
 // ---- common.css 顏色定義（亮/暗/系統暗；非 computed style 量測）----
 const css = fs.readFileSync(path.join(BASE, 'shared/common.css'), 'utf8');
-t('CSS success 亮/暗', css.includes('.kind-success') && css.includes('#14713F') && css.includes('#5FD598'));
-t('CSS warning 亮/暗', css.includes('.kind-warning') && css.includes('#9A6200') && css.includes('#FFC65C'));
-t('CSS error 亮/暗', css.includes('.kind-error') && css.includes('#B42318') && css.includes('#FF9A8F'));
+t('CSS success 亮/暗', css.includes('.kind-success') && /#0b5230/i.test(css) && css.includes('#5FD598'));
+t('CSS warning 亮/暗', css.includes('.kind-warning') && /#6b4300/i.test(css) && css.includes('#FFC65C'));
+t('CSS error 亮/暗', css.includes('.kind-error') && /#8a1810/i.test(css) && css.includes('#FF9A8F'));
 t('CSS info 灰', css.includes('.kind-info') && css.includes('var(--muted'));
 t('CSS 系統暗色 media', /prefers-color-scheme:dark\)\{html:not\(\[data-theme\]\)[^{]*kind-success/.test(css));
-t('CSS current 綠框淡綠底', /\.preset-row\.current\{border-color:#14713F;background:rgba\(20,113,63/.test(css));
-t('CSS current 名稱綠', css.includes('.preset-row.current .pname{color:#14713F}'));
+t('CSS current 綠框淡綠底', /\.preset-row\.current\{border-color:#0b5230;background:rgba\(20,113,63/.test(css));
+t('CSS current 名稱綠', css.includes('.preset-row.current .pname{color:#0b5230}'));
 t('CSS 無固定全綠提示', !/\.preset-notice,#preset-notice\{color:#14713F\}/.test(css));
 
 

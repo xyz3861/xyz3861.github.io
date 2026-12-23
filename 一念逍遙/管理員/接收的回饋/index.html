@@ -18,28 +18,28 @@ if (/^#s=/.test(location.hash)) {
 :root{
   color-scheme:light dark;
   --bg:#e9ebf5;--surface:#ffffff;--surface-2:#f2f3fa;
-  --ink:#1c1f38;--muted:#5d6285;--line:#aab0d4;
-  --accent:#3d4196;--gold:#9a7414;--bad:#b42318;
+  --ink:#1c1f38;--muted:#3b4669;--line:#aab0d4;
+  --accent:#3d4196;--gold:#574000;--bad:#8a1810;
   --shadow:0 1px 3px rgba(28,31,56,.08),0 8px 24px rgba(28,31,56,.06);
 }
 @media (prefers-color-scheme:dark){
   :root{
     --bg:#0c0f26;--surface:#171b3a;--surface-2:#1e2347;
-    --ink:#eceaf8;--muted:#a9acd2;--line:#565f9e;
+    --ink:#eceaf8;--muted:#c6cee6;--line:#565f9e;
     --accent:#aab1ff;--gold:#e3c878;--bad:#ff9a8f;
     --shadow:0 1px 3px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);
   }
 }
 :root[data-theme="dark"]{color-scheme:dark;
   --bg:#0c0f26;--surface:#171b3a;--surface-2:#1e2347;
-  --ink:#eceaf8;--muted:#a9acd2;--line:#565f9e;
+  --ink:#eceaf8;--muted:#c6cee6;--line:#565f9e;
   --accent:#aab1ff;--gold:#e3c878;--bad:#ff9a8f;
   --shadow:0 1px 3px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);
 }
 :root[data-theme="light"]{color-scheme:light;
   --bg:#e9ebf5;--surface:#ffffff;--surface-2:#f2f3fa;
-  --ink:#1c1f38;--muted:#5d6285;--line:#aab0d4;
-  --accent:#3d4196;--gold:#9a7414;--bad:#b42318;
+  --ink:#1c1f38;--muted:#3b4669;--line:#aab0d4;
+  --accent:#3d4196;--gold:#574000;--bad:#8a1810;
   --shadow:0 1px 3px rgba(28,31,56,.08),0 8px 24px rgba(28,31,56,.06);
 }
 *{box-sizing:border-box}
@@ -75,10 +75,10 @@ button{font:inherit;color:inherit}
 }
 
 /* 公告欄 */
-:root{--warn:#9a7414;--warn-soft:#f6ecd2}
+:root{--warn:#574000;--warn-soft:#f6ecd2}
 @media (prefers-color-scheme:dark){:root{--warn:#e3c878;--warn-soft:#2c2a18}}
 :root[data-theme="dark"]{--warn:#e3c878;--warn-soft:#2c2a18}
-:root[data-theme="light"]{--warn:#9a7414;--warn-soft:#f6ecd2}
+:root[data-theme="light"]{--warn:#574000;--warn-soft:#f6ecd2}
 .announce-edit textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--ink);padding:9px 10px;font-size:1rem;font-family:inherit;min-height:64px}
 .announce-edit .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .announce-edit button{border:1px solid var(--line);background:var(--surface-2);color:var(--accent);border-radius:10px;font-weight:700;font-size:.9rem;cursor:pointer;padding:8px 14px;min-height:2.5rem}
@@ -108,8 +108,8 @@ button{font:inherit;color:inherit}
   header h1{white-space:nowrap}
 }
 
-:root{--bg:#0a1024;--surface:rgba(18,24,52,.82);--surface-2:rgba(28,36,72,.78);--ink:#f0ead6;--muted:#a9b4d4;--line:#4a5a94;--accent:#d9b45b;--accent-ink:#241a05;--gold:#e3c878;--gold-soft:#2c2a18;--input-bg:rgba(10,16,38,.85)}
-:root[data-theme="light"]{--bg:#dfe7f2;--surface:rgba(255,255,255,.86);--surface-2:rgba(238,243,250,.85);--ink:#1c2440;--muted:#55618a;--line:#9aa8cc;--accent:#8a6a1c;--accent-ink:#ffffff;--gold:#9a7414;--gold-soft:#f6ecd2;--input-bg:rgba(255,255,255,.92)}
+:root,:root[data-theme="dark"]{--bg:#0a1024;--surface:rgba(18,24,52,.82);--surface-2:rgba(28,36,72,.78);--ink:#f0ead6;--muted:#c6cee6;--line:#4a5a94;--accent:#d9b45b;--accent-ink:#241a05;--gold:#e3c878;--gold-soft:#2c2a18;--input-bg:rgba(10,16,38,.85)}
+:root[data-theme="light"]{--bg:#dfe7f2;--surface:rgba(255,255,255,.86);--surface-2:rgba(238,243,250,.85);--ink:#1c2440;--muted:#3b4669;--line:#9aa8cc;--accent:#5a3f04;--accent-ink:#ffffff;--gold:#574000;--gold-soft:#f6ecd2;--input-bg:rgba(255,255,255,.92)}
 body{background:radial-gradient(1200px 600px at 80% -10%,rgba(217,180,91,.20),transparent 60%),radial-gradient(900px 500px at 10% 110%,rgba(64,160,150,.18),transparent 60%),linear-gradient(180deg,#0a1024,#101a3e 55%,#0a1024);background-attachment:fixed}
 :root[data-theme="light"] body{background:radial-gradient(1200px 600px at 80% -10%,rgba(217,180,91,.25),transparent 60%),linear-gradient(180deg,#e8eef7,#d5e0ef)}
 .card,.preset-row,.tool-card{backdrop-filter:blur(6px)}
@@ -170,9 +170,9 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 /* sync status icon */
 </style>
-<link rel="stylesheet" href="../../shared/common.css?v=20261223o">
-<script src="../../shared/theme-init.js?v=20261223o"></script>
-<link rel="stylesheet" href="../../bg.css?v=20261220j"><script>/* formal namespace storage module:, UID isolation, no legacy import */
+<link rel="stylesheet" href="../../shared/common.css?v=20261223p">
+<script src="../../shared/theme-init.js?v=20261223p"></script>
+<link rel="stylesheet" href="../../bg.css?v=20261223p"><script>/* formal namespace storage module:, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('currentUid')||'guest';}catch(e){}
   window.__authUid=uid; window.__authSessionVersion=0;
@@ -292,7 +292,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
 <nav class="sidebar" id="sidebar" aria-label="主要導覽"><div class="brand">一念逍遙 <span class="test-badge">正式版</span></div><a href="../../">目錄</a><a href="../../刷怪計算機/" class="sub">刷怪計算機</a><a href="../../萬妖果計算機/" class="sub">萬妖果計算機</a><a href="../../星痕計算機/" class="sub">星痕計算機</a><a href="../../寵物計算機/" class="sub">寵物計算機</a><a href="../../裝備計算機/" class="sub">裝備計算機</a><a href="../" class="admin-only" hidden>管理員</a><a href="../公告設定/" class="sub admin-only" hidden>公告設定</a><a href="" class="sub active admin-only" hidden>問題回報管理</a><a href="../../測試版/" class="sub admin-only" target="_blank" rel="noopener" hidden>前往測試版 ↗</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
-<script src="../../shared/menu-order.js?v=20261223d" defer></script>
+<script src="../../shared/menu-order.js?v=20261223p" defer></script>
 
 
 <main class="wrap">
@@ -304,7 +304,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="../../shared/announcement.js?v=20261219l"></script>
+  </div><script src="../../shared/announcement.js?v=20261223p"></script>
 
 
   <nav class="list">
@@ -334,7 +334,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 })();
 </script>
 
-<script src="../../shared/version.js?v=20261223o"></script><script src="../../shared/sidebar.js?v=20261223o"></script>
+<script src="../../shared/version.js?v=20261223p"></script><script src="../../shared/sidebar.js?v=20261223p"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -757,7 +757,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 })();
 </script>
 
-<script src="../../shared/problem-report.js?v=20261220j"></script><script src="../../shared/changelog.js?v=20261223o"></script><script>(function(){function f(){var t=document.getElementById('pr-f-type'),st=document.getElementById('pr-f-status'),pg=document.getElementById('pr-f-page'),dt=document.getElementById('pr-f-date'),rows=document.querySelectorAll('#feedback-list > div'),pending=0;rows.forEach(function(r){if(r.dataset.status==='待處理')pending++;var ok=(!t.value||r.dataset.type===t.value)&&(!st.value||r.dataset.status===st.value)&&(!pg.value||(r.dataset.page||'').includes(pg.value))&&(!dt.value||r.dataset.date===dt.value);r.style.display=ok?'':'none';});var p=document.getElementById('pr-pending');if(p)p.textContent='最近50筆中待處理：'+pending+' 件';}
+<script src="../../shared/problem-report.js?v=20261223p"></script><script src="../../shared/changelog.js?v=20261223p"></script><script>(function(){function f(){var t=document.getElementById('pr-f-type'),st=document.getElementById('pr-f-status'),pg=document.getElementById('pr-f-page'),dt=document.getElementById('pr-f-date'),rows=document.querySelectorAll('#feedback-list > div'),pending=0;rows.forEach(function(r){if(r.dataset.status==='待處理')pending++;var ok=(!t.value||r.dataset.type===t.value)&&(!st.value||r.dataset.status===st.value)&&(!pg.value||(r.dataset.page||'').includes(pg.value))&&(!dt.value||r.dataset.date===dt.value);r.style.display=ok?'':'none';});var p=document.getElementById('pr-pending');if(p)p.textContent='最近50筆中待處理：'+pending+' 件';}
 ['pr-f-type','pr-f-status','pr-f-page','pr-f-date'].forEach(function(id){var e=document.getElementById(id);if(e)e.addEventListener('input',f);});
 var sel=document.getElementById('pr-f-type');if(sel&&window.__problemReport)window.__problemReport.types.forEach(function(t){var o=document.createElement('option');o.value=t;o.textContent=t;sel.appendChild(o);});
 new MutationObserver(f).observe(document.getElementById('feedback-list'),{childList:true});})();</script></body>

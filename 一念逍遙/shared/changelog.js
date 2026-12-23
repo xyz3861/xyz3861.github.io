@@ -346,15 +346,15 @@ function injectStyle() {
     ".changelog-overlay[hidden]{display:none}" +
     ".changelog-dialog{background:linear-gradient(var(--surface,#fff),var(--surface,#fff)),var(--bg,#fff);color:var(--ink,#1c1f38);border:1px solid var(--line,#aab0d4);border-radius:16px;max-width:560px;width:100%;max-height:85vh;overflow-y:auto;padding:20px;box-shadow:0 16px 48px rgba(0,0,0,.35)}" +
     ".changelog-dialog h2{margin:0 0 4px;font-size:1.25rem}" +
-    ".changelog-dialog .cl-meta{color:var(--muted,#5d6285);font-size:.85rem;margin-bottom:12px}" +
+    ".changelog-dialog .cl-meta{color:var(--muted,#3b4669);font-size:.85rem;margin-bottom:12px}" +
     ".cl-entry ul.cl-items{margin:2px 0 10px;padding-left:1.35em;line-height:1.65;list-style:disc}" +
     ".cl-entry .cl-cat-head{font-weight:800;margin:10px 0 2px;font-size:1rem}" +
     ".cl-entry .cl-ver{font-weight:900;color:var(--accent,#3d4196)}" +
-    ".cl-entry .cl-meta{color:var(--muted,#5d6285);font-size:.85rem}" +
+    ".cl-entry .cl-meta{color:var(--muted,#3b4669);font-size:.85rem}" +
     "@media(max-width:560px){.changelog-overlay{padding:8px}.changelog-dialog{padding:14px;max-height:92vh;border-radius:12px}.cl-entry ul.cl-items{padding-left:1.2em;line-height:1.6}.cl-entry .cl-cat-head{margin:8px 0 2px}}" +
     ".changelog-dialog .cl-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}" +
     ".changelog-dialog button{border:1px solid var(--line,#aab0d4);background:var(--surface-2,#f2f3fa);color:var(--accent,#3d4196);border-radius:10px;font-weight:700;cursor:pointer;padding:8px 16px;min-height:2.5rem;font:inherit}" +
-    ".changelog-dialog .cl-note{color:var(--muted,#5d6285);font-size:.85rem;line-height:1.55}" +
+    ".changelog-dialog .cl-note{color:var(--muted,#3b4669);font-size:.85rem;line-height:1.55}" +
     ".cl-search{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--line,#aab0d4);border-radius:10px;font:inherit;background:var(--surface-2,#f2f3fa);color:inherit;margin:8px 0}" +
     ".cl-tabs{display:flex;gap:8px;margin:4px 0 8px}.cl-tabs button[aria-pressed='true']{background:var(--accent,#3d4196);color:#fff}" +
     ".cl-card-grid{position:relative;display:flex;flex-direction:column;gap:12px;margin:14px 0 4px 10px;padding-left:26px}" +
@@ -365,13 +365,13 @@ function injectStyle() {
     ".cl-card:first-child::before{width:16px;height:16px;left:-27px}" +
     ".cl-card .cl-card-ver{font-weight:900;font-size:1.05rem;color:var(--accent,#3d4196)}" +
     ".cl-card .cl-card-title{font-weight:700;line-height:1.45}" +
-    ".cl-card .cl-card-meta{color:var(--muted,#5d6285);font-size:.82rem}" +
-    ".cl-card .cl-card-sum{color:var(--muted,#5d6285);font-size:.86rem;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}" +
+    ".cl-card .cl-card-meta{color:var(--muted,#3b4669);font-size:.82rem}" +
+    ".cl-card .cl-card-sum{color:var(--muted,#3b4669);font-size:.86rem;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}" +
     ".cl-channel{margin-top:14px;background:var(--surface,#fff);color:var(--ink,#1c1f38);border:1px solid var(--line,#aab0d4);border-radius:16px;padding:20px;box-shadow:var(--shadow,0 8px 24px rgba(0,0,0,.12))}" +
     ".cl-channel h2{margin:0 0 4px;font-size:1.25rem}" +
     ".cl-channel button{border:1px solid var(--line,#aab0d4);background:var(--surface-2,#f2f3fa);color:var(--accent,#3d4196);border-radius:10px;font-weight:700;cursor:pointer;padding:8px 16px;min-height:2.5rem;font:inherit}" +
     ".cl-channel .cl-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}" +
-    ".cl-channel .cl-note{color:var(--muted,#5d6285);font-size:.85rem;line-height:1.55}" +
+    ".cl-channel .cl-note{color:var(--muted,#3b4669);font-size:.85rem;line-height:1.55}" +
     "@media(max-width:560px){.cl-channel{padding:14px;border-radius:12px}}" +
     ".cl-env{font-size:.78rem;border:1px solid var(--line,#aab0d4);border-radius:999px;padding:1px 8px;white-space:nowrap}";
   document.head.appendChild(s);
@@ -453,7 +453,7 @@ function renderEntry(container, entry) {
     var h = document.createElement("div");
     h.className = "cl-cat-head";
     h.setAttribute("data-category", g.category);
-    h.style.color = CATEGORY_COLORS[g.category];
+    h.setAttribute("data-cat", g.category); /* 顏色在 common.css，亮暗各一套 */
     h.textContent = CATEGORY_LABELS[g.category] || g.category;
     box.appendChild(h);
     var ul = document.createElement("ul");

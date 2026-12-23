@@ -146,7 +146,7 @@ t("未培養/白 等價比對", html.includes("function gradeEquiv"));
 t("保留 preconnect", html.includes('<link rel="preconnect" href="https://www.gstatic.com">'));
 t("保留 <main>", html.includes('<main class="wrap">'));
 t("保留側欄 aria-label", html.includes('<nav class="sidebar" id="sidebar" aria-label="主要導覽">'));
-t("保留淺色對比修正", html.includes("html[data-theme=\"light\"] .stat.c-purple .k") && html.includes("#7b2d8b"));
+t("保留淺色對比修正", html.includes("html[data-theme=\"light\"] .stat.c-purple .k") && html.includes("#652073"));
 t("保留正式版標題", html.includes("<title>寵物計算機｜一念逍遙</title>"));
 t("保留正式儲存鍵", html.includes('"chongwu.state.v1"') && html.includes('"chongwu.presets.v1"'));
 t("保留 users 集合", html.includes('db.collection("users")'));

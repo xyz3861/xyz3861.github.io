@@ -40,7 +40,7 @@ t('sidebar 不以快取判斷管理員', !sb.includes("cached==='" + OWNER + "'"
 // 3) menu-order.js：isAdmin 不讀快取信箱，只認 Firebase Auth 目前使用者與 sidebar 結果
 const mo = fs.readFileSync(path.join(BASE, 'shared/menu-order.js'), 'utf8');
 t('menu-order isAdmin 不讀 authEmail 快取', !mo.includes('getItem("shuaguai.authEmail.v1")'));
-t('menu-order isAdmin 仍認 Auth 目前使用者', mo.includes('u.email === OWNER_EMAIL'));
+t('menu-order 已無管理員排序，不再判斷管理員身分', !/isAdmin|OWNER_EMAIL/.test(mo));
 
 console.log(`通過 ${pass} / 失敗 ${fail} / 總計 ${pass + fail}`);
 if (failures.length) console.log('失敗項目:\n- ' + failures.join('\n- '));

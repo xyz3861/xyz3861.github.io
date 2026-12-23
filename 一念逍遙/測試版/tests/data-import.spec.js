@@ -329,7 +329,7 @@ test("日誌分組渲染順序顏色標籤空隱藏", async ({ page }) => {
       { category: "修正", text: "修1" }, { category: "新增", text: "新1" },
       { category: "優化", text: "優1" }, { category: "修正", text: "修2" }] });
     return Array.from(box.querySelectorAll(".cl-cat-head")).map(h => ({
-      text: h.textContent, color: h.style.color, weight: getComputedStyle(h).fontWeight }));
+      text: h.textContent, color: getComputedStyle(h).color, weight: getComputedStyle(h).fontWeight }));
   });
   expect(heads.map(h => h.text)).toEqual(["🟢 新增", "🟣 優化", "🟠 修正"]);
   expect(heads[0].color).not.toBe(heads[1].color);
