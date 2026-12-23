@@ -492,7 +492,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     </div>
   </section>
   <section class="card">
-    <h2>整套設定</h2>
+    <h2>一鍵設定</h2>
     <p class="hint">一次套用到 9 件（3 裝備、6 法寶）；全身同一境界。</p>
     <div class="grid set-grid">
       <div class="field cur"><label for="cur-realm">目前境界</label><select id="cur-realm" data-custom-select><option value="0" selected>返虛</option><option value="1">合體</option><option value="2">大乘</option><option value="3">渡劫</option><option value="4">真仙</option><option value="5">金仙</option><option value="6">太乙</option><option value="7">大羅</option></select></div>
@@ -517,7 +517,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
   <section class="card" id="sec-items">
     <h2>個別微調</h2>
-    <p class="hint">每格上排是目前、下排是目標；左邊精煉、右邊祭煉等級。沒改的會跟著整套設定，等級清空就恢復跟隨。</p>
+    <p class="hint">每格上排是目前、下排是目標；左邊精煉、右邊祭煉等級。沒改的會跟著一鍵設定，等級清空就恢復跟隨。</p>
     <h3 class="eq-title">裝備</h3>
     <div class="eq-grid">
       <div class="eq-cell" id="s0" role="group" aria-label="裝備1">
@@ -843,7 +843,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     var ids = FIELDS.filter(function (id) { return /^s\d-/.test(id); });
     ids.forEach(function (id) { $(id).value = ""; });
     commitFields(ids);
-    $("items-msg").textContent = "已清除個別修改，9 件都跟著整套設定。";
+    $("items-msg").textContent = "已清除個別修改，9 件都跟著一鍵設定。";
   });
   FIELDS.forEach(function (id) { $(id).addEventListener("input", function (e) { if (e.isTrusted) $("items-msg").textContent = ""; }); });
 

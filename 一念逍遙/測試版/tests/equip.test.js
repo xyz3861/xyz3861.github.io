@@ -56,7 +56,7 @@ t("每個欄位都有元素", lists[0].every((id) => html.split('id="' + id + '"
 t("雲端欄位獨立", ["Settings", "Presets", "DeletedPresets", "PresetsBackup", "UpdatedAt", "DeviceId"].every((k) => html.includes("testZhuangbei" + k)) && !/chongwu\.|testChongwu/.test(html.replace(/var PRIV=.*/, "")));
 t("P-BUG-005 修法", html.includes('baseline=lsGet("zhuangbei.baselineState.v1",null)||getState();'));
 /* 公開頁不帶個人資料：預設全部是第一個選項或空白 */
-const main = html.slice(html.indexOf('<h2>整套設定</h2>'), html.indexOf('id="out-summary"'));
+const main = html.slice(html.indexOf('<h2>一鍵設定</h2>'), html.indexOf('id="out-summary"'));
 t("輸入框沒有預設值", !/<input[^>]*\svalue=/.test(main));
 t("選單預設都是第一項", [...main.matchAll(/<select[^>]*>([\s\S]*?)<\/select>/g)].every((m) => (m[1].match(/ selected/g) || []).length === 1 && /^<option value="0?" selected/.test(m[1])));
 t("沒有複製我的設定", !html.includes("複製我的設定"));
