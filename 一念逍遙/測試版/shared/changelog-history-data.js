@@ -855,6 +855,21 @@
   "source": "v5.3.0測試版上線紀錄"
  },
  {
+  "env": "test",
+  "version": "v5.3.1",
+  "seq": 7,
+  "newVersion": "v5.3.1",
+  "date": "2026-12-23",
+  "title": "日誌版面間距",
+  "items": [
+   {
+    "category": "修正",
+    "text": "更新日誌頁的內容不再和上方公告黏在一起"
+   }
+  ],
+  "source": "v5.3.1發布紀錄"
+ },
+ {
   "env": "formal",
   "version": "v4",
   "seq": 2,
@@ -1075,6 +1090,21 @@
    }
   ],
   "source": "v3.3.1發布紀錄"
+ },
+ {
+  "env": "formal",
+  "version": "v3.3.2",
+  "seq": 14,
+  "newVersion": "v3.3.2",
+  "date": "2026-12-23",
+  "title": "日誌版面間距",
+  "items": [
+   {
+    "category": "修正",
+    "text": "更新日誌頁的內容不再和上方公告黏在一起"
+   }
+  ],
+  "source": "v3.3.2發布紀錄"
  },
  {
   "env": "formal",

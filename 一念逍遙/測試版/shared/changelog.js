@@ -367,7 +367,7 @@ function injectStyle() {
     ".cl-card .cl-card-title{font-weight:700;line-height:1.45}" +
     ".cl-card .cl-card-meta{color:var(--muted,#5d6285);font-size:.82rem}" +
     ".cl-card .cl-card-sum{color:var(--muted,#5d6285);font-size:.86rem;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}" +
-    ".cl-channel{background:var(--surface,#fff);color:var(--ink,#1c1f38);border:1px solid var(--line,#aab0d4);border-radius:16px;padding:20px;box-shadow:var(--shadow,0 8px 24px rgba(0,0,0,.12))}" +
+    ".cl-channel{margin-top:14px;background:var(--surface,#fff);color:var(--ink,#1c1f38);border:1px solid var(--line,#aab0d4);border-radius:16px;padding:20px;box-shadow:var(--shadow,0 8px 24px rgba(0,0,0,.12))}" +
     ".cl-channel h2{margin:0 0 4px;font-size:1.25rem}" +
     ".cl-channel button{border:1px solid var(--line,#aab0d4);background:var(--surface-2,#f2f3fa);color:var(--accent,#3d4196);border-radius:10px;font-weight:700;cursor:pointer;padding:8px 16px;min-height:2.5rem;font:inherit}" +
     ".cl-channel .cl-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}" +

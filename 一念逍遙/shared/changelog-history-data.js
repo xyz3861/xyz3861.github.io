@@ -228,6 +228,21 @@
  },
  {
   "env": "formal",
+  "version": "v3.3.2",
+  "seq": 14,
+  "newVersion": "v3.3.2",
+  "date": "2026-12-23",
+  "title": "日誌版面間距",
+  "items": [
+   {
+    "category": "修正",
+    "text": "更新日誌頁的內容不再和上方公告黏在一起"
+   }
+  ],
+  "source": "v3.3.2發布紀錄"
+ },
+ {
+  "env": "formal",
   "version": "初版",
   "seq": 1,
   "newVersion": "v1.0.0",
