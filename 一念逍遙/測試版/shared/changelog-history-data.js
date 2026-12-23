@@ -952,6 +952,26 @@
   "source": "v5.4.0發布紀錄"
  },
  {
+  "env": "test",
+  "version": "v5.5.0",
+  "seq": 11,
+  "popup": true,
+  "newVersion": "v5.5.0",
+  "date": "2026-12-23",
+  "title": "電腦側欄可收合調寬",
+  "items": [
+   {
+    "category": "新增",
+    "text": "電腦版側欄：按左上角圖示可收合，收合後滑鼠移過去會浮出"
+   },
+   {
+    "category": "新增",
+    "text": "電腦版側欄：拖右側邊線可調寬度，拖到最左邊會收合"
+   }
+  ],
+  "source": "v5.5.0發布紀錄"
+ },
+ {
   "env": "formal",
   "version": "v4",
   "seq": 2,

@@ -92,7 +92,7 @@ const pages = [
 pages.forEach(function (rel) {
   const s = fs.readFileSync(path.join(root, rel), "utf8");
   const depth = rel.split("/").length - 1;
-  const ver = "20261223m";
+  const ver = "20261223n";
   const expectSrc = "../".repeat(depth) + "shared/menu-order.js?v=" + ver;
   t(rel + " 載入 menu-order", s.includes('src="' + expectSrc + '"'));
   t(rel + " menuOrder 列入私有鍵（UID 隔離）", s.includes("presetOpen|authEmail|menuOrder"));
@@ -216,11 +216,11 @@ t("v39 返回正式版全員可見固定位", home.includes('class="side-sep"') 
   home.indexOf("return-formal") > home.indexOf('data-order-id="chongwu"') &&
   home.indexOf("return-formal") < home.indexOf(">管理員</a>"));
 t("v39 首頁/管理員頁載入 custom-select 與新 cache",
-  home.includes('shared/custom-select.js?v=20261223m') &&
-  home.includes('shared/sidebar.js?v=20261223m') &&
-  adminPage.includes('../shared/custom-select.js?v=20261223m') &&
-  adminPage.includes('../shared/menu-order.js?v=20261223m') &&
-  adminPage.includes('../shared/sidebar.js?v=20261223m'));
+  home.includes('shared/custom-select.js?v=20261223n') &&
+  home.includes('shared/sidebar.js?v=20261223n') &&
+  adminPage.includes('../shared/custom-select.js?v=20261223n') &&
+  adminPage.includes('../shared/menu-order.js?v=20261223n') &&
+  adminPage.includes('../shared/sidebar.js?v=20261223n'));
 const sidebarJs = fs.readFileSync(path.join(root, "shared", "sidebar.js"), "utf8");
 t("v39 sidebar 轉換冪等保底", sidebarJs.includes("return-formal") &&
   !sidebarJs.includes("changelog-admin") && sidebarJs.includes('esc.register("sidebar",10'));

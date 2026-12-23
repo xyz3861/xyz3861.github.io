@@ -114,7 +114,7 @@ var b=document.getElementById("btn-menu"),s=document.getElementById("sidebar"),d
 function isMobile(){return window.innerWidth<900;}
 function setOpen(open){s.classList.toggle("open",open);d.classList.toggle("show",open);b.setAttribute("aria-expanded",open?"true":"false");}
 function close(){setOpen(false);}
-/* 舊 shuaguai.sidebar.v1 收合值仍不讀不寫；v5.5.0 起電腦版可收合調寬，狀態存 shuaguai.sideLayout.v1 */
+/* 忽略舊 shuaguai.sidebar.v1 收合值（不讀不寫）；v5.5.0 起電腦版可收合調寬，狀態存 shuaguai.sideLayout.v1 */
 document.body.classList.remove("side-collapsed");
 b.setAttribute("aria-expanded","false");b.setAttribute("aria-controls","sidebar");
 b.addEventListener("click",function(){
