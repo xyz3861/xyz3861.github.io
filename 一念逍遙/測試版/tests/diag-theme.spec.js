@@ -2,18 +2,30 @@
 const { test } = require("@playwright/test");
 const { isolateOnline } = require("./isolate-online");
 isolateOnline(test);
-const BASE = "http://127.0.0.1:4173/" + encodeURIComponent("一念逍遙") + "/" + encodeURIComponent("測試版") + "/" + encodeURIComponent("寵物計算機") + "/";
-for (const twice of [true, false]) test("twice=" + twice, async ({ page }) => {
-  await page.route("**www.gstatic.com/**", (r) => r.abort());
-  const nav = []; const t0 = Date.now();
-  page.on("framenavigated", (f) => { if (f === page.mainFrame()) nav.push(Date.now() - t0); });
-  const snap = () => page.evaluate(() => ({ o: Math.round(performance.timeOrigin), th: document.documentElement.getAttribute("data-theme"),
-    c: getComputedStyle(document.querySelector(".field.cur label")).color, v: getComputedStyle(document.documentElement).getPropertyValue("--cur"), rs: document.readyState }));
-  if (twice) await page.goto(BASE);
-  await page.goto(BASE); const g = Date.now() - t0;
-  await page.evaluate(() => document.documentElement.setAttribute("data-theme", "light")); await page.waitForTimeout(400); const a = await snap();
-  await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark")); const b0 = await snap(); await page.waitForTimeout(400); const b = await snap();
-  const bad = b.c !== "rgb(116, 192, 245)"; let later = null;
-  if (bad) { await page.waitForTimeout(1500); later = await snap(); }
-  console.log("DIAG", JSON.stringify({ twice, bad, g, nav, a, b0, b, later }));
-});
+const ROOT = "http://127.0.0.1:4173/" + encodeURIComponent("一念逍遙") + "/" + encodeURIComponent("測試版") + "/";
+const DARKFIX = ':root[data-theme="dark"]{--cur:#74c0f5;--tar:#ffab66}';
+const NOTRANS = "*{transition:none!important}";
+for (const dir of ["寵物計算機", "裝備計算機", "刷怪計算機"]) for (const v of ["attr", "click", "clickDarkRule", "clickNoRead"]) {
+  test(dir + v, async ({ page }) => {
+    await page.route("**www.gstatic.com/**", (r) => r.abort());
+    await page.addInitScript(() => { localStorage.setItem("test:shuaguai.theme.v1", "light"); localStorage.setItem("changelogPopupSeen:test", "999"); });
+    await page.goto(ROOT + encodeURIComponent(dir) + "/");
+    if (v === "clickDarkRule") await page.addStyleTag({ content: DARKFIX });
+    await page.waitForTimeout(400);
+    const read = () => page.evaluate(() => { const g = (s, p) => { const e = document.querySelector(s); return e ? getComputedStyle(e)[p] : null; };
+      return { th: document.documentElement.getAttribute("data-theme"), root: getComputedStyle(document.documentElement).getPropertyValue("--ink").trim(), rootMuted: getComputedStyle(document.documentElement).getPropertyValue("--muted").trim(),
+        lab: g(".field.cur label", "color"), anyLab: g(".field label", "color"), sel: g(".field select", "color"), h2: g(".card h2", "color"), hint: g(".hint", "color"), card: g(".card", "backgroundColor"), body: g("body", "color") }; });
+    const l = v === "clickNoRead" ? null : await read();
+    if (v === "attr") await page.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
+    else await page.evaluate(() => document.getElementById("btn-theme").click());
+    await page.waitForTimeout(400);
+    const el = page.locator(".card .field label").first(); await el.scrollIntoViewIfNeeded();
+    const s1 = await el.screenshot();
+    const d = await read();
+    await page.evaluate(() => { document.body.style.display = "none"; void document.body.offsetHeight; document.body.style.display = ""; });
+    await page.waitForTimeout(100); await el.scrollIntoViewIfNeeded();
+    const f = await read(); const s2 = await el.screenshot();
+    const stuck = Object.keys(d).filter((k) => d[k] !== f[k]);
+    console.log("DIAG", JSON.stringify({ dir, v, stuck, paint: Buffer.compare(s1, s2) !== 0, l: l && l.lab, d: d.lab, f: f.lab, ad: d.anyLab, af: f.anyLab }));
+  });
+}
