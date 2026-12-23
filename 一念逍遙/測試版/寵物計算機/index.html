@@ -701,7 +701,7 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
     var effective = filled.map(function (v) { return Math.max(v, floor); });
     return {ok: true, errors: [], effective: effective, floor: floor, cap: cap, category: cat};
   }
-  /* 三靈同步快捷（目前/目標同組）：未達靈品隱藏；靈品 0/10；仙品～+1 10/20；仙品+2 以上 10/20/30。 */
+  /* 化形同步快捷（目前/目標同組）：未達靈品隱藏；靈品 0/10；仙品～+1 10/20；仙品+2 以上 10/20/30。 */
   function shortcutLevels(grade) {
     var cat = gradeCategory(grade);
     return cat === "ling" ? [0, 10] : cat === "xian" ? [10, 20] : cat === "xian2" ? [10, 20, 30] : [];
@@ -958,7 +958,7 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
         : "化形：目前" + stageName(p.curGrade, p.curLevels) + " → 目標" + stageName(p.tgtGrade, p.effectiveLevels)
           + (p.effectiveLevels.some(function (v, j) { return v !== p.filledLevels[j]; })
             ? "（目標有效等級 " + levelsText(p.effectiveLevels) + "，已含前置補齊）" : "")
-          + (capFor(p.curGrade) > 20 && p.curLevels.some(function (v) { return v < 20; }) ? "。目前三靈都到 20，才能選 21 以上" : "");
+          + (capFor(p.curGrade) > 20 && p.curLevels.some(function (v) { return v < 20; }) ? "。目前化形要全部達 20 級，才能選 21 以上" : "");
     });
     updateRestrictions(pets);
     pets.forEach(showFollow);

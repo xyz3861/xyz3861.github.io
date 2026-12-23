@@ -31,5 +31,17 @@ for (const base of [BASE, FORMAL]) for (const c of ["萬妖果計算機", "星�
   for (const m of h.matchAll(/\["(sec-[a-z0-9]+)", "/g)) t(n + " 跳轉目標 " + m[1], h.split('id="' + m[1] + '"').length === 2);
   if (c === "萬妖果計算機") t(n + " 分享欄位與儲存欄位一致", JSON.stringify(JSON.parse(h.match(/fields: (\["in-[^\]]*\])/)[1])) === JSON.stringify(JSON.parse(fieldsOf(h).replace(/\s+/g, ""))));
 }
+/* 用詞（宇澤 2026-12-24）：一律寫「化形」，不寫「三靈」。更新日誌裡當年的改名紀錄除外 */
+(function () {
+  const bad = [];
+  (function walk(dir) {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (e.name === "tests" || e.name === "node_modules" || e.name === "changelog-history-data.js") continue;
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) walk(p); else if (/\.(html|js|css)$/.test(e.name) && fs.readFileSync(p, "utf8").includes("三靈")) bad.push(p);
+    }
+  })(FORMAL);
+  t("全站不出現「三靈」" + bad.join("、"), bad.length === 0);
+})();
 console.log("通過 " + pass + " / 失敗 " + fail + " / 總計 " + (pass + fail));
 process.exit(fail ? 1 : 0);

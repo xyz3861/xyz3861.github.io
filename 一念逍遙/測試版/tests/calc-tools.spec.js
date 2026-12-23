@@ -478,7 +478,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     for (const g of ["cur", "tgt"]) for (const j of [0, 1, 2]) expect(await list("pet1-" + g + "-lv" + j)).toEqual(range(10, 20));
     await choose("pet1-cur-grade", "靈品"); expect(await list("pet1-cur-lv0")).toEqual(["未啟動", ...range(1, 10)]);
     await choose("pet1-tgt-grade", "仙品+2"); expect(await list("pet1-tgt-lv0")).toEqual(range(10, 30)); expect(await list("pet1-cur-lv0")).toEqual(["未啟動", ...range(1, 10)]);
-    /* 仙品+2：三靈都到 20 才出現 21 以上，並有提示 */
+    /* 仙品+2：化形全部達 20 才出現 21 以上，並有提示 */
     await choose("pet1-cur-grade", "仙品+2"); expect(await list("pet1-cur-lv0")).toEqual(range(10, 20)); await expect(page.locator("#hint-pet1")).toContainText("才能選 21 以上");
     for (const j of [0, 1, 2]) await choose("pet1-cur-lv" + j, "20");
     expect(await list("pet1-cur-lv0")).toEqual(range(10, 30)); await expect(page.locator("#hint-pet1")).not.toContainText("才能選 21 以上");
