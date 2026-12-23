@@ -130,7 +130,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .notice{color:var(--muted);font-size:.85rem;margin:8px 0 0}
 @media (min-width:900px){.wrap{max-width:880px;padding:0 28px 28px}}
 
-.xh-scroll{overflow-x:auto}
+.xh-scroll{overflow:visible} /* 表格寬度固定不會溢出；不裁切，星數選單才能完整展開 */
 .xh-table{border-collapse:collapse;width:100%;min-width:760px}
 .xh-table th,.xh-table td{border:1px solid var(--line);padding:8px;text-align:center;font-size:.95rem}
 .xh-table th{background:var(--surface-2);font-weight:900}
@@ -256,11 +256,11 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 /* sync status icon */
 </style>
-<link rel="stylesheet" href="../shared/common.css?v=20261223l">
-<script src="../shared/theme-init.js?v=20261223l"></script>
-<script src="../shared/preset-compare.js?v=20261223l"></script>
-<script src="../shared/preset-notice.js?v=20261223l"></script><script src="../shared/preset-tx.js?v=20261223l"></script>
-<link rel="stylesheet" href="../bg.css?v=20261223l"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
+<link rel="stylesheet" href="../shared/common.css?v=20261223m">
+<script src="../shared/theme-init.js?v=20261223m"></script>
+<script src="../shared/preset-compare.js?v=20261223m"></script>
+<script src="../shared/preset-notice.js?v=20261223m"></script><script src="../shared/preset-tx.js?v=20261223m"></script>
+<link rel="stylesheet" href="../bg.css?v=20261223m"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('test:currentUid')||'guest';}catch(e){}
   window.__authUid=uid; window.__authSessionVersion=0;
@@ -452,7 +452,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
 <nav class="sidebar" id="sidebar"><div class="brand">一念逍遙 <span class="test-badge">測試版</span></div><a href="../">目錄</a><a href="../刷怪計算機/" class="sub" data-order-id="shuaguai">刷怪計算機</a><a href="../萬妖果計算機/" class="sub" data-order-id="wanyaoguo">萬妖果計算機</a><a href="../星痕計算機/" class="sub active" data-order-id="xinghen">星痕計算機</a><a href="../寵物計算機/" class="sub" data-order-id="chongwu">寵物計算機</a><a href="../裝備計算機/" class="sub" data-order-id="zhuangbei">裝備計算機</a><div class="side-sep" aria-hidden="true"></div><a href="../../" class="sub return-formal" target="_blank" rel="noopener">返回正式版 ↗</a><a href="../管理員/" class="admin-only" hidden>管理員</a><a href="../管理員/公告設定/" class="sub admin-only" data-order-id="announcement" hidden>公告設定</a><a href="../管理員/接收的回饋/" class="sub admin-only" data-order-id="feedback" hidden>問題回報管理</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
-<script src="../shared/menu-order.js?v=20261223l"></script>
+<script src="../shared/menu-order.js?v=20261223m"></script>
 
 <div class="wrap">
   <header class="page-head">
@@ -463,9 +463,12 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="../shared/announcement.js?v=20261223l"></script>
+  </div><script src="../shared/announcement.js?v=20261223m"></script>
 
 
+
+  <div class="reset-row"><p class="notice" id="reset-notice" role="status" hidden></p><button type="button" class="reset" id="btn-share">分享連結</button><button type="button" class="reset" id="btn-reset">清空設定</button></div>
+  <div class="share-banner" id="share-banner" role="status" hidden><span id="share-banner-text"></span><button type="button" id="share-banner-close" aria-label="關閉">✕</button></div>
 
   <section class="card" id="sec-presets" aria-label="儲存方案">
     <button type="button" class="collapse-head" id="preset-toggle" aria-expanded="false">
@@ -572,11 +575,12 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     });
   } catch (e) {}
   document.querySelector(".xh-table").addEventListener("input", function () { render(); save(); });
+  window.__calcRender = render; /* 分享唯讀查看用（calc-tools.js） */
   render();
 })();
 </script>
 
-<script src="../shared/version.js?v=20261223l"></script><script src="../shared/sidebar.js?v=20261223l"></script>
+<script src="../shared/version.js?v=20261223m"></script><script src="../shared/sidebar.js?v=20261223m"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -1120,6 +1124,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   setOpen(!!lsGet("xinghen.presetOpen.v1", false));
   toggle.addEventListener("click", function () { setOpen(body.hidden); });
   /* 供同步程式合併雲端方案 */
+  window.__calcClearBaseline = function (state) { setBaseline(state, null); renderPresets(); };
   window.__xhPresets = {
     get: function () { return { presets: presets, deleted: deleted }; },
     merge: function (remotePresets, remoteBackup, remoteDeleted) {
@@ -1236,6 +1241,33 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 
 
-<script src="../shared/problem-report.js?v=20261223l"></script><script src="../shared/custom-select.js?v=20261223l"></script><script src="../shared/changelog.js?v=20261223l"></script><script src="../shared/data-import.js?v=20261223l"></script>
+<script src="../shared/calc-tools.js?v=20261223m"></script>
+<script>
+(function () {
+  var T = window.CalcTools, fields = [], names = [];
+  document.querySelectorAll(".xh-card").forEach(function (c, i) {
+    c.id = "xh-card-" + i; names.push(c.querySelector("h3").textContent);
+    fields.push("xh-attr-" + i, "xh-star-" + i);
+  });
+  T.jump([["sec-presets", "儲存方案"]].concat(names.map(function (n, i) { return ["xh-card-" + i, n]; })));
+  T.setup({
+    name: "星痕計算機", reset: true, fields: fields,
+    render: window.__calcRender,
+    clearBaseline: function (s) { window.__calcClearBaseline(s); },
+    view: function (v) {
+      var rows = document.querySelectorAll(".xh-table tbody tr");
+      return '<div class="share-grid">' + names.map(function (n, i) {
+        if (v.val("xh-attr-" + i) === "") return "";
+        return '<div class="share-item"><h4>' + v.esc(n) + "</h4><p><span>目前</span><b>" + v.esc(v.opt("xh-star-" + i) + " " + v.val("xh-attr-" + i)) + "</b></p>"
+          + ["零星", "一星", "二星", "三星"].map(function (s, k) {
+            var cell = rows[2 + k].children[i + 1];
+            return '<p class="' + (cell.className === "cur" ? "on" : "") + '"><span>' + s + "</span>" + v.esc(cell.textContent) + "</p>";
+          }).join("") + "</div>";
+      }).join("") + '</div><p class="hint">只列出有填屬性的星痕。</p>';
+    }
+  });
+})();
+</script>
+<script src="../shared/problem-report.js?v=20261223m"></script><script src="../shared/custom-select.js?v=20261223m"></script><script src="../shared/changelog.js?v=20261223m"></script><script src="../shared/data-import.js?v=20261223m"></script>
 </body>
 </html>

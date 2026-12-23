@@ -232,3 +232,29 @@ html[data-theme="dark"] .pr-filters input[type="date"]{color-scheme:dark}
   .pr-filters{grid-template-columns:1fr}
   .announce-edit .row .pr-btn{flex:1}
 }
+
+/* ===== 計算機共用工具：清空、分享、跳轉（calc-tools.js） ===== */
+.reset{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--muted);font-size:.85rem;font-weight:500;cursor:pointer;padding:10px 12px;white-space:nowrap}
+.reset.danger{color:var(--bad);border-color:var(--bad)}
+.reset-row{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
+.reset-row .notice{margin:0}
+.reset-row .warn-text{color:var(--warn,#9a7414);font-weight:700}
+.reset-row .ok-text{color:var(--accent);font-weight:700}
+.share-banner{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--accent);background:var(--surface-2);border-radius:12px;padding:10px 14px;margin:14px 0 0;font-size:.9rem;line-height:1.6}
+.share-banner[hidden]{display:none}
+.share-banner button{border:none;background:none;color:var(--muted);font-size:1rem;cursor:pointer;padding:2px 6px;margin-left:auto;min-height:0}
+.share-view .wrap>.card:not(#sec-share),.share-view .reset-row,.share-view .jump-btn,.share-view .jump-menu{display:none}
+.share-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+.share-actions .notice{margin:0}
+#share-body .hint{margin:8px 0 0}
+#share-body h3{margin:16px 0 8px;font-size:.95rem}
+.share-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (min-width:720px){.share-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.share-grid.pets{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:719px){.share-grid.pets{grid-template-columns:1fr}.jump-target{scroll-margin-top:64px}}
+.share-item{border:1px solid var(--line);border-radius:12px;background:var(--surface-2);padding:10px;min-width:0;font-size:.95rem;line-height:1.6}
+.share-item h4{margin:0 0 4px;font-size:1rem;text-align:center}
+.share-item p{margin:0;display:flex;justify-content:space-between;gap:8px}
+.share-item p>span{color:var(--muted);font-size:.82rem;font-weight:700;white-space:nowrap}
+.share-item b.from{color:var(--cur,var(--accent))}.share-item b.to{color:var(--tar,var(--accent))}
+.share-item p.on{color:var(--accent);font-weight:900}
+.share-item small{display:block;color:var(--muted);margin-top:4px;line-height:1.5}

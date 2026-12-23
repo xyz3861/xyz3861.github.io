@@ -3,6 +3,7 @@
 "use strict";
 const { test, expect } = require("@playwright/test");
 const { isolateOnline } = require("./isolate-online");
+const { fakeCloud } = require("./fake-cloud");
 isolateOnline(test);
 const BASE = (process.env.BASE_URL || "http://127.0.0.1:4173/" + encodeURIComponent("一念逍遙") + "/" + encodeURIComponent("測試版") + "/").replace(/\/?$/, "/");
 const FORMAL_BASE = /\/(測試版|%E6%B8%AC%E8%A9%A6%E7%89%88)\/$/i.test(BASE) ? new URL("../", BASE).href : BASE;
@@ -129,6 +130,7 @@ test("仙魔件數按鈕：點了就選、只有一顆亮，重新整理後還�
 
 test("一鍵設定含仙魔與古寶：電腦藍色整組在上、橘色整組在下；手機件數各一排、古寶藍左橘右", async ({ page }) => {
   await open(page);
+  await pick(page, "cur-xianmo", "1 件"); await pick(page, "tar-xianmo", "1 件"); /* 有仙魔才顯示古寶 */
   await expect(page.locator("h2", { hasText: "仙魔法寶" })).toHaveCount(0);
   const pos = () => page.evaluate(() => Object.fromEntries(Object.entries({ cr: "#cur-realm", cx: ".xm-btn[data-xianmo=cur]", cg: "#cur-gubao",
     tr: "#tar-realm", tx: ".xm-btn[data-xianmo=tar]", tg: "#tar-gubao" }).map(([k, q]) => {
@@ -179,31 +181,6 @@ for (const width of [320, 360, 390, 768, 1280]) {
   });
 }
 
-/* ---- 假 Firebase：users-test/{uid} 以 merge 寫入，與 Firestore 相同會保留未寫的欄位 ---- */
-const SDK = `(() => {
-  const K = "__fakeCloud", load = () => JSON.parse(localStorage.getItem(K) || "{}");
-  const subs = []; let user = JSON.parse(localStorage.getItem("__fakeUser") || "null"); const authCbs = [];
-  const snap = (id) => { const d = load()[id]; return { exists: !!d, data: () => d, metadata: { fromCache: false, hasPendingWrites: false } }; };
-  const ref = (c, id) => ({ id,
-    set(data) { const all = load(); all[c + "/" + id] = Object.assign({}, all[c + "/" + id], JSON.parse(JSON.stringify(data)));
-      localStorage.setItem(K, JSON.stringify(all)); (window.__writes = window.__writes || []).push([c + "/" + id, data]); return Promise.resolve(); },
-    get: () => Promise.resolve(snap(c + "/" + id)),
-    onSnapshot(o, cb) { const f = typeof o === "function" ? o : cb; const s = [c + "/" + id, f]; subs.push(s); setTimeout(() => f(snap(c + "/" + id)), 0); return () => subs.splice(subs.indexOf(s), 1); },
-    collection: (n) => coll(c + "/" + id + "/" + n) });
-  const q = { where: () => q, orderBy: () => q, limit: () => q, get: () => Promise.resolve({ docs: [], empty: true, size: 0, forEach() {} }),
-    onSnapshot(o, cb) { const f = typeof o === "function" ? o : cb; setTimeout(() => f({ docs: [], empty: true, size: 0, forEach() {}, docChanges: () => [], metadata: { fromCache: false } }), 0); return () => {}; } };
-  const coll = (c) => Object.assign({}, q, { doc: (id) => ref(c, id || "auto") });
-  const fs = () => ({ collection: coll, runTransaction: () => Promise.reject(new Error("fake")) });
-  fs.FieldValue = { serverTimestamp: () => Date.now(), delete: () => null };
-  const a = { get currentUser() { return user; }, onAuthStateChanged(cb) { authCbs.push(cb); setTimeout(() => cb(user), 0); return () => {}; },
-    getRedirectResult: () => Promise.resolve({}), signOut: () => { window.__login(null); return Promise.resolve(); } };
-  const auth = () => a; auth.GoogleAuthProvider = function () {};
-  window.__login = (uid) => { user = uid ? { uid, email: uid + "@example.test", emailVerified: true } : null; localStorage.setItem("__fakeUser", JSON.stringify(user)); authCbs.forEach((cb) => cb(user)); };
-  window.firebase = { apps: [], initializeApp() { this.apps.push({}); return {}; }, app() { if (!this.apps.length) throw new Error("no-app"); return this.apps[0]; }, auth, firestore: fs };
-})();`;
-async function fakeCloud(page) {
-  await page.route(/gstatic\.com\/firebasejs\/.*\.js/, (r) => r.fulfill({ contentType: "application/javascript", body: r.request().url().includes("firebase-app-compat") ? SDK : "" }));
-}
 const cloud = (page, uid) => page.evaluate((u) => (JSON.parse(localStorage.getItem("__fakeCloud") || "{}"))[u], SITE.users + uid);
 const ready = (page, uid) => expect.poll(() => page.evaluate(() => [window.__authUid, window.__cloudLocked].join())).toBe(uid + ",false");
 

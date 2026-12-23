@@ -212,7 +212,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 @media (max-width:719px){
 }
 </style>
-<link rel="stylesheet" href="../shared/common.css?v=20261223a">
+<link rel="stylesheet" href="../shared/common.css?v=20261223m">
 <script src="../shared/theme-init.js?v=20261219l"></script>
 <script src="../shared/preset-compare.js?v=20261219l"></script>
 <script src="../shared/preset-notice.js?v=20261219l"></script><script src="../shared/preset-tx.js?v=20261219l"></script>
@@ -423,6 +423,9 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 
 
+  <div class="reset-row"><p class="notice" id="reset-notice" role="status" hidden></p><button type="button" class="reset" id="btn-share">分享連結</button><button type="button" class="reset" id="btn-reset">清空設定</button></div>
+  <div class="share-banner" id="share-banner" role="status" hidden><span id="share-banner-text"></span><button type="button" id="share-banner-close" aria-label="關閉">✕</button></div>
+
   <section class="card" id="sec-presets" aria-label="儲存方案">
     <button type="button" class="collapse-head" id="preset-toggle" aria-expanded="false">
       <h2>儲存方案</h2><span id="preset-chev">▼</span>
@@ -438,7 +441,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     </div>
   </section>
 
-  <section class="card">
+  <section class="card" id="sec-realm">
     <h2>境界</h2>
     <p class="hint">主修境界決定萬妖果基礎修為；計算境界是目前要衝的境界與進度。</p>
     <div class="grid">
@@ -455,7 +458,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     </div>
   </section>
 
-  <section class="card">
+  <section class="card" id="sec-altar">
     <h2>化靈台</h2>
     <div class="grid">
       <div class="field"><label for="in-quality">品質</label><select id="in-quality"></select></div>
@@ -471,7 +474,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     </div>
   </section>
 
-  <section class="card">
+  <section class="card" id="sec-fruit">
     <h2>萬妖果</h2>
     <div class="grid">
       <div class="field"><label for="in-count">萬妖果數量</label>
@@ -689,11 +692,12 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     paintThemeBtn();
   });
 
+  window.__calcRender = render; /* 分享唯讀查看用（calc-tools.js） */
   render();
 })();
 </script>
 
-<script src="../shared/version.js?v=20261223l"></script><script src="../shared/sidebar.js?v=20261223l"></script>
+<script src="../shared/version.js?v=20261223m"></script><script src="../shared/sidebar.js?v=20261223m"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -1217,6 +1221,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   setOpen(!!lsGet("wanyaoguo.presetOpen.v1", false));
   toggle.addEventListener("click", function () { setOpen(body.hidden); });
   /* 供同步程式合併雲端方案 */
+  window.__calcClearBaseline = function (state) { setBaseline(state, null); renderPresets(); };
   window.__wyPresets = {
     get: function () { return { presets: presets, deleted: deleted }; },
     merge: function (remotePresets, remoteBackup, remoteDeleted) {
@@ -1279,5 +1284,26 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 
 
-<script src="../shared/problem-report.js?v=20261220j"></script><script src="../shared/changelog.js?v=20261223l"></script></body>
+<script src="../shared/calc-tools.js?v=20261223m"></script>
+<script>
+(function () {
+  var T = window.CalcTools;
+  T.jump([["sec-presets", "儲存方案"], ["sec-realm", "境界"], ["sec-altar", "化靈台"], ["sec-fruit", "萬妖果"]]);
+  T.setup({
+    name: "萬妖果計算機", reset: true,
+    fields: ["in-main-realm","in-calc-realm","in-stage","in-progress","in-top","in-lv-exp","in-lv-qual","in-lv-surge","in-quality","in-count"],
+    render: window.__calcRender,
+    clearBaseline: function (s) { window.__calcClearBaseline(s); },
+    view: function (v) {
+      function num(id, unit) { return v.val(id) === "" ? "未填" : v.val(id) + unit; }
+      return "<h3>境界</h3>" + v.stats([["主修境界", v.opt("in-main-realm")], ["主修在位面最高境界", v.opt("in-top")],
+          ["計算境界", v.opt("in-calc-realm") + v.opt("in-stage")], ["目前進度", num("in-progress", " %")], ["目前重數", v.text("out-current-stage")]])
+        + "<h3>化靈台</h3>" + v.stats([["品質", v.opt("in-quality")], ["修為等級", v.opt("in-lv-exp")], ["品質等級", v.opt("in-lv-qual")], ["靈湧等級", v.opt("in-lv-surge")]])
+        + "<h3>計算結果</h3>" + v.stats([["萬妖果數量", num("in-count", " 顆")], ["單顆期望修為", v.text("out-per-fruit")], ["獲得修為", v.text("out-gain")],
+          ["達到境界", v.text("out-reach"), 1], ["達到進度", v.text("out-reach-pct"), 1]]);
+    }
+  });
+})();
+</script>
+<script src="../shared/problem-report.js?v=20261220j"></script><script src="../shared/changelog.js?v=20261223m"></script></body>
 </html>

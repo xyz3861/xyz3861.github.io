@@ -272,7 +272,12 @@
     function fit() {
       var r = sel.getBoundingClientRect();
       var below = window.innerHeight - r.bottom - 14;
-      var above = r.top - 14;
+      /* 祖先若會裁切（overflow 非 visible），上緣以外捲不到：往上只算到該容器上緣 */
+      var limit = 0;
+      for (var p = sel.parentElement; p && p !== document.body; p = p.parentElement) {
+        if (getComputedStyle(p).overflowY !== "visible") limit = Math.max(limit, p.getBoundingClientRect().top);
+      }
+      var above = r.top - limit - 14;
       var up = below < 170 && above > below;
       list.classList.toggle("up", up);
       list.style.maxHeight = Math.max(96, Math.min(320, up ? above : below)) + "px";

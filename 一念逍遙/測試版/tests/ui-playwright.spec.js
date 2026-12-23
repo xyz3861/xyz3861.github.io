@@ -1210,7 +1210,7 @@ test('v32 右下角浮動按鈕：全頁不重疊、刷怪垂直間距12px、安
       expect(Math.round(390 - pr.x - pr.width), path + ' pr right').toBe(12);
       expect(Math.round(844 - pr.y - pr.height), path + ' pr bottom').toBe(12);
       const jump = page.locator('#jump-btn');
-      if (path === '刷怪計算機/') {
+      if (/計算機\/$/.test(path)) { /* v5.4.0 起五個計算機都有跳轉 */
         await expect(jump).toBeVisible();
         const jb = await jump.boundingBox();
         expect(jb, 'jump box').not.toBeNull();

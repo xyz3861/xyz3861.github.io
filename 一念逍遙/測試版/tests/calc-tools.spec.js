@@ -1,0 +1,226 @@
+// 五個計算機共用功能：手機跳轉、清空設定、分享連結（唯讀）。假 Firebase，不連線上。
+"use strict";
+const { test, expect } = require("@playwright/test");
+const { isolateOnline } = require("./isolate-online");
+const { fakeCloud } = require("./fake-cloud");
+isolateOnline(test);
+const BASE = (process.env.BASE_URL || "http://127.0.0.1:4173/" + encodeURIComponent("一念逍遙") + "/" + encodeURIComponent("測試版") + "/").replace(/\/?$/, "/");
+const FORMAL_BASE = /\/(測試版|%E6%B8%AC%E8%A9%A6%E7%89%88)\/$/i.test(BASE) ? new URL("../", BASE).href : BASE;
+const JUMP = {
+  刷怪計算機: 6, 萬妖果計算機: 4, 星痕計算機: 9, 寵物計算機: 6, 裝備計算機: 4,
+};
+/* code 是固定的舊連結：選項順序一改就會解錯，這裡會失敗 */
+const CASES = {
+  萬妖果計算機: { key: "wanyaoguo", 
+    code: "1_8_8_1_10.4_1_12_8_6_0_5",
+    fill: { "in-main-realm": "大羅", "in-calc-realm": "大羅", "in-stage": "中期", "in-progress": "10.4", "in-top": "否", "in-lv-exp": "12", "in-lv-qual": "8", "in-lv-surge": "6", "in-count": "5" },
+    outs: ["out-current-stage", "out-per-fruit", "out-gain", "out-reach", "out-reach-pct"], sees: ["大羅中期", "10.4 %", "5 顆"] },
+  星痕計算機: { key: "xinghen", code: "1_5.6_2__0__0_15.3_3__0__0__0__0",
+    fill: { "xh-attr-0": "5.6", "xh-star-0": "二星", "xh-attr-3": "15.3", "xh-star-3": "三星" }, outs: [], sees: ["鬼金羊", "二星 5.6", "角木蛟", "三星 15.3"], not: ["女士蝠"] },
+  寵物計算機: { key: "chongwu",
+    code: "1_10_3_0_0_12_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_7____________20____5",
+    fill: { "pet1-cur-grade": "靈品", "pet1-cur-lv0": "3", "pet1-tgt-grade": "靈品+1", "bag-body": "7", "bag-purple-jin": "20", "bag-purple-tu": "5" }, outs: ["out-summary"], sees: ["靈獸一", "人靈", "3", "7 隻", "25 個"], not: ["靈獸二", "天靈", "禁止計算"] },
+};
+async function open(page, base, dir, hash) {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e && e.message || e)));
+  await page.addInitScript(() => { try { localStorage.setItem("changelogPopupSeen:test", "999"); localStorage.setItem("changelogPopupSeen", "999"); } catch (e) {} });
+  await page.goto(base + encodeURIComponent(dir) + "/" + (hash || ""));
+  return errors;
+}
+async function fill(page, values) {
+  await page.evaluate((v) => {
+    for (const id of Object.keys(v)) document.getElementById(id).value = v[id];
+    document.getElementById(Object.keys(v)[0]).dispatchEvent(new Event("input", { bubbles: true }));
+  }, values);
+}
+const values = (page, ids) => page.evaluate((l) => Object.fromEntries(l.map((id) => [id, document.getElementById(id).value])), ids);
+const stored = (page, ns, key) => page.evaluate(([n, k]) => Object.keys(localStorage).filter((x) => x.startsWith(n + "guest:" + k + ".") && !/baseline|deviceId/.test(x)).sort().map((x) => [x, localStorage.getItem(x)]), [ns, key]);
+async function share(page) {
+  await page.evaluate(() => { window.__copied = null; Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: (t) => { window.__copied = t; return Promise.resolve(); } } }); });
+  await page.click("#btn-share");
+  await expect(page.locator("#share-banner-text")).toContainText("已複製");
+  return page.evaluate(() => window.__copied);
+}
+
+for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正式版", base: FORMAL_BASE, ns: "" }]) test.describe(SITE.name, () => {
+  for (const [dir, n] of Object.entries(JUMP)) test(dir + " 手機跳轉：每一項都到得了，電腦不顯示", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const errors = await open(page, SITE.base, dir);
+    await expect(page.locator(".jump-btn")).toHaveCount(1);
+    const items = page.locator("#jump-menu [data-jump]");
+    await expect(items).toHaveCount(n);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (let i = 0; i < n; i++) {
+      await page.click("#jump-btn"); await expect(page.locator("#jump-menu")).toBeVisible();
+      const id = await items.nth(i).getAttribute("data-jump");
+      await items.nth(i).click(); await expect(page.locator("#jump-menu")).toBeHidden();
+      /* 停在選單鈕下方（刷怪原本就留 168px）；最後幾項頁面已到底時，看得到即可 */
+      await expect.poll(() => page.evaluate(([x, max]) => {
+        const w = window, r = document.getElementById(x).getBoundingClientRect(), end = w.innerHeight + w.scrollY >= document.documentElement.scrollHeight - 2;
+        const top = w.scrollY < 2 && r.top < w.innerHeight / 2; /* 本來就在頁首 */
+        return r.height > 0 && r.top >= 56 && (r.top <= max || top || (end && r.top < w.innerHeight));
+      }, [id, dir === "刷怪計算機" ? 170 : 90])).toBe(true);
+    }
+    await page.click("#jump-btn"); await page.mouse.click(20, 400); await expect(page.locator("#jump-menu")).toBeHidden();
+    const box = await page.evaluate(() => ["jump-btn", "pr-btn"].map((i) => { const r = document.getElementById(i).getBoundingClientRect(); return [r.top, r.bottom]; }));
+    expect(box[0][1]).toBeLessThanOrEqual(box[1][0]); /* 不蓋到問題回報 */
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(page.locator("#jump-btn")).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+
+  for (const dir of ["萬妖果計算機", "星痕計算機"]) test(dir + " 清空：要按兩次，方案不動、可再載入，不再標為目前方案", async ({ page }) => {
+    const c = CASES[dir], ids = Object.keys(c.fill), errors = await open(page, SITE.base, dir);
+    const blank = await values(page, ids);
+    await fill(page, c.fill);
+    await page.click("#preset-toggle"); await page.fill("#preset-name", "我的方案"); await page.click("#btn-save-preset");
+    const row = page.locator(".preset-row", { hasText: "我的方案" });
+    await expect(row).toHaveClass(/current/);
+    await page.click("#btn-reset");
+    await expect(page.locator("#btn-reset")).toHaveText("確認清空"); expect(await values(page, ids)).toEqual(c.fill);
+    await page.click("#preset-toggle"); await expect(page.locator("#btn-reset")).toHaveText("清空設定"); /* 按別處就取消 */
+    await page.click("#preset-toggle");
+    await page.click("#btn-reset"); await page.click("#btn-reset");
+    expect(await values(page, ids)).toEqual(blank);
+    await expect(page.locator("#reset-notice")).toContainText("方案未變更");
+    await expect(row).not.toHaveClass(/current/);
+    await page.reload(); expect(await values(page, ids)).toEqual(blank);
+    if (await page.locator("#preset-body").isHidden()) await page.click("#preset-toggle");
+    await row.getByRole("button", { name: "載入方案" }).click(); await row.getByRole("button", { name: "確認載入方案" }).click();
+    expect(await values(page, ids)).toEqual(c.fill);
+    expect(errors).toEqual([]);
+  });
+
+  for (const [dir, c] of Object.entries(CASES)) {
+    test(dir + " 分享：對方看到同樣結果，自己的資料不動；確認套用才寫入", async ({ page, context }) => {
+      const ids = Object.keys(c.fill), errors = await open(page, SITE.base, dir);
+      await page.click("#btn-share"); await expect(page.locator("#share-banner-text")).toContainText("還沒有填任何設定");
+      await fill(page, c.fill);
+      const before = await stored(page, SITE.ns, c.key);
+      const url = await share(page), outs = await page.evaluate((l) => l.map((i) => document.getElementById(i).innerText), c.outs);
+      expect(url.split("#e=")[1]).toBe(c.code); expect(await stored(page, SITE.ns, c.key)).toEqual(before);
+      const other = await context.browser().newContext(), p2 = await other.newPage();
+      const e2 = await open(p2, SITE.base, dir);
+      const mine = { [ids[0]]: c.fill[ids[0]] }; await fill(p2, mine);
+      const mineAll = await values(p2, ids), mineStored = await stored(p2, SITE.ns, c.key);
+      await p2.goto(url); await p2.reload();
+      await expect(p2.locator("#sec-share")).toBeVisible(); await expect(p2.locator("#sec-presets")).toBeHidden(); await expect(p2.locator("#btn-reset")).toBeHidden();
+      const body = p2.locator("#share-body");
+      for (const s of c.sees) await expect(body).toContainText(s);
+      for (const s of c.not || []) await expect(body).not.toContainText(s);
+      const flat = (await body.innerText()).replace(/\s+/g, "");
+      for (const o of outs) expect(flat).toContain(o.replace(/\s+/g, ""));
+      expect(await p2.evaluate(() => { const l = [...document.querySelectorAll("[id]")].map((e) => e.id); return l.length - new Set(l).size; })).toBe(0);
+      expect(await stored(p2, SITE.ns, c.key)).toEqual(mineStored); expect(await values(p2, ids)).toEqual(mineAll);
+      for (const w of [320, 390, 1280]) { await p2.setViewportSize({ width: w, height: 800 }); expect(await p2.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w); }
+      await p2.click("#btn-share-close"); await expect(p2.locator("#sec-share")).toBeHidden(); expect(p2.url()).not.toContain("#e=");
+      expect(await values(p2, ids)).toEqual(mineAll);
+      await p2.goto(url); await expect(p2.locator("#sec-share")).toBeVisible();
+      await p2.click("#btn-share-apply"); expect(await stored(p2, SITE.ns, c.key)).toEqual(mineStored);
+      await p2.click("#btn-share-apply"); await expect(p2.locator("#sec-share")).toBeHidden();
+      expect(await values(p2, ids)).toEqual(c.fill);
+      await p2.reload(); expect(await values(p2, ids)).toEqual(c.fill);
+      expect([errors, e2]).toEqual([[], []]);
+      await other.close();
+    });
+    test(dir + " 分享：壞掉的連結只提示", async ({ page }) => {
+      for (const bad of ["1_", "2_0", "abc", "1_999", "1_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0", "1_<b>"]) {
+        await open(page, SITE.base, dir, "?x=" + encodeURIComponent(bad) + "#e=" + bad);
+        await expect(page.locator("#share-banner-text")).toContainText("不完整或已損壞"); await expect(page.locator("#sec-share")).toBeHidden();
+      }
+    });
+  }
+
+  for (const [dir, c] of Object.entries(CASES)) test(dir + " 登入中：打開分享不寫雲端；套用才同步；清空不動雲端方案", async ({ page }) => {
+    const F = (SITE.ns ? "test" + c.key[0].toUpperCase() + c.key.slice(1) : c.key), uid = SITE.ns ? "users-test/uA" : "users/uA", ids = Object.keys(c.fill), url = "#e=" + c.code;
+    const cloud = () => page.evaluate((u) => JSON.parse(localStorage.getItem("__fakeCloud") || "{}")[u] || {}, uid);
+    const ready = () => expect.poll(() => page.evaluate(() => [window.__authUid, window.__cloudLocked].join())).toBe("uA,false");
+    const pick = (o) => Object.fromEntries(ids.map((id) => [id, (o || {})[id]]));
+    await fakeCloud(page); await open(page, SITE.base, dir);
+    const blank = await values(page, ids), mine = Object.assign({}, blank, { [ids[0]]: c.fill[ids[0]] });
+    await page.evaluate(() => window.__login("uA")); await ready();
+    await fill(page, { [ids[0]]: mine[ids[0]] });
+    await page.click("#preset-toggle"); await page.fill("#preset-name", "雲端方案"); await page.click("#btn-save-preset");
+    await expect.poll(async () => pick((await cloud())[F + "Settings"])).toEqual(mine);
+    await expect.poll(async () => ((await cloud())[F + "Presets"] || []).length).toBe(1);
+    const at = (await cloud())[F + "UpdatedAt"];
+    await page.goto("about:blank"); await open(page, SITE.base, dir, url); await ready();
+    await expect(page.locator("#sec-share")).toBeVisible();
+    await page.waitForTimeout(1200); /* 雲端寫入延遲 0.8 秒 */
+    expect(pick((await cloud())[F + "Settings"])).toEqual(mine); expect((await cloud())[F + "UpdatedAt"]).toBe(at);
+    await page.click("#btn-share-apply"); await page.click("#btn-share-apply");
+    await expect.poll(async () => pick((await cloud())[F + "Settings"])).toEqual(c.fill);
+    if (dir !== "寵物計算機") { /* 寵物清空原本就保留目標，另有測試 */
+      await page.click("#btn-reset"); await page.click("#btn-reset");
+      await expect.poll(async () => pick((await cloud())[F + "Settings"])).toEqual(blank);
+    }
+    expect((await cloud())[F + "Presets"].map((p) => p.name)).toEqual(["雲端方案"]);
+  });
+
+  test("寵物：手動選靈品以下，天地人自動歸 0；載入舊資料不偷改", async ({ page }) => {
+    const lv = (g) => values(page, [0, 1, 2].map((j) => `pet1-${g}-lv${j}`)).then((o) => Object.values(o).join());
+    const choose = (id, v) => page.evaluate(([i, x]) => { const e = document.getElementById(i); e.value = x; for (const t of ["input", "change"]) e.dispatchEvent(new Event(t, { bubbles: true })); }, [id, v]);
+    await open(page, SITE.base, "寵物計算機");
+    const base = { "pet1-cur-grade": "仙品+3", "pet1-cur-lv0": "20", "pet1-cur-lv1": "20", "pet1-cur-lv2": "20", "pet1-tgt-grade": "仙品+3" };
+    await fill(page, base);
+    if (await page.locator("#pet1-body").isHidden()) await page.click("#pet1-toggle");
+    /* 真的點下拉選單 */
+    await page.click("#pet1-cur-grade"); await page.locator("#pet1-cur-grade-cs-list .cs-option").filter({ hasText: /^中品$/ }).click();
+    expect(await lv("cur")).toBe("未啟動,未啟動,未啟動"); expect(await lv("tgt")).toBe("維持原狀,維持原狀,維持原狀");
+    await expect(page.locator("#out-summary")).not.toContainText("禁止計算"); await expect(page.locator("#pet1-errors")).toBeHidden();
+    await expect(page.locator("#pet1-msg")).toContainText("自動歸 0");
+    /* 目標改成靈品以下：目前的等級不動，目標歸 0 */
+    await fill(page, base); await choose("pet1-tgt-grade", "綠");
+    expect(await lv("cur")).toBe("20,20,20"); expect(await lv("tgt")).toBe("未啟動,未啟動,未啟動");
+    await expect(page.locator("#out-summary")).not.toContainText("禁止計算");
+    /* 目標血脈維持原狀、天地人另外指定：目前降級後一起歸 0 */
+    await fill(page, Object.assign({}, base, { "pet1-tgt-grade": "維持原狀", "pet1-tgt-lv0": "30", "pet1-tgt-lv1": "維持原狀", "pet1-tgt-lv2": "維持原狀" })); await choose("pet1-cur-grade", "無寵物");
+    expect(await lv("cur")).toBe("未啟動,未啟動,未啟動"); await expect(page.locator("#out-summary")).not.toContainText("禁止計算");
+    /* 靈品以上不受影響 */
+    await fill(page, base); await choose("pet1-cur-grade", "仙品+2"); expect(await lv("cur")).toBe("20,20,20");
+    /* 舊存檔不合法：照舊保留並提示 */
+    await fill(page, Object.assign({}, base, { "pet1-cur-grade": "綠" })); await page.reload();
+    expect(await lv("cur")).toBe("20,20,20"); await expect(page.locator("#pet1-errors")).toContainText("需修正");
+  });
+
+  if (SITE.ns) test("星痕：星數選單往上或往下開都完整看得到、點得到，表格不溢出", async ({ page }) => {
+    for (const [w, h] of [[1280, 800], [1280, 460], [900, 460], [720, 460]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await open(page, SITE.base, "星痕計算機");
+      expect(await page.evaluate(() => { const b = document.querySelector(".xh-scroll"); return [b.scrollWidth - b.clientWidth, document.documentElement.scrollWidth - document.documentElement.clientWidth]; })).toEqual([0, 0]);
+      for (const place of ["end", "center"]) {
+        await page.evaluate((b) => document.getElementById("xh-star-2").scrollIntoView({ block: b }), place);
+        await page.click("#xh-star-2");
+        const opts = page.locator("#xh-star-2-cs-list .cs-option");
+        await expect(opts).toHaveCount(4);
+        const bad = await opts.evaluateAll((l) => l.filter((o) => {
+          o.scrollIntoView({ block: "nearest" });
+          const r = o.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return !(e && (e === o || o.contains(e)));
+        }).map((o) => o.textContent));
+        expect(bad, w + "x" + h + " " + place).toEqual([]);
+        await opts.nth(1).click(); await expect(page.locator("#xh-star-2")).toHaveValue("一星");
+      }
+    }
+  });
+
+  test("裝備：沒有仙魔就收起古寶，選了再出現且保留原選擇，結果不變", async ({ page }) => {
+    await open(page, SITE.base, "裝備計算機");
+    const cur = page.locator("#cur-gubao-field"), tar = page.locator("#tar-gubao-field");
+    await expect(cur).toBeHidden(); await expect(tar).toBeHidden();
+    await page.click('.xm-btn[data-xianmo=cur][data-value="2"]');
+    await expect(cur).toBeVisible(); await expect(tar).toBeHidden();
+    await fill(page, { "cur-gubao": "7", "cur-lv": "100", "tar-lv": "110" });
+    await page.click('.xm-btn[data-xianmo=cur][data-value="0"]'); await expect(cur).toBeHidden();
+    const a = await page.locator("#out-summary").innerText();
+    await fill(page, { "cur-gubao": "0" }); expect(await page.locator("#out-summary").innerText()).toBe(a);
+    await fill(page, { "cur-gubao": "7" });
+    await page.click('.xm-btn[data-xianmo=cur][data-value="1"]');
+    await expect(cur).toBeVisible(); await expect(page.locator("#cur-gubao")).toHaveValue("7");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('.xm-btn[data-xianmo=cur][data-value="0"]'); await page.click('.xm-btn[data-xianmo=tar][data-value="1"]');
+    expect(await tar.evaluate((e) => e.getBoundingClientRect().left)).toBeGreaterThan(180); /* 目標維持在右邊 */
+  });
+});

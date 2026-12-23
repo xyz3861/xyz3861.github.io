@@ -251,7 +251,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 /* sync status icon */
 </style>
-<link rel="stylesheet" href="../shared/common.css?v=20261223a">
+<link rel="stylesheet" href="../shared/common.css?v=20261223m">
 <script src="../shared/theme-init.js?v=20261219l"></script>
 <script src="../shared/preset-compare.js?v=20261219l"></script>
 <script src="../shared/preset-notice.js?v=20261219l"></script><script src="../shared/preset-tx.js?v=20261219l"></script>
@@ -462,6 +462,9 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 
 
+  <div class="reset-row"><p class="notice" id="reset-notice" role="status" hidden></p><button type="button" class="reset" id="btn-share">分享連結</button><button type="button" class="reset" id="btn-reset">清空設定</button></div>
+  <div class="share-banner" id="share-banner" role="status" hidden><span id="share-banner-text"></span><button type="button" id="share-banner-close" aria-label="關閉">✕</button></div>
+
   <section class="card" id="sec-presets" aria-label="儲存方案">
     <button type="button" class="collapse-head" id="preset-toggle" aria-expanded="false">
       <h2>儲存方案</h2><span id="preset-chev">▼</span>
@@ -567,11 +570,12 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     });
   } catch (e) {}
   document.querySelector(".xh-table").addEventListener("input", function () { render(); save(); });
+  window.__calcRender = render; /* 分享唯讀查看用（calc-tools.js） */
   render();
 })();
 </script>
 
-<script src="../shared/version.js?v=20261223l"></script><script src="../shared/sidebar.js?v=20261223l"></script>
+<script src="../shared/version.js?v=20261223m"></script><script src="../shared/sidebar.js?v=20261223m"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -1115,6 +1119,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   setOpen(!!lsGet("xinghen.presetOpen.v1", false));
   toggle.addEventListener("click", function () { setOpen(body.hidden); });
   /* 供同步程式合併雲端方案 */
+  window.__calcClearBaseline = function (state) { setBaseline(state, null); renderPresets(); };
   window.__xhPresets = {
     get: function () { return { presets: presets, deleted: deleted }; },
     merge: function (remotePresets, remoteBackup, remoteDeleted) {
@@ -1231,5 +1236,32 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 
 
-<script src="../shared/problem-report.js?v=20261220j"></script><script src="../shared/changelog.js?v=20261223l"></script></body>
+<script src="../shared/calc-tools.js?v=20261223m"></script>
+<script>
+(function () {
+  var T = window.CalcTools, fields = [], names = [];
+  document.querySelectorAll(".xh-card").forEach(function (c, i) {
+    c.id = "xh-card-" + i; names.push(c.querySelector("h3").textContent);
+    fields.push("xh-attr-" + i, "xh-star-" + i);
+  });
+  T.jump([["sec-presets", "儲存方案"]].concat(names.map(function (n, i) { return ["xh-card-" + i, n]; })));
+  T.setup({
+    name: "星痕計算機", reset: true, fields: fields,
+    render: window.__calcRender,
+    clearBaseline: function (s) { window.__calcClearBaseline(s); },
+    view: function (v) {
+      var rows = document.querySelectorAll(".xh-table tbody tr");
+      return '<div class="share-grid">' + names.map(function (n, i) {
+        if (v.val("xh-attr-" + i) === "") return "";
+        return '<div class="share-item"><h4>' + v.esc(n) + "</h4><p><span>目前</span><b>" + v.esc(v.opt("xh-star-" + i) + " " + v.val("xh-attr-" + i)) + "</b></p>"
+          + ["零星", "一星", "二星", "三星"].map(function (s, k) {
+            var cell = rows[2 + k].children[i + 1];
+            return '<p class="' + (cell.className === "cur" ? "on" : "") + '"><span>' + s + "</span>" + v.esc(cell.textContent) + "</p>";
+          }).join("") + "</div>";
+      }).join("") + '</div><p class="hint">只列出有填屬性的星痕。</p>';
+    }
+  });
+})();
+</script>
+<script src="../shared/problem-report.js?v=20261220j"></script><script src="../shared/changelog.js?v=20261223m"></script></body>
 </html>

@@ -261,6 +261,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 /* 仙魔併在一鍵設定：件數是按鈕（同寵物化形同步），古寶下拉放同一排；手機件數各佔一排、古寶藍左橘右 */
 .xm-line{display:contents}
 .xm-line .field{order:1}
+.xm-line.cur .field{grid-column:1}.xm-line.tar .field{grid-column:2}
 .xm-pick{grid-column:1/-1;display:flex;align-items:center;gap:8px}
 .xm-label{font-size:.82rem;font-weight:700;white-space:nowrap}
 .xm-btn{flex:1 1 0;min-width:0;padding:8px 4px;white-space:nowrap}
@@ -306,11 +307,11 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 .eq-row input[type=number]{-moz-appearance:textfield}
 .eq-row input::-webkit-inner-spin-button{display:none}
 </style>
-<link rel="stylesheet" href="../shared/common.css?v=20261223l">
-<script src="../shared/theme-init.js?v=20261223l"></script>
-<script src="../shared/preset-compare.js?v=20261223l"></script>
-<script src="../shared/preset-notice.js?v=20261223l"></script><script src="../shared/preset-tx.js?v=20261223l"></script>
-<link rel="stylesheet" href="../bg.css?v=20261223l"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
+<link rel="stylesheet" href="../shared/common.css?v=20261223m">
+<script src="../shared/theme-init.js?v=20261223m"></script>
+<script src="../shared/preset-compare.js?v=20261223m"></script>
+<script src="../shared/preset-notice.js?v=20261223m"></script><script src="../shared/preset-tx.js?v=20261223m"></script>
+<link rel="stylesheet" href="../bg.css?v=20261223m"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('test:currentUid')||'guest';}catch(e){}
   window.__authUid=uid; window.__authSessionVersion=0;
@@ -502,7 +503,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
 <nav class="sidebar" id="sidebar"><div class="brand">一念逍遙 <span class="test-badge">測試版</span></div><a href="../">目錄</a><a href="../刷怪計算機/" class="sub" data-order-id="shuaguai">刷怪計算機</a><a href="../萬妖果計算機/" class="sub" data-order-id="wanyaoguo">萬妖果計算機</a><a href="../星痕計算機/" class="sub" data-order-id="xinghen">星痕計算機</a><a href="../寵物計算機/" class="sub" data-order-id="chongwu">寵物計算機</a><a href="../裝備計算機/" class="sub active" data-order-id="zhuangbei">裝備計算機</a><div class="side-sep" aria-hidden="true"></div><a href="../../" class="sub return-formal" target="_blank" rel="noopener">返回正式版 ↗</a><a href="../管理員/" class="admin-only" hidden>管理員</a><a href="../管理員/公告設定/" class="sub admin-only" data-order-id="announcement" hidden>公告設定</a><a href="../管理員/接收的回饋/" class="sub admin-only" data-order-id="feedback" hidden>問題回報管理</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
-<script src="../shared/menu-order.js?v=20261223l"></script>
+<script src="../shared/menu-order.js?v=20261223m"></script>
 
 <div class="wrap">
   <header class="page-head">
@@ -513,7 +514,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="../shared/announcement.js?v=20261223l"></script>
+  </div><script src="../shared/announcement.js?v=20261223m"></script>
 
 
 
@@ -559,7 +560,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       <div id="preset-list"></div>
     </div>
   </section>
-  <section class="card">
+  <section class="card" id="sec-set">
     <h2>一鍵設定</h2>
     <p class="hint">一次套用到 9 件（3 裝備、6 法寶）；全身同一境界。仙魔法寶最多 3 件，古寶只降低仙魔法寶的祭煉消耗。</p>
     <div class="grid set-grid">
@@ -571,11 +572,11 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       <div class="field tgt"><label for="tar-lv">目標祭煉</label><div class="input-wrap"><input id="tar-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-describedby="tar-lv-max"><span class="unit">級</span></div><span class="lv-max" id="tar-lv-max"></span></div>
       <div class="xm-line cur">
         <div class="xm-pick" role="group" aria-label="目前仙魔件數"><span class="xm-label">目前仙魔</span><button type="button" class="btn-small xm-btn" data-xianmo="cur" data-value="0" aria-pressed="false" aria-label="目前仙魔 0 件">無</button><button type="button" class="btn-small xm-btn" data-xianmo="cur" data-value="1" aria-pressed="false" aria-label="目前仙魔 1 件">1 件</button><button type="button" class="btn-small xm-btn" data-xianmo="cur" data-value="2" aria-pressed="false" aria-label="目前仙魔 2 件">2 件</button><button type="button" class="btn-small xm-btn" data-xianmo="cur" data-value="3" aria-pressed="false" aria-label="目前仙魔 3 件">3 件</button><span hidden><select id="cur-xianmo" data-custom-select><option value="0" selected>0 件</option><option value="1">1 件</option><option value="2">2 件</option><option value="3">3 件</option></select></span></div>
-        <div class="field cur"><label for="cur-gubao">目前古寶</label><select id="cur-gubao" data-custom-select><option value="0" selected>無</option><option value="1">0星（−5%）</option><option value="2">1星（−10%）</option><option value="3">2星（−15%）</option><option value="4">3星（−20%）</option><option value="5">4星（−25%）</option><option value="6">5星（−30%）</option><option value="7">覺醒（−35%）</option></select></div>
+        <div class="field cur" id="cur-gubao-field"><label for="cur-gubao">目前古寶</label><select id="cur-gubao" data-custom-select><option value="0" selected>無</option><option value="1">0星（−5%）</option><option value="2">1星（−10%）</option><option value="3">2星（−15%）</option><option value="4">3星（−20%）</option><option value="5">4星（−25%）</option><option value="6">5星（−30%）</option><option value="7">覺醒（−35%）</option></select></div>
       </div>
       <div class="xm-line tar">
         <div class="xm-pick" role="group" aria-label="目標仙魔件數"><span class="xm-label">目標仙魔</span><button type="button" class="btn-small xm-btn" data-xianmo="tar" data-value="0" aria-pressed="false" aria-label="目標仙魔 0 件">無</button><button type="button" class="btn-small xm-btn" data-xianmo="tar" data-value="1" aria-pressed="false" aria-label="目標仙魔 1 件">1 件</button><button type="button" class="btn-small xm-btn" data-xianmo="tar" data-value="2" aria-pressed="false" aria-label="目標仙魔 2 件">2 件</button><button type="button" class="btn-small xm-btn" data-xianmo="tar" data-value="3" aria-pressed="false" aria-label="目標仙魔 3 件">3 件</button><span hidden><select id="tar-xianmo" data-custom-select><option value="0" selected>0 件</option><option value="1">1 件</option><option value="2">2 件</option><option value="3">3 件</option></select></span></div>
-        <div class="field tgt"><label for="tar-gubao">目標古寶</label><select id="tar-gubao" data-custom-select><option value="0" selected>無</option><option value="1">0星（−5%）</option><option value="2">1星（−10%）</option><option value="3">2星（−15%）</option><option value="4">3星（−20%）</option><option value="5">4星（−25%）</option><option value="6">5星（−30%）</option><option value="7">覺醒（−35%）</option></select></div>
+        <div class="field tgt" id="tar-gubao-field"><label for="tar-gubao">目標古寶</label><select id="tar-gubao" data-custom-select><option value="0" selected>無</option><option value="1">0星（−5%）</option><option value="2">1星（−10%）</option><option value="3">2星（−15%）</option><option value="4">3星（−20%）</option><option value="5">4星（−25%）</option><option value="6">5星（−30%）</option><option value="7">覺醒（−35%）</option></select></div>
       </div>
     </div>
   </section>
@@ -665,7 +666,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     <div class="pet-actions"><button type="button" class="btn-small" id="btn-clear-items">清除個別修改</button><span class="notice" id="items-msg" role="status"></span></div>
   </section>
 
-  <section class="card">
+  <section class="card" id="sec-result">
     <h2>計算結果</h2>
     <p class="hint">目標需要減去目前已投入（換裝材料全額返還）；已投入、總需求在「查看計算明細」。</p>
     <div class="stats" id="out-summary"></div>
@@ -683,7 +684,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   </section>
 </div>
 
-<script src="../shared/custom-select.js?v=20261223l"></script>
+<script src="../shared/custom-select.js?v=20261223m"></script>
 <script>
 (function () {
   "use strict";
@@ -877,6 +878,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       var d = r[side], maxStar = REALMS[d.realm].maxStar;
       limitStars($(side + "-star"), maxStar);
       $(side + "-lv").max = d.cap;
+      $(side + "-gubao-field").hidden = !d.xianmo; /* 沒有仙魔時古寶不影響結果：收起、保留原選擇 */
       setText($(side + "-lv-max"), d.level >= d.cap ? "已達上限 " + d.cap : "上限 " + d.cap);
       d.items.forEach(function (it, i) {
         var star = $("s" + i + "-" + side + "-star"), lv = $("s" + i + "-" + side + "-lv");
@@ -995,7 +997,8 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   function renderShare() {
     var r = compute(shared), c = r.cur, t = r.tar;
     $("share-main").innerHTML = [["境界", REALMS[c.realm].name, REALMS[t.realm].name], ["精煉", starName(c.star), starName(t.star)],
-      ["祭煉", c.level + " 級", t.level + " 級"], ["仙魔", c.xianmo + " 件", t.xianmo + " 件"], ["古寶", relicName(c.relic), relicName(t.relic)]]
+      ["祭煉", c.level + " 級", t.level + " 級"], ["仙魔", c.xianmo + " 件", t.xianmo + " 件"]]
+      .concat(c.xianmo || t.xianmo ? [["古寶", relicName(c.xianmo ? c.relic : 0), relicName(t.xianmo ? t.relic : 0)]] : [])
       .map(function (x) { return '<div class="stat"><div class="k">' + x[0] + '</div><div class="v">' + change(x[1], x[2]) + "</div></div>"; }).join("");
     ["裝備", "法寶"].forEach(function (group, g) {
       $("share-items" + g).innerHTML = c.items.map(function (a, i) {
@@ -1078,7 +1081,10 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 })();
 </script>
 
-<script src="../shared/version.js?v=20261223l"></script><script src="../shared/sidebar.js?v=20261223l"></script>
+<script src="../shared/calc-tools.js?v=20261223m"></script>
+<script>window.CalcTools.jump([["sec-presets", "儲存方案"], ["sec-set", "一鍵設定"], ["sec-items", "個別微調"], ["sec-result", "計算結果"]]);</script>
+
+<script src="../shared/version.js?v=20261223m"></script><script src="../shared/sidebar.js?v=20261223m"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -1661,6 +1667,6 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 
 
-<script src="../shared/problem-report.js?v=20261223l"></script><script src="../shared/changelog.js?v=20261223l"></script><script src="../shared/data-import.js?v=20261223l"></script>
+<script src="../shared/problem-report.js?v=20261223m"></script><script src="../shared/changelog.js?v=20261223m"></script><script src="../shared/data-import.js?v=20261223m"></script>
 </body>
 </html>

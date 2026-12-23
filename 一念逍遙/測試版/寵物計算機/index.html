@@ -253,11 +253,11 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 .result-details h3{margin:14px 0 8px;font-size:.95rem}
 #out-supplement ul{margin:0;padding-left:1.2em;line-height:1.65;font-size:.9rem}
 </style>
-<link rel="stylesheet" href="../shared/common.css?v=20261223l">
-<script src="../shared/theme-init.js?v=20261223l"></script>
-<script src="../shared/preset-compare.js?v=20261223l"></script>
-<script src="../shared/preset-notice.js?v=20261223l"></script><script src="../shared/preset-tx.js?v=20261223l"></script>
-<link rel="stylesheet" href="../bg.css?v=20261223l"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
+<link rel="stylesheet" href="../shared/common.css?v=20261223m">
+<script src="../shared/theme-init.js?v=20261223m"></script>
+<script src="../shared/preset-compare.js?v=20261223m"></script>
+<script src="../shared/preset-notice.js?v=20261223m"></script><script src="../shared/preset-tx.js?v=20261223m"></script>
+<link rel="stylesheet" href="../bg.css?v=20261223m"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('test:currentUid')||'guest';}catch(e){}
   window.__authUid=uid; window.__authSessionVersion=0;
@@ -449,7 +449,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
 <nav class="sidebar" id="sidebar"><div class="brand">一念逍遙 <span class="test-badge">測試版</span></div><a href="../">目錄</a><a href="../刷怪計算機/" class="sub" data-order-id="shuaguai">刷怪計算機</a><a href="../萬妖果計算機/" class="sub" data-order-id="wanyaoguo">萬妖果計算機</a><a href="../星痕計算機/" class="sub" data-order-id="xinghen">星痕計算機</a><a href="../寵物計算機/" class="sub active" data-order-id="chongwu">寵物計算機</a><a href="../裝備計算機/" class="sub" data-order-id="zhuangbei">裝備計算機</a><div class="side-sep" aria-hidden="true"></div><a href="../../" class="sub return-formal" target="_blank" rel="noopener">返回正式版 ↗</a><a href="../管理員/" class="admin-only" hidden>管理員</a><a href="../管理員/公告設定/" class="sub admin-only" data-order-id="announcement" hidden>公告設定</a><a href="../管理員/接收的回饋/" class="sub admin-only" data-order-id="feedback" hidden>問題回報管理</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
-<script src="../shared/menu-order.js?v=20261223l"></script>
+<script src="../shared/menu-order.js?v=20261223m"></script>
 
 <div class="wrap">
   <header class="page-head">
@@ -460,11 +460,12 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="../shared/announcement.js?v=20261223l"></script>
+  </div><script src="../shared/announcement.js?v=20261223m"></script>
 
 
 
-  <div class="reset-row"><p class="notice" id="reset-notice" role="status" hidden></p><button type="button" class="reset" id="btn-reset">清空設定</button></div>
+  <div class="reset-row"><p class="notice" id="reset-notice" role="status" hidden></p><button type="button" class="reset" id="btn-share">分享連結</button><button type="button" class="reset" id="btn-reset">清空設定</button></div>
+  <div class="share-banner" id="share-banner" role="status" hidden><span id="share-banner-text"></span><button type="button" id="share-banner-close" aria-label="關閉">✕</button></div>
 
   <section class="card" id="sec-presets" aria-label="儲存方案">
     <button type="button" class="collapse-head" id="preset-toggle" aria-expanded="false">
@@ -549,7 +550,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     </div>
   </section>
 
-  <section class="card">
+  <section class="card" id="sec-bag">
     <h2>背包</h2>
     <p class="hint">寵物本體只填額外的寵物；精魄填背包現有數量。</p>
     <div class="grid">
@@ -573,7 +574,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     </div>
   </section>
 
-  <section class="card">
+  <section class="card" id="sec-result">
     <h2>計算結果</h2>
     <p class="hint" id="result-status">預設只顯示尚缺／足夠；總消耗、返還、補齊與結餘在「查看計算明細」。</p>
     <div id="out-summary"></div>
@@ -594,7 +595,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   </section>
 </div>
 
-<script src="../shared/custom-select.js?v=20261223l"></script>
+<script src="../shared/custom-select.js?v=20261223m"></script>
 <script>
 (function () {
   "use strict";
@@ -1023,6 +1024,32 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
     $(id).addEventListener("input", function () { cancelPendingReset(); save(); render(); });
     $(id).addEventListener("change", function () { cancelPendingReset(); save(); render(); });
   });
+  /* 手動把血脈改成靈品以下：天地人沒有作用，直接歸 0（宇澤 2026-12-23）。
+     只認使用者改選單的 change；載入方案、雲端同步只送 input，舊資料照舊保留並提示。 */
+  function zeroIfLocked(i, group) {
+    var grade = $("pet" + i + "-" + group + "-grade").value;
+    if (group === "tgt" && grade === "維持原狀") grade = $("pet" + i + "-cur-grade").value;
+    if (!/^(below|none)$/.test(gradeCategory(grade))) return false;
+    var ids = [0, 1, 2].map(function (j) { return "pet" + i + "-" + group + "-lv" + j; })
+      .filter(function (id) { return !/^(未啟動|0|維持原狀)$/.test($(id).value); });
+    /* 目標「維持原狀」會跟著目前：目前仍有等級時，目標也要明確歸 0 */
+    if (group === "tgt" && $("pet" + i + "-tgt-grade").value !== "維持原狀"
+        && [0, 1, 2].some(function (j) { return parseLevel($("pet" + i + "-cur-lv" + j).value) > 0; }))
+      ids = [0, 1, 2].map(function (j) { return "pet" + i + "-tgt-lv" + j; });
+    if (!ids.length) return false;
+    ids.forEach(function (id) { applyValue(id, "未啟動"); });
+    commitFields(ids);
+    return true;
+  }
+  [1, 2, 3].forEach(function (i) {
+    ["cur", "tgt"].forEach(function (group) {
+      $("pet" + i + "-" + group + "-grade").addEventListener("change", function () {
+        var done = zeroIfLocked(i, group);
+        if (group === "cur") done = zeroIfLocked(i, "tgt") || done;
+        $("pet" + i + "-msg").textContent = done ? "血脈未達靈品，天地人已自動歸 0。" : "";
+      });
+    });
+  });
   document.addEventListener("click", function (e) {
     if (pendingReset && e.target !== $("btn-reset") && e.target.closest && e.target.closest("button")) {
       cancelPendingReset();
@@ -1128,13 +1155,53 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
     try { __store.setItem("shuaguai.theme.v1", next); } catch (e) {}
     paintThemeBtn();
   });
+  window.__calcRender = render; /* 分享唯讀查看用（calc-tools.js） */
   render();
   autoCollapseEval([readPet(1), readPet(2), readPet(3)]);
   refreshSelects();
 })();
 </script>
 
-<script src="../shared/version.js?v=20261223l"></script><script src="../shared/sidebar.js?v=20261223l"></script>
+<script src="../shared/calc-tools.js?v=20261223m"></script>
+<script>
+(function () {
+  var T = window.CalcTools, C = ["jin", "mu", "shui", "huo", "tu"], fields = [];
+  [1, 2, 3].forEach(function (i) {
+    ["cur", "tgt"].forEach(function (g) { ["grade", "lv0", "lv1", "lv2"].forEach(function (k) { fields.push("pet" + i + "-" + g + "-" + k); }); });
+  });
+  fields.push("bag-body", "bag-di");
+  ["green", "blue", "purple"].forEach(function (c) { C.forEach(function (k) { fields.push("bag-" + c + "-" + k); }); });
+  T.jump([["sec-presets", "儲存方案"], ["sec-pet1", "靈獸一"], ["sec-pet2", "靈獸二"], ["sec-pet3", "靈獸三"], ["sec-bag", "背包"], ["sec-result", "計算結果"]]);
+  T.setup({
+    name: "寵物計算機", fields: fields, render: window.__calcRender,
+    apply: window.__petApplyValue, alias: {"未培養": "白"}, /* 舊值與「白」完全等價，皆顯示下品 */
+    view: function (v) {
+      var names = ["靈獸一", "靈獸二", "靈獸三"];
+      function line(label, a, b) {
+        if (b === "維持原狀") b = a;
+        return "<p><span>" + label + "</span><span>" + (a === b ? "<b>" + v.esc(a) + "</b>"
+          : '<b class="from">' + v.esc(a) + '</b> → <b class="to">' + v.esc(b) + "</b>") + "</span></p>";
+      }
+      var pets = names.map(function (n, x) {
+        var p = "pet" + (x + 1);
+        if (v.text(p + "-summary") === "未使用") return "";
+        return '<div class="share-item"><h4>' + n + "</h4>" + line("血脈", v.opt(p + "-cur-grade"), v.opt(p + "-tgt-grade"))
+          + [["天靈", 2], ["地靈", 1], ["人靈", 0]].map(function (r) {
+            var a = v.opt(p + "-cur-lv" + r[1]), b = v.opt(p + "-tgt-lv" + r[1]);
+            return a === "未啟動" && (b === a || b === "維持原狀") ? "" : line(r[0], a, b);
+          }).join("") + "<small>" + v.esc(v.text("hint-" + p)) + "</small></div>";
+      }).join("");
+      function sum(c) { return C.reduce(function (a, k) { return a + Math.floor(Number(v.val("bag-" + c + "-" + k)) || 0); }, 0).toLocaleString("zh-TW") + " 個"; }
+      function one(id, u) { return Math.floor(Number(v.val(id)) || 0).toLocaleString("zh-TW") + u; }
+      return (pets ? "<h3>靈獸（目前 → 目標）</h3>" + '<div class="share-grid pets">' + pets + "</div>" : "")
+        + "<h3>背包</h3>" + v.stats([["寵物本體", one("bag-body", " 隻")], ["滌靈精魄", one("bag-di", " 個")], ["紫色合計", sum("purple")], ["藍色合計", sum("blue")], ["綠色合計", sum("green")]])
+        + "<h3>計算結果</h3>" + v.html("out-summary");
+    }
+  });
+})();
+</script>
+
+<script src="../shared/version.js?v=20261223m"></script><script src="../shared/sidebar.js?v=20261223m"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -1726,6 +1793,6 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
 
 
 
-<script src="../shared/problem-report.js?v=20261223l"></script><script src="../shared/changelog.js?v=20261223l"></script><script src="../shared/data-import.js?v=20261223l"></script>
+<script src="../shared/problem-report.js?v=20261223m"></script><script src="../shared/changelog.js?v=20261223m"></script><script src="../shared/data-import.js?v=20261223m"></script>
 </body>
 </html>
