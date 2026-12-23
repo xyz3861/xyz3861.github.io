@@ -270,7 +270,7 @@ function setup(cfg) {
   var specs = fields.map(function (id) {
     var el = $(id);
     if (el.tagName !== "SELECT") return {id: id, integer: el.step === "1"};
-    var opts = Array.prototype.filter.call(el.options, function (o) { return !o.hidden || o.defaultSelected; }), def = 0; /* 預設的「跟隨」選項不進清單但要能分享 */
+    var opts = Array.prototype.filter.call(el.options, function (o) { return !o.hidden || o.defaultSelected || o.hasAttribute("data-off"); }), def = 0; /* 預設的「跟隨」與目前不能選的選項不進清單，但編號要固定 */
     opts.forEach(function (o, i) { if (o.defaultSelected) def = i; });
     return {id: id, options: opts.map(function (o) { return o.value; }), def: def, alias: cfg.alias};
   });

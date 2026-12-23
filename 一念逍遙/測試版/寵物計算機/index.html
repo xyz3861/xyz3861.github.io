@@ -885,6 +885,11 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
     });
   }
 
+  /* 不能選的直接不列出來（宇澤 2026-12-24）；data-off 讓分享碼仍以完整選項順序編號 */
+  function limit(o, off) {
+    o.disabled = off; o.hidden = off;
+    if (off) o.setAttribute("data-off", ""); else o.removeAttribute("data-off");
+  }
   function updateRestrictions(pets) {
     var sigParts = [];
     pets.forEach(function (p) {
@@ -892,8 +897,9 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
         var sel = $("pet" + p.index + "-cur-lv" + j);
         Array.prototype.forEach.call(sel.options, function (o) {
           var cand = parseLevel(o.value);
-          var allowed = Number.isInteger(cand) && allowedCurrentValue(p.curGrade, p.curLevels, j, cand);
-          o.disabled = !allowed;
+          var top = capFor(p.curGrade), inRange = top < 0 || (cand >= minFor(p.curGrade) && cand <= top); /* 舊資料不合法時，清單仍只列這個血脈能選的 */
+          var allowed = Number.isInteger(cand) && inRange && allowedCurrentValue(p.curGrade, p.curLevels, j, cand);
+          limit(o, !allowed);
           if (!allowed) {
             o.title = "不可選：會違反天地人限制（上限 " + capFor(p.curGrade)
               + "；仙品以上每靈至少 10；任一 11 級以上須化形全達 10；任一 21 級以上須化形全達 20 且血脈達仙品+2）";
@@ -904,8 +910,9 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
         sel = $("pet" + p.index + "-tgt-lv" + j);
         var cap = capFor(p.tgtGrade), min = minFor(p.tgtGrade);
         Array.prototype.forEach.call(sel.options, function (o) {
+          if (o.value === "維持原狀") return; /* 「跟著目前」本來就不進清單 */
           var n = parseLevel(o.value), off = Number.isInteger(n) && cap >= 0 && (n < min || n > cap);
-          o.disabled = off;
+          limit(o, off);
           if (off) { o.title = "不可選：目標血脈的天地人須為 " + min + "～" + cap; sigParts.push(sel.id + "=" + o.value); }
           else o.removeAttribute("title");
         });
@@ -950,7 +957,8 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
         ? "⚠ " + PET_NAMES[p.index - 1] + "狀態不合法或超過上限，修正後自動恢復計算（原始值未被修改）。"
         : "化形：目前" + stageName(p.curGrade, p.curLevels) + " → 目標" + stageName(p.tgtGrade, p.effectiveLevels)
           + (p.effectiveLevels.some(function (v, j) { return v !== p.filledLevels[j]; })
-            ? "（目標有效等級 " + levelsText(p.effectiveLevels) + "，已含前置補齊）" : "");
+            ? "（目標有效等級 " + levelsText(p.effectiveLevels) + "，已含前置補齊）" : "")
+          + (capFor(p.curGrade) > 20 && p.curLevels.some(function (v) { return v < 20; }) ? "。目前三靈都到 20，才能選 21 以上" : "");
     });
     updateRestrictions(pets);
     pets.forEach(showFollow);

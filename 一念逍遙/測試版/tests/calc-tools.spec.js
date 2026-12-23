@@ -467,4 +467,26 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
       await page.click("#btn-share-close"); await expect(page.locator("#share-png")).toBeHidden(); expect(errors).toEqual([]);
     }
   });
+
+  test("寵物：不能選的等級不列出來；目前與目標都一樣，分享碼不受影響", async ({ page }) => {
+    await open(page, SITE.base, "寵物計算機");
+    const choose = (id, v) => page.evaluate(([i, x]) => { const e = document.getElementById(i); e.value = x; for (const t of ["input", "change"]) e.dispatchEvent(new Event(t, { bubbles: true })); }, [id, v]);
+    const list = async (id) => { await page.click("#" + id); const o = page.locator("#" + id + "-cs-list .cs-option"); await expect(o.first()).toBeVisible(); const t = await o.allTextContents(); expect(await page.locator("#" + id + "-cs-list .cs-option.disabled").count()).toBe(0); await page.keyboard.press("Escape"); return t.map((x) => x.trim()); };
+    const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => String(a + i));
+    if (await page.locator("#pet1-body").isHidden()) await page.click("#pet1-toggle");
+    await choose("pet1-cur-grade", "仙品");
+    for (const g of ["cur", "tgt"]) for (const j of [0, 1, 2]) expect(await list("pet1-" + g + "-lv" + j)).toEqual(range(10, 20));
+    await choose("pet1-cur-grade", "靈品"); expect(await list("pet1-cur-lv0")).toEqual(["未啟動", ...range(1, 10)]);
+    await choose("pet1-tgt-grade", "仙品+2"); expect(await list("pet1-tgt-lv0")).toEqual(range(10, 30)); expect(await list("pet1-cur-lv0")).toEqual(["未啟動", ...range(1, 10)]);
+    /* 仙品+2：三靈都到 20 才出現 21 以上，並有提示 */
+    await choose("pet1-cur-grade", "仙品+2"); expect(await list("pet1-cur-lv0")).toEqual(range(10, 20)); await expect(page.locator("#hint-pet1")).toContainText("才能選 21 以上");
+    for (const j of [0, 1, 2]) await choose("pet1-cur-lv" + j, "20");
+    expect(await list("pet1-cur-lv0")).toEqual(range(10, 30)); await expect(page.locator("#hint-pet1")).not.toContainText("才能選 21 以上");
+    await page.click("#pet1-cur-lv0"); await page.locator("#pet1-cur-lv0-cs-list .cs-option").filter({ hasText: /^25$/ }).click(); await expect(page.locator("#pet1-cur-lv0")).toHaveValue("25");
+    expect(await list("pet1-cur-lv1")).toEqual(range(20, 30)); /* 有一靈超過 20，其他不能低於 20 */
+    /* 選項藏起來時重新整理再分享，編號仍以完整清單為準 */
+    await page.reload(); const code = (await share(page)).split("#e=")[1]; expect(code.split("_").slice(1, 5)).toEqual(["18", "25", "20", "20"]);
+    await page.evaluate(() => localStorage.clear()); await page.goto("about:blank"); await open(page, SITE.base, "寵物計算機", "#e=" + code);
+    await page.click("#btn-share-apply"); await page.click("#btn-share-apply"); expect(Object.values(await values(page, ["pet1-cur-grade", "pet1-cur-lv0", "pet1-cur-lv1", "pet1-tgt-grade"]))).toEqual(["仙品+2", "25", "20", "仙品+2"]);
+  });
 });

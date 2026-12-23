@@ -277,8 +277,8 @@ input::placeholder,textarea::placeholder{color:#c6cee6;opacity:.8}
 .cl-cat-head[data-cat="新增"]{--cat:#7fe0ab}.cl-cat-head[data-cat="調整"]{--cat:#a9c6ff}.cl-cat-head[data-cat="優化"]{--cat:#dcb8ff}.cl-cat-head[data-cat="修正"]{--cat:#ffc37a}
 :root[data-theme="light"] .cl-cat-head[data-cat="新增"]{--cat:#0b5230}:root[data-theme="light"] .cl-cat-head[data-cat="調整"]{--cat:#173f9e}:root[data-theme="light"] .cl-cat-head[data-cat="優化"]{--cat:#5f1fa0}:root[data-theme="light"] .cl-cat-head[data-cat="修正"]{--cat:#7a3d00}
 
-/* 粗體：手機的標題字型常只有一種粗細，font-weight 調到最粗也看不出來，加同色描邊讓標題一定變粗（宇澤 2026-12-23） */
-h1,h2,.sidebar .brand,.tool h2,.card h2,.skill .sname,.flow .name,.verdict{font-weight:900;-webkit-text-stroke:.028em currentColor}
+/* 粗體（宇澤 2026-12-23）：標題一律最粗。不加描邊：手機已有真粗體，再描邊會讓「靈獸」這類筆劃多的字糊成一團（2026-12-24 截圖確認） */
+h1,h2,.sidebar .brand,.tool h2,.card h2,.skill .sname,.flow .name,.verdict{font-weight:900}
 h3,h4,.eq-title,.xh-card h3,#share-body h3,.result-details h3,.cl-card-title{font-weight:900}
 .field label,.field>label,.stat .k,.xh-card label,.reset,.tab,.cl-tabs button,.cl-entry .cl-title,.tool .open,.tool .go,.shortcut-label,.eq-legend,.xm-label,.result-details summary,#pr-panel label,.thr th,.xh-table th{font-weight:800}
 .xh-card .prev div,.share-item p,.yx-row,.reset-confirm-note,.notice.warn-text,.notice.ok-text,.preset-notice,#preset-notice{font-weight:700}
