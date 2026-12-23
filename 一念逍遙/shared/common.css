@@ -249,7 +249,7 @@ html[data-theme="light"] .sidebar .brand,html[data-theme="light"] .test-badge{co
 .share-banner{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--accent);background:var(--surface-2);border-radius:12px;padding:10px 14px;margin:14px 0 0;font-size:.9rem;line-height:1.6}
 .share-banner[hidden]{display:none}
 .share-banner button{border:none;background:none;color:var(--muted);font-size:1rem;cursor:pointer;padding:2px 6px;margin-left:auto;min-height:0}
-.share-view .wrap>.card:not(#sec-share),.share-view .reset-row,.share-view .jump-btn,.share-view .jump-menu{display:none}
+.share-view .wrap>.card:not(#sec-share),.share-view .tabs,.share-view .reset-confirm-note,.share-view #main-panel,.share-view #main-yanxi,.share-view .reset-row,.share-view .jump-btn,.share-view .jump-menu{display:none}
 .share-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
 .share-actions .notice{margin:0}
 #share-body .hint{margin:8px 0 0}

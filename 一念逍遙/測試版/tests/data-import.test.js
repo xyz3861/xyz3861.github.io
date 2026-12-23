@@ -24,7 +24,7 @@ function pageMerge(base, id) {
   const dir = { shuaguai: "刷怪", wanyaoguo: "萬妖果", xinghen: "星痕", chongwu: "寵物", zhuangbei: "裝備" }[id] + "計算機";
   const src = fs.readFileSync(path.join(base, dir, "index.html"), "utf8");
   if (id === "shuaguai") {
-    const code = cut(src, "  function sanitizeDeletedPresets(", "  function loadDeletedPresets(") + cut(src, "  function mergePresets(", "  var state = shareMode");
+    const code = cut(src, "  function sanitizeDeletedPresets(", "  function loadDeletedPresets(") + cut(src, "  function mergePresets(", "  var state = loadInitialState");
     const fn = vm.runInContext("(function(){" + code + ";return mergePresets;})()", ctx);
     return (local, doc, f, backup) => fn(local.presets, (doc[f.presets] || []).concat(backup || []), local.deleted, doc[f.deleted] || []);
   }

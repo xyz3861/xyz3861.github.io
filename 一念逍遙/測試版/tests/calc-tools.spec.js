@@ -7,7 +7,7 @@ isolateOnline(test);
 const BASE = (process.env.BASE_URL || "http://127.0.0.1:4173/" + encodeURIComponent("一念逍遙") + "/" + encodeURIComponent("測試版") + "/").replace(/\/?$/, "/");
 const FORMAL_BASE = /\/(測試版|%E6%B8%AC%E8%A9%A6%E7%89%88)\/$/i.test(BASE) ? new URL("../", BASE).href : BASE;
 const JUMP = {
-  刷怪計算機: 6, 萬妖果計算機: 4, 星痕計算機: 9, 寵物計算機: 5, 裝備計算機: 4,
+  刷怪計算機: 6, 萬妖果計算機: 5, 星痕計算機: 9, 寵物計算機: 5, 裝備計算機: 4,
 };
 /* code 是固定的舊連結：選項順序一改就會解錯，這裡會失敗 */
 const CASES = {
@@ -180,7 +180,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     const tiles = () => page.locator("#out-summary .stat").evaluateAll((l) => l.map((e) => [e.querySelector(".k").textContent, e.querySelector(".v").textContent]));
     const a = await tiles();
     expect(a.map((x) => x[0])).toEqual(["靈獸一本體", "靈獸二本體", "靈獸三本體", "滌靈精魄", "紫色精魄", "藍色精魄", "綠色精魄"]);
-    expect(a[0][1]).toMatch(/^尚缺 \d+ 隻$/); expect(a.slice(1).map((x) => x[1])).toEqual(Array(6).fill("足夠"));
+    expect(a[0][1]).toMatch(/^尚缺 \d+ 隻$/); expect(a.slice(1).map((x) => x[1])).toEqual(["足夠", "—", "足夠", "足夠", "足夠", "足夠"]); /* 靈獸三沒用到 */
     await expect(page.locator("body")).not.toContainText("平替"); await expect(page.locator("body")).not.toContainText("背包"); await expect(page.locator("[id^=bag-]")).toHaveCount(0);
     /* 舊存檔、舊方案仍帶背包：結果一樣、方案能載入 */
     await page.evaluate(([ns]) => { const k = ns + "guest:chongwu.", st = Object.assign(JSON.parse(localStorage.getItem(k + "state.v1")), { "bag-body": "99", "bag-purple-jin": "9999" });
@@ -275,7 +275,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
       expect(decodeURIComponent(link)).toContain(dir + "/分享.html#" + key + "=");
       for (const u of [link, link.replace(encodeURIComponent("分享.html"), "")]) {
         await page.goto("about:blank"); await page.goto(u); await page.waitForURL((x) => !/\.html/.test(x.href) && x.pathname.endsWith("/"));
-        if (key === "e") await expect(page.locator("#share-main")).toContainText("66 級"); else await expect(page.locator("#share-banner-text")).toContainText("這是分享連結的設定");
+        if (key === "e") await expect(page.locator("#share-main")).toContainText("66 級"); else await expect(page.locator("#share-body")).toContainText("引魔珠引怪機率11 %");
       }
     }
   });
@@ -296,5 +296,109 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     await page.setViewportSize({ width: 390, height: 844 });
     await page.click('.xm-btn[data-xianmo=cur][data-value="0"]'); await page.click('.xm-btn[data-xianmo=tar][data-value="1"]');
     expect(await tar.evaluate((e) => e.getBoundingClientRect().left)).toBeGreaterThan(180); /* 目標維持在右邊 */
+  });
+
+  const SG = { "in-crit": "5000", "in-critmult": "900", "in-matk": "120", "in-patk": "90", "in-mbase": "10", "in-pbase": "8", "in-pearl": "11" };
+  async function fillSg(page) {
+    await page.evaluate((v) => { const set = (id, x, ev) => { const e = document.getElementById(id); if (e.type === "checkbox") e.checked = x; else e.value = x; e.dispatchEvent(new Event(ev, { bubbles: true })); };
+      set("in-realm", "大乘", "change"); set("in-map", "二圖", "change"); set("flow-on-體", true, "change"); set("flow-realm-體", "大羅", "change");
+      for (const id of Object.keys(v)) set(id, v[id], "input"); }, SG);
+    await page.waitForTimeout(500); /* 自動儲存延遲 0.3 秒 */
+  }
+  const sgIds = ["in-realm", "in-map", "flow-realm-體", ...Object.keys(SG)];
+  const autosave = (page) => page.evaluate((k) => localStorage.getItem(k), SITE.ns + "guest:shuaguai.autosave.v1");
+
+  test("刷怪 清空：要按兩次，方案區收合也看得到完成提示，方案不動", async ({ page }) => {
+    const errors = await open(page, SITE.base, "刷怪計算機"), blank = await values(page, sgIds);
+    await fillSg(page); const filled = await values(page, sgIds), saved = await autosave(page);
+    await page.click("#preset-toggle"); await page.fill("#preset-name", "我的方案"); await page.click("#btn-save-preset"); await page.click("#preset-toggle");
+    const note = page.locator("#reset-confirm-note");
+    await page.click("#btn-reset"); await expect(page.locator("#btn-reset")).toHaveText("確認清空"); await expect(note).toContainText("再按一次");
+    expect(await values(page, sgIds)).toEqual(filled); expect(await autosave(page)).toBe(saved);
+    await page.click("#preset-toggle"); await expect(page.locator("#btn-reset")).toHaveText("清空設定"); await expect(note).toBeHidden(); await page.click("#preset-toggle");
+    await page.click("#btn-reset"); await page.click("#btn-reset");
+    expect(await values(page, sgIds)).toEqual(blank); await expect(note).toBeVisible(); await expect(note).toHaveText("已清空目前輸入，方案未變更。");
+    await page.fill("#in-pearl", "5"); await expect(note).toBeHidden();
+    await page.click("#preset-toggle"); await expect(page.locator(".preset-row", { hasText: "我的方案" })).toHaveCount(1);
+    expect(errors).toEqual([]);
+  });
+
+  test("刷怪 分享：唯讀查看、結果相同、自己的資料不動；確認套用才寫入", async ({ page, context }) => {
+    const errors = await open(page, SITE.base, "刷怪計算機");
+    await page.click("#btn-share"); await expect(page.locator("#share-banner-text")).toContainText("還沒有填任何設定");
+    await fillSg(page); const filled = await values(page, sgIds), url = await share(page);
+    const outs = await page.evaluate(() => ["out-hp", "out-resist", "out-crate", "out-m-crit", "out-p-direct", "out-spawn", "out-theory", "out-skill-eff", "out-need-eff", "out-rate", "out-convert", "out-verdict"].map((i) => document.getElementById(i).innerText));
+    const names = await page.locator("#skill-list .sname").allInnerTexts(); expect(names.length).toBeGreaterThan(0);
+    const other = await context.browser().newContext(), p2 = await other.newPage(); await p2.route("**gstatic.com/**", (r) => r.abort());
+    const e2 = await open(p2, SITE.base, "刷怪計算機"); await p2.fill("#in-pearl", "77"); await p2.waitForTimeout(500);
+    const mine = await values(p2, sgIds), mineSaved = await autosave(p2);
+    const go = async () => { await p2.goto(url); await p2.waitForURL((u) => !/%E5%88%86%E4%BA%AB\.html/.test(u.href) && u.hash.startsWith("#s=")); await expect(p2.locator("#sec-share")).toBeVisible(); };
+    await go();
+    for (const id of ["#sec-presets", "#main-panel", "#main-yanxi", "#btn-reset", "#btn-share", "#tab-panel"]) await expect(p2.locator(id)).toBeHidden();
+    const body = p2.locator("#share-body"), flat = (await body.innerText()).replace(/\s+/g, "");
+    for (const x of ["大乘", "二圖", "120億", "11%", "體大羅", ...outs, ...names]) expect(flat).toContain(x.replace(/\s+/g, ""));
+    await expect(body.locator("input,select")).toHaveCount(0);
+    expect(await p2.evaluate(() => { const l = [...document.querySelectorAll("[id]")].map((e) => e.id); return l.length - new Set(l).size; })).toBe(0);
+    await body.locator(".skill").first().click(); await expect(body.locator(".skill").first().locator(".detail")).toBeVisible();
+    for (const w of [320, 390, 1280]) { await p2.setViewportSize({ width: w, height: 800 }); expect(await p2.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w); }
+    expect(await values(p2, sgIds)).toEqual(mine); expect(await autosave(p2)).toBe(mineSaved);
+    await p2.click("#btn-share-close"); await expect(p2.locator("#sec-share")).toBeHidden(); await expect(p2.locator("#main-panel")).toBeVisible(); expect(p2.url()).not.toContain("#s=");
+    await p2.fill("#in-gulu", "3"); await p2.waitForTimeout(500); expect((await values(p2, ["in-pearl"]))["in-pearl"]).toBe("77"); await p2.fill("#in-gulu", ""); await p2.waitForTimeout(500);
+    await go(); await p2.click("#btn-share-apply"); await expect(p2.locator("#btn-share-apply")).toHaveText("確認套用"); expect(JSON.parse(await autosave(p2))).toEqual(JSON.parse(mineSaved));
+    await p2.click("#btn-share-apply"); await expect(p2.locator("#sec-share")).toBeHidden(); expect(await values(p2, sgIds)).toEqual(filled);
+    await p2.waitForTimeout(500); await p2.reload(); expect(await values(p2, sgIds)).toEqual(filled);
+    for (const bad of ["#s=", "#s=%3Cb%3E", "#s=" + "A".repeat(40)]) { await p2.goto("about:blank"); await open(p2, SITE.base, "刷怪計算機", bad);
+      await expect(p2.locator("#share-banner-text")).toContainText("不完整或已損壞"); await expect(p2.locator("#sec-share")).toBeHidden(); expect(await values(p2, sgIds)).toEqual(filled); }
+    await p2.goto("about:blank"); await open(p2, SITE.base, "刷怪計算機", "#s=Abc234"); await expect(p2.locator("#share-banner-text")).toContainText("連不到雲端");
+    expect([errors, e2]).toEqual([[], []]); await other.close();
+  });
+
+  test("刷怪 登入中：短碼分享只看不寫雲端；套用才同步", async ({ page }) => {
+    const uid = SITE.ns ? "users-test/uA" : "users/uA", S = SITE.ns ? "testSettings" : "settings";
+    const db = () => page.evaluate(() => JSON.parse(localStorage.getItem("__fakeCloud") || "{}"));
+    const ready = () => expect.poll(() => page.evaluate(() => [window.__authUid, window.__cloudLocked].join())).toBe("uA,false");
+    await fakeCloud(page); await open(page, SITE.base, "刷怪計算機"); await page.evaluate(() => window.__login("uA")); await ready();
+    await fillSg(page); const filled = await values(page, sgIds), url = await share(page); expect(url).toMatch(/#s=[A-Za-z0-9]{6}$/);
+    await page.fill("#in-pearl", "77"); await expect.poll(async () => ((await db())[uid] || {})[S]?.pearl).toBe(77);
+    const before = (await db())[uid];
+    await page.goto("about:blank"); await open(page, SITE.base, "刷怪計算機", "#" + url.split("#")[1]); await ready();
+    await expect(page.locator("#sec-share")).toBeVisible(); await expect(page.locator("#share-body")).toContainText("大乘");
+    await page.waitForTimeout(1500); expect((await db())[uid]).toEqual(before);
+    await page.click("#btn-share-apply"); await page.click("#btn-share-apply"); expect(await values(page, sgIds)).toEqual(filled);
+    await expect.poll(async () => (await db())[uid][S].pearl).toBe(11);
+    await page.goto("about:blank"); await open(page, SITE.base, "刷怪計算機", "#s=zzzz99"); await expect(page.locator("#share-banner-text")).toContainText("不完整或已損壞");
+  });
+
+  test("亮暗跟著系統：沒手動選過時全站一致，開著時切換也跟；手動選過以手動為準", async ({ page }) => {
+    const bright = () => page.evaluate(() => { const m = getComputedStyle(document.body).color.match(/\d+/g).map(Number); return m[0] + m[1] + m[2] < 300 ? "light" : "dark"; });
+    const dirs = ["", ...Object.keys(JUMP).map((d) => encodeURIComponent(d) + "/"), encodeURIComponent("更新日誌") + "/"];
+    for (const scheme of ["light", "dark"]) { await page.emulateMedia({ colorScheme: scheme });
+      const accents = new Set();
+      for (const d of dirs) { await page.goto(SITE.base + d); expect(await bright(), scheme + " " + decodeURIComponent(d)).toBe(scheme);
+        accents.add(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--accent").trim())); }
+      expect([...accents]).toHaveLength(1); } /* 每一頁同一套配色 */
+    await open(page, SITE.base, "裝備計算機");
+    for (const scheme of ["light", "dark", "light"]) { await page.emulateMedia({ colorScheme: scheme }); await expect.poll(bright).toBe(scheme); await expect(page.locator("#btn-theme")).toHaveText(scheme === "light" ? "🌙" : "☀️"); }
+    await page.click("#btn-theme"); expect(await bright()).toBe("dark"); await page.emulateMedia({ colorScheme: "dark" }); await page.emulateMedia({ colorScheme: "light" });
+    expect(await bright()).toBe("dark"); await page.goto(SITE.base + encodeURIComponent("刷怪計算機") + "/"); expect(await bright()).toBe("dark");
+  });
+
+  test("萬妖果：計算結果獨立一張卡，明細和結果對得起來；還沒填顯示「—」", async ({ page }) => {
+    await open(page, SITE.base, "萬妖果計算機"); await page.click("#result-details summary");
+    const v = (id) => page.locator("#" + id + " .v").allInnerTexts();
+    for (const id of ["out-eat", "out-have", "out-after"]) expect(await v(id)).toEqual(["—", "—", "—"]);
+    await fill(page, Object.assign({}, CASES["萬妖果計算機"].fill, { "in-count": "5000" })); /* 數量大一點，畫面兩位小數才比得準 */
+    const n = (s) => parseFloat(s) * (/億/.test(s) ? 1e8 : /萬/.test(s) ? 1e4 : 1), near = (a, b) => expect(Math.abs(a - b) / b).toBeLessThan(0.01);
+    const [eat, have, after] = [await v("out-eat"), await v("out-have"), await v("out-after")];
+    expect(eat[0]).toBe(await page.locator("#out-per-fruit").innerText()); expect(eat[1]).toBe("5,000 顆"); near(n(eat[2]), n(eat[0]) * 5000);
+    expect(have[0]).toBe("大羅中期"); near(n(have[2]), n(have[1]) * 0.104);
+    near(n(eat[2]) / n(have[1]) * 100, parseFloat(await page.locator("#out-gain").innerText()));
+    near(n(after[0]), n(have[2]) + n(eat[2])); expect(after.slice(1)).toEqual([await page.locator("#out-reach").innerText(), await page.locator("#out-reach-pct").innerText()]);
+  });
+
+  test("寵物：還沒填顯示「—」，填了才顯示足夠或尚缺", async ({ page }) => {
+    await open(page, SITE.base, "寵物計算機"); const v = () => page.locator("#out-summary .v").allInnerTexts();
+    expect(await v()).toEqual(Array(7).fill("—"));
+    await fill(page, { "pet2-cur-grade": "白" }); expect(await v()).toEqual(["—", "足夠", "—", "足夠", "足夠", "足夠", "足夠"]);
   });
 });

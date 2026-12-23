@@ -25,9 +25,9 @@ async function pick(page, id, text) {
 }
 const state = (page, uid = "guest") => page.evaluate((u) => JSON.parse(localStorage.getItem(u + ":zhuangbei.state.v1")), SITE.ns + uid);
 
-test("預設全空、結果全部足夠", async ({ page }) => {
+test("預設全空、結果顯示「—」（還沒填）", async ({ page }) => {
   const errors = await open(page);
-  await expect(page.locator("#out-summary .v")).toHaveText(["足夠", "足夠", "足夠", "足夠"]);
+  await expect(page.locator("#out-summary .v")).toHaveText(["—", "—", "—", "—"]);
   await expect(page.locator("#btn-clear-items")).toBeDisabled();
   expect(errors).toEqual([]);
 });

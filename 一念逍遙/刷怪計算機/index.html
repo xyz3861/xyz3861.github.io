@@ -201,6 +201,9 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .field-error{color:var(--bad);font-size:.85rem;margin-top:8px}
 .notice{color:var(--good);font-size:.85rem;margin-top:8px}
 
+.reset-confirm-note{color:var(--warn);font-size:.85rem;margin:0 0 10px}
+.reset-confirm-note.ok-text{color:var(--muted)}
+.tabs .reset.danger{color:var(--bad)}
 .share-banner{border:1px solid var(--accent);background:var(--surface-2);border-radius:12px;padding:10px 14px;margin:0 0 14px;display:flex;gap:10px;align-items:flex-start;font-size:.9rem;line-height:1.5}
 .share-banner button{border:none;background:none;color:var(--muted);font-size:1rem;cursor:pointer;padding:2px 6px;margin-left:auto}
 .announce-edit{margin-top:10px}
@@ -542,6 +545,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
     <button type="button" class="reset" id="btn-share">分享連結</button>
     <button type="button" class="reset" id="btn-reset">清空設定</button>
   </div>
+  <p class="reset-confirm-note" id="reset-confirm-note" role="alert" hidden>再按一次「確認清空」，目前刷怪計算機輸入將回到空白，已儲存方案不受影響。</p>
 
   <div class="share-banner" id="share-banner" hidden><span id="share-banner-text"></span><button type="button" id="share-banner-close" aria-label="關閉">✕</button></div>
 
@@ -631,7 +635,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
           <div class="input-wrap"><input id="in-gulu" type="number" inputmode="decimal" step="any"><span class="unit">%</span></div></div>
       </div>
       <div class="stats">
-        <div class="stat"><div class="k">當前出怪量</div><div class="v" id="out-spawn">—</div></div>
+        <div class="stat"><div class="k">目前出怪量</div><div class="v" id="out-spawn">—</div></div>
         <div class="stat"><div class="k">擊殺上限</div><div class="v" id="out-theory">—</div></div>
         <div class="stat"><div class="k">神通理論清怪效率</div><div class="v" id="out-skill-eff">—</div></div>
         <div class="stat"><div class="k">清怪需求效率</div><div class="v" id="out-need-eff">—</div></div>
@@ -678,6 +682,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
   <button type="button" data-jump="sec-spots">怪點效率</button>
 </nav>
 
+<script src="../shared/calc-tools.js?v=20261223o"></script>
 <script>
 (() => {
   // workspace/ts-spaces/shua-guai-ji-suan-ji-2/client/src/data.ts
@@ -1091,9 +1096,9 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
     }
     return clone(DEFAULT_STATE);
   }
-  /* 分享連結：網址 #s= 後面是 base64url 編碼的設定 JSON。
-     打開分享連結只顯示對方的設定，不覆蓋自己的本機／雲端設定；
-     使用者改動欄位或儲存方案後，才視為自己的設定存下來。 */
+  /* 分享連結：網址 #s= 後面是 base64url 編碼的設定 JSON（或 Firebase 短碼）。
+     打開只顯示唯讀畫面（shared/calc-tools.js 的 viewer），不碰自己的欄位、本機與雲端；
+     按「套用到我的設定」並確認才寫入，同其他計算機。 */
   function encodeShareState(st) {
     var json = JSON.stringify(sanitizeState(clone(st)));
     return btoa(unescape(encodeURIComponent(json)))
@@ -1109,8 +1114,6 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
       return sanitizeState(JSON.parse(json));
     } catch (e) { return null; }
   }
-  var shareState = loadShareState();
-  var shareMode = !!shareState;
   function sanitizePresets(arr) {
       if (!Array.isArray(arr)) return [];
       return arr.filter(function (p) {
@@ -1179,7 +1182,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
     return { presets: merged, deletedPresets: deleted };
   }
 
-  var state = shareMode ? shareState : loadInitialState();
+  var state = loadInitialState();
   var presets = loadPresets();
   var deletedPresets = loadDeletedPresets();
   /* 本機原本就有資料（自動儲存或方案）才算「已有設定」；
@@ -1195,7 +1198,6 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
   var applyingRemote = false;
   function markLocalChange() {
     if (applyingRemote || window.__authSwitching) return;
-    shareMode = false;
     localUpdatedAt = Date.now();
     storeSet(UPDATED_KEY, String(localUpdatedAt));
     if (cloudQueueHandler) { try { cloudQueueHandler(); } catch (e) { /* sync errors stay in sync bar */ } }
@@ -1274,7 +1276,6 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
   }
 
   function autosaveNow() {
-    if (shareMode) return;
     if (!storageOk) { storageUnavailableNote(); return; }
     if (storeSet(AUTOSAVE_KEY, JSON.stringify(state))) {
       var t = new Date().toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" });
@@ -1284,7 +1285,6 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
     }
   }
   function scheduleAutosave() {
-    if (shareMode) return;
     if (!storageOk) { storageUnavailableNote(); return; }
     setSaveStatus("自動儲存中…", false);
     if (saveTimer) clearTimeout(saveTimer);
@@ -1591,7 +1591,37 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
     $(panel ? "tab-panel" : "tab-yanxi").focus();
   });
 
+  /* 清空設定二次確認（v39 22.2）：第一次只進入待確認、不清除；再按「確認清空」才清。
+     待確認期間按其他操作／改欄位／在按鈕上按 Esc 即取消待命，不清除。
+     清除範圍僅目前輸入（原邏輯不動已儲存方案 presets）。 */
+  var resetConfirmPending = false;
+  var RESET_ASK = $("reset-confirm-note").textContent;
+  function resetDone(on) { /* 方案區收合時也看得到清空完成 */
+    $("reset-confirm-note").textContent = "已清空目前輸入，方案未變更。";
+    $("reset-confirm-note").classList.toggle("ok-text", on);
+    $("reset-confirm-note").hidden = !on;
+  }
+  function setResetConfirm(on) {
+    resetConfirmPending = on;
+    $("btn-reset").textContent = on ? "確認清空" : "清空設定";
+    $("btn-reset").classList.toggle("danger", on);
+    $("reset-confirm-note").textContent = RESET_ASK;
+    $("reset-confirm-note").classList.remove("ok-text");
+    $("reset-confirm-note").hidden = !on;
+  }
+  document.addEventListener("click", function (e) {
+    if (resetConfirmPending && e.target !== $("btn-reset")) setResetConfirm(false);
+  }, true);
+  document.addEventListener("input", function () { if (resetConfirmPending) setResetConfirm(false); }, true);
+  ["input", "change", "test-auth-changed"].forEach(function (ev) { document.addEventListener(ev, function () { if (!resetConfirmPending) resetDone(false); }); });
+  document.addEventListener("change", function () { if (resetConfirmPending) setResetConfirm(false); }, true);
+  document.addEventListener("test-auth-changed", function () { if (resetConfirmPending) setResetConfirm(false); });
+  $("btn-reset").addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && resetConfirmPending) { e.stopPropagation(); setResetConfirm(false); }
+  });
   $("btn-reset").addEventListener("click", function () {
+    if (!resetConfirmPending) { setResetConfirm(true); return; }
+    setResetConfirm(false);
     state = clone(DEFAULT_STATE);
     pendingUnsaved = null;
     setBaseline(state, null);
@@ -1602,6 +1632,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
     showNotice("已清空設定，所有欄位回到空白。", "success");
     renderPresets();
     showPresetError("");
+    resetDone(true);
   });
 
   /* ---- presets ---- */
@@ -1914,7 +1945,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
     resetForAuth: function () {
       window.__authSwitching = true;
       try {
-        shareMode = false; state = loadInitialState(); presets = loadPresets(); deletedPresets = loadDeletedPresets();
+        state = loadInitialState(); presets = loadPresets(); deletedPresets = loadDeletedPresets();
         hadLocalDataAtLoad = !!storeGet(AUTOSAVE_KEY) || presets.length > 0;
         deviceId = storeGet(DEVICE_KEY); if (!deviceId) { deviceId = "d-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10); storeSet(DEVICE_KEY, deviceId); }
         window.__shuaguaiSyncBridge.deviceId = deviceId;
@@ -1928,31 +1959,16 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
       } finally { window.__authSwitching = false; }
     },
     getState: function () { return clone(state); },
-    applyShareState: function (raw) {
-      shareMode = true;
-      state = sanitizeState(clone(raw));
-      pendingUnsaved = null;
-      confirmAction = null;
-      confirmDeleteId = null;
-      renameEdit = null; lastPresetSig = null; presetRenderDeferred = false;
-      setBaseline(state, null);
-      syncInputs();
-      render();
-      renderPresets();
-      $("share-banner-text").textContent =
-        "這是分享連結的設定，只供查看，不會覆蓋你原本的設定。改動欄位或儲存成方案後，才會存成你的設定。";
-      $("share-banner").hidden = false;
-      try { history.replaceState(null, "", window.location.pathname + window.location.search); } catch (e) {}
-      setSaveStatus("已載入分享連結的設定（未儲存）。", false);
+    openShare: function (raw) { openShared(raw ? sanitizeState(clone(raw)) : null); },
+    shareFailed: function () {
+      if (/[#&]s=[A-Za-z0-9]{4,10}(?:&|$)/.test(window.location.hash || "")) shareView.banner("現在連不到雲端，讀不到這個分享連結，請稍後重新整理再試。");
     },
     applyRemote: function (data, remoteUpdatedAt) {
       hadLocalDataAtLoad = true;
       applyingRemote = true;
       var needPushBack = false; var __offlineMerged = false;
       try {
-        if (shareMode) {
-          /* 分享模式：保留連結裡的設定，只合併方案，不覆蓋也不推回雲端。 */
-        } else if (data && data.settings) {
+        if (data && data.settings) {
           var remoteState = sanitizeState(clone(data.settings));
           if (window.__offlineBaseState) { var __cur = clone(state); Object.keys(__cur).forEach(function(k){ if (JSON.stringify(__cur[k]) !== JSON.stringify(window.__offlineBaseState[k])) remoteState[k] = __cur[k]; }); window.__offlineBaseState = null; window.__offlineMode = false; window.__offlineEditedFields = {}; __offlineMerged = true; }
           state = remoteState;
@@ -1982,7 +1998,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
         deletedPresets = merged.deletedPresets;
         if (presets.length > 0) storeSet(PRESETS_BACKUP_KEY, JSON.stringify(presets));
         storeSet(DELETED_PRESETS_KEY, JSON.stringify(deletedPresets));
-        needPushBack = __offlineMerged || (!shareMode && (!window.__presetEqual(presets, remotePresets) ||
+        needPushBack = __offlineMerged || ((!window.__presetEqual(presets, remotePresets) ||
           !window.__presetEqual(deletedPresets, remoteDeleted))); /* v09 順序正規化比較 */
         /* 遠端設定是已同步的狀態，不算未儲存：以它為基準，
            若與某方案完全相同就認那個方案為目前方案。 */
@@ -2012,12 +2028,10 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
             if (!matched || x.id === activePresetId) matched = x;
           }
         });
-        if (!shareMode) {
-          setBaseline(state, matched ? matched.id : null);
-          localUpdatedAt = remoteUpdatedAt || Date.now();
-          storeSet(UPDATED_KEY, String(localUpdatedAt));
-          storeSet(AUTOSAVE_KEY, JSON.stringify(state));
-        }
+        setBaseline(state, matched ? matched.id : null);
+        localUpdatedAt = remoteUpdatedAt || Date.now();
+        storeSet(UPDATED_KEY, String(localUpdatedAt));
+        storeSet(AUTOSAVE_KEY, JSON.stringify(state));
         storeSet(PRESETS_KEY, JSON.stringify(presets));
         syncInputs();
         render();
@@ -2033,50 +2047,78 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
     }
   };
 
-  /* ---- 分享連結按鈕 ---- */
-  function copyShareUrl(url, note) {
-    function done() {
-      $("share-banner-text").textContent = note;
-      $("share-banner").hidden = false;
+  /* ---- 分享：複製連結、唯讀查看、確認套用（共用 shared/calc-tools.js） ---- */
+  var T = window.CalcTools, shareView = T.viewer({
+    html: shareHtml,
+    apply: function (st) {
+      state = clone(st);
+      pendingUnsaved = null; confirmAction = null; confirmDeleteId = null;
+      syncInputs();
+      try { if (window.CustomSelect && window.CustomSelect.refresh) window.CustomSelect.refresh(); } catch (e) {}
+      changed();
+      renderPresets();
     }
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url).then(done, function () { window.prompt("複製這個分享連結：", url); });
-    } else {
-      window.prompt("複製這個分享連結：", url);
+  });
+  /* 結果直接用本頁原本的 render 算：短暫換上分享的設定、讀出畫面後立刻換回，不觸發事件、不儲存 */
+  function shareHtml(st) {
+    var mine = state, opened = openSkills;
+    function text(id) { return $(id).textContent; }
+    function markup(el) { return el.outerHTML.replace(/ id="[^"]*"/g, ""); }
+    function n(v, unit) { return v == null ? "未填" : v + " " + unit; }
+    try {
+      state = clone(st); openSkills = new Set();
+      syncInputs(); render();
+      var flows = FLOWS.filter(function (f) { return st.flows[f].on; }).map(function (f) { return [f, st.flows[f].realm]; });
+      var filled = PANEL_FIELDS.filter(function (f) { return st[f[0]] != null; }).map(function (f) { return [f[1], n(st[f[0]], f[2])]; });
+      var yx = st.yanxi;
+      return "<h3>地圖與怪物</h3>" + T.stats([["境界", st.realm], ["地圖", st.map], ["怪點", st.monster], ["引魔香", st.incense], ["妖燭", st.candle],
+          [text("out-hp-label"), text("out-hp")], [text("out-resist-label"), text("out-resist")]]
+          .concat(st.candle === "不開" ? [] : [[text("out-candle-label"), text("out-candle-hp")], [text("out-candle-resist-label"), text("out-candle-resist")]]))
+        + "<h3>自身面板</h3>" + (filled.length ? T.stats(filled.concat([["對怪會心率", text("out-crate"), 1]])) + markup(document.querySelector("#sec-panel .thr")) : '<p class="hint">沒有填面板數值。</p>')
+        + "<h3>自身境界</h3>" + (flows.length ? T.stats(flows) : '<p class="hint">沒有開啟流派。</p>')
+        + "<h3>刷怪神通排行</h3>" + $("skill-list").innerHTML
+        + "<h3>怪點效率</h3>" + T.stats([["怪點", st.spots], ["中天引魔效率", st.ztLure ? "開啟" : "關閉"], ["引魔珠引怪機率", n(st.pearl, "%")], ["萬界引怪機率", n(st.wanjieLure, "%")], ["域外古路引怪機率", n(st.gulu, "%")],
+          ["目前出怪量", text("out-spawn")], ["擊殺上限", text("out-theory")], ["神通理論清怪效率", text("out-skill-eff")], ["清怪需求效率", text("out-need-eff")], ["清怪達成率", text("out-rate"), 1], ["怪增換算會倍", text("out-convert")]])
+        + (text("out-verdict") === "—" ? "" : markup(document.querySelector("#sec-spots .verdict-row")))
+        + (yx.known == null ? "" : "<h3>研習倍率</h3>" + T.stats([["已知倍率類型", yx.type], ["已知倍率", n(yx.known, "%")], ["攻擊段數", n(yx.hits, "段")], ["怪物血量", n($("in-yx-hp").value, "億")]]) + $("yx-rows").innerHTML);
+    } finally {
+      state = mine; openSkills = opened;
+      syncInputs(); render();
     }
   }
+  $("share-body").addEventListener("click", function (e) {
+    var row = e.target.closest(".skill");
+    if (row) row.classList.toggle("open");
+  });
+  function openShared(st) { shareView.open(st); }
   $("btn-share").addEventListener("click", function () {
-    var longUrl = new URL("分享.html", window.location.href).href.split("#")[0] + "#s=" + encodeShareState(state);
-    if (window.__shuaguaiCreateShare) {
-      $("share-banner-text").textContent = "正在產生分享連結…";
-      $("share-banner").hidden = false;
-      window.__shuaguaiCreateShare(clone(state)).then(function (code) {
-        copyShareUrl(new URL("分享.html", window.location.href).href.split("#")[0] + "#s=" + code,
-          "分享連結已複製，傳給別人打開就是目前這組設定。");
-      }).catch(function () {
-        copyShareUrl(longUrl, "分享連結產生失敗（可能尚未登入），已改複製一般分享連結。");
-      });
-    } else {
-      copyShareUrl(longUrl, "分享連結已複製，傳給別人打開就是目前這組設定。");
-    }
+    if (normalizedStateJSON(state) === normalizedStateJSON(DEFAULT_STATE)) { shareView.banner("還沒有填任何設定，填好再分享。"); return; }
+    var longUrl = T.shareUrl("s=" + encodeShareState(state));
+    if (!window.__shuaguaiCreateShare) { T.copyLink(longUrl, shareView.banner); return; }
+    shareView.banner("正在產生分享連結…");
+    window.__shuaguaiCreateShare(clone(state)).then(function (code) {
+      T.copyLink(T.shareUrl("s=" + code), shareView.banner);
+    }).catch(function () { /* 沒登入或短碼失敗：改用一般連結，內容相同 */
+      T.copyLink(longUrl, shareView.banner);
+    });
   });
-  $("share-banner-close").addEventListener("click", function () {
-    $("share-banner").hidden = true;
-  });
+  function openShareHash() {
+    var m = /[#&]s=([^&]*)/.exec(window.location.hash || "");
+    if (!m) return;
+    if (/^[A-Za-z0-9]{4,10}$/.test(m[1])) { /* 短碼由 Firebase 那段讀取 */
+      shareView.banner("正在讀取分享的設定…");
+      if (window.__shuaguaiLoadShare) window.__shuaguaiLoadShare(m[1]);
+    } else openShared(loadShareState());
+  }
+  window.addEventListener("hashchange", openShareHash);
 
   /* ---- init ---- */
   syncInputs();
   render();
   renderPresets();
-  if (shareMode) {
-    setBaseline(state, null);
-    $("share-banner-text").textContent =
-      "這是分享連結的設定，只供查看，不會覆蓋你原本的設定。改動欄位或儲存成方案後，才會存成你的設定。";
-    $("share-banner").hidden = false;
-    try { history.replaceState(null, "", window.location.pathname + window.location.search); } catch (e) {}
-    setSaveStatus("已載入分享連結的設定（未儲存）。", false);
-  } else if (!storageOk) storageUnavailableNote();
+  if (!storageOk) storageUnavailableNote();
   else if (storeGet(AUTOSAVE_KEY)) setSaveStatus("已載入上次自動儲存的設定。", false);
+  openShareHash();
 })();
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -2111,6 +2153,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
 
   if (!bridge || !window.firebase || !firebase.initializeApp || !firebase.auth || !firebase.firestore) {
     setStatus("雲端同步暫時無法載入，離線使用本機設定。", true);
+    if (bridge) bridge.shareFailed();
     loginBtn.disabled = true;
     return;
   }
@@ -2129,6 +2172,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
     db = firebase.firestore();
   } catch (e) {
     setStatus("雲端同步初始化失敗，離線使用本機設定。", true);
+    bridge.shareFailed();
     loginBtn.disabled = true;
     return;
   }
@@ -2162,13 +2206,15 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
     }
     return attempt(5);
   };
+  window.__shuaguaiLoadShare = function (code) {
+    db.collection("shares").doc(code).get().then(function (snap) {
+      var d = snap.exists ? snap.data() : null;
+      bridge.openShare(d && d.settings);
+    }).catch(function () { bridge.shareFailed(); });
+  };
   (function loadShortShare() {
     var m = /[#&]s=([A-Za-z0-9]{4,10})(?:&|$)/.exec(window.location.hash || "");
-    if (!m) return;
-    db.collection("shares").doc(m[1]).get().then(function (snap) {
-      var d = snap.exists ? snap.data() : null;
-      if (d && d.settings) bridge.applyShareState(d.settings);
-    }).catch(function () { /* 讀不到就維持自己的設定 */ });
+    if (m) window.__shuaguaiLoadShare(m[1]);
   })();
 
   /* 公告欄：public/announcement，所有人可讀，只有站長可寫。 */
@@ -2408,15 +2454,15 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
     var t = document.documentElement.getAttribute("data-theme");
     return t === "dark" || t === "light" ? t : (systemDark() ? "dark" : "light");
   }
-  function apply(t) {
-    document.documentElement.setAttribute("data-theme", t);
+  function paint(t) {
     btn.textContent = t === "dark" ? "☀️" : "🌙";
     btn.setAttribute("aria-label", t === "dark" ? "切換成亮版" : "切換成暗版");
   }
-  apply(current());
+  paint(current()); /* 沒手動選過就不設 data-theme，由 theme-init.js 決定，配色才和其他頁一樣 */
   btn.addEventListener("click", function () {
     var next = current() === "dark" ? "light" : "dark";
-    apply(next);
+    document.documentElement.setAttribute("data-theme", next);
+    paint(next);
     try { __store.setItem(KEY, next); } catch (e) {}
   });
 })();

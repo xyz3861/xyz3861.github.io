@@ -86,6 +86,9 @@ button,select,input{min-height:2.75rem}
 input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 @media (min-width:720px){.stats{grid-template-columns:repeat(4,1fr)}}
+.result-details{margin-top:14px}
+.result-details summary{cursor:pointer;font-weight:700;color:var(--accent);min-height:2.5rem;display:flex;align-items:center}
+.result-details h3{margin:14px 0 8px;font-size:.95rem}
 .stat{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
 .stat .k{font-size:.78rem;font-weight:700;color:var(--muted)}
 .stat .v{font-size:1.22rem;font-weight:900;margin-top:2px;overflow-wrap:anywhere}
@@ -482,12 +485,26 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
         <div class="input-wrap"><input id="in-count" type="number" inputmode="numeric" min="0" step="1" placeholder="例如 5"><span class="unit">顆</span></div>
       </div>
     </div>
-    <div class="stats" style="margin-top:14px">
+  </section>
+
+  <section class="card" id="sec-result">
+    <h2>計算結果</h2>
+    <p class="hint">目前進度加上萬妖果的期望修為，算出吃完會到哪裡；過程在「查看計算明細」。</p>
+    <div class="stats">
       <div class="stat"><div class="k">單顆期望修為</div><div class="v" id="out-per-fruit">—</div></div>
       <div class="stat"><div class="k">獲得修為</div><div class="v" id="out-gain">—</div></div>
       <div class="stat gold"><div class="k">達到境界</div><div class="v" id="out-reach">—</div></div>
       <div class="stat gold"><div class="k">達到進度</div><div class="v" id="out-reach-pct">—</div></div>
     </div>
+    <details class="result-details" id="result-details">
+      <summary>查看計算明細</summary>
+      <h3>一、吃下的修為</h3>
+      <div class="stats" id="out-eat"></div>
+      <h3>二、目前境界</h3>
+      <div class="stats" id="out-have"></div>
+      <h3>三、吃完之後</h3>
+      <div class="stats" id="out-after"></div>
+    </details>
   </section>
 </div>
 
@@ -620,6 +637,16 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     return Math.round(x).toLocaleString("zh-TW");
   }
 
+  function detail(id, items) {
+    $(id).innerHTML = items.map(function (x) { return '<div class="stat"><div class="k">' + x[0] + '</div><div class="v">' + x[1] + "</div></div>"; }).join("");
+  }
+  /* 計算明細：只把 render 已算好的數字列出來，不另外計算結果 */
+  function renderDetail(d) {
+    var n = function (v) { return d ? fmtNum(v()) : "—"; };
+    detail("out-eat", [["單顆期望修為", n(function () { return d.per; })], ["萬妖果數量", d ? d.count.toLocaleString("zh-TW") + " 顆" : "—"], ["合計修為", n(function () { return d.added; })]]);
+    detail("out-have", [["計算境界", d ? d.stage : "—"], ["這一期需要", n(function () { return d.need; })], ["目前已有", n(function () { return d.have; })]]);
+    detail("out-after", [["目前已有＋吃下", n(function () { return d.have + d.added; })], ["達到境界", $("out-reach").textContent], ["達到進度", $("out-reach-pct").textContent]]);
+  }
   function render() {
     var mainRealm = $("in-main-realm").value;
     /* 計算境界沒改就跟著主修境界（值存空白、灰字顯示），同裝備個別微調 */
@@ -643,6 +670,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       $("out-gain").textContent = "—";
       $("out-reach").textContent = "—";
       $("out-reach-pct").textContent = "—";
+      renderDetail(null);
       return;
     }
     var pf = perFruit(mainRealm, lvExp, lvQual, lvSurge, isTop, sel);
@@ -655,11 +683,13 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     SEGMENTS.forEach(function (s) { if (s.realm === calcRealm && s.stage === stage) seg = s; });
     var total = seg.start + (seg.end - seg.start) * (progress / 100) + added;
     var maxEnd = SEGMENTS[SEGMENTS.length - 1].end;
+    var parts = { per: pf, count: count, added: added, stage: calcRealm + stage, need: need, have: (seg.end - seg.start) * (progress / 100) };
     if (total > maxEnd) {
       var last = SEGMENTS[SEGMENTS.length - 1];
       var pct2 = (total - last.start) / (last.end - last.start);
       $("out-reach").textContent = last.realm + last.stage + " " + subStage(last.realm, last.stage, Math.min(pct2, 0.999999));
       $("out-reach-pct").textContent = fmtPct(pct2);
+      renderDetail(parts);
       return;
     }
     var hit = null;
@@ -669,6 +699,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     var pct = (total - hit.start) / (hit.end - hit.start);
     $("out-reach").textContent = hit.realm + hit.stage + " " + subStage(hit.realm, hit.stage, pct);
     $("out-reach-pct").textContent = fmtPct(pct);
+    renderDetail(parts);
   }
 
   function save() {
@@ -1300,7 +1331,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 <script>
 (function () {
   var T = window.CalcTools;
-  T.jump([["sec-presets", "儲存方案"], ["sec-realm", "境界"], ["sec-altar", "化靈台"], ["sec-fruit", "萬妖果"]]);
+  T.jump([["sec-presets", "儲存方案"], ["sec-realm", "境界"], ["sec-altar", "化靈台"], ["sec-fruit", "萬妖果"], ["sec-result", "計算結果"]]);
   T.setup({
     name: "萬妖果計算機", reset: true,
     fields: ["in-main-realm","in-calc-realm","in-stage","in-progress","in-top","in-lv-exp","in-lv-qual","in-lv-surge","in-quality","in-count"],
