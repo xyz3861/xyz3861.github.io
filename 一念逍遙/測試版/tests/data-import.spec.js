@@ -91,7 +91,7 @@ async function setup(page, data, local, user, url) {
   await page.route("**www.gstatic.com/**", (r) => r.abort());
   await page.addInitScript(fakeInit, {
     user: user === undefined ? ADMIN_USER : user,
-    data, local: local || {}
+    data, local: Object.assign({ "changelogPopupSeen:test": "999", "changelogPopupSeen": "999" }, local)
   });
   await page.goto(url || BASE);
 }
@@ -243,10 +243,26 @@ test("方案名稱含 HTML 只當文字顯示", async ({ page }) => {
   expect(await page.evaluate(() => window.__xss)).toBeUndefined();
 });
 
-test("訪客與一般玩家沒有入口、直接呼叫被拒", async ({ page }) => {
+test("一般玩家看得到入口並能匯入自己的方案", async ({ page }) => {
   await setup(page, seed(), {}, PLAYER_USER);
-  await page.waitForTimeout(1500);
-  await expect(page.locator(".di-entry")).toHaveCount(0);
+  await openEntry(page);
+  await pick(page, "zhuangbei").check();
+  await page.locator(".di-next").click();
+  await page.locator(".di-go").click();
+  await expect(page.locator(".di-msg")).toContainText("已覆蓋 1 個、新增 1 個方案");
+  /* 入口在管理員區之前 */
+  expect(await page.evaluate(() => {
+    const a = document.querySelector(".di-entry"), b = document.querySelector("#sidebar a.admin-only");
+    return !!(a.compareDocumentPosition(b) & 4); /* 4＝在後面 */
+  })).toBe(true);
+});
+
+test("訪客點入口提示登入，直接呼叫被拒", async ({ page }) => {
+  await setup(page, seed(), {}, null);
+  const entry = page.locator(".di-entry");
+  await expect(entry).toHaveCount(1, { timeout: 8000 });
+  await entry.evaluate((e) => e.click());
+  await expect(page.locator(".di-msg")).toContainText("請先登入 Google 帳號");
   const code = await page.evaluate(async (admin) => {
     try {
       await window.__dataImport.executeImport(firebase.firestore(), { uid: "u1", user: admin,

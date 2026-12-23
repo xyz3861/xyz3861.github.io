@@ -1,6 +1,6 @@
 /* 方案匯入 Emulator 驗證（不改 Rules；宇澤 2026-12-23 定案）：
    以 shared/data-import.js 的交易流程經 modular SDK 轉接器實跑：同帳號 users<->users-test
-   匯入與還原、其他欄位不動、跨帳號與訪客被拒、一般玩家被模組守衛拒絕。
+   匯入與還原、其他欄位不動、跨帳號與訪客被拒、一般玩家只能匯入自己的方案。
    管理員身分為 Emulator 合成帳號，非真實憑證。由 emulator/run.sh 執行。 */
 "use strict";
 const fs = require("fs");
@@ -17,7 +17,7 @@ const ADMIN_JS = { uid: "admin-uid",
   email: "jerry10655156@gmail.com", emailVerified: true };
 
 let pass = 0, fail = 0;
-const EXPECTED_TOTAL = 16; // 逐項清點：匯入5+反向3+跨帳號訪客3+還原3+玩家守衛拒絕2
+const EXPECTED_TOTAL = 16; // 逐項清點：匯入5+反向3+跨帳號訪客3+還原3+玩家2
 function t(name, cond) {
   if (cond) { pass++; console.log("ok -", name); }
   else { fail++; console.log("FAIL -", name); }
@@ -109,15 +109,21 @@ function compatDb(db) {
   await assertFails(getDoc(doc(anon, "users-test/admin-uid")));
   t("訪客讀被拒", true);
 
-  /* Rules 本來就允許玩家寫自己的文件，開放前由模組守衛攔截 */
+  /* 開放給所有已登入玩家：一般玩家在現行 Rules 下可匯入自己的方案；未驗證信箱與冒用他人帳號被拒 */
   await setDoc(doc(alice, "users-test/alice-uid"), { testZhuangbeiPresets: [P(1, "主力", 90, 10)] });
   const aliceUser = { uid: "alice-uid", email: "alice@example.test", emailVerified: true };
   const code = async (fn) => { try { await fn(); return "ok"; } catch (e) { return e.code; } };
-  const denied = await code(() => di.executeImport(compatDb(alice), { uid: "alice-uid", user: aliceUser, srcEnv: "test",
-    dstEnv: "formal", calcs: ["zhuangbei"], signature: "", storage, now: NOW }));
-  t("一般玩家匯入被拒且未寫入", denied === "access-denied" && !(await getDoc(doc(alice, "users/alice-uid"))).exists());
-  t("一般玩家還原被拒", await code(() => di.executeRestore(compatDb(alice), { uid: "alice-uid", user: aliceUser,
-    backupId: r.backupId, storage, now: NOW })) === "access-denied");
+  const aliceTest = (await getDoc(doc(alice, "users-test/alice-uid"))).data();
+  const aliceOpts = { uid: "alice-uid", user: aliceUser, srcEnv: "test", dstEnv: "formal", calcs: ["zhuangbei"], storage, now: NOW,
+    signature: di.signature(di.buildPlan(aliceTest, {}, "test", "formal", ["zhuangbei"], NOW)) };
+  const unverified = await code(() => di.executeImport(compatDb(alice), Object.assign({}, aliceOpts,
+    { user: Object.assign({}, aliceUser, { emailVerified: false }) })));
+  const stolen = await code(() => di.executeImport(compatDb(alice), Object.assign({}, aliceOpts, { uid: "admin-uid" })));
+  t("未驗證信箱與冒用他人帳號匯入被拒且未寫入", unverified === "access-denied" && stolen === "access-denied" &&
+    !(await getDoc(doc(alice, "users/alice-uid"))).exists());
+  const own = await code(() => di.executeImport(compatDb(alice), aliceOpts));
+  t("一般玩家可匯入自己的方案", own === "ok" &&
+    (await getDoc(doc(alice, "users/alice-uid"))).data().zhuangbeiPresets[0].state["cur-lv"] === "90");
 
   await env.cleanup();
   clearTimeout(watchdog);

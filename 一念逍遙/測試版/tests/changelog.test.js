@@ -168,8 +168,8 @@ class FakeDb {
   const hist = api.prepareHistory(histData);
   t("整理不改動原始資料", histData.every((e) => !("legacyVersion" in e)) && hist.length === histData.length);
   const testVers = hist.filter((e) => e.env === "test").map((e) => e.version);
-  t("歷史含 v1 至 v5.2.2 且最新在前", testVers.includes("v1") && testVers.includes("v37") &&
-    testVers.includes("v39") && testVers[0] === "v5.2.2" && testVers.includes("v5.2.1") && testVers.includes("v5.2.0") && testVers.includes("v5.1.1"));
+  t("歷史含 v1 至 v5.3.0 且最新在前", testVers.includes("v1") && testVers.includes("v37") &&
+    testVers.includes("v39") && testVers[0] === "v5.3.0" && testVers.includes("v5.2.1") && testVers.includes("v5.2.0") && testVers.includes("v5.1.1"));
   t("歷史新到舊含小版本", api.compareVersion("v39.1.0", "v39") < 0 &&
     api.compareVersion("v9", "v10") > 0 && api.compareVersion("v39", "v39.1.0") > 0);
   t("版本別名同環境視為同版、不同環境分開", api.historyKey({ env: "test", version: "v39.1.0" }) === api.historyKey({ env: "test", version: "v5.1.0" }) &&

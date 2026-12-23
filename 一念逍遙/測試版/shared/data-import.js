@@ -12,7 +12,7 @@
    - 只寫入方案欄位，設定、排序、已讀等其他欄位一律不碰。
    備份：寫入雲端前先存在本機（只記被動到的方案），存不進去就不匯入；最近 10 筆。
    還原逐個方案比對 updated_at，匯入後又改過或刪掉的方案不動，因此結果未明的備份也能安全還原。
-   開放狀態：ACCESS_MODE（ADMIN_ONLY 預設／TEST_USERS／ALL_USERS），身分以 Firebase Auth
+   開放狀態：ACCESS_MODE（目前 ALL_USERS＝所有已登入、信箱已驗證的玩家），身分以 Firebase Auth
    當下使用者為準，執行函式本身也會驗證，不是只隱藏入口。
    純邏輯與交易流程可由 Node require 離線測試（tests/data-import.test.js）。 */
 (function () {
@@ -41,7 +41,7 @@
   };
   var MAX_BACKUPS = 10;
   var ADMIN_EMAIL = "jerry10655156@gmail.com";
-  var ACCESS_MODE = "ADMIN_ONLY"; /* ADMIN_ONLY | TEST_USERS | ALL_USERS */
+  var ACCESS_MODE = "ALL_USERS"; /* ADMIN_ONLY | TEST_USERS | ALL_USERS；宇澤 2026-12-23 16:17 決定全部開放 */
   var TEST_USER_EMAILS = [];
 
   function isAdminUser(user) {
@@ -66,7 +66,7 @@
     try {
       if (typeof firebase !== "undefined" && firebase.auth) user = firebase.auth().currentUser || null;
     } catch (e) { user = null; }
-    if (!canUseImport(user) || !opts || user.uid !== opts.uid) return fail("access-denied", "匯入功能尚未開放。");
+    if (!canUseImport(user) || !opts || user.uid !== opts.uid) return fail("access-denied", "目前帳號不能使用匯入，請重新登入後再試。");
     return null;
   }
 
@@ -443,7 +443,7 @@
   function openPicker() {
     var user = currentUser();
     if (!user) { message(ENTRY_TEXT, "請先登入 Google 帳號，才能匯入方案。"); return; }
-    if (!canUseImport(user)) { message(ENTRY_TEXT, "匯入功能尚未開放。"); return; }
+    if (!canUseImport(user)) { message(ENTRY_TEXT, "目前帳號不能使用匯入，請重新登入後再試。"); return; }
     var mine = ++generation, uid = user.uid, db = firebase.firestore();
     message(ENTRY_TEXT, "讀取方案中…");
     Promise.all([docRef(db, SRC, uid).get({ source: "server" }), docRef(db, DST, uid).get({ source: "server" })])
@@ -600,8 +600,9 @@
       if (busy) return;
       opener = a; picked = {}; openPicker();
     });
-    var email = document.getElementById("side-email");
-    if (email && email.parentNode === side) side.insertBefore(a, email); else side.appendChild(a);
+    /* 放在管理員區之前，玩家與管理員看到的位置一致 */
+    var before = side.querySelector("a.admin-only") || document.getElementById("side-email");
+    if (before && before.parentNode === side) side.insertBefore(a, before); else side.appendChild(a);
   }
   function init() {
     syncEntry();

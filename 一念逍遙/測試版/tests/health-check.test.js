@@ -126,7 +126,7 @@ t('v28管理統一風格手機', css.includes('.pr-filters')&&css.includes('.pr-
 t('v28私人備註失敗提示重試', adminPage.includes('重新讀取私人備註')&&adminPage.includes('已禁止儲存以免覆蓋'));
 
 // v34 雙向對話：完整欄位+降級、展開訂閱、雲端未讀、已讀連續推進、冪等/衝突重試、管理員墓碑刪除
-t('v5.2.2版本', fs.readFileSync(path.join(BASE,'shared/version.js'),'utf8').includes("var V='v5.2.2'"));
+t('v5.3.0版本', fs.readFileSync(path.join(BASE,'shared/version.js'),'utf8').includes("var V='v5.3.0'"));
 t('v34新回報完整欄位與fallback', ['sortAt:serverTs()','messageSeq:0','userUnreadCount:0','adminUnreadCount:1','statusSeq:0','userStatusUnread:false',"err.code==='permission-denied'"].every(x=>pr.includes(x)));
 t('v34對話展開訂閱50分頁', pr.includes("orderBy('seq','desc').limit(51)")&&pr.includes('顯示更早訊息')&&pr.includes("where('seq','<',minSeq)"));
 t('v34歷史合併原始舊回覆訊息', pr.includes("convEntry('使用者',d.createdAt")&&pr.includes("convEntry('管理員',d.replyAt")&&adminPage.includes("convEntry('使用者',d.createdAt"));
@@ -256,7 +256,7 @@ t('匯入涵蓋五個計算機', ['shuaguai','wanyaoguo','xinghen','chongwu','zh
 t('匯入不碰設定與排序主題', !/orderField|themeKey|\+ "Settings"|"testSettings"/.test(diSrc));
 t('匯入備份失敗禁止', diSrc.includes('fail("backup-failed"')&&diSrc.indexOf('putBackup(opts.storage')<diSrc.indexOf('txWrite(tx, dstRef'));
 t('匯入transaction原子核對', diSrc.includes('runTransaction')&&diSrc.includes('signature(plan) !== opts.signature'));
-t('匯入尚未全面開放', diSrc.includes('var ACCESS_MODE = "ADMIN_ONLY"'));
+t('匯入開放給已登入玩家', diSrc.includes('var ACCESS_MODE = "ALL_USERS"')&&diSrc.includes('user.emailVerified === true'));
 const clSrc=fs.readFileSync(path.join(BASE,'shared/changelog.js'),'utf8');
 t('日誌分類順序新增調整優化修正其他', clSrc.includes('CATEGORIES = ["新增", "調整", "優化", "修正", "其他"]'));
 t('日誌分組標籤圓點空隱藏', clSrc.includes('CATEGORY_LABELS[g.category]')&&clSrc.includes('🟢 新增')&&clSrc.includes('⚪ 其他')&&clSrc.includes('cl-card-grid')&&clSrc.includes('list-style:disc')&&clSrc.includes('groups[c].length > 0'));

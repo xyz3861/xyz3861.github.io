@@ -66,7 +66,8 @@ async function run(data, over = {}) {
 
 (async () => {
   /* 開放狀態 */
-  t("預設只開放管理員", di.ACCESS_MODE === "ADMIN_ONLY" && di.canUseImport(ADMIN) && !di.canUseImport(PLAYER) && !di.canUseImport(null));
+  t("開放給所有已登入玩家，訪客不可", di.ACCESS_MODE === "ALL_USERS" && di.canUseImport(ADMIN) && di.canUseImport(PLAYER) && !di.canUseImport(null));
+  t("僅管理員模式仍可切回", di.canUseImport(ADMIN, "ADMIN_ONLY") && !di.canUseImport(PLAYER, "ADMIN_ONLY"));
   t("管理員信箱未驗證不可用", !di.canUseImport({ uid: "u1", email: di.ADMIN_EMAIL, emailVerified: false }));
   t("全面開放：已驗證玩家可用、訪客不可", di.canUseImport(PLAYER, "ALL_USERS") && !di.canUseImport(null, "ALL_USERS") && !di.canUseImport({ uid: "x" }, "ALL_USERS"));
   t("名單模式與未知模式", di.canUseImport(PLAYER, "TEST_USERS", [PLAYER.email]) && !di.canUseImport(PLAYER, "TEST_USERS", []) && !di.canUseImport(PLAYER, "???"));
@@ -215,12 +216,17 @@ async function run(data, over = {}) {
   rr = await di.executeRestore(db2, { uid: "u1", user: ADMIN, backupId: x.backups()[0].id, storage: x.o.storage, now: NOW + 9 });
   t("還原回應遺失、自動重跑：仍回報成功", rr.restored.length === 3 && db2.writes === 1);
 
-  x = await run(seed(), { user: PLAYER });
-  t("一般玩家直接呼叫匯入被拒", x.e && x.e.code === "access-denied" && x.db.writes === 0);
+  const UNVERIFIED = Object.assign({}, PLAYER, { emailVerified: false });
+  d = seed(); x = await run(d, { user: PLAYER });
+  t("一般玩家可以匯入自己的方案", x.r && !x.r.noop && d["users/u1"].zhuangbeiPresets.length === 2);
+  x = await run(seed(), { user: null });
+  t("訪客直接呼叫匯入被拒", x.e && x.e.code === "access-denied" && x.db.writes === 0);
+  x = await run(seed(), { user: UNVERIFIED });
+  t("信箱未驗證直接呼叫匯入被拒", x.e && x.e.code === "access-denied" && x.db.writes === 0);
   x = await run(seed(), { user: Object.assign({}, ADMIN, { uid: "u2" }) });
   t("帳號不一致被拒", x.e && x.e.code === "access-denied");
-  let re = null; try { await di.executeRestore(fakeDb(seed()), { uid: "u1", user: PLAYER, backupId: "b", storage: store() }); } catch (e) { re = e; }
-  t("一般玩家直接呼叫還原被拒", re && re.code === "access-denied");
+  let re = null; try { await di.executeRestore(fakeDb(seed()), { uid: "u1", user: UNVERIFIED, backupId: "b", storage: store() }); } catch (e) { re = e; }
+  t("信箱未驗證直接呼叫還原被拒", re && re.code === "access-denied");
   re = null; try { await di.executeRestore(fakeDb(seed()), { uid: "u1", user: ADMIN, backupId: "b", storage: store() }); } catch (e) { re = e; }
   t("找不到備份", re && re.code === "backup-missing");
 
