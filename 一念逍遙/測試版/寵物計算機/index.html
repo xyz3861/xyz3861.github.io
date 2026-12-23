@@ -889,6 +889,15 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
             sigParts.push(sel.id + "=" + o.value);
           } else o.removeAttribute("title");
         });
+        /* 目標：仙品以上不能選 10 以下，任何血脈不能超過上限；「維持原狀」不限 */
+        sel = $("pet" + p.index + "-tgt-lv" + j);
+        var cap = capFor(p.tgtGrade), min = /^xian/.test(gradeCategory(p.tgtGrade)) ? 10 : 0;
+        Array.prototype.forEach.call(sel.options, function (o) {
+          var n = parseLevel(o.value), off = Number.isInteger(n) && cap >= 0 && (n < min || n > cap);
+          o.disabled = off;
+          if (off) { o.title = "不可選：目標血脈的天地人須為 " + min + "～" + cap; sigParts.push(sel.id + "=" + o.value); }
+          else o.removeAttribute("title");
+        });
       });
     });
     var sig = sigParts.join(";");
@@ -990,30 +999,33 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
     $(id).addEventListener("input", function () { cancelPendingReset(); save(); render(); });
     $(id).addEventListener("change", function () { cancelPendingReset(); save(); render(); });
   });
-  /* 手動換血脈：天地人超過新血脈上限就降到上限，靈品以下歸 0（宇澤 2026-12-23）。
-     只認使用者改選單的 change；載入方案、雲端同步只送 input，舊資料照舊保留並提示。只降不升。 */
-  function fitToCap(i, group) {
+  /* 手動換血脈：天地人自動落在新血脈允許的範圍（宇澤 2026-12-23）——
+     超過上限降到上限、靈品以下歸 0、仙品以上至少 10（一階化形）。
+     只認使用者改選單的 change；載入方案、雲端同步只送 input，舊資料照舊保留並提示。 */
+  function minFor(g) { return /^xian/.test(gradeCategory(g)) ? 10 : 0; }
+  function fitToGrade(i, group, follow) {
     var cur = $("pet" + i + "-cur-grade").value, grade = $("pet" + i + "-" + group + "-grade").value;
-    var cap = capFor(grade === "維持原狀" ? cur : grade), ids = [];
-    if (cap < 0) return -1;
+    if (grade === "維持原狀") grade = cur;
+    var cap = capFor(grade), min = minFor(grade), ids = [];
+    if (cap < 0) return false;
     [0, 1, 2].forEach(function (j) {
-      var v = $("pet" + i + "-" + group + "-lv" + j).value;
-      if (v === "維持原狀") v = $("pet" + i + "-cur-lv" + j).value; /* 目標跟著目前：超過目標上限也要降 */
-      if (parseLevel(v) > cap) ids.push("pet" + i + "-" + group + "-lv" + j);
+      var id = "pet" + i + "-" + group + "-lv" + j, v = $(id).value;
+      var same = v === "維持原狀";
+      if (same) v = $("pet" + i + "-cur-lv" + j).value; /* 目標跟著目前時，用目前的等級判斷 */
+      /* 改的是目前血脈：目標「維持原狀」不補 10（計算本來就會補齊），之後才能繼續跟著目前 */
+      var n = parseLevel(v), fit = Math.max(follow && same ? 0 : min, Math.min(cap, n));
+      if (Number.isNaN(n) || fit === n) return;
+      applyValue(id, fit ? String(fit) : "未啟動"); ids.push(id);
     });
-    if (!ids.length) return -1;
-    ids.forEach(function (id) { applyValue(id, cap ? String(cap) : "未啟動"); });
-    commitFields(ids);
-    return cap;
+    if (ids.length) commitFields(ids);
+    return ids.length > 0;
   }
   [1, 2, 3].forEach(function (i) {
     ["cur", "tgt"].forEach(function (group) {
       $("pet" + i + "-" + group + "-grade").addEventListener("change", function () {
-        var msg = (group === "cur" ? ["cur", "tgt"] : ["tgt"]).map(function (g) {
-          var cap = fitToCap(i, g);
-          return cap < 0 ? "" : (g === "cur" ? "目前" : "目標") + "天地人超過血脈上限，已自動改為 " + cap + "。";
-        }).join("");
-        $("pet" + i + "-msg").textContent = msg;
+        var done = fitToGrade(i, group);
+        if (group === "cur") done = fitToGrade(i, "tgt", true) || done;
+        $("pet" + i + "-msg").textContent = done ? "已依血脈自動調整天地人等級。" : "";
       });
     });
   });
