@@ -1,11 +1,10 @@
-// v39.1 B-036 雙向匯入 Playwright：假 firebase，側欄入口->預覽->匯入->還原、
-// 偵測提示稍後/不再提醒。不連線上、無憑證。
-// 2026-12-22 P-BUG-004：匯入改限管理員，正向流程改用管理員假身分
-// （專用測試資料），另加一般玩家／訪客負向案例（無入口、呼叫被拒）。
+// 方案匯入 Playwright（宇澤 2026-12-23 定案）：側欄入口->勾選->警告->匯入->還原。
+// 假 firebase，不連線上、無憑證；管理員身分為合成資料。
 "use strict";
 const { test, expect } = require("@playwright/test");
 const BASE = (process.env.BASE_URL || "http://127.0.0.1:4173/" +
   encodeURIComponent("一念逍遙") + "/" + encodeURIComponent("測試版") + "/").replace(/\/?$/, "/");
+const FORMAL = new URL("../", BASE).href;
 
 function fakeInit(cfg) {
   if (window.__fakeDI) return;
@@ -29,7 +28,10 @@ function fakeInit(cfg) {
     return { path: path,
       get: function () { return Promise.resolve(snap(path)); },
       set: function (v, o) { applySet(path, v, o); return Promise.resolve(); },
-      onSnapshot: function (cb) { setTimeout(function () { cb(snap(path)); }, 0); return function () {}; },
+      onSnapshot: function (o, cb) { /* 頁面以 (選項, 回呼) 呼叫 */
+        var fn = typeof o === "function" ? o : cb;
+        setTimeout(function () { fn(Object.assign(snap(path), { metadata: { fromCache: false, hasPendingWrites: false } })); }, 0);
+        return function () {}; },
       collection: function (n) { return collection(path + "/" + n); } };
   }
   function collection(path) {
@@ -85,141 +87,178 @@ function fakeInit(cfg) {
 
 const ADMIN_USER = { uid: "u1", email: "jerry10655156@gmail.com", emailVerified: true };
 const PLAYER_USER = { uid: "u1", email: "player@example.com", emailVerified: true };
-async function setup(page, data, local, user) {
+async function setup(page, data, local, user, url) {
   await page.route("**www.gstatic.com/**", (r) => r.abort());
   await page.addInitScript(fakeInit, {
     user: user === undefined ? ADMIN_USER : user,
     data, local: local || {}
   });
-  await page.goto(BASE);
+  await page.goto(url || BASE);
 }
 
-const formal = { settings: { level: 10 }, presets: [{ id: 1, name: "甲", data: {} }],
-  updatedAt: 1000, menuOrder: ["chongwu", "shuaguai", "wanyaoguo", "xinghen"] };
-const testDoc = { testSettings: {}, testPresets: [], changelogReadSeq: 3 };
+const P = (id, name, state, at) => ({ id, name, state, updated_at: at });
+const seed = () => ({
+  "users-test/u1": { changelogReadSeq: 9,
+    testZhuangbeiPresets: [P(1, "主力", { "cur-lv": "90" }, 10), P(2, "備用", { "cur-lv": "50" }, 10)],
+    testPresets: [P(3, "掛機", { crit: 5 }, 10)] },
+  "users/u1": { zhuangbeiPresets: [P(11, "主力", { "cur-lv": "10" }, 10), P(12, "留著", { "cur-lv": "20" }, 10)],
+    zhuangbeiSettings: { "cur-lv": "33" }, settings: { crit: 1 }, updatedAt: 10 } });
+const doc = (page, path) => page.evaluate((q) => window.__fakeDI.get(q), path);
+const pick = (page, id) => page.locator('.di-pick input[value="' + id + '"]');
+async function openEntry(page) {
+  const entry = page.locator(".di-entry");
+  await expect(entry).toHaveCount(1, { timeout: 8000 });
+  await entry.evaluate((e) => e.click());
+  await expect(page.locator(".di-pick")).toHaveCount(5);
+}
 
-test("側欄入口預覽匯入正式->測試並還原", async ({ page }) => {
-  await setup(page, { "users/u1": formal, "users-test/u1": testDoc });
-  await page.locator(".di-entry").click();
-  await expect(page.locator(".di-box")).toContainText("刷怪計算機");
-  await expect(page.locator(".di-box")).toContainText("可新增 1");
+test("測試版入口為匯入正式版：自選、警告、覆蓋、還原", async ({ page }) => {
+  await setup(page, seed());
+  await expect(page.locator(".di-entry")).toHaveText("匯入正式版", { timeout: 8000 });
+  await openEntry(page);
+  await expect(page.locator(".di-next")).toBeDisabled();
+  await expect(page.locator(".di-pick", { hasText: "裝備計算機" })).toContainText("覆蓋 1・新增 1");
+  await expect(page.locator(".di-pick", { hasText: "刷怪計算機" })).toContainText("新增 1");
+  await expect(pick(page, "chongwu")).toBeDisabled();
+  await pick(page, "zhuangbei").check();
+  await page.locator(".di-next").click();
+  await expect(page.locator(".di-warn")).toContainText("正式版有 1 個同名方案會被覆蓋");
+  await expect(page.locator(".di-warn li")).toHaveText(["主力"]);
+  await expect(page.locator(".di-box")).toContainText("備用");
+  expect(await doc(page, "users/u1")).toEqual(seed()["users/u1"]); /* 按確認前完全沒寫入 */
   await page.locator(".di-go").click();
-  await expect(page.locator(".di-msg")).toContainText("匯入完成");
-  const after = await page.evaluate(() => window.__fakeDI.get("users-test/u1"));
-  expect(after.testSettings).toEqual({ level: 10 });
-  expect(after.testPresets.length).toBe(1);
-  expect(after.changelogReadSeq).toBe(3);
+  await expect(page.locator(".di-msg")).toContainText("已覆蓋 1 個、新增 1 個方案");
+  let after = await doc(page, "users/u1");
+  expect(after.zhuangbeiPresets.map((p) => [p.id, p.name, p.state["cur-lv"]])).toEqual([[11, "主力", "90"], [12, "留著", "20"], [2, "備用", "50"]]);
+  expect(after.zhuangbeiSettings).toEqual({ "cur-lv": "33" });
+  expect(after.presets).toBeUndefined(); /* 沒勾選刷怪 */
+  expect(await doc(page, "users-test/u1")).toEqual(seed()["users-test/u1"]);
+  await page.locator(".di-back").click();
+  await expect(page.locator(".di-pick", { hasText: "裝備計算機" })).toContainText("兩邊已相同");
   await page.locator(".di-restore").click();
-  await expect(page.locator(".di-msg")).toContainText("已還原");
-  const restored = await page.evaluate(() => window.__fakeDI.get("users-test/u1"));
-  expect(restored.testSettings).toEqual({});
-  expect(restored.testPresets).toEqual([]);
-});
-
-test("反向匯入測試->正式", async ({ page }) => {
-  await setup(page, {
-    "users/u1": { settings: {} },
-    "users-test/u1": { testSettings: { level: 7 }, testPresets: [{ id: 9, name: "丁" }] }
-  });
-  await page.locator(".di-entry").click();
-  await page.locator(".di-dir").selectOption("test>formal");
-  await expect(page.locator(".di-box")).toContainText("可新增 1");
   await page.locator(".di-go").click();
-  await expect(page.locator(".di-msg")).toContainText("匯入完成");
-  const after = await page.evaluate(() => window.__fakeDI.get("users/u1"));
-  expect(after.settings).toEqual({ level: 7 });
-});
-
-test("偵測提示稍後提醒後不再出現於本次", async ({ page }) => {
-  await setup(page, { "users/u1": formal, "users-test/u1": testDoc });
-  await expect(page.locator(".di-banner")).toBeVisible({ timeout: 8000 });
-  await page.locator(".di-banner button", { hasText: "稍後提醒" }).click();
-  await expect(page.locator(".di-banner")).toBeHidden();
-});
-
-test("訪客無入口、不偵測（P-BUG-004）", async ({ page }) => {
-  await page.route("**www.gstatic.com/**", (r) => r.abort());
-  await page.addInitScript(fakeInit, { user: null, data: {}, local: {} });
-  await page.goto(BASE);
-  await expect(page.locator(".di-entry")).toHaveCount(0);
-  await expect(page.locator(".di-banner")).toHaveCount(0);
-});
-
-test("一般玩家無入口無橫幅、直接呼叫執行函式被拒（P-BUG-004）", async ({ page }) => {
-  await setup(page, { "users/u1": formal, "users-test/u1": testDoc }, {}, PLAYER_USER);
-  await expect(page.locator(".di-entry")).toHaveCount(0);
-  await expect(page.locator(".di-banner")).toHaveCount(0);
-  /* 即使自稱管理員傳入 executeImport，瀏覽器層以 Auth 當下使用者為準拒絕 */
-  const code = await page.evaluate(async () => {
-    try {
-      await window.__dataImport.executeImport(firebase.firestore(), {
-        uid: "u1",
-        user: { uid: "u1", email: "jerry10655156@gmail.com", emailVerified: true },
-        srcEnv: "formal", dstEnv: "test", choices: {},
-        storage: window.localStorage, backupKey: "bk-neg", deviceId: "d" });
-      return "not-rejected";
-    } catch (e) { return e.code || String(e); }
-  });
-  expect(code).toBe("access-denied");
-  const after = await page.evaluate(() => window.__fakeDI.get("users-test/u1"));
-  expect(after.testSettings).toEqual({}); /* 未被寫入 */
-});
-
-test("匯入轉入失敗：訊息說明備份在未完成區、不謊稱可還原（第三輪）", async ({ page }) => {
-  await setup(page, { "users/u1": formal, "users-test/u1": testDoc });
-  /* 讓正式槽（original／rolling）寫入必定失敗，備份只能留在 pending */
-  await page.evaluate(() => {
-    const orig = Storage.prototype.setItem;
-    Storage.prototype.setItem = function (k, v) {
-      if (String(k).endsWith(".original") || String(k).endsWith(".rolling"))
-        throw new Error("QuotaExceededError");
-      return orig.call(this, k, v);
-    };
-  });
-  await page.locator(".di-entry").click();
-  await page.locator(".di-go").click();
-  await expect(page.locator(".di-msg")).toContainText("未完成區");
-  const msgText = await page.locator(".di-msg").textContent();
-  expect(msgText).toContain("匯入完成");
-  expect(msgText).toContain("匯出");
-  expect(msgText).not.toContain("可還原");
-  /* 匯入本身有完成、資料已寫入 */
-  const after = await page.evaluate(() => window.__fakeDI.get("users-test/u1"));
-  expect(after.testSettings).toEqual({ level: 10 });
-  /* 未完成備份列在清單可匯出，但沒有還原按鈕 */
-  await expect(page.locator(".di-box")).toContainText("未完成匯入的備份");
+  await expect(page.locator(".di-msg")).toContainText("已還原 2 個方案");
+  after = await doc(page, "users/u1");
+  expect(after.zhuangbeiPresets.map((p) => [p.id, p.state["cur-lv"]])).toEqual([[11, "10"], [12, "20"]]);
+  await page.locator(".di-back").click();
+  await expect(page.locator(".di-pick")).toHaveCount(5);
   await expect(page.locator(".di-restore")).toHaveCount(0);
 });
 
-test("封存失敗：顯示錯誤訊息、未完成備份保持不動（第三輪）", async ({ page }) => {
-  await setup(page, { "users/u1": formal, "users-test/u1": testDoc });
-  page.on("dialog", (d) => d.accept());
-  /* 造一份未結清 pending（指紋不符情境的出口情境） */
+test("警告畫面按取消不寫入，Esc 可關閉", async ({ page }) => {
+  await setup(page, seed());
+  await openEntry(page);
+  await pick(page, "zhuangbei").check();
+  await page.locator(".di-next").click();
+  await page.locator(".di-cancel").click();
+  await expect(page.locator(".di-pick")).toHaveCount(5);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".di-overlay")).toBeHidden();
+  expect(await doc(page, "users/u1")).toEqual(seed()["users/u1"]);
+});
+
+test("停在警告畫面時資料變了：不寫入並請玩家重看", async ({ page }) => {
+  await setup(page, seed());
+  await openEntry(page);
+  await pick(page, "zhuangbei").check();
+  await page.locator(".di-next").click();
+  await page.evaluate(() => firebase.firestore().collection("users").doc("u1").set(
+    { zhuangbeiPresets: [{ id: 11, name: "主力", state: { "cur-lv": "11" }, updated_at: 20 }] }, { merge: true }));
+  await page.locator(".di-go").click();
+  await expect(page.locator(".di-msg")).toContainText("方案剛剛有變動");
+  expect((await doc(page, "users/u1")).zhuangbeiPresets[0].state["cur-lv"]).toBe("11");
+});
+
+test("備份存不進本機就不匯入", async ({ page }) => {
+  await setup(page, seed());
+  await openEntry(page);
+  await pick(page, "zhuangbei").check();
+  await page.locator(".di-next").click();
   await page.evaluate(() => {
-    const di = window.__dataImport;
-    const cur = di.extract(window.__fakeDI.get("users-test/u1"), "test");
-    const b = di.makeBackup("u1", "test", cur, Date.now());
-    di.setAfterFingerprint(b, "fp-not-matching");
-    localStorage.setItem("dataImport.backup:test:u1.pending", JSON.stringify(b));
-    /* 封存槽寫入必定失敗 */
     const orig = Storage.prototype.setItem;
     Storage.prototype.setItem = function (k, v) {
-      if (String(k).endsWith(".archive")) throw new Error("QuotaExceededError");
+      if (String(k).indexOf("presetImport.backups:") === 0) throw new Error("QuotaExceededError");
       return orig.call(this, k, v);
     };
   });
-  await page.locator(".di-entry").click();
-  await expect(page.locator(".di-box")).toContainText("未完成匯入的備份");
-  await page.locator(".di-archive-pending").click();
-  await expect(page.locator(".di-msg")).toContainText("封存失敗");
-  const pending = await page.evaluate(() =>
-    localStorage.getItem("dataImport.backup:test:u1.pending"));
-  expect(pending).toContain("fp-not-matching"); /* pending 原封不動 */
-  await expect(page.locator(".di-box")).toContainText("未完成匯入的備份");
+  await page.locator(".di-go").click();
+  await expect(page.locator(".di-msg")).toContainText("備份存不進這台裝置");
+  expect(await doc(page, "users/u1")).toEqual(seed()["users/u1"]);
 });
 
+test("方案名稱含 HTML 只當文字顯示", async ({ page }) => {
+  const data = seed(); data["users-test/u1"].testZhuangbeiPresets[1].name = "<img src=x onerror=window.__xss=1>";
+  await setup(page, data);
+  await openEntry(page);
+  await pick(page, "zhuangbei").check();
+  await page.locator(".di-next").click();
+  await expect(page.locator(".di-box")).toContainText("<img src=x");
+  expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+});
+
+test("訪客與一般玩家沒有入口、直接呼叫被拒", async ({ page }) => {
+  await setup(page, seed(), {}, PLAYER_USER);
+  await page.waitForTimeout(1500);
+  await expect(page.locator(".di-entry")).toHaveCount(0);
+  const code = await page.evaluate(async (admin) => {
+    try {
+      await window.__dataImport.executeImport(firebase.firestore(), { uid: "u1", user: admin,
+        srcEnv: "test", dstEnv: "formal", calcs: ["zhuangbei"], signature: "", storage: localStorage });
+      return "not-rejected";
+    } catch (e) { return e.code; }
+  }, ADMIN_USER);
+  expect(code).toBe("access-denied");
+  expect(await doc(page, "users/u1")).toEqual(seed()["users/u1"]);
+});
+
+/* 正式版裝置還留著舊方案：匯入結果要顯示、還原後要回到舊內容，不受本機舊資料影響 */
+const CALCS = [
+  { id: "shuaguai", dir: "刷怪計算機", key: "shuaguai", sp: "testPresets", dp: "presets", at: "updatedAt", dev: "deviceId", set: "settings", f: "crit", num: true },
+  { id: "wanyaoguo", dir: "萬妖果計算機", key: "wanyaoguo", sp: "testWanyaoguoPresets", dp: "wanyaoguoPresets", at: "wanyaoguoUpdatedAt", dev: "wanyaoguoDeviceId", set: "wanyaoguoSettings", f: "in-progress" },
+  { id: "xinghen", dir: "星痕計算機", key: "xinghen", sp: "testXinghenPresets", dp: "xinghenPresets", at: "xinghenUpdatedAt", dev: "xinghenDeviceId", set: "xinghenSettings", f: "xh-attr-0" },
+  { id: "chongwu", dir: "寵物計算機", key: "chongwu", sp: "testChongwuPresets", dp: "chongwuPresets", at: "chongwuUpdatedAt", dev: "chongwuDeviceId", set: "chongwuSettings", f: "bag-di" },
+  { id: "zhuangbei", dir: "裝備計算機", key: "zhuangbei", sp: "testZhuangbeiPresets", dp: "zhuangbeiPresets", at: "zhuangbeiUpdatedAt", dev: "zhuangbeiDeviceId", set: "zhuangbeiSettings", f: "cur-lv" },
+];
+for (const c of CALCS) {
+  test("匯入與還原後打開正式版" + c.dir + "，舊裝置不會把舊方案蓋回來", async ({ page, browser }) => {
+    const v = (n) => c.num ? n : String(n), T = 1700000000000;
+    const S = (n) => Object.assign(c.num ? { version: 1 } : {}, { [c.f]: v(n) });
+    const old = [P(11, "主力", S(10), T), P(12, "留著", S(20), T)];
+    /* 雲端更新時間＝這台裝置的時間、但最後寫入的是別台裝置：刷怪頁最容易漏接的情況 */
+    const dst = { [c.dp]: old, [c.at]: T, [c.dev]: "other-device", [c.set]: S(33) };
+    await setup(page, { "users/u1": dst, "users-test/u1": { [c.sp]: [P(1, "主力", S(90), T), P(2, "備用", S(50), T)] } });
+    await openEntry(page);
+    await pick(page, c.id).check();
+    await page.locator(".di-next").click();
+    await page.locator(".di-go").click();
+    await expect(page.locator(".di-msg")).toContainText("已覆蓋 1 個、新增 1 個方案");
+    const imported = await doc(page, "users/u1");
+    await page.locator(".di-back").click();
+    await page.locator(".di-restore").click();
+    await page.locator(".di-go").click();
+    await expect(page.locator(".di-msg")).toContainText("已還原 2 個方案");
+    const restored = await doc(page, "users/u1");
+
+    const K = "u1:" + c.key + ".";
+    async function visit(cloud, presets, at, want) {
+      const context = await browser.newContext(), p2 = await context.newPage();
+      await setup(p2, { "users/u1": cloud }, { currentUid: "u1", [K + "presets.v1"]: JSON.stringify(presets),
+        [K + "presetsBackup.v1"]: JSON.stringify(presets), [K + "updatedAt.v1"]: String(at), [K + "deviceId.v1"]: "this-device" },
+        ADMIN_USER, FORMAL + encodeURIComponent(c.dir) + "/");
+      const read = () => p2.evaluate(([k, f]) => JSON.parse(localStorage.getItem(k + "presets.v1") || "[]")
+        .map((q) => q.name + "=" + q.state[f]).sort(), [K, c.f]);
+      await expect.poll(read, { timeout: 8000 }).toEqual(want);
+      await p2.waitForTimeout(1200); /* 等回寫完成，雲端也要正確 */
+      expect((await doc(p2, "users/u1"))[c.dp].map((q) => q.name + "=" + q.state[c.f]).sort()).toEqual(want);
+      await context.close();
+    }
+    await visit(imported, old, T, ["主力=90", "備用=50", "留著=20"].sort());
+    await visit(restored, imported[c.dp], imported[c.at], ["主力=10", "留著=20"].sort());
+  });
+}
+
 test("日誌分組渲染順序顏色標籤空隱藏", async ({ page }) => {
-  await setup(page, { "users/u1": formal, "users-test/u1": testDoc });
+  await setup(page, seed());
   const heads = await page.evaluate(() => {
     const box = document.createElement("div");
     document.body.appendChild(box);

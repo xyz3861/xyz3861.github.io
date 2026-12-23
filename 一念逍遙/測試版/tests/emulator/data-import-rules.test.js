@@ -1,17 +1,13 @@
-/* v39.1 B-036 雙向匯入 Emulator 驗證（僅測試版 Rules 變體，不改 Rules）：
-   2026-12-22 P-BUG-004：匯入改限管理員，正向流程改用專用管理員測試身分
-   （Emulator 合成帳號，非真實憑證），另加一般玩家呼叫模組被守衛拒絕 2 項。
-   以 shared/data-import.js 交易流程經 modular SDK 轉接器實跑：
-   同帳號 users<->users-test 匯入、merge 不帶 changelogReadSeq 通過已讀防倒退、
-   跨帳號不可讀寫、訪客全拒、還原。獨立執行：
-   EMU_FS_PORT=18380 EMU_PROJECT=demo-yinian-changelog node emulator/data-import-rules.test.js
-   （須先以 firebase-changelog.json 啟動 Emulator；本機 http2 500 環境問題待 CI。） */
+/* 方案匯入 Emulator 驗證（不改 Rules；宇澤 2026-12-23 定案）：
+   以 shared/data-import.js 的交易流程經 modular SDK 轉接器實跑：同帳號 users<->users-test
+   匯入與還原、其他欄位不動、跨帳號與訪客被拒、一般玩家被模組守衛拒絕。
+   管理員身分為 Emulator 合成帳號，非真實憑證。由 emulator/run.sh 執行。 */
 "use strict";
 const fs = require("fs");
 const path = require("path");
 const { initializeTestEnvironment, assertFails } =
   require("@firebase/rules-unit-testing");
-const { doc, setDoc, getDoc, runTransaction, deleteField, updateDoc } =
+const { doc, setDoc, getDoc, runTransaction } =
   require("firebase/firestore");
 const di = require(process.env.SITE_ROOT
   ? path.join(process.env.SITE_ROOT, "shared/data-import.js")
@@ -21,7 +17,7 @@ const ADMIN_JS = { uid: "admin-uid",
   email: "jerry10655156@gmail.com", emailVerified: true };
 
 let pass = 0, fail = 0;
-const EXPECTED_TOTAL = 16; // 逐項清點：種子1+正式匯入4+反向2+跨帳號訪客3+還原1+巢狀/已讀/竄改3+玩家守衛拒絕2
+const EXPECTED_TOTAL = 16; // 逐項清點：匯入5+反向3+跨帳號訪客3+還原3+玩家守衛拒絕2
 function t(name, cond) {
   if (cond) { pass++; console.log("ok -", name); }
   else { fail++; console.log("FAIL -", name); }
@@ -71,118 +67,57 @@ function compatDb(db) {
     { email: "bob@example.test", email_verified: true }).firestore();
   const anon = env.unauthenticatedContext().firestore();
   const NOW = Date.now();
-  await setDoc(doc(admin, "users/admin-uid"), {
-    settings: { level: 10 }, presets: [{ id: 1, name: "甲", data: {} }],
-    updatedAt: NOW - 1000,
-    menuOrder: ["chongwu", "shuaguai", "wanyaoguo", "xinghen"] });
-  await setDoc(doc(admin, "users-test/admin-uid"), {
-    testSettings: {}, testPresets: [], changelogReadSeq: 5 });
-  t("種子寫入 users/users-test", true);
-
+  const P = (id, name, lv, at) => ({ id, name, state: { "cur-lv": String(lv) }, updated_at: at });
+  await setDoc(doc(admin, "users-test/admin-uid"), { changelogReadSeq: 5, testZhuangbeiSettings: { "cur-lv": "7" },
+    testZhuangbeiPresets: [P(1, "主力", 90, 10), P(2, "備用", 50, 10)] });
+  await setDoc(doc(admin, "users/admin-uid"), { changelogReadSeq: 8, zhuangbeiSettings: { "cur-lv": "33" },
+    zhuangbeiUpdatedAt: 500, zhuangbeiPresets: [P(11, "主力", 10, 10)] });
+  const read = async (path) => (await getDoc(doc(admin, path))).data();
   const storage = { _m: {},
     getItem(k) { return this._m[k] || null; },
     setItem(k, v) { this._m[k] = v; } };
-  const r = await di.executeImport(compatDb(admin), {
-    user: ADMIN_JS, uid: "admin-uid", srcEnv: "formal", dstEnv: "test", choices: {},
-    now: NOW, deviceId: "emu", storage, backupKey: "bk" });
-  t("正式->測試交易匯入成功", r.noop === false);
-  const dst = (await getDoc(doc(admin, "users-test/admin-uid"))).data();
-  t("目的端設定已匯入", dst.testSettings.level === 10);
-  t("merge 不帶已讀欄位、已讀不倒退", dst.changelogReadSeq === 5);
-  t("方案已合併", dst.testPresets.length === 1);
+  async function opts(srcEnv, dstEnv, now) {
+    const col = { formal: "users/admin-uid", test: "users-test/admin-uid" };
+    const plan = di.buildPlan(await read(col[srcEnv]), await read(col[dstEnv]), srcEnv, dstEnv, ["zhuangbei"], now);
+    return { uid: "admin-uid", user: ADMIN_JS, srcEnv, dstEnv, calcs: ["zhuangbei"], storage, now, signature: di.signature(plan) };
+  }
 
-  /* 第一次正式->測試已使兩端排序相同；反向前明確建立不同排序，
-     分別驗證不同排序實際寫入與相同排序 noop。 */
-  await updateDoc(doc(admin, "users-test/admin-uid"), {
-    testMenuOrder: ["shuaguai", "wanyaoguo", "xinghen", "chongwu"] });
-  const backChoices = { calcs: { shuaguai: { settings: "keep", presets: true } },
-    order: "source" };
-  const back = await di.executeImport(compatDb(admin), {
-    user: ADMIN_JS, uid: "admin-uid", srcEnv: "test", dstEnv: "formal",
-    choices: backChoices,
-    now: NOW + 1000, deviceId: "emu", storage, backupKey: "bk2" });
-  const backAgain = await di.executeImport(compatDb(admin), {
-    user: ADMIN_JS, uid: "admin-uid", srcEnv: "test", dstEnv: "formal",
-    choices: backChoices,
-    now: NOW + 1500, deviceId: "emu", storage, backupKey: "bk3" });
-  t("測試->正式反向匯入不同排序寫入、相同排序noop",
-    back.noop === false && backAgain.noop === true);
-  const formal = (await getDoc(doc(admin, "users/admin-uid"))).data();
-  t("正式排序已更新且設定保留",
-    formal.menuOrder[0] === "shuaguai" && formal.settings.level === 10);
+  const r = await di.executeImport(compatDb(admin), await opts("test", "formal", NOW));
+  let formal = await read("users/admin-uid");
+  t("測試->正式交易匯入成功", r.noop === false);
+  t("同名覆蓋沿用原編號", formal.zhuangbeiPresets[0].id === 11 && formal.zhuangbeiPresets[0].state["cur-lv"] === "90");
+  t("沒同名的新增", formal.zhuangbeiPresets.length === 2 && formal.zhuangbeiPresets[1].id === 2);
+  t("設定、時間、已讀不動", formal.zhuangbeiSettings["cur-lv"] === "33" && formal.zhuangbeiUpdatedAt === 500 && formal.changelogReadSeq === 8);
+  t("相同內容再匯入不寫入", (await di.executeImport(compatDb(admin), await opts("test", "formal", NOW + 1))).noop === true);
+
+  const rr = await di.executeRestore(compatDb(admin), { uid: "admin-uid", user: ADMIN_JS, backupId: r.backupId, storage, now: NOW + 2 });
+  formal = await read("users/admin-uid");
+  t("還原成功", rr.restored.length === 2 && rr.skipped.length === 0);
+  t("還原後內容回到匯入前", formal.zhuangbeiPresets.length === 1 && formal.zhuangbeiPresets[0].state["cur-lv"] === "10");
+  t("新增的方案留下刪除紀錄", formal.zhuangbeiDeletedPresets.length === 1 && formal.zhuangbeiDeletedPresets[0].id === 2);
+
+  const back = await di.executeImport(compatDb(admin), await opts("formal", "test", NOW + 3));
+  const testDoc = await read("users-test/admin-uid");
+  t("正式->測試反向匯入成功", back.noop === false && testDoc.testZhuangbeiPresets[0].state["cur-lv"] === "10");
+  t("反向匯入保留目的端其他方案", testDoc.testZhuangbeiPresets.length === 2);
+  t("反向匯入不倒退已讀、不動設定", testDoc.changelogReadSeq === 5 && testDoc.testZhuangbeiSettings["cur-lv"] === "7");
 
   await assertFails(getDoc(doc(bob, "users/admin-uid")));
   t("跨帳號讀正式文件被拒", true);
-  await assertFails(setDoc(doc(bob, "users-test/admin-uid"),
-    { testSettings: { level: 0 } }, { merge: true }));
+  await assertFails(setDoc(doc(bob, "users-test/admin-uid"), { testZhuangbeiPresets: [] }, { merge: true }));
   t("跨帳號寫測試文件被拒", true);
   await assertFails(getDoc(doc(anon, "users-test/admin-uid")));
   t("訪客讀被拒", true);
 
-  const restored = await di.executeRestore(compatDb(admin), {
-    user: ADMIN_JS, uid: "admin-uid", env: "test", backup: r.backup,
-    now: NOW + 2000, deviceId: "emu", force: true,
-    deleteField: () => deleteField() });
-  t("還原匯入前備份成功", restored.noop === false);
-
-  /* 巢狀殘留：set merge:true 遞迴合併會殘留，模組改 update 整體取代 */
-  await setDoc(doc(admin, "users-test/admin-uid"),
-    { testSettings: { level: 1, nested: { a: 1 } } }, { merge: true });
-  const nestedBackup = di.makeBackup("admin-uid", "test",
-    di.extract((await getDoc(doc(admin, "users-test/admin-uid"))).data(), "test"),
-    Date.now());
-  await updateDoc(doc(admin, "users-test/admin-uid"),
-    { testSettings: { level: 2, nested: { a: 9, extra: 1 }, stale: true } });
-  await di.executeRestore(compatDb(admin), {
-    user: ADMIN_JS, uid: "admin-uid", env: "test", backup: nestedBackup,
-    now: Date.now(), deviceId: "emu", force: true,
-    deleteField: () => deleteField() });
-  const nestedAfter = (await getDoc(doc(admin, "users-test/admin-uid"))).data();
-  t("巢狀 settings 還原無殘留欄位",
-    nestedAfter.testSettings.level === 1 &&
-    nestedAfter.testSettings.nested.a === 1 &&
-    !("extra" in nestedAfter.testSettings.nested) &&
-    !("stale" in nestedAfter.testSettings));
-  t("還原不影響已讀欄位", nestedAfter.changelogReadSeq === 5);
-  const tampered = JSON.parse(JSON.stringify(nestedBackup));
-  tampered.data.calcs.shuaguai.settings = null;
-  let tamperRejected = false;
-  try {
-    await di.executeRestore(compatDb(admin), {
-      user: ADMIN_JS, uid: "admin-uid", env: "test", backup: tampered,
-      now: Date.now(), deviceId: "emu", force: true,
-      deleteField: () => deleteField() });
-  } catch (e) { tamperRejected = e.code === "backup-invalid"; }
-  t("竄改備份 force 還原被完整性拒絕", tamperRejected);
-
-  /* P-BUG-004：一般玩家呼叫模組執行函式被守衛拒絕（Rules 本允許玩家
-     寫自己的文件，攔截點在模組管理員守衛）；目的端不變。 */
-  await setDoc(doc(alice, "users/alice-uid"), {
-    settings: { level: 3 }, presets: [], updatedAt: NOW });
-  await setDoc(doc(alice, "users-test/alice-uid"), {
-    testSettings: {}, testPresets: [] });
-  const aliceUser = { uid: "alice-uid",
-    email: "alice@example.test", emailVerified: true };
-  let importRejected = false;
-  try {
-    await di.executeImport(compatDb(alice), {
-      user: aliceUser, uid: "alice-uid", srcEnv: "formal", dstEnv: "test",
-      choices: {}, now: NOW + 3000, deviceId: "emu", storage, backupKey: "bkA" });
-  } catch (e) { importRejected = e.code === "access-denied"; }
-  const aliceDst = (await getDoc(doc(alice, "users-test/alice-uid"))).data();
-  t("一般玩家呼叫匯入被模組守衛拒絕且未寫入",
-    importRejected && aliceDst.testSettings &&
-    Object.keys(aliceDst.testSettings).length === 0);
-  const aliceBackup = di.makeBackup("alice-uid", "test",
-    di.extract(aliceDst, "test"), NOW + 3000);
-  let restoreRejected = false;
-  try {
-    await di.executeRestore(compatDb(alice), {
-      user: aliceUser, uid: "alice-uid", env: "test", backup: aliceBackup,
-      now: NOW + 3000, deviceId: "emu", force: true,
-      deleteField: () => deleteField() });
-  } catch (e) { restoreRejected = e.code === "access-denied"; }
-  t("一般玩家呼叫還原被模組守衛拒絕", restoreRejected);
+  /* Rules 本來就允許玩家寫自己的文件，開放前由模組守衛攔截 */
+  await setDoc(doc(alice, "users-test/alice-uid"), { testZhuangbeiPresets: [P(1, "主力", 90, 10)] });
+  const aliceUser = { uid: "alice-uid", email: "alice@example.test", emailVerified: true };
+  const code = async (fn) => { try { await fn(); return "ok"; } catch (e) { return e.code; } };
+  const denied = await code(() => di.executeImport(compatDb(alice), { uid: "alice-uid", user: aliceUser, srcEnv: "test",
+    dstEnv: "formal", calcs: ["zhuangbei"], signature: "", storage, now: NOW }));
+  t("一般玩家匯入被拒且未寫入", denied === "access-denied" && !(await getDoc(doc(alice, "users/alice-uid"))).exists());
+  t("一般玩家還原被拒", await code(() => di.executeRestore(compatDb(alice), { uid: "alice-uid", user: aliceUser,
+    backupId: r.backupId, storage, now: NOW })) === "access-denied");
 
   await env.cleanup();
   clearTimeout(watchdog);

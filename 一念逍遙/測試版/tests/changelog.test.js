@@ -168,8 +168,8 @@ class FakeDb {
   const hist = api.prepareHistory(histData);
   t("整理不改動原始資料", histData.every((e) => !("legacyVersion" in e)) && hist.length === histData.length);
   const testVers = hist.filter((e) => e.env === "test").map((e) => e.version);
-  t("歷史含 v1 至 v5.2.0 且最新在前", testVers.includes("v1") && testVers.includes("v37") &&
-    testVers.includes("v39") && testVers[0] === "v5.2.0" && testVers.includes("v5.1.1"));
+  t("歷史含 v1 至 v5.2.1 且最新在前", testVers.includes("v1") && testVers.includes("v37") &&
+    testVers.includes("v39") && testVers[0] === "v5.2.1" && testVers.includes("v5.2.0") && testVers.includes("v5.1.1"));
   t("歷史新到舊含小版本", api.compareVersion("v39.1.0", "v39") < 0 &&
     api.compareVersion("v9", "v10") > 0 && api.compareVersion("v39", "v39.1.0") > 0);
   t("版本別名同環境視為同版、不同環境分開", api.historyKey({ env: "test", version: "v39.1.0" }) === api.historyKey({ env: "test", version: "v5.1.0" }) &&
@@ -193,14 +193,14 @@ class FakeDb {
     api.mainVersionOf({ env: "test", version: "v7" }) === "v1" &&
     api.mainVersionOf({ env: "formal", version: "初版" }) === "v1" &&
     groups[0].entries.some((e) => e.version === "v39.1"));
-  t("五主版本玩家文案與公開筆數4/3/15/14/8", (() => {
+  t("五主版本玩家文案與公開筆數5/3/15/14/8", (() => {
     const all = api.groupMainVersions(hist);
-    const want = { v5: ["寵物養成與跨版本匯入", 4], v4: ["問題回報可以接著聊", 3],
+    const want = { v5: ["寵物養成與跨版本匯入", 5], v4: ["問題回報可以接著聊", 3],
       v3: ["追蹤我的回報", 15], v2: ["常用工具排前面", 14], v1: ["從刷怪到四大計算機", 8] };
     return all.length === 5 && all.every((g) => want[g.id] && g.name === want[g.id][0] &&
       g.entries.length === want[g.id][1] && g.summary.length > 0);
   })());
-  t("53筆定案新編號映射與錨點", histData.length === 53 &&
+  t("54筆定案新編號映射與錨點", histData.length === 54 &&
     histData.every((e) => e.newVersion === api.mappedVersion(e.env, e.version)) &&
     api.mappedVersion("formal", "v38") === "v3.0.0" &&
     api.mappedVersion("formal", "v16") === "v2.1.0" &&
@@ -225,10 +225,10 @@ class FakeDb {
     const e = histData.find((x) => x.env === "formal" && x.version === "初版");
     return e && e.date === "" && e.title === "計算機小站建立" && js.includes('"日期未知"');
   })());
-  t("53筆玩家視角44公開9隱藏無管理員工程詞", (() => {
+  t("54筆玩家視角45公開9隱藏無管理員工程詞", (() => {
     const vis = histData.filter((e) => !e.publicHidden);
     const banned = ["管理員", "原 v", "Rules", "Emulator", "私人備註", "commit", "menuOrder", "users-test", "feedback-test", "shared/", "tests/"];
-    return histData.length === 53 && vis.length === 44 && api.searchHistory(hist, "").length === 44 &&
+    return histData.length === 54 && vis.length === 45 && api.searchHistory(hist, "").length === 45 &&
       vis.every((e) => banned.every((b) => !(e.title + e.items.map((i) => i.text).join(" ")).includes(b))) &&
       !js.includes("（原 ");
   })());
@@ -251,7 +251,7 @@ class FakeDb {
     });
   }
   t("測試版頻道頁實體目錄齊全", channelPages(root, ["", "正式版"]
-    .concat(groups.map((g) => g.id), api.groupMainVersions(hist, "formal").map((g) => "正式版/" + g.id)), "20261223f"));
+    .concat(groups.map((g) => g.id), api.groupMainVersions(hist, "formal").map((g) => "正式版/" + g.id)), "20261223g"));
 
   /* ---------- 正式版：程式除環境設定外逐字相同、日誌只含正式版且與測試版的正式版條目一致 ---------- */
   const FORMAL = path.join(root, "..");

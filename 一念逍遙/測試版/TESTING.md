@@ -27,7 +27,7 @@
 
 ## Run #92 修正後計數（2026-12-21）
 - UI 總計 128 項（127 passed / 1 skipped，既有 Emulator 刪除紀錄 skip 不變）。
-- Emulator 每輪 479 項：45+69+29+14+125+183+14（data-import 14，EXPECTED_TOTAL 守衛）。
+- Emulator 每輪 481 項：45+69+29+14+125+183+16（data-import 16，EXPECTED_TOTAL 守衛）。
 - 一般 UI 測試以 tests/isolate-online.js 隔離線上 Firebase/日誌彈窗；changelog/data-import 專屬假 Firebase 測試不受影響。
 - WebKit 本機缺系統函式庫無法啟動，待 CI 實跑，不標通過。
 

@@ -802,6 +802,21 @@
  },
  {
   "env": "test",
+  "version": "v5.2.1",
+  "seq": 5,
+  "newVersion": "v5.2.1",
+  "date": "2026-12-23",
+  "title": "寵物目前與目標換色",
+  "items": [
+   {
+    "category": "調整",
+    "text": "寵物計算機的「目前」改成藍色、「目標」改成橘色，和裝備計算機一致"
+   }
+  ],
+  "source": "v5.2.1測試版上線紀錄"
+ },
+ {
+  "env": "test",
   "version": "v5.2.0",
   "seq": 4,
   "newVersion": "v5.2.0",

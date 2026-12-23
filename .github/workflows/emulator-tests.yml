@@ -11,7 +11,7 @@ on:
   push:
     branches: [main]
     paths:
-      - '一念逍遙/測試版/**'
+      - '一念逍遙/**'
       - '.github/workflows/emulator-tests.yml'
 
 permissions:
@@ -27,7 +27,7 @@ concurrency:
 # checks 與 18 個測試 Job 同時執行（最多 19 個並行，在免費方案上限 20 內），彙總最後執行。
 # ESLint、npm audit 只執行一次（checks）；Node 測試與 Emulator Rules 維持每輪執行
 # （Node 測試在每輪 UI chromium Job；Rules 在 checks 依輪數重複）。每輪每瀏覽器覆蓋不變：
-# UI 全部項目（含既有跳過 1）、cross 25 項、dialogue-site 1 項。
+# UI 全部項目、cross 全部項目、dialogue-site。
 # cfg 是分工表：b=瀏覽器、s=這台跑的分片、wk=順便代跑的 WebKit UI 分片、d=1 另跑 dialogue-site。
 # rounds=3：每輪 6 台，共 19 個並行（上限 20）；WebKit UI 第 3 片由同輪 chromium Job 代跑。
 # rounds=1（含 push）：並行位有空，慢的測試多拆幾台，共 18 個並行（留 2 個給同時進行的網站部署）；測試項目與 rounds=3 每輪相同。
@@ -260,7 +260,7 @@ jobs:
         if: steps.pw-cache.outputs.cache-hit != 'true'
         timeout-minutes: 8
         run: npx playwright install ${{ matrix.cfg.b }}
-      - name: Firebase 跨裝置整合測試（獨立 Emulator 分片平行，cross 25 項＋dialogue-site 1 項）
+      - name: Firebase 跨裝置整合測試（獨立 Emulator 分片平行，cross＋dialogue-site）
         env:
           CROSS_SHARDS: ${{ matrix.cfg.s }}
           CROSS_DIALOGUE: ${{ matrix.cfg.d || 0 }}

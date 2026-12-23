@@ -205,10 +205,14 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   .page-head .sub,.page-head p{padding-right:150px}
 }
 
-.field.cur label{color:#7fb4d8}
-.field.cur select{border-color:rgba(127,180,216,.55)}
-.field.tgt label{color:var(--accent)}
-.field.tgt select{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+:root{--cur:#74c0f5;--tar:#ffab66}
+:root[data-theme="light"]{--cur:#1a64a0;--tar:#a84a00}
+@media (prefers-color-scheme:light){:root:not([data-theme]){--cur:#1a64a0;--tar:#a84a00}}
+/* 目前＝藍、目標＝橘（與裝備計算機同色） */
+.field.cur label{color:var(--cur)}
+.field.tgt label{color:var(--tar)}
+.field.cur select,.field.cur input{border-color:var(--cur);box-shadow:none}
+.field.tgt select,.field.tgt input{border-color:var(--tar);box-shadow:none}
 
 .field.bag-purple label{color:#c39bd8}.field.bag-purple input{border-color:rgba(195,155,216,.6)}
 .field.bag-blue label{color:#7fb4d8}.field.bag-blue input{border-color:rgba(127,180,216,.6)}
@@ -249,11 +253,11 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 .result-details h3{margin:14px 0 8px;font-size:.95rem}
 #out-supplement ul{margin:0;padding-left:1.2em;line-height:1.65;font-size:.9rem}
 </style>
-<link rel="stylesheet" href="../shared/common.css?v=20261223f">
-<script src="../shared/theme-init.js?v=20261223f"></script>
-<script src="../shared/preset-compare.js?v=20261223f"></script>
-<script src="../shared/preset-notice.js?v=20261223f"></script><script src="../shared/preset-tx.js?v=20261223f"></script>
-<link rel="stylesheet" href="../bg.css?v=20261223f"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
+<link rel="stylesheet" href="../shared/common.css?v=20261223g">
+<script src="../shared/theme-init.js?v=20261223g"></script>
+<script src="../shared/preset-compare.js?v=20261223g"></script>
+<script src="../shared/preset-notice.js?v=20261223g"></script><script src="../shared/preset-tx.js?v=20261223g"></script>
+<link rel="stylesheet" href="../bg.css?v=20261223g"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('test:currentUid')||'guest';}catch(e){}
   window.__authUid=uid; window.__authSessionVersion=0;
@@ -445,7 +449,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
 <nav class="sidebar" id="sidebar"><div class="brand">一念逍遙 <span class="test-badge">測試版</span></div><a href="../">目錄</a><a href="../刷怪計算機/" class="sub" data-order-id="shuaguai">刷怪計算機</a><a href="../萬妖果計算機/" class="sub" data-order-id="wanyaoguo">萬妖果計算機</a><a href="../星痕計算機/" class="sub" data-order-id="xinghen">星痕計算機</a><a href="../寵物計算機/" class="sub active" data-order-id="chongwu">寵物計算機</a><a href="../裝備計算機/" class="sub" data-order-id="zhuangbei">裝備計算機</a><div class="side-sep" aria-hidden="true"></div><a href="../../" class="sub return-formal" target="_blank" rel="noopener">返回正式版 ↗</a><a href="../管理員/" class="admin-only" hidden>管理員</a><a href="../管理員/公告設定/" class="sub admin-only" data-order-id="announcement" hidden>公告設定</a><a href="../管理員/接收的回饋/" class="sub admin-only" data-order-id="feedback" hidden>問題回報管理</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
-<script src="../shared/menu-order.js?v=20261223f"></script>
+<script src="../shared/menu-order.js?v=20261223g"></script>
 
 <div class="wrap">
   <header class="page-head">
@@ -456,7 +460,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="../shared/announcement.js?v=20261223f"></script>
+  </div><script src="../shared/announcement.js?v=20261223g"></script>
 
 
 
@@ -590,7 +594,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   </section>
 </div>
 
-<script src="../shared/custom-select.js?v=20261223f"></script>
+<script src="../shared/custom-select.js?v=20261223g"></script>
 <script>
 (function () {
   "use strict";
@@ -1130,7 +1134,7 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
 })();
 </script>
 
-<script src="../shared/version.js?v=20261223f"></script><script src="../shared/sidebar.js?v=20261223f"></script>
+<script src="../shared/version.js?v=20261223g"></script><script src="../shared/sidebar.js?v=20261223g"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -1722,6 +1726,6 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
 
 
 
-<script src="../shared/problem-report.js?v=20261223f"></script><script src="../shared/changelog.js?v=20261223f"></script><script src="../shared/data-import.js?v=20261223f"></script>
+<script src="../shared/problem-report.js?v=20261223g"></script><script src="../shared/changelog.js?v=20261223g"></script><script src="../shared/data-import.js?v=20261223g"></script>
 </body>
 </html>
