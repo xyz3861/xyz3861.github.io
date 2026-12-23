@@ -9,7 +9,9 @@ const BASE = (process.env.BASE_URL || "http://127.0.0.1:4173/" +
 const OWNER = "jerry10655156@gmail.com";
 /* 只列已上線日誌頁的站；兩站行為必須一致。 */
 const SITES = [{ name: "測試版", env: "test", base: BASE, users: "users-test/", ls: "test:",
-  read: "changelogRead:test", mains: ["v5", "v4", "v3", "v2", "v1"], dirs: ["正式版/", "正式版/v1/", "正式版/v2/", "正式版/v3/"] }];
+  read: "changelogRead:test", mains: ["v5", "v4", "v3", "v2", "v1"], dirs: ["正式版/", "正式版/v1/", "正式版/v2/", "正式版/v3/"] },
+  { name: "正式版", env: "formal", base: new URL("../", BASE).href, users: "users/", ls: "",
+    read: "changelogRead", mains: ["v3", "v2", "v1"], dirs: [] }];
 
 /* ---------- 假 firebase（在頁面載入前注入） ---------- */
 function fakeInit(cfg) {

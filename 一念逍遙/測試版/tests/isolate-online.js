@@ -14,6 +14,7 @@ function isolateOnline(test) {
         // 一般 UI 測試也視為已讀，不讓進站彈窗干擾無關流程。
         // 日誌專屬測試不載入本 helper，彈窗/未讀仍完整驗證。
         localStorage.setItem("changelogRead:test", "999999");
+        localStorage.setItem("changelogRead", "999999");
       } catch (e) {}
     });
   });

@@ -20,7 +20,7 @@ function interactive(t){return !!(t&&t.closest&&t.closest("input,select,textarea
 function hScrollable(t){for(var el=t;el&&el!==document.body;el=el.parentElement){if(el.scrollWidth>el.clientWidth+1){var ox=getComputedStyle(el).overflowX;if(ox==="auto"||ox==="scroll")return true;}}return false;}
 function clearDragStyle(){s.classList.remove("dragging");s.style.transform="";d.style.opacity="";d.style.visibility="";d.style.pointerEvents="";}
 document.addEventListener("touchstart",function(e){
-  if(!isMobile()||e.touches.length!==1||document.body.classList.contains("pr-open")){drag=null;return;}
+  if(!isMobile()||e.touches.length!==1||document.body.classList.contains("pr-open")||document.querySelector(".changelog-overlay")){drag=null;return;}
   var t=e.touches[0],open=s.classList.contains("open");
   if(open){if(!s.contains(e.target)&&e.target!==d){drag=null;return;}}
   else if(t.clientX>EDGE||interactive(e.target)||hScrollable(e.target)){drag=null;return;}

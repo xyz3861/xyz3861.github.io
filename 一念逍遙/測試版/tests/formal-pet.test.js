@@ -155,7 +155,7 @@ t("保留 users 集合", html.includes('db.collection("users")'));
 /* ---- (4c) 無測試版資料命名殘留（寵物頁＋新帶入的 custom-select.js） ---- */
 const cs = fs.readFileSync(path.join(ROOT, "shared/custom-select.js"), "utf8");
 const forbidden = ["testChongwu", "users-test", "testSettings", "testPresets", "testDeletedPresets",
-  '"test:', "test:guest", "data-import", "changelog.js", "測試版寵物", "寵物計算機（測試版）", "announcement-test"];
+  '"test:', "test:guest", "data-import", "changelogRead:test", "測試版寵物", "寵物計算機（測試版）", "announcement-test"];
 for (const f of forbidden) {
   t("寵物頁無測試命名 " + f, !html.includes(f));
   t("custom-select.js 無測試命名 " + f, !cs.includes(f));

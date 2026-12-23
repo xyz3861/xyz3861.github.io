@@ -19,7 +19,7 @@ function walk(d) {
 }
 const OWNER = "jerry10655156@gmail.com";
 const srcFiles = walk(BASE).filter(f => /\.(html|js)$/.test(f));
-t("正式版 html/js 檔案共 19 個（v3.2.0 新增裝備計算機頁）", srcFiles.length === 19);
+t("正式版 html/js 檔案共 25 個（v3.3.0 新增日誌 4 頁＋2 個共用檔）", srcFiles.length === 25);
 
 // 1) 全站不得再出現「未登入時以快取信箱推定管理員」的舊寫法
 const badPatterns = [
