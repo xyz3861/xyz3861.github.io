@@ -287,6 +287,8 @@ test("分享：套用要確認一次，套用後才存成自己的設定", async
   await expect(page.locator("#s0-cur-lv")).toHaveValue("199"); await expect(page.locator("#s3-tar-star")).toHaveValue("1");
   const s = await state(page);
   expect([s["cur-realm"], s["cur-lv"], s["tar-xianmo"], s["s0-cur-lv"], s["s1-cur-lv"]]).toEqual(["4", "179", "2", "199", ""]);
+  /* 分享畫面不列整套精煉、祭煉，但套用時一定要全部帶到（宇澤 2026-12-23 詢問） */
+  expect([s["cur-star"], s["cur-lv"], s["tar-star"], s["tar-lv"]]).toEqual(["4", "179", "4", "200"]);
 });
 
 test("分享：壞掉的連結只提示，不顯示錯誤結果", async ({ page }) => {

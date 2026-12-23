@@ -146,7 +146,114 @@ function viewer(cfg) {
     window.scrollTo(0, 0);
   }
   $("btn-share-close").addEventListener("click", close);
+  saveImage();
   return {open: open, close: close, banner: banner};
+}
+/* ---------- 分享畫面存成 PNG：照畫面上的框與文字重畫到 canvas，不用外部程式、不上傳 ---------- */
+function drawSection(sec, title) {
+  var PAD = 18, box, cs = getComputedStyle, d = document;
+  var ctx = d.createElement("canvas").getContext("2d");
+  var head = d.querySelector("h1"), hs = cs(head), root = cs(d.documentElement);
+  function px(v) { return parseFloat(v) || 0; }
+  function clear(c) { return !c || c === "transparent" || /^rgba\(.*[,/]\s*0\)$/.test(c); }
+  function fontOf(s) { return s.fontStyle + " " + s.fontWeight + " " + s.fontSize + " " + s.fontFamily; }
+  function path(x, y, w, h, r) {
+    r = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath(); ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  /* 逐字畫在它原本的位置（每字置中於自己的格子），數字等寬、字距都和畫面一致 */
+  function pen(s) {
+    ctx.font = fontOf(s); ctx.fillStyle = ctx.strokeStyle = s.color; ctx.textBaseline = "alphabetic";
+    var m = ctx.measureText("國g"), size = px(s.fontSize), a = m.fontBoundingBoxAscent || size * 0.88, b = m.fontBoundingBoxDescent || size * 0.24, line = px(s.webkitTextStrokeWidth);
+    ctx.lineWidth = line || 1; ctx.lineJoin = "round";
+    return function (text, x, top, w, h) {
+      var y = top + (h - a - b) / 2 + a;
+      if (w) x += (w - ctx.measureText(text).width) / 2;
+      if (line) ctx.strokeText(text, x, y);
+      ctx.fillText(text, x, y);
+    };
+  }
+  function drawText(node, s, ox, oy) {
+    var text = node.nodeValue, range = d.createRange(), draw = pen(s);
+    for (var i = 0; i < text.length; i++) {
+      var n = /[\uD800-\uDBFF]/.test(text[i]) ? 2 : 1, c = text.substr(i, n);
+      if (/\S/.test(c)) {
+        range.setStart(node, i); range.setEnd(node, i + n);
+        var r = range.getClientRects()[0];
+        if (r && r.width > 0) draw(c, r.left - ox, r.top - oy, r.width, r.height);
+      }
+      i += n - 1;
+    }
+  }
+  function drawBox(el, s, ox, oy) {
+    var r = el.getBoundingClientRect(), x = r.left - ox, y = r.top - oy;
+    if (r.width < 1 || r.height < 1) return;
+    if (!clear(s.backgroundColor)) { path(x, y, r.width, r.height, px(s.borderTopLeftRadius)); ctx.fillStyle = s.backgroundColor; ctx.fill(); }
+    var w = ["Top", "Right", "Bottom", "Left"].map(function (k) { return s["border" + k + "Style"] === "none" || clear(s["border" + k + "Color"]) ? 0 : px(s["border" + k + "Width"]); });
+    if (w[0] && w[1] && w[2] && w[3]) {
+      path(x + w[0] / 2, y + w[0] / 2, r.width - w[0], r.height - w[0], px(s.borderTopLeftRadius) - w[0] / 2);
+      ctx.lineWidth = w[0]; ctx.strokeStyle = s.borderTopColor; ctx.stroke();
+    } else {
+      if (w[0]) { ctx.fillStyle = s.borderTopColor; ctx.fillRect(x, y, r.width, w[0]); }
+      if (w[2]) { ctx.fillStyle = s.borderBottomColor; ctx.fillRect(x, y + r.height - w[2], r.width, w[2]); }
+    }
+  }
+  sec.classList.add("png-mode"); /* 按鈕、說明與沒打開的明細不進圖；同一輪畫完就還原，畫面不會閃 */
+  try {
+    box = sec.getBoundingClientRect();
+    var top = PAD + px(hs.fontSize) * 1.5 + 8, foot = 30, w = box.width + PAD * 2, h = top + box.height + foot + PAD / 2;
+    var scale = Math.min(3, Math.max(2, window.devicePixelRatio || 1), Math.sqrt(16e6 / (w * h))); /* 手機瀏覽器畫布上限約一千六百萬點 */
+    ctx.canvas.width = Math.round(w * scale); ctx.canvas.height = Math.round(h * scale);
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.fillStyle = root.getPropertyValue("--bg").trim() || "#0a1024"; ctx.fillRect(0, 0, w, h);
+    pen(hs)(title, PAD, PAD - 4, 0, px(hs.fontSize) * 1.5);
+    var ox = box.left - PAD, oy = box.top - top;
+    (function walk(el, alpha) {
+      var s = cs(el);
+      if (s.display === "none" || s.visibility === "hidden") return;
+      alpha *= Number(s.opacity); ctx.globalAlpha = alpha;
+      drawBox(el, s, ox, oy);
+      Array.prototype.forEach.call(el.childNodes, function (c) {
+        ctx.globalAlpha = alpha;
+        if (c.nodeType === 3) { if (c.nodeValue.trim()) drawText(c, s, ox, oy); }
+        else if (c.nodeType === 1 && !(el.tagName === "DETAILS" && !el.open && c.tagName !== "SUMMARY")) walk(c, alpha);
+      });
+    })(sec, 1);
+    ctx.globalAlpha = 1;
+    pen({fontStyle: "normal", fontWeight: "700", fontSize: "13px", fontFamily: cs(d.body).fontFamily, color: root.getPropertyValue("--muted").trim()})("一念逍遙計算機・計算結果僅供參考", PAD, h - foot - 4, 0, 24);
+  } finally { sec.classList.remove("png-mode"); }
+  return ctx.canvas;
+}
+/* 在分享畫面的按鈕列加上「存成圖片」；下載被擋的瀏覽器（例如聊天軟體內建的）可長按下方的圖存檔 */
+function saveImage() {
+  var sec = $("sec-share"), apply = $("btn-share-apply");
+  if (!sec || !apply || $("btn-share-png")) return;
+  var btn = document.createElement("button"), out = document.createElement("div");
+  btn.type = "button"; btn.className = "btn-small"; btn.id = "btn-share-png"; btn.textContent = "存成圖片";
+  out.id = "share-png"; out.hidden = true;
+  out.innerHTML = '<p class="hint" role="status"></p><img alt="分享設定的圖片">';
+  apply.parentNode.insertBefore(btn, apply); apply.parentNode.insertAdjacentElement("afterend", out);
+  function reset() { out.hidden = true; out.querySelector("img").removeAttribute("src"); }
+  btn.addEventListener("click", function () {
+    var name = document.querySelector("h1").textContent.trim(), t = new Date(), two = function (n) { return (n < 10 ? "0" : "") + n; };
+    btn.disabled = true;
+    Promise.resolve(document.fonts && document.fonts.ready).then(function () {
+      var canvas = drawSection(sec, name), file = name + "_分享設定_" + t.getFullYear() + two(t.getMonth() + 1) + two(t.getDate()) + "-" + two(t.getHours()) + two(t.getMinutes()) + ".png";
+      return new Promise(function (ok, fail) { canvas.toBlob(function (b) { if (b) ok(b); else fail(new Error("empty")); }, "image/png"); }).then(function (blob) {
+        var url = window.URL.createObjectURL(blob), a = document.createElement("a");
+        a.href = url; a.download = file; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { window.URL.revokeObjectURL(url); }, 60000);
+        out.querySelector("img").src = canvas.toDataURL("image/png"); /* 長按存檔用，不受上面網址回收影響 */
+        out.querySelector("p").textContent = "圖片已存到「下載」。沒看到的話，長按下面這張圖也能存。"; out.hidden = false;
+      });
+    }).catch(function () {
+      reset(); out.hidden = false; out.querySelector("p").textContent = "這個瀏覽器存不了圖片，請改用截圖，或換 Chrome、Safari 打開。";
+    }).then(function () { btn.disabled = false; });
+  });
+  ["btn-share-close", "btn-share-apply"].forEach(function (id) { $(id).addEventListener("click", reset); });
+  window.addEventListener("hashchange", reset);
 }
 function copyLink(url, banner, text) {
   function manual() { window.prompt("複製這個分享連結：", url); }
@@ -227,6 +334,6 @@ function setup(cfg) {
   api.specs = specs;
   openShare();
 }
-api.jump = jump; api.setup = setup; api.viewer = viewer; api.confirmButton = confirmButton; api.copyLink = copyLink; api.shareUrl = shareUrl; api.stats = stats;
+api.jump = jump; api.setup = setup; api.viewer = viewer; api.saveImage = saveImage; api.confirmButton = confirmButton; api.copyLink = copyLink; api.shareUrl = shareUrl; api.stats = stats;
 window.CalcTools = api;
 })();

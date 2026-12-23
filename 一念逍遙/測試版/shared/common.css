@@ -285,6 +285,10 @@ h3,h4,.eq-title,.xh-card h3,#share-body h3,.result-details h3,.cl-card-title{fon
 #pr-panel label select,#pr-panel label textarea{font-weight:500}
 .stat .v,.xh-card .prev div.cur{font-weight:900}
 
+/* 分享畫面存成圖片（calc-tools.js） */
+#share-png img{display:block;width:100%;max-width:480px;height:auto;border:1px solid var(--line);border-radius:12px;margin-top:8px}
+.png-mode .share-actions,.png-mode .pet-actions,.png-mode #share-png,.png-mode>.hint,.png-mode details:not([open]),.png-mode .chev{display:none!important}
+
 /* ===== 電腦側欄：收合、浮出、拖曳調寬（v5.5.0，只在 900px 以上；手機維持滑動抽屜） ===== */
 :root{--side-w:220px}
 .side-toggle,.side-resizer{display:none}

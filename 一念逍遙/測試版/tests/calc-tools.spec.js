@@ -442,4 +442,29 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
         expect(low, scheme + " " + decodeURIComponent(d)).toEqual([]);
       } }
   });
+
+  test("分享畫面存成圖片：五台都能存，檔名正確、有內容、不動資料；按鈕不進圖", async ({ page }) => {
+    const codes = Object.assign(Object.fromEntries(Object.entries(CASES).map(([d, c]) => [d, "#e=" + c.code])), { 裝備計算機: "#e=4-4-179-7-1-5-4-200-0-2_0cl199_3ts1" });
+    await open(page, SITE.base, "刷怪計算機"); await fillSg(page); codes["刷怪計算機"] = "#" + (await share(page)).split("#")[1]; await page.evaluate(() => localStorage.clear());
+    for (const [i, dir] of Object.keys(JUMP).entries()) {
+      await page.emulateMedia({ colorScheme: i % 2 ? "dark" : "light" }); await page.setViewportSize({ width: i % 2 ? 390 : 1280, height: 800 });
+      await page.goto("about:blank"); const errors = await open(page, SITE.base, dir, codes[dir]); await expect(page.locator("#sec-share")).toBeVisible();
+      const all = () => page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort())), before = await all();
+      const html = await page.locator("#share-body, #share-main").first().innerHTML(), box = await page.locator("#sec-share").boundingBox();
+      /* 直接記下程式給的檔名：沒設中文語系的測試機，瀏覽器會把中文檔名改成 download */
+      await page.evaluate(() => { const go = window.HTMLAnchorElement.prototype.click; window.HTMLAnchorElement.prototype.click = function () { window.__saved = this.download; return go.call(this); }; });
+      const [file] = await Promise.all([page.waitForEvent("download"), page.click("#btn-share-png")]);
+      expect(await page.evaluate(() => window.__saved)).toMatch(new RegExp("^" + dir + "_分享設定_\\d{8}-\\d{4}\\.png$"));
+      const buf = require("fs").readFileSync(await file.path());
+      expect(buf.subarray(1, 4).toString()).toBe("PNG"); expect(buf.readUInt32BE(16)).toBeGreaterThanOrEqual(Math.round(box.width * 1.5)); expect(buf.readUInt32BE(16) * buf.readUInt32BE(20)).toBeLessThan(16.8e6);
+      await expect(page.locator("#share-png p")).toContainText("已存到"); await expect(page.locator("#share-png img")).toBeVisible();
+      /* 圖裡真的有字：數文字色與底色的明暗轉換 */
+      expect(await page.evaluate(async () => { const im = document.querySelector("#share-png img"); await im.decode(); const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext("2d"); x.drawImage(im, 0, 0);
+        const d = x.getImageData(0, 0, c.width, c.height).data; let n = 0, was = null; for (let k = 0; k < d.length; k += 4) { const on = d[k] + d[k + 1] + d[k + 2] > 380; if (was !== null && on !== was) n++; was = on; } return n; })).toBeGreaterThan(3000);
+      expect(await page.locator("#sec-share").getAttribute("class")).toBe("card"); await expect(page.locator("#btn-share-apply")).toBeVisible();
+      expect(await page.locator("#share-body, #share-main").first().innerHTML()).toBe(html); expect(await all()).toBe(before);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      await page.click("#btn-share-close"); await expect(page.locator("#share-png")).toBeHidden(); expect(errors).toEqual([]);
+    }
+  });
 });
