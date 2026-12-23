@@ -442,7 +442,7 @@ function mountSidebarEntry(container) {
 function renderEntry(container, entry) {
   var box = document.createElement("div");
   box.className = "cl-entry";
-  var head = document.createElement("div");
+  var head = document.createElement("div"); head.className = "cl-title";
   var ver = document.createElement("span");
   ver.className = "cl-ver";
   ver.textContent = displayVersion(entry) || ""; head.appendChild(ver); /* 公開只顯示新版號 */
