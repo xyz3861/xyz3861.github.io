@@ -3,7 +3,7 @@ const { defineConfig, devices } = require("@playwright/test");
 const B = process.env.PW_BROWSER || "chromium";
 const externalBase = process.env.BASE_URL;
 module.exports = defineConfig({
-  testDir: ".", testMatch: ["ui-playwright.spec.js", "menu-order-drag.spec.js", "pet-v39.spec.js", "changelog.spec.js", "data-import.spec.js", "auth-admin.spec.js", "formal-pet.spec.js", "first-login-presets.spec.js", "sidebar-scroll.spec.js", "equip.spec.js", "calc-tools.spec.js"], workers: 2, fullyParallel: true,
+  testDir: ".", testMatch: ["ui-playwright.spec.js", "menu-order-drag.spec.js", "pet-v39.spec.js", "changelog.spec.js", "data-import.spec.js", "auth-admin.spec.js", "formal-pet.spec.js", "first-login-presets.spec.js", "sidebar-scroll.spec.js", "equip.spec.js", "calc-tools.spec.js", "sidebar-desktop.spec.js"], workers: 2, fullyParallel: true,
   outputDir: "test-results-" + B,
   reporter: [["list"], ["html", { outputFolder: "playwright-report-" + B, open: "never" }]],
   // 預設測本次 checkout 的本機靜態站，避免 push 後 Pages 尚未部署時拿舊版跑新測試（Actions #41 競態）。
