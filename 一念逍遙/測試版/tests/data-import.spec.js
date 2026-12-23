@@ -279,7 +279,7 @@ const CALCS = [
   { id: "shuaguai", dir: "刷怪計算機", key: "shuaguai", sp: "testPresets", dp: "presets", at: "updatedAt", dev: "deviceId", set: "settings", f: "crit", num: true },
   { id: "wanyaoguo", dir: "萬妖果計算機", key: "wanyaoguo", sp: "testWanyaoguoPresets", dp: "wanyaoguoPresets", at: "wanyaoguoUpdatedAt", dev: "wanyaoguoDeviceId", set: "wanyaoguoSettings", f: "in-progress" },
   { id: "xinghen", dir: "星痕計算機", key: "xinghen", sp: "testXinghenPresets", dp: "xinghenPresets", at: "xinghenUpdatedAt", dev: "xinghenDeviceId", set: "xinghenSettings", f: "xh-attr-0" },
-  { id: "chongwu", dir: "寵物計算機", key: "chongwu", sp: "testChongwuPresets", dp: "chongwuPresets", at: "chongwuUpdatedAt", dev: "chongwuDeviceId", set: "chongwuSettings", f: "bag-di" },
+  { id: "chongwu", dir: "寵物計算機", key: "chongwu", sp: "testChongwuPresets", dp: "chongwuPresets", at: "chongwuUpdatedAt", dev: "chongwuDeviceId", set: "chongwuSettings", f: "pet1-cur-lv0" },
   { id: "zhuangbei", dir: "裝備計算機", key: "zhuangbei", sp: "testZhuangbeiPresets", dp: "zhuangbeiPresets", at: "zhuangbeiUpdatedAt", dev: "zhuangbeiDeviceId", set: "zhuangbeiSettings", f: "cur-lv" },
 ];
 for (const c of CALCS) {

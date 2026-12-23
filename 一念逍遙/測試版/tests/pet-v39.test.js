@@ -165,7 +165,7 @@ for (const [v, label] of [["白","下品"],["綠","中品"],["綠+1","中品+1"]
   const n = [...html.matchAll(new RegExp(`<option value="${v.replace("+","\\+")}">${label.replace("+","\\+")}</option>`, "g"))].length;
   t(`選項 ${v} 顯示 ${label} ×6`, n === 6);
 }
-t("背包停用：欄位只保留不顯示", /<div id="bag-legacy" hidden>(<input [^>]*>){17}<\/div>/.test(html) && !html.includes("<h2>背包</h2>") && !/\$\("bag-/.test(html));
+t("背包與前置補齊明細已移除", !/bag-|背包|out-supplement/.test(html));
 t("取消本體與紫色互換", !html.includes("平替") && !/short \* 10|extra \* 10|conv/.test(html));
 {
   const pet = (c, cl, g, gl) => P.computePet(c, cl, g, gl), N = [null, null, null], Z = [0, 0, 0];
@@ -180,8 +180,7 @@ t("取消本體與紫色互換", !html.includes("平替") && !/short \* 10|extra
   const h = pet("仙品+2", [30, 30, 30], "仙品+5", [30, 30, 30]), y = P.settle([h, h, h]);
   t("三隻相同時精魄為三倍、本體各自一份", [1, 2, 3, 4].every((i) => y.diff[i] === 3 * (h.tgtCost[i] - h.curCost[i])) && y.body.every((q) => q.diff === h.tgtCost[0] - h.curCost[0]));
 }
-t("查看計算明細收納", html.includes("<summary>查看計算明細</summary>") && html.includes('id="out-supplement"'));
-t("補齊明細標示已含總需求", html.includes("已包含於總需求，請勿重複加總"));
+t("查看計算明細收納", html.includes("<summary>查看計算明細</summary>"));
 t("尚缺/足夠簡化", html.includes("尚缺") && html.includes('"足夠"'));
 t("解鎖提示文案", html.includes("血脈達靈品後解鎖天地人靈脈（上限 10）"));
 t("設0修正入口", html.includes("將天地人設為 0") && html.includes("確認將天地人設為 0"));

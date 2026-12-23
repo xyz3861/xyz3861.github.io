@@ -252,7 +252,6 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 .result-details{margin-top:14px}
 .result-details summary{cursor:pointer;font-weight:700;color:var(--accent);min-height:2.5rem;display:flex;align-items:center}
 .result-details h3{margin:14px 0 8px;font-size:.95rem}
-#out-supplement ul{margin:0;padding-left:1.2em;line-height:1.65;font-size:.9rem}
 </style>
 <link rel="stylesheet" href="../shared/common.css?v=20261223m">
 <script src="../shared/theme-init.js?v=20261223m"></script>
@@ -551,8 +550,6 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     </div>
   </section>
 
-  <!-- 背包已停用（宇澤 2026-12-23）：不顯示、不計算；只保留欄位，讓玩家舊存檔與方案裡的數字原封不動 -->
-  <div id="bag-legacy" hidden><input id="bag-body" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-di" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-purple-jin" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-purple-mu" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-purple-shui" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-purple-huo" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-purple-tu" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-blue-jin" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-blue-mu" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-blue-shui" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-blue-huo" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-blue-tu" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-green-jin" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-green-mu" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-green-shui" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-green-huo" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-green-tu" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"></div>
 
   <section class="card" id="sec-result">
     <h2>計算結果</h2>
@@ -560,7 +557,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     <div id="out-summary"></div>
     <details class="result-details" id="result-details">
       <summary>查看計算明細</summary>
-      <p class="hint" style="margin-top:8px">目標需要減去目前退回。本體不和紫色精魄互換。目標依有效等級計算，前置補齊已包含於目標需要。</p>
+      <p class="hint" style="margin-top:8px">目標需要減去目前退回；本體不和紫色精魄互換。</p>
       <h3>一、本體（每隻分開）</h3>
       <div class="stats" id="out-body"></div>
       <h3>二、目前退回的精魄（三隻合計）</h3>
@@ -569,8 +566,6 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       <div class="stats" id="out-need"></div>
       <h3>四、相差</h3>
       <div class="stats" id="out-final"></div>
-      <h3>五、前置補齊資源明細（已包含於總需求，請勿重複加總）</h3>
-      <div id="out-supplement"></div>
     </details>
   </section>
 </div>
@@ -733,7 +728,7 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
     return out;
   }
   /* 結算（宇澤 2026-12-23）：本體每隻分開、不互抵；精魄（綠藍紫滌靈）三隻合計；
-     目標需要－目前退回，正數為缺；本體與紫色精魄不互換，不計背包。 */
+     目標需要－目前退回，正數為缺；本體與紫色精魄不互換。 */
   function settle(pets) {
     var have = [0, 0, 0, 0, 0], need = [0, 0, 0, 0, 0];
     pets.forEach(function (p) { for (var i = 1; i < 5; i++) { have[i] += p.curCost[i]; need[i] += p.tgtCost[i]; } });
@@ -749,7 +744,7 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
   }
   /*__PET_V39_PURE_END__*/
 
-  var FIELDS = ["pet1-cur-grade", "pet1-cur-lv0", "pet1-cur-lv1", "pet1-cur-lv2", "pet1-tgt-grade", "pet1-tgt-lv0", "pet1-tgt-lv1", "pet1-tgt-lv2", "pet2-cur-grade", "pet2-cur-lv0", "pet2-cur-lv1", "pet2-cur-lv2", "pet2-tgt-grade", "pet2-tgt-lv0", "pet2-tgt-lv1", "pet2-tgt-lv2", "pet3-cur-grade", "pet3-cur-lv0", "pet3-cur-lv1", "pet3-cur-lv2", "pet3-tgt-grade", "pet3-tgt-lv0", "pet3-tgt-lv1", "pet3-tgt-lv2", "bag-body", "bag-green-jin", "bag-green-mu", "bag-green-shui", "bag-green-huo", "bag-green-tu", "bag-blue-jin", "bag-blue-mu", "bag-blue-shui", "bag-blue-huo", "bag-blue-tu", "bag-purple-jin", "bag-purple-mu", "bag-purple-shui", "bag-purple-huo", "bag-purple-tu", "bag-di"];
+  var FIELDS = ["pet1-cur-grade", "pet1-cur-lv0", "pet1-cur-lv1", "pet1-cur-lv2", "pet1-tgt-grade", "pet1-tgt-lv0", "pet1-tgt-lv1", "pet1-tgt-lv2", "pet2-cur-grade", "pet2-cur-lv0", "pet2-cur-lv1", "pet2-cur-lv2", "pet2-tgt-grade", "pet2-tgt-lv0", "pet2-tgt-lv1", "pet2-tgt-lv2", "pet3-cur-grade", "pet3-cur-lv0", "pet3-cur-lv1", "pet3-cur-lv2", "pet3-tgt-grade", "pet3-tgt-lv0", "pet3-tgt-lv1", "pet3-tgt-lv2"];
   var $ = function (id) { return document.getElementById(id); };
   var PET_NAMES = ["靈獸一", "靈獸二", "靈獸三"];
   var renderCount = 0;
@@ -774,6 +769,7 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
   }
   function applyValue(id, value) {
     var el = $(id); if (!el || value == null) return;
+    delete el.dataset.auto; /* 程式設值一律視為明確的值 */
     if (el.tagName === "SELECT") ensureOption(el, String(value));
     el.value = value;
   }
@@ -889,11 +885,12 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
             sigParts.push(sel.id + "=" + o.value);
           } else o.removeAttribute("title");
         });
-        /* 目標：仙品以上不能選 10 以下，任何血脈不能超過上限；「維持原狀」不限 */
+        /* 目標：仙品以上不能選 10 以下，任何血脈不能超過上限；「維持原狀」看目前等級是否在範圍內 */
         sel = $("pet" + p.index + "-tgt-lv" + j);
         var cap = capFor(p.tgtGrade), min = /^xian/.test(gradeCategory(p.tgtGrade)) ? 10 : 0;
         Array.prototype.forEach.call(sel.options, function (o) {
-          var n = parseLevel(o.value), off = Number.isInteger(n) && cap >= 0 && (n < min || n > cap);
+          var n = parseLevel(o.value === "維持原狀" ? $("pet" + p.index + "-cur-lv" + j).value : o.value);
+          var off = Number.isInteger(n) && cap >= 0 && (n < min || n > cap);
           o.disabled = off;
           if (off) { o.title = "不可選：目標血脈的天地人須為 " + min + "～" + cap; sigParts.push(sel.id + "=" + o.value); }
           else o.removeAttribute("title");
@@ -937,7 +934,6 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
       summary.innerHTML = '<div class="warn-box" role="alert"><strong>禁止計算</strong><ul>'
         + allErrors.map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("") + "</ul></div>";
       ["out-total", "out-body", "out-need", "out-final"].forEach(function (id) { $(id).innerHTML = ""; });
-      $("out-supplement").innerHTML = "<p class=\"notice\">禁止計算期間不顯示補齊明細。</p>";
     } else {
       status.textContent = "本體三隻分開算；精魄三隻合計。目前投入的全部退回，不夠的才算缺。";
       var r = settle(pets), MAT = [4, 3, 2, 1];
@@ -952,21 +948,6 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
       stats("out-total", MAT.map(function (i) { return [LABELS[i], fmt(r.have[i]) + " 個"]; }));
       stats("out-need", MAT.map(function (i) { return [LABELS[i], fmt(r.need[i]) + " 個"]; }));
       stats("out-final", MAT.map(function (i) { return [LABELS[i], gap(r.diff[i], " 個"), r.diff[i] > 0]; }));
-      /* 前置補齊明細：已包含於總需求，不得重複加總。 */
-      var suppTotal = [0, 0, 0, 0, 0], suppLines = [];
-      pets.forEach(function (p) {
-        var has = p.supplement.some(function (v) { return v !== 0; });
-        if (!has) return;
-        p.supplement.forEach(function (v, i) { suppTotal[i] += v; });
-        suppLines.push("<li>" + PET_NAMES[p.index - 1] + "：目標填值 " + levelsText(p.filledLevels)
-          + " → 有效等級 " + levelsText(p.effectiveLevels) + "；補齊 "
-          + LABELS.map(function (l, i) { return l + " " + fmt(p.supplement[i]); }).join("、") + "。</li>");
-      });
-      $("out-supplement").innerHTML = suppLines.length
-        ? "<ul>" + suppLines.join("") + "</ul><p class=\"notice\">補齊合計："
-          + LABELS.map(function (l, i) { return l + " " + fmt(suppTotal[i]); }).join("、")
-          + "。以上已包含於總需求，請勿重複加總。</p>"
-        : "<p class=\"notice\">無前置補齊。</p>";
     }
     if (window.__applyingRemote || window.__authSwitching) {
       autoCollapseEval(pets);
@@ -1003,29 +984,39 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
      超過上限降到上限、靈品以下歸 0、仙品以上至少 10（一階化形）。
      只認使用者改選單的 change；載入方案、雲端同步只送 input，舊資料照舊保留並提示。 */
   function minFor(g) { return /^xian/.test(gradeCategory(g)) ? 10 : 0; }
-  function fitToGrade(i, group, follow) {
+  function fitToGrade(i, group) {
     var cur = $("pet" + i + "-cur-grade").value, grade = $("pet" + i + "-" + group + "-grade").value;
     if (grade === "維持原狀") grade = cur;
     var cap = capFor(grade), min = minFor(grade), ids = [];
     if (cap < 0) return false;
     [0, 1, 2].forEach(function (j) {
-      var id = "pet" + i + "-" + group + "-lv" + j, v = $(id).value;
-      var same = v === "維持原狀";
-      if (same) v = $("pet" + i + "-cur-lv" + j).value; /* 目標跟著目前時，用目前的等級判斷 */
-      /* 改的是目前血脈：目標「維持原狀」不補 10（計算本來就會補齊），之後才能繼續跟著目前 */
-      var n = parseLevel(v), fit = Math.max(follow && same ? 0 : min, Math.min(cap, n));
-      if (Number.isNaN(n) || fit === n) return;
-      applyValue(id, fit ? String(fit) : "未啟動"); ids.push(id);
+      var id = "pet" + i + "-" + group + "-lv" + j, el = $(id), auto = el.dataset.auto && el.dataset.auto === el.value;
+      var same = el.value === "維持原狀";
+      /* 目標「維持原狀」（或先前由它自動換成數字的）用目前等級判斷：不在範圍內就換成數字，回到範圍內就恢復 */
+      var n = parseLevel(same || auto ? $("pet" + i + "-cur-lv" + j).value : el.value);
+      if (Number.isNaN(n)) return;
+      var fit = Math.max(min, Math.min(cap, n)), next = fit ? String(fit) : "未啟動";
+      if (auto && fit === n) next = "維持原狀";
+      else if (fit === n && !auto || next === el.value) return;
+      applyValue(id, next);
+      if ((same || auto) && next !== "維持原狀") el.dataset.auto = next;
+      ids.push(id);
     });
     if (ids.length) commitFields(ids);
     return ids.length > 0;
   }
+  function fitPet(i, cur) {
+    var a = cur && fitToGrade(i, "cur"), b = fitToGrade(i, "tgt");
+    if (a || b) $("pet" + i + "-msg").textContent = "已依血脈自動調整天地人等級。";
+    return a || b;
+  }
   [1, 2, 3].forEach(function (i) {
     ["cur", "tgt"].forEach(function (group) {
       $("pet" + i + "-" + group + "-grade").addEventListener("change", function () {
-        var done = fitToGrade(i, group);
-        if (group === "cur") done = fitToGrade(i, "tgt", true) || done;
-        $("pet" + i + "-msg").textContent = done ? "已依血脈自動調整天地人等級。" : "";
+        if (!fitPet(i, group === "cur")) $("pet" + i + "-msg").textContent = "";
+      });
+      [0, 1, 2].forEach(function (j) {
+        $("pet" + i + "-" + group + "-lv" + j).addEventListener("change", function () { delete this.dataset.auto; fitPet(i, false); });
       });
     });
   });
@@ -1039,7 +1030,7 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
     pendingFix = {};
   });
 
-  /* 清空設定（同刷怪位置/文案，兩段式二次確認）：僅清目前輸入與背包，
+  /* 清空設定（同刷怪位置/文案，兩段式二次確認）：僅清目前輸入，
      目標維持原狀；不動已儲存方案與其他計算機，空白不覆寫雲端方案。 */
   $("btn-reset").addEventListener("click", function () {
     if (!pendingReset) {
@@ -1064,9 +1055,6 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
         applyValue("pet" + i + "-cur-lv" + j, "未啟動"); cleared.push("pet" + i + "-cur-lv" + j);
       });
     });
-    FIELDS.filter(function (id) { return id.indexOf("bag-") === 0; }).forEach(function (id) {
-      $(id).value = ""; cleared.push(id);
-    });
     commitFields(cleared);
     var targetChanged = Object.keys(targetBefore).some(function (id) { return $(id).value !== targetBefore[id]; });
     if (targetChanged) {
@@ -1090,6 +1078,7 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
         var ids = [0, 1, 2].map(function (j) { return "pet" + i + "-" + group + "-lv" + j; });
         ids.forEach(function (id) { applyValue(id, v === 0 ? "未啟動" : String(v)); });
         commitFields(ids);
+        fitPet(i, false);
       });
       $("pet" + i + "-" + group + "-fix0").addEventListener("click", function () {
         var key = i + "-" + group;
@@ -1104,6 +1093,7 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
         var ids = [0, 1, 2].map(function (j) { return "pet" + i + "-" + group + "-lv" + j; });
         ids.forEach(function (id) { applyValue(id, "未啟動"); });
         commitFields(ids);
+        fitPet(i, false);
         $("pet" + i + "-msg").textContent = "已將天地人設為 0。";
       });
     });
@@ -1234,8 +1224,7 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
 <script>
 (function () {
   "use strict";
-  var FIELDS = ["pet1-cur-grade", "pet1-cur-lv0", "pet1-cur-lv1", "pet1-cur-lv2", "pet1-tgt-grade", "pet1-tgt-lv0", "pet1-tgt-lv1", "pet1-tgt-lv2", "pet2-cur-grade", "pet2-cur-lv0", "pet2-cur-lv1", "pet2-cur-lv2", "pet2-tgt-grade", "pet2-tgt-lv0", "pet2-tgt-lv1", "pet2-tgt-lv2", "pet3-cur-grade", "pet3-cur-lv0", "pet3-cur-lv1", "pet3-cur-lv2", "pet3-tgt-grade", "pet3-tgt-lv0", "pet3-tgt-lv1", "pet3-tgt-lv2", "bag-body", "bag-green-jin", "bag-green-mu", "bag-green-shui", "bag-green-huo", "bag-green-tu", "bag-blue-jin", "bag-blue-mu", "bag-blue-shui", "bag-blue-huo", "bag-blue-tu", "bag-purple-jin", "bag-purple-mu", "bag-purple-shui", "bag-purple-huo", "bag-purple-tu", "bag-di"];
-  var NUMERIC = FIELDS.filter(function(id){return id.indexOf("bag-")===0;});
+  var FIELDS = ["pet1-cur-grade", "pet1-cur-lv0", "pet1-cur-lv1", "pet1-cur-lv2", "pet1-tgt-grade", "pet1-tgt-lv0", "pet1-tgt-lv1", "pet1-tgt-lv2", "pet2-cur-grade", "pet2-cur-lv0", "pet2-cur-lv1", "pet2-cur-lv2", "pet2-tgt-grade", "pet2-tgt-lv0", "pet2-tgt-lv1", "pet2-tgt-lv2", "pet3-cur-grade", "pet3-cur-lv0", "pet3-cur-lv1", "pet3-cur-lv2", "pet3-tgt-grade", "pet3-tgt-lv0", "pet3-tgt-lv1", "pet3-tgt-lv2"];
   var $ = function (id) { return document.getElementById(id); };
   function lsGet(k, d) { try { var v = __store.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
   function lsSet(k, v) { try { __store.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } /* v12 回傳寫入結果 */
@@ -1246,10 +1235,6 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
     lsSet("chongwu.state.v1", getState());
     window.__applyingRemote=true;try{$(FIELDS[0]).dispatchEvent(new Event("input", { bubbles: true }));}finally{window.__applyingRemote=false;}
     if (window.CustomSelect && window.CustomSelect.refresh) window.CustomSelect.refresh();
-  }
-  function isBlank(s) {
-    if (!s) return true;
-    return NUMERIC.every(function (id) { return s[id] == null || String(s[id]).trim() === ""; });
   }
   var localUpdatedAt = lsGet("chongwu.updatedAt.v1", 0);
   var deviceId = lsGet("chongwu.deviceId.v1", null);
@@ -1388,7 +1373,7 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
 <script>
 (function () {
   "use strict";
-  var FIELDS = ["pet1-cur-grade", "pet1-cur-lv0", "pet1-cur-lv1", "pet1-cur-lv2", "pet1-tgt-grade", "pet1-tgt-lv0", "pet1-tgt-lv1", "pet1-tgt-lv2", "pet2-cur-grade", "pet2-cur-lv0", "pet2-cur-lv1", "pet2-cur-lv2", "pet2-tgt-grade", "pet2-tgt-lv0", "pet2-tgt-lv1", "pet2-tgt-lv2", "pet3-cur-grade", "pet3-cur-lv0", "pet3-cur-lv1", "pet3-cur-lv2", "pet3-tgt-grade", "pet3-tgt-lv0", "pet3-tgt-lv1", "pet3-tgt-lv2", "bag-body", "bag-green-jin", "bag-green-mu", "bag-green-shui", "bag-green-huo", "bag-green-tu", "bag-blue-jin", "bag-blue-mu", "bag-blue-shui", "bag-blue-huo", "bag-blue-tu", "bag-purple-jin", "bag-purple-mu", "bag-purple-shui", "bag-purple-huo", "bag-purple-tu", "bag-di"];
+  var FIELDS = ["pet1-cur-grade", "pet1-cur-lv0", "pet1-cur-lv1", "pet1-cur-lv2", "pet1-tgt-grade", "pet1-tgt-lv0", "pet1-tgt-lv1", "pet1-tgt-lv2", "pet2-cur-grade", "pet2-cur-lv0", "pet2-cur-lv1", "pet2-cur-lv2", "pet2-tgt-grade", "pet2-tgt-lv0", "pet2-tgt-lv1", "pet2-tgt-lv2", "pet3-cur-grade", "pet3-cur-lv0", "pet3-cur-lv1", "pet3-cur-lv2", "pet3-tgt-grade", "pet3-tgt-lv0", "pet3-tgt-lv1", "pet3-tgt-lv2"];
   var $ = function (id) { return document.getElementById(id); };
   function lsGet(k, d) { try { var v = __store.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
   function lsSet(k, v) { try { __store.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } /* v12 回傳寫入結果 */
@@ -1520,7 +1505,7 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
     if (!activePreset() && presets.length) {
       var cur = getState();
       var match = presets.filter(function (p) {
-        return p.state && FIELDS.filter(function(id){return id.indexOf("bag-")!==0||id==="bag-body"||id==="bag-di";}).every(function (id) {
+        return p.state && FIELDS.every(function (id) {
           return gradeEquiv(cur[id], p.state[id]);
         });
       })[0];

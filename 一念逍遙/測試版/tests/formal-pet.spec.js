@@ -65,14 +65,12 @@ test("v38 舊存檔開啟：未培養顯示下品、原值不被改寫、儲存�
   // 開啟不得自動改寫：localStorage 中未培養與其他原值逐字保留
   let saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), STATE_KEY);
   expect(saved["pet2-cur-grade"]).toBe("未培養");
-  expect(saved["bag-di"]).toBe("7");
-  // 儲存→重載：改其他欄位後，背包停用但舊數字原封不動
-  await expect(page.locator("#bag-di")).toBeHidden();
+  // 儲存→重載：改其他欄位後，背包已移除，不再存背包欄位
   await page.evaluate(() => { const e = document.getElementById("pet3-cur-grade"); e.value = "藍"; e.dispatchEvent(new Event("input", { bubbles: true })); });
   saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), STATE_KEY);
-  expect([saved["bag-di"], saved["pet3-cur-grade"]]).toEqual(["7", "藍"]);
+  expect([Object.keys(saved).filter((k) => /^bag-/.test(k)).length, saved["pet3-cur-grade"]]).toEqual([0, "藍"]);
   await page.reload();
-  await expect(page.locator("#bag-di")).toHaveValue("7");
+  await expect(page.locator("#pet3-cur-grade")).toHaveValue("藍");
   await expect(page.locator("#pet2-cur-grade")).toHaveValue("未培養");
 });
 
@@ -102,11 +100,11 @@ test("未達靈品舊靈脈：隱藏欄位＋設0二次確認修正入口", asyn
   await expect(page.locator("#out-summary")).not.toContainText("禁止計算");
 });
 
-test("清空設定：二次確認、僅清目前與背包、方案不動、重新整理維持", async ({ page }) => {
+test("清空設定：二次確認、僅清目前、方案不動、重新整理維持", async ({ page }) => {
   const presets = [{ id: 1, name: "舊方案", state: { "pet1-cur-grade": "仙品" }, updated_at: 1 }];
   await open(page, {
     "pet1-cur-grade": "仙品", "pet1-cur-lv0": "10", "pet1-cur-lv1": "10", "pet1-cur-lv2": "10",
-    "pet1-tgt-grade": "仙品+2", "pet1-tgt-lv0": "20", "bag-body": "5", "bag-di": "3",
+    "pet1-tgt-grade": "仙品+2", "pet1-tgt-lv0": "20", "pet3-cur-grade": "藍",
   }, presets);
   const presetBefore = await page.evaluate((k) => localStorage.getItem(k), PRESETS_KEY);
   await page.click("#btn-reset");
@@ -114,7 +112,7 @@ test("清空設定：二次確認、僅清目前與背包、方案不動、重�
   await expect(page.locator("#pet1-cur-grade")).toHaveValue("仙品");
   await page.click("#btn-reset");
   await expect(page.locator("#pet1-cur-grade")).toHaveValue("無寵物");
-  await expect(page.locator("#bag-body")).toHaveValue("");
+  await expect(page.locator("#pet3-cur-grade")).toHaveValue("無寵物");
   await expect(page.locator("#pet1-tgt-grade")).toHaveValue("仙品+2");
   await expect(page.locator("#reset-notice")).toContainText("已清空目前狀態，目標與方案未變更。");
   expect(await page.evaluate((k) => localStorage.getItem(k), PRESETS_KEY)).toBe(presetBefore);
@@ -123,14 +121,13 @@ test("清空設定：二次確認、僅清目前與背包、方案不動、重�
   await expect(page.locator("#pet1-tgt-grade")).toHaveValue("仙品+2");
 });
 
-test("複製目前至目標＋前置補齊摘要（案例A）＋新版存檔值域", async ({ page }) => {
+test("複製目前至目標（案例A）＋新版存檔值域", async ({ page }) => {
   await open(page, {
     "pet1-cur-grade": "靈品+5", "pet1-cur-lv2": "6", "pet1-cur-lv1": "7", "pet1-cur-lv0": "8",
     "pet1-tgt-grade": "仙品", "pet1-tgt-lv2": "6", "pet1-tgt-lv1": "7", "pet1-tgt-lv0": "8",
   });
   await expect(page.locator("#hint-pet1")).toContainText("一階化形");
   await page.click("#result-details summary");
-  await expect(page.locator("#out-supplement")).toContainText("已包含於總需求，請勿重複加總");
   await expect(page.locator("#out-summary")).toContainText("尚缺");
   await page.click("#pet1-copy");
   await expect(page.locator("#pet1-tgt-grade")).toHaveValue("靈品+5");

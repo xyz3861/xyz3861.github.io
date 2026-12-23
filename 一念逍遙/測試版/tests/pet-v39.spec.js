@@ -114,16 +114,14 @@ async function open(page, state, presets, opts) {
 }
 
 // 清空後、reload 前直接斷言 localStorage 已同步保存（產品 save 為同步寫入，
-// 不靠等待）：目前三寵與背包清空、目標仙品+2/20 維持、已保存方案逐字不變。
+// 不靠等待）：目前三寵清空、目標仙品+2/20 維持、已保存方案逐字不變。
 async function expectClearedStorage(page, stateKey, presetsKey, presetBefore) {
   const saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), stateKey);
   for (const i of [1, 2, 3]) {
     expect(saved["pet" + i + "-cur-grade"]).toBe("無寵物");
     for (const j of [0, 1, 2]) expect(saved["pet" + i + "-cur-lv" + j]).toBe("未啟動");
   }
-  for (const [k, v] of Object.entries(saved)) {
-    if (k.indexOf("bag-") === 0) expect(v, k).toBe("");
-  }
+  expect(Object.keys(saved).filter((k) => /^bag-/.test(k))).toEqual([]); /* 背包已移除 */
   expect(saved["pet1-tgt-grade"]).toBe("仙品+2");
   expect(saved["pet1-tgt-lv0"]).toBe("20");
   expect(await page.evaluate((k) => localStorage.getItem(k), presetsKey)).toBe(presetBefore);
@@ -141,10 +139,10 @@ async function petSnapshot(page, stateKey, presetsKey) {
       dom: { cur: document.getElementById("pet1-cur-grade").value,
         tgt: document.getElementById("pet1-tgt-grade").value,
         tgtLv0: document.getElementById("pet1-tgt-lv0").value,
-        bag: document.getElementById("bag-body").value },
-      memory: mem && { cur: mem["pet1-cur-grade"], tgt: mem["pet1-tgt-grade"], bag: mem["bag-body"] },
+        p3: document.getElementById("pet3-cur-grade").value },
+      memory: mem && { cur: mem["pet1-cur-grade"], tgt: mem["pet1-tgt-grade"], p3: mem["pet3-cur-grade"] },
       local: saved && { cur: saved["pet1-cur-grade"], tgt: saved["pet1-tgt-grade"],
-        tgtLv0: saved["pet1-tgt-lv0"], bag: saved["bag-body"] },
+        tgtLv0: saved["pet1-tgt-lv0"], p3: saved["pet3-cur-grade"] },
       presets: localStorage.getItem(pk),
       activePresetId: localStorage.getItem(sk.replace("chongwu.state.v1", "chongwu.activePresetId.v1")),
       sessionSeeded: (() => { try { return sessionStorage.getItem("__petV39Seeded"); } catch (e) { return "throw"; } })(),
@@ -159,9 +157,9 @@ async function expectStage(page, stage, stateKey, presetsKey, presetBefore, want
   const msg = stage + " " + JSON.stringify(snap);
   expect(snap.dom.cur, msg).toBe(want.cur);
   expect(snap.dom.tgt, msg).toBe("仙品+2");
-  expect(snap.dom.bag, msg).toBe(want.bag);
-  expect(snap.memory, msg).toEqual({ cur: want.cur, tgt: "仙品+2", bag: want.bag });
-  expect(snap.local, msg).toEqual({ cur: want.cur, tgt: "仙品+2", tgtLv0: "20", bag: want.bag });
+  expect(snap.dom.p3, msg).toBe(want.p3);
+  expect(snap.memory, msg).toEqual({ cur: want.cur, tgt: "仙品+2", p3: want.p3 });
+  expect(snap.local, msg).toEqual({ cur: want.cur, tgt: "仙品+2", tgtLv0: "20", p3: want.p3 });
   expect(snap.presets, msg).toBe(presetBefore);
   return snap;
 }
@@ -169,8 +167,7 @@ async function expectStage(page, stage, stateKey, presetsKey, presetBefore, want
 async function expectClearedUI(page) {
   await expect(page.locator("#pet1-cur-grade")).toHaveValue("無寵物");
   await expect(page.locator("#pet1-cur-lv0")).toHaveValue("未啟動");
-  await expect(page.locator("#bag-body")).toHaveValue("");
-  await expect(page.locator("#bag-di")).toHaveValue("");
+  await expect(page.locator("#pet3-cur-grade")).toHaveValue("無寵物");
   await expect(page.locator("#pet1-tgt-grade")).toHaveValue("仙品+2");
 }
 
@@ -227,46 +224,46 @@ test("仙品+2 30/20/20：不得單降19、快捷一次完整操作", async ({ p
   expect(saved["pet1-cur-lv0"]).toBe("10");
 });
 
-test("清空設定：二次確認、僅清目前與背包、方案不動、重新整理維持", async ({ page }) => {
+test("清空設定：二次確認、僅清目前、方案不動、重新整理維持", async ({ page }) => {
   const presets = [{ id: 1, name: "舊方案", state: { "pet1-cur-grade": "仙品" }, updated_at: 1 }];
   await open(page, {
     "pet1-cur-grade": "仙品", "pet1-cur-lv0": "10", "pet1-cur-lv1": "10", "pet1-cur-lv2": "10",
-    "pet1-tgt-grade": "仙品+2", "pet1-tgt-lv0": "20", "bag-body": "5", "bag-di": "3",
+    "pet1-tgt-grade": "仙品+2", "pet1-tgt-lv0": "20", "pet3-cur-grade": "藍",
   }, presets);
   const presetBefore = await page.evaluate((k) => localStorage.getItem(k), PRESETS_KEY);
-  await expectStage(page, "階段1清空前", STATE_KEY, PRESETS_KEY, presetBefore, { cur: "仙品", bag: "5" });
+  await expectStage(page, "階段1清空前", STATE_KEY, PRESETS_KEY, presetBefore, { cur: "仙品", p3: "藍" });
   await page.click("#btn-reset");
   await expect(page.locator("#btn-reset")).toHaveText("確認清空");
   await expect(page.locator("#pet1-cur-grade")).toHaveValue("仙品"); // 按一次不清
   await page.click("#btn-reset");
   await expect(page.locator("#pet1-cur-grade")).toHaveValue("無寵物");
   await expect(page.locator("#pet1-cur-lv0")).toHaveValue("未啟動");
-  await expect(page.locator("#bag-body")).toHaveValue("");
+  await expect(page.locator("#pet3-cur-grade")).toHaveValue("無寵物");
   await expect(page.locator("#pet1-tgt-grade")).toHaveValue("仙品+2"); // 目標維持原狀
   await expect(page.locator("#reset-notice")).toContainText("已清空目前狀態，目標與方案未變更。");
   expect(await page.evaluate((k) => localStorage.getItem(k), PRESETS_KEY)).toBe(presetBefore);
   // reload 前先證明 localStorage 已是清空狀態，區分產品保存與測試種子問題
   await expectClearedStorage(page, STATE_KEY, PRESETS_KEY, presetBefore);
-  const s2 = await expectStage(page, "階段2清空後", STATE_KEY, PRESETS_KEY, presetBefore, { cur: "無寵物", bag: "" });
+  const s2 = await expectStage(page, "階段2清空後", STATE_KEY, PRESETS_KEY, presetBefore, { cur: "無寵物", p3: "無寵物" });
   expect(s2.cloud).toBeNull(); // 訪客無雲端寫入
   expect(s2.activePresetId).toBe("null"); // 解除方案關聯、方案列表不變
   // 立即重新整理
   await page.reload();
   await expectClearedUI(page);
   await expectClearedStorage(page, STATE_KEY, PRESETS_KEY, presetBefore);
-  await expectStage(page, "階段3立即reload", STATE_KEY, PRESETS_KEY, presetBefore, { cur: "無寵物", bag: "" });
+  await expectStage(page, "階段3立即reload", STATE_KEY, PRESETS_KEY, presetBefore, { cur: "無寵物", p3: "無寵物" });
   // 延遲重新整理（跨過雲端寫入 debounce 窗口後再 reload，情境本身非修正手段）
   await page.waitForTimeout(1100);
   await page.reload();
   await expectClearedUI(page);
   await expectClearedStorage(page, STATE_KEY, PRESETS_KEY, presetBefore);
-  await expectStage(page, "階段4延遲reload跨debounce", STATE_KEY, PRESETS_KEY, presetBefore, { cur: "無寵物", bag: "" });
+  await expectStage(page, "階段4延遲reload跨debounce", STATE_KEY, PRESETS_KEY, presetBefore, { cur: "無寵物", p3: "無寵物" });
   // 關閉重開：同 context 新分頁（無種子 init script）讀同一 localStorage
   const page2 = await page.context().newPage();
   await page2.goto(PAGE);
   await expectClearedUI(page2);
   await expectClearedStorage(page2, STATE_KEY, PRESETS_KEY, presetBefore);
-  await expectStage(page2, "階段5關閉重開", STATE_KEY, PRESETS_KEY, presetBefore, { cur: "無寵物", bag: "" });
+  await expectStage(page2, "階段5關閉重開", STATE_KEY, PRESETS_KEY, presetBefore, { cur: "無寵物", p3: "無寵物" });
   await page2.close();
 });
 
@@ -278,7 +275,7 @@ test("清空後 sessionStorage 例外：fail-closed 不重新種子（Run #89 �
   const presets = [{ id: 1, name: "舊方案", state: { "pet1-cur-grade": "仙品" }, updated_at: 1 }];
   await open(page, {
     "pet1-cur-grade": "仙品", "pet1-cur-lv0": "10", "pet1-cur-lv1": "10", "pet1-cur-lv2": "10",
-    "pet1-tgt-grade": "仙品+2", "pet1-tgt-lv0": "20", "bag-body": "5", "bag-di": "3",
+    "pet1-tgt-grade": "仙品+2", "pet1-tgt-lv0": "20", "pet3-cur-grade": "藍",
   }, presets, { faultSession: true });
   // 首次載入 flag 未設：注入未生效、種子正常（防注入誤觸發假通過）
   expect(await page.evaluate(() => window.__petFaultInjected)).toBeUndefined();
@@ -306,7 +303,7 @@ test("清空設定登入同步：雲端寫入清空狀態、目標與方案不�
   const presets = [{ id: 1, name: "舊方案", state: { "pet1-cur-grade": "仙品" }, updated_at: 1 }];
   await open(page, {
     "pet1-cur-grade": "仙品", "pet1-cur-lv0": "10", "pet1-cur-lv1": "10", "pet1-cur-lv2": "10",
-    "pet1-tgt-grade": "仙品+2", "pet1-tgt-lv0": "20", "bag-body": "5", "bag-di": "3",
+    "pet1-tgt-grade": "仙品+2", "pet1-tgt-lv0": "20", "pet3-cur-grade": "藍",
   }, presets, { uid, mockAuth: true });
   await expect(page.locator("#pet1-cur-grade")).toHaveValue("仙品");
   await expect(page.locator("#btn-reset")).toBeEnabled(); // 首次雲端快照完成解鎖
@@ -323,16 +320,16 @@ test("清空設定登入同步：雲端寫入清空狀態、目標與方案不�
   }).toBe("無寵物");
   const writes = await page.evaluate(() => window.__petWrites.filter((w) => w.path.indexOf("users-test/") === 0 && !("changelogReadSeq" in w.v)));
   const last = writes[writes.length - 1].v;
-  expect(last.testChongwuSettings["bag-body"]).toBe("");
+  expect(last.testChongwuSettings["pet3-cur-grade"]).toBe("無寵物"); expect("bag-body" in last.testChongwuSettings).toBe(false);
   expect(last.testChongwuSettings["pet1-tgt-grade"]).toBe("仙品+2");
   expect(last.testChongwuSettings["pet1-tgt-lv0"]).toBe("20");
   expect(last.testChongwuPresets).toEqual(presets);
-  const ls = await expectStage(page, "登入階段debounce雲端寫入後", stateKey, presetsKey, presetBefore, { cur: "無寵物", bag: "" });
+  const ls = await expectStage(page, "登入階段debounce雲端寫入後", stateKey, presetsKey, presetBefore, { cur: "無寵物", p3: "無寵物" });
   expect(ls.cloud).toEqual({ cur: "無寵物", tgt: "仙品+2", presets });
   await page.reload();
   await expectClearedUI(page);
   await expectClearedStorage(page, stateKey, presetsKey, presetBefore);
-  await expectStage(page, "登入階段reload", stateKey, presetsKey, presetBefore, { cur: "無寵物", bag: "" });
+  await expectStage(page, "登入階段reload", stateKey, presetsKey, presetBefore, { cur: "無寵物", p3: "無寵物" });
 });
 
 test("目前非法舊資料：保留原始、標示該隻、暫停整體計算", async ({ page }) => {
@@ -367,12 +364,12 @@ test("目標補齊明細與化形依有效等級（案例A）", async ({ page })
   });
   await expect(page.locator("#hint-pet1")).toContainText("一階化形");
   await page.click("#result-details summary");
-  await expect(page.locator("#out-supplement")).toContainText("已包含於總需求，請勿重複加總");
-  await expect(page.locator("#out-supplement")).toContainText("寵物本體 17");
+  await expect(page.locator("#out-body")).toContainText("需要");
+  await expect(page.locator("#result-details")).not.toContainText("前置補齊");
   await expect(page.locator("#out-summary")).toContainText("尚缺");
 });
 
-test("一鍵複製目前至目標、背包空白不回寫、未培養舊值顯示下品", async ({ page }) => {
+test("一鍵複製目前至目標、未培養舊值顯示下品", async ({ page }) => {
   await open(page, {
     "pet1-cur-grade": "靈品", "pet1-cur-lv0": "10", "pet1-cur-lv1": "10", "pet1-cur-lv2": "10",
     "pet2-cur-grade": "未培養",
@@ -381,7 +378,6 @@ test("一鍵複製目前至目標、背包空白不回寫、未培養舊值顯�
   await expect(page.locator("#pet1-tgt-grade")).toHaveValue("靈品");
   await expect(page.locator("#pet1-tgt-lv0")).toHaveValue("10");
   const saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), STATE_KEY);
-  expect(saved["bag-body"]).toBe(""); // 空白視0但不回寫0
   expect(saved["pet2-cur-grade"]).toBe("未培養"); // 原始代碼保留
   await page.click("#pet2-toggle");
   const shown = await page.$eval("#pet2-cur-grade", (s) => s.options[s.selectedIndex].textContent);

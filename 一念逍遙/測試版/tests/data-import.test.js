@@ -12,7 +12,7 @@ const PLAYER = { uid: "u1", email: "p@example.com", emailVerified: true };
 const NOW = 2000000;
 const calc = (id) => di.CALCS.find((c) => c.id === id);
 const STATE = { shuaguai: (n) => ({ version: 1, realm: "返虛", crit: n }), wanyaoguo: (n) => ({ "in-progress": String(n) }),
-  xinghen: (n) => ({ "xh-attr-0": String(n) }), chongwu: (n) => ({ "bag-di": String(n) }), zhuangbei: (n) => ({ "cur-lv": String(n) }) };
+  xinghen: (n) => ({ "xh-attr-0": String(n) }), chongwu: (n) => ({ "pet1-cur-lv0": String(n) }), zhuangbei: (n) => ({ "cur-lv": String(n) }) };
 const P = (id, name, n, at, c = "zhuangbei") => ({ id, name, state: STATE[c](n), updated_at: at });
 
 /* 合併規則：由頁面原始碼抽出，不自己重寫 */

@@ -210,9 +210,6 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 .field.tgt label{color:var(--accent)}
 .field.tgt select{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 
-.field.bag-purple label{color:#c39bd8}.field.bag-purple input{border-color:rgba(195,155,216,.6)}
-.field.bag-blue label{color:#7fb4d8}.field.bag-blue input{border-color:rgba(127,180,216,.6)}
-.field.bag-green label{color:#8fd18a}.field.bag-green input{border-color:rgba(143,209,138,.6)}
 
 .stat.c-purple .k{color:#c39bd8}.stat.c-purple{border-color:rgba(195,155,216,.6)}
 .stat.c-blue .k{color:#7fb4d8}.stat.c-blue{border-color:rgba(127,180,216,.6)}
@@ -1420,7 +1417,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     if (!activePreset() && presets.length) {
       var cur = getState();
       var match = presets.filter(function (p) {
-        return p.state && FIELDS.filter(function(id){return id.indexOf("bag-")!==0||id==="bag-body"||id==="bag-di";}).every(function (id) {
+        return p.state && FIELDS.every(function (id) {
           return sameValue(cur[id], p.state[id]);
         });
       })[0];
