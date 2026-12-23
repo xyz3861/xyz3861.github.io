@@ -162,7 +162,7 @@ function setup(cfg) {
   $("btn-share").addEventListener("click", function () {
     var code = encode(current(), specs);
     if (code === encode(defaults(), specs)) { banner("還沒有填任何設定，填好再分享。"); return; }
-    var url = window.location.origin + window.location.pathname + "#e=" + code;
+    var url = new window.URL("分享.html", window.location.href).href.split("#")[0] + "#e=" + code;
     function manual() { window.prompt("複製這個分享連結：", url); }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(function () { banner("分享連結已複製。對方打開就會看到你目前填的設定和結果。"); }, manual);

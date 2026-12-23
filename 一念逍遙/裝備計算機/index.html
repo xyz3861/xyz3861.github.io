@@ -304,8 +304,8 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 .eq-row input[type=number]{-moz-appearance:textfield}
 .eq-row input::-webkit-inner-spin-button{display:none}
 </style>
-<link rel="stylesheet" href="../shared/common.css?v=20261223n">
-<script src="../shared/theme-init.js?v=20261223n"></script>
+<link rel="stylesheet" href="../shared/common.css?v=20261223o">
+<script src="../shared/theme-init.js?v=20261223o"></script>
 <script src="../shared/preset-compare.js?v=20261219l"></script>
 <script src="../shared/preset-notice.js?v=20261219l"></script><script src="../shared/preset-tx.js?v=20261219l"></script>
 <link rel="stylesheet" href="../bg.css?v=20261220j"><script>/* formal namespace storage module:, UID isolation, no legacy import */
@@ -978,7 +978,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     if (FIELDS.every(function (id) { return state[id] === "" || state[id] === "0"; })) {
       shareBanner("還沒有填任何設定，填好再分享。"); return;
     }
-    var url = window.location.origin + window.location.pathname + "#e=" + encodeShare(state);
+    var url = new URL("分享.html", window.location.href).href.split("#")[0] + "#e=" + encodeShare(state);
     function manual() { window.prompt("複製這個分享連結：", url); }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(function () {
@@ -1078,10 +1078,10 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 })();
 </script>
 
-<script src="../shared/calc-tools.js?v=20261223n"></script>
+<script src="../shared/calc-tools.js?v=20261223o"></script>
 <script>window.CalcTools.jump([["sec-presets", "儲存方案"], ["sec-set", "一鍵設定"], ["sec-items", "個別微調"], ["sec-result", "計算結果"]]);</script>
 
-<script src="../shared/version.js?v=20261223n"></script><script src="../shared/sidebar.js?v=20261223n"></script>
+<script src="../shared/version.js?v=20261223o"></script><script src="../shared/sidebar.js?v=20261223o"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -1664,5 +1664,5 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 
 
-<script src="../shared/problem-report.js?v=20261220j"></script><script src="../shared/changelog.js?v=20261223n"></script></body>
+<script src="../shared/problem-report.js?v=20261220j"></script><script src="../shared/changelog.js?v=20261223o"></script></body>
 </html>

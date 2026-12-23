@@ -341,6 +341,21 @@
  },
  {
   "env": "formal",
+  "version": "v3.5.1",
+  "seq": 19,
+  "newVersion": "v3.5.1",
+  "date": "2026-12-23",
+  "title": "分享連結標明是分享",
+  "items": [
+   {
+    "category": "調整",
+    "text": "分享連結貼到 Discord 等聊天軟體時，預覽會寫明是別人分享的設定；以前的分享連結照樣能用"
+   }
+  ],
+  "source": "v3.5.1發布紀錄"
+ },
+ {
+  "env": "formal",
   "version": "初版",
   "seq": 1,
   "newVersion": "v1.0.0",

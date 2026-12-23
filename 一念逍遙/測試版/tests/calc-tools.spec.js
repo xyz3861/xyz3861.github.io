@@ -106,7 +106,9 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
       const e2 = await open(p2, SITE.base, dir);
       const mine = { [ids[0]]: c.fill[ids[0]] }; await fill(p2, mine);
       const mineAll = await values(p2, ids), mineStored = await stored(p2, SITE.ns, c.key);
-      await p2.goto(url); await p2.reload();
+      expect(decodeURIComponent(url)).toContain(dir + "/分享.html#e="); /* 預覽標題寫明是分享；打開後轉到計算機 */
+      const go = async () => { await p2.goto(url); await p2.waitForURL((u) => !/%E5%88%86%E4%BA%AB\.html/.test(u.href) && u.hash.startsWith("#e=")); };
+      await go(); await p2.reload();
       await expect(p2.locator("#sec-share")).toBeVisible(); await expect(p2.locator("#sec-presets")).toBeHidden(); await expect(p2.locator("#btn-reset")).toBeHidden();
       const body = p2.locator("#share-body");
       for (const s of c.sees) await expect(body).toContainText(s);
@@ -118,7 +120,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
       for (const w of [320, 390, 1280]) { await p2.setViewportSize({ width: w, height: 800 }); expect(await p2.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w); }
       await p2.click("#btn-share-close"); await expect(p2.locator("#sec-share")).toBeHidden(); expect(p2.url()).not.toContain("#e=");
       expect(await values(p2, ids)).toEqual(mineAll);
-      await p2.goto(url); await expect(p2.locator("#sec-share")).toBeVisible();
+      await go(); await expect(p2.locator("#sec-share")).toBeVisible();
       await p2.click("#btn-share-apply"); await expect(p2.locator("#btn-share-apply")).toHaveText("確認套用"); expect(await stored(p2, SITE.ns, c.key)).toEqual(mineStored);
       await p2.click("#btn-share-apply"); await expect(p2.locator("#sec-share")).toBeHidden();
       expect(await values(p2, ids)).toEqual(c.fill);
@@ -263,6 +265,17 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
         }).map((o) => o.textContent));
         expect(bad, w + "x" + h + " " + place).toEqual([]);
         await opts.nth(1).click(); await expect(page.locator("#xh-star-2")).toHaveValue("一星");
+      }
+    }
+  });
+
+  test("刷怪、裝備的分享連結也走分享入口，舊連結照用", async ({ page }) => {
+    for (const [dir, id, v, key] of [["刷怪計算機", "in-pearl", "11", "s"], ["裝備計算機", "cur-lv", "66", "e"]]) {
+      await open(page, SITE.base, dir); await page.fill("#" + id, v); const link = await share(page);
+      expect(decodeURIComponent(link)).toContain(dir + "/分享.html#" + key + "=");
+      for (const u of [link, link.replace(encodeURIComponent("分享.html"), "")]) {
+        await page.goto("about:blank"); await page.goto(u); await page.waitForURL((x) => !/\.html/.test(x.href) && x.pathname.endsWith("/"));
+        if (key === "e") await expect(page.locator("#share-main")).toContainText("66 級"); else await expect(page.locator("#share-banner-text")).toContainText("這是分享連結的設定");
       }
     }
   });
