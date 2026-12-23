@@ -102,6 +102,10 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
       const url = await share(page), outs = await page.evaluate((l) => l.map((i) => document.getElementById(i).innerText), c.outs);
       expect(url.split("#e=")[1]).toBe(c.code); expect(await stored(page, SITE.ns, c.key)).toEqual(before);
       const other = await context.browser().newContext(), p2 = await other.newPage();
+      await p2.addInitScript(() => { const L = (window.__ev = []), n = () => Math.round(performance.now());
+        for (const t of ["pointerdown", "mousedown", "mouseup", "click", "hashchange", "scroll", "resize", "blur", "test-auth-changed", "input"]) window.addEventListener(t, (e) => L.push([n(), t, e.target && (e.target.id || e.target.tagName || "win"), e.clientX, e.clientY, scrollY]), true);
+        document.addEventListener("DOMContentLoaded", () => new MutationObserver((m) => m.forEach((x) => { const el = x.target.id ? x.target : x.target.parentElement; if (el && /btn-share-apply|share-msg|sec-share/.test(el.id)) L.push([n(), "mut", el.id, el.id === "sec-share" ? el.hidden : el.textContent.slice(0, 8)]); })).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class"] })); });
+      test.info().__p2 = p2; globalThis.__p2 = p2;
       const e2 = await open(p2, SITE.base, dir);
       const mine = { [ids[0]]: c.fill[ids[0]] }; await fill(p2, mine);
       const mineAll = await values(p2, ids), mineStored = await stored(p2, SITE.ns, c.key);
@@ -246,3 +250,6 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     expect(await tar.evaluate((e) => e.getBoundingClientRect().left)).toBeGreaterThan(180); /* 目標維持在右邊 */
   });
 });
+
+test.afterEach(async ({}, info) => { if (info.status !== info.expectedStatus && globalThis.__p2) { try {
+  console.log("DIAGEV " + info.title + " " + JSON.stringify(await globalThis.__p2.evaluate(() => [window.__ev.slice(-60), document.getElementById("btn-share-apply").getBoundingClientRect(), innerHeight, scrollY, document.getElementById("btn-share-apply").textContent]))); } catch (e) { console.log("DIAGEV err " + e.message); } } });

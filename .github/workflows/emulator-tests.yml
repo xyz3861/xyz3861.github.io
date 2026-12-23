@@ -15,4 +15,4 @@ jobs:
         with: { node-version: 20 }
       - run: npm ci
       - run: npx playwright install --with-deps firefox
-      - run: npx playwright test calc-tools.spec.js -g "分享：對方" --project=firefox --repeat-each=30 --workers=4 --reporter=line
+      - run: npx playwright test calc-tools.spec.js -g "分享：對方" --project=firefox --repeat-each=25 --workers=4 --trace=off --reporter=line
