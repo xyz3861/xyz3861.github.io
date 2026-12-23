@@ -974,9 +974,14 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   var shared = null, pendingApply = false;
   function shareBanner(text) { $("share-banner-text").textContent = text; $("share-banner").hidden = !text; }
   $("share-banner-close").addEventListener("click", function () { shareBanner(""); });
+  function untouched() { var s = getStateObj(); return FIELDS.every(function (id) { return s[id] === "" || s[id] === "0"; }); }
+  /* 給共用的「存成圖片」：把自己的設定填進分享畫面，畫完就清掉 */
+  window.__zbOwnImage = {empty: untouched, banner: shareBanner,
+    paint: function () { shared = decodeShare(encodeShare(getStateObj())); renderShare(); },
+    clear: function () { shared = null; }};
   $("btn-share").addEventListener("click", function () {
     var state = getStateObj();
-    if (FIELDS.every(function (id) { return state[id] === "" || state[id] === "0"; })) {
+    if (untouched()) {
       shareBanner("還沒有填任何設定，填好再分享。"); return;
     }
     var url = new URL("分享.html", window.location.href).href.split("#")[0] + "#e=" + encodeShare(state);
@@ -1080,7 +1085,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 </script>
 
 <script src="../shared/calc-tools.js?v=20261224a"></script>
-<script>window.CalcTools.jump([["sec-presets", "儲存方案"], ["sec-set", "一鍵設定"], ["sec-items", "個別微調"], ["sec-result", "計算結果"]]); window.CalcTools.saveImage();</script>
+<script>window.CalcTools.jump([["sec-presets", "儲存方案"], ["sec-set", "一鍵設定"], ["sec-items", "個別微調"], ["sec-result", "計算結果"]]); window.CalcTools.saveImage(); window.CalcTools.ownImage(window.__zbOwnImage);</script>
 
 <script src="../shared/version.js?v=20261224a"></script><script src="../shared/sidebar.js?v=20261224a"></script>
 

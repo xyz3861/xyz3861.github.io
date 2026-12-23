@@ -147,7 +147,10 @@ function viewer(cfg) {
   }
   $("btn-share-close").addEventListener("click", close);
   saveImage();
-  return {open: open, close: close, banner: banner};
+  return {open: open, close: close, banner: banner,
+    ownImage: function (empty, state) {
+      ownImage({empty: empty, banner: banner, paint: function () { $("share-body").innerHTML = cfg.html(state()); }, clear: function () { $("share-body").innerHTML = ""; }});
+    }};
 }
 /* ---------- 分享畫面存成 PNG：照畫面上的框與文字重畫到 canvas，不用外部程式、不上傳 ---------- */
 function drawSection(sec, title) {
@@ -226,21 +229,18 @@ function drawSection(sec, title) {
   } finally { sec.classList.remove("png-mode"); }
   return ctx.canvas;
 }
-/* 在分享畫面的按鈕列加上「存成圖片」；下載被擋的瀏覽器（例如聊天軟體內建的）可長按下方的圖存檔 */
-function saveImage() {
-  var sec = $("sec-share"), apply = $("btn-share-apply");
-  if (!sec || !apply || $("btn-share-png")) return;
-  var btn = document.createElement("button"), out = document.createElement("div");
-  btn.type = "button"; btn.className = "btn-small"; btn.id = "btn-share-png"; btn.textContent = "存成圖片";
-  out.id = "share-png"; out.hidden = true;
-  out.innerHTML = '<p class="hint" role="status"></p><img alt="分享設定的圖片">';
-  apply.parentNode.insertBefore(btn, apply); apply.parentNode.insertAdjacentElement("afterend", out);
+/* 「存成圖片」按鈕共用流程：draw() 回傳畫好的畫布；下載被擋的瀏覽器（例如聊天軟體內建的）可長按下方的圖存檔 */
+function imageButton(btn, out, kind, draw) {
+  btn.type = "button"; btn.textContent = "存成圖片";
+  out.className = "png-out"; out.hidden = true;
+  out.innerHTML = '<p class="hint" role="status"></p><img alt="' + kind + '的圖片">';
   function reset() { out.hidden = true; out.querySelector("img").removeAttribute("src"); }
   btn.addEventListener("click", function () {
-    var name = document.querySelector("h1").textContent.trim(), t = new Date(), two = function (n) { return (n < 10 ? "0" : "") + n; };
+    var name = pageName(), t = new Date(), two = function (n) { return (n < 10 ? "0" : "") + n; };
     btn.disabled = true;
     Promise.resolve(document.fonts && document.fonts.ready).then(function () {
-      var canvas = drawSection(sec, name), file = name + "_分享設定_" + t.getFullYear() + two(t.getMonth() + 1) + two(t.getDate()) + "-" + two(t.getHours()) + two(t.getMinutes()) + ".png";
+      var canvas = draw(), file = name + "_" + kind + "_" + t.getFullYear() + two(t.getMonth() + 1) + two(t.getDate()) + "-" + two(t.getHours()) + two(t.getMinutes()) + ".png";
+      if (!canvas) { reset(); return null; }
       return new Promise(function (ok, fail) { canvas.toBlob(function (b) { if (b) ok(b); else fail(new Error("empty")); }, "image/png"); }).then(function (blob) {
         var url = window.URL.createObjectURL(blob), a = document.createElement("a");
         a.href = url; a.download = file; document.body.appendChild(a); a.click(); a.remove();
@@ -252,8 +252,45 @@ function saveImage() {
       reset(); out.hidden = false; out.querySelector("p").textContent = "這個瀏覽器存不了圖片，請改用截圖，或換 Chrome、Safari 打開。";
     }).then(function () { btn.disabled = false; });
   });
-  ["btn-share-close", "btn-share-apply"].forEach(function (id) { $(id).addEventListener("click", reset); });
   window.addEventListener("hashchange", reset);
+  return reset;
+}
+function pageName() { return document.querySelector("h1").textContent.trim(); }
+/* 分享畫面的按鈕列 */
+function saveImage() {
+  var sec = $("sec-share"), apply = $("btn-share-apply");
+  if (!sec || !apply || $("btn-share-png")) return;
+  var btn = document.createElement("button"), out = document.createElement("div");
+  btn.className = "btn-small"; btn.id = "btn-share-png"; out.id = "share-png";
+  apply.parentNode.insertBefore(btn, apply); apply.parentNode.insertAdjacentElement("afterend", out);
+  var reset = imageButton(btn, out, "分享設定", function () { return drawSection(sec, pageName()); });
+  ["btn-share-close", "btn-share-apply"].forEach(function (id) { $(id).addEventListener("click", reset); });
+}
+/* 自己的計算機：放在「分享連結」旁邊，存出來的圖和分享畫面同一張。
+   同一輪內把目前設定填進分享畫面、畫完立刻收起，畫面不會閃，也不改欄位、不儲存。
+   cfg：empty() 還沒填、paint() 把目前設定填進分享畫面、clear() 收起後清掉、banner(文字) */
+function ownImage(cfg) {
+  var share = $("btn-share"), sec = $("sec-share");
+  var btn = document.createElement("button"), out = document.createElement("div");
+  btn.className = share.className; btn.id = "btn-own-png"; out.id = "own-png";
+  share.insertAdjacentElement("afterend", btn); $("share-banner").insertAdjacentElement("afterend", out);
+  var reset = imageButton(btn, out, "我的設定", function () {
+    if (cfg.empty()) { cfg.banner("還沒有填任何設定，填好再存圖。"); return null; }
+    var y = window.scrollY;
+    cfg.banner("");
+    try {
+      cfg.paint();
+      document.body.classList.add("share-view"); sec.hidden = false;
+      return drawSection(sec, pageName());
+    } finally {
+      document.body.classList.remove("share-view"); sec.hidden = true;
+      cfg.clear();
+      window.scrollTo({top: y, behavior: "instant"});
+    }
+  });
+  /* 改了欄位、載入方案或換帳號，舊圖就不是目前的設定，收起來 */
+  ["input", "change", "test-auth-changed"].forEach(function (ev) { document.addEventListener(ev, reset); });
+  document.addEventListener("click", function (e) { if (e.target !== btn && e.target.closest && e.target.closest("button")) reset(); });
 }
 function copyLink(url, banner, text) {
   function manual() { window.prompt("複製這個分享連結：", url); }
@@ -321,9 +358,11 @@ function setup(cfg) {
     }
   }
   var view = viewer({html: viewOf, apply: commit});
+  function untouched() { return encode(current(), specs) === encode(defaults(), specs); }
+  view.ownImage(untouched, function () { return normalize(current(), specs); }); /* 和分享連結帶的數值一致 */
   $("btn-share").addEventListener("click", function () {
     var code = encode(current(), specs);
-    if (code === encode(defaults(), specs)) { view.banner("還沒有填任何設定，填好再分享。"); return; }
+    if (untouched()) { view.banner("還沒有填任何設定，填好再分享。"); return; }
     copyLink(shareUrl("e=" + code), view.banner);
   });
   function openShare() {
@@ -334,6 +373,6 @@ function setup(cfg) {
   api.specs = specs;
   openShare();
 }
-api.jump = jump; api.setup = setup; api.viewer = viewer; api.saveImage = saveImage; api.confirmButton = confirmButton; api.copyLink = copyLink; api.shareUrl = shareUrl; api.stats = stats;
+api.jump = jump; api.setup = setup; api.viewer = viewer; api.saveImage = saveImage; api.ownImage = ownImage; api.confirmButton = confirmButton; api.copyLink = copyLink; api.shareUrl = shareUrl; api.stats = stats;
 window.CalcTools = api;
 })();

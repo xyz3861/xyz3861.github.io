@@ -443,6 +443,31 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
       } }
   });
 
+  test("自己的方案存成圖片：五台存出來和分享畫面同一張，不動資料、不留在分享畫面", async ({ page }) => {
+    const img = (id) => page.locator("#" + id + " img").getAttribute("src");
+    for (const [i, dir] of Object.keys(JUMP).entries()) {
+      await page.emulateMedia({ colorScheme: i % 2 ? "dark" : "light" }); await page.setViewportSize({ width: i % 2 ? 1280 : 390, height: 800 });
+      await page.goto("about:blank"); const errors = await open(page, SITE.base, dir); await page.evaluate(() => localStorage.clear()); await page.reload();
+      await page.click("#btn-own-png"); await expect(page.locator("#share-banner")).toContainText("填好再存圖"); await expect(page.locator("#own-png")).toBeHidden(); await page.click("#share-banner-close");
+      if (dir === "刷怪計算機") await fillSg(page);
+      else if (dir === "裝備計算機") { await page.goto("about:blank"); await open(page, SITE.base, dir, "#e=4-4-179-7-1-5-4-200-0-2_0cl199_3ts1"); await page.click("#btn-share-apply"); await page.click("#btn-share-apply"); await page.click("#share-banner-close"); }
+      else await fill(page, CASES[dir].fill);
+      await page.waitForTimeout(900);
+      const all = () => page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort())), before = await all(), main = () => page.locator("main").innerText(), text = await main();
+      await page.evaluate(() => { const go = window.HTMLAnchorElement.prototype.click; window.HTMLAnchorElement.prototype.click = function () { window.__saved = this.download; return go.call(this); }; });
+      await Promise.all([page.waitForEvent("download"), page.click("#btn-own-png")]); await expect(page.locator("#own-png img")).toBeVisible();
+      expect(await page.evaluate(() => window.__saved)).toMatch(new RegExp("^" + dir + "_我的設定_\\d{8}-\\d{4}\\.png$"));
+      const mine = await img("own-png"); expect(mine.length).toBeGreaterThan(20000);
+      await expect(page.locator("#sec-share")).toBeHidden(); expect(await page.evaluate(() => document.body.classList.contains("share-view"))).toBe(false);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      const code = (await share(page)).split("#")[1]; await expect(page.locator("#own-png")).toBeHidden(); /* 按了別的按鈕，舊圖收起 */
+      await page.click("#share-banner-close"); expect(await main()).toBe(text); expect(await all()).toBe(before);
+      await page.goto("about:blank"); await open(page, SITE.base, dir, "#" + code); await expect(page.locator("#sec-share")).toBeVisible();
+      await Promise.all([page.waitForEvent("download"), page.click("#btn-share-png")]); await expect(page.locator("#share-png img")).toBeVisible();
+      expect(await img("share-png") === mine, dir + " 兩張圖要一模一樣").toBe(true); expect(errors).toEqual([]);
+    }
+  });
+
   test("分享畫面存成圖片：五台都能存，檔名正確、有內容、不動資料；按鈕不進圖", async ({ page }) => {
     const codes = Object.assign(Object.fromEntries(Object.entries(CASES).map(([d, c]) => [d, "#e=" + c.code])), { 裝備計算機: "#e=4-4-179-7-1-5-4-200-0-2_0cl199_3ts1" });
     await open(page, SITE.base, "刷怪計算機"); await fillSg(page); codes["刷怪計算機"] = "#" + (await share(page)).split("#")[1]; await page.evaluate(() => localStorage.clear());

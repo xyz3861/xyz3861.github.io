@@ -2091,8 +2091,10 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
     if (row) row.classList.toggle("open");
   });
   function openShared(st) { shareView.open(st); }
+  function untouched() { return normalizedStateJSON(state) === normalizedStateJSON(DEFAULT_STATE); }
+  shareView.ownImage(untouched, function () { return sanitizeState(clone(state)); });
   $("btn-share").addEventListener("click", function () {
-    if (normalizedStateJSON(state) === normalizedStateJSON(DEFAULT_STATE)) { shareView.banner("還沒有填任何設定，填好再分享。"); return; }
+    if (untouched()) { shareView.banner("還沒有填任何設定，填好再分享。"); return; }
     var longUrl = T.shareUrl("s=" + encodeShareState(state));
     if (!window.__shuaguaiCreateShare) { T.copyLink(longUrl, shareView.banner); return; }
     shareView.banner("正在產生分享連結…");
