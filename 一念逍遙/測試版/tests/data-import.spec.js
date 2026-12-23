@@ -359,6 +359,13 @@ for (const [label, base, env] of [["測試版", BASE, "test:"], ["正式版", FO
     await setup(page, {}, {}, null, base + encodeURIComponent("寵物計算機") + "/");
     for (const dir of ["寵物計算機", "裝備計算機"]) {
       await page.goto(base + encodeURIComponent(dir) + "/");
+      /* 空白寵物卡會自動收合；WebKit 不更新未顯示元素的計算樣式，所以要量看得到的欄位 */
+      const label = page.locator(".field.cur label").first();
+      if (dir === "寵物計算機") {
+        await expect(page.locator("#pet1-toggle")).toHaveAttribute("aria-expanded", "false");
+        await page.click("#pet1-toggle");
+      }
+      await expect(label).toBeVisible();
       for (const theme of ["light", "dark"]) {
         await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
         await page.waitForTimeout(400);
