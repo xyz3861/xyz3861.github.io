@@ -232,28 +232,3 @@ test("日誌分組渲染順序顏色標籤空隱藏", async ({ page }) => {
   expect(heads.map(h => h.text)).toEqual(["🟢 新增", "🟣 優化", "🟠 修正"]);
   expect(heads[0].color).not.toBe(heads[1].color);
 });
-
-test("管理員整篇貼上解析逐項編輯手機增高", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.route("**www.gstatic.com/**", (r) => r.abort());
-  await page.addInitScript(fakeInit, {
-    user: { uid: "admin1", email: "jerry10655156@gmail.com" }, data: {}, local: {} });
-  await page.goto(BASE + encodeURIComponent("管理員") + "/" +
-    encodeURIComponent("更新日誌管理") + "/");
-  await page.evaluate(() => { document.getElementById("admin-main").hidden = false; });
-  const paste = page.locator("#cl-paste");
-  await paste.fill("新增：\n- 甲\n調整: 乙\n優化：\n- 丙\n修正：丁");
-  const h1 = await paste.evaluate(el => el.getBoundingClientRect().height);
-  await paste.fill("新增：\n" + Array.from({ length: 12 }, (_, i) => "- 項目" + i).join("\n"));
-  const h2 = await paste.evaluate(el => el.getBoundingClientRect().height);
-  expect(h2).toBeGreaterThan(h1);
-  await paste.fill("新增：\n- 甲\n調整: 乙\n優化：\n- 丙\n修正：丁");
-  await page.locator("#cl-parse").click();
-  const rows = page.locator("#cl-items .cl-item-row");
-  await expect(rows).toHaveCount(4);
-  await expect(rows.nth(2).locator("select")).toHaveValue("優化");
-  await rows.nth(0).locator("textarea").fill("甲改");
-  await page.locator("#cl-preview-btn").click();
-  await expect(page.locator("#cl-preview")).toContainText("🟢 新增");
-  await expect(page.locator("#cl-preview")).toContainText("甲改");
-});

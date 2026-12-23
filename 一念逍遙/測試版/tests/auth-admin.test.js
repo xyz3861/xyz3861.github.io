@@ -42,11 +42,6 @@ const mo = fs.readFileSync(path.join(BASE, 'shared/menu-order.js'), 'utf8');
 t('menu-order isAdmin 不讀 authEmail 快取', !mo.includes('getItem("shuaguai.authEmail.v1")'));
 t('menu-order isAdmin 仍認 Auth 目前使用者', mo.includes('u.email === OWNER_EMAIL'));
 
-// 4) 管理員頁 gate 仍由 sidebar apply 切換（元素存在於更新日誌管理頁）
-const gate = fs.readFileSync(path.join(BASE, '管理員/更新日誌管理/index.html'), 'utf8');
-t('更新日誌管理頁有 admin-gate', gate.includes('id="admin-gate"'));
-t('更新日誌管理頁有 admin-main', gate.includes('id="admin-main"'));
-
 console.log(`通過 ${pass} / 失敗 ${fail} / 總計 ${pass + fail}`);
 if (failures.length) console.log('失敗項目:\n- ' + failures.join('\n- '));
 process.exit(fail ? 1 : 0);

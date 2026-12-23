@@ -1,7 +1,7 @@
 /* 側邊導覽開合 / 手機版側欄 Email / 管理員入口顯示。
    v39（B-001/B-002/B-032/B-007）：測試版「返回正式版 ↗」固定於四計算機之後、
    管理員區之前、分隔線區隔、全使用者可見（移除管理員區重複入口）；
-   管理員側欄 公告設定→問題回報管理→更新日誌管理（data-order-id 供 menu-order 同步排序）；
+   管理員側欄 公告設定→問題回報管理（data-order-id 供 menu-order 同步排序）；
    Esc 逐層最底層（下拉→彈窗→手機側欄，每次一層）。
    各頁側欄 HTML 靜態已同序；本檔 DOM 轉換為冪等保底（舊頁面快取/未更新頁面亦正確）。 */
 (function(){
@@ -10,8 +10,7 @@
 function formalHref(prefix){return (prefix||"")+"../";}
 function adminHrefs(prefix){prefix=prefix||"";return{
   announcement:prefix+"管理員/公告設定/",
-  feedback:prefix+"管理員/接收的回饋/",
-  "changelog-admin":prefix+"管理員/更新日誌管理/"};}
+  feedback:prefix+"管理員/接收的回饋/"};}
 var CALC_IDS=[["刷怪計算機","shuaguai"],["萬妖果計算機","wanyaoguo"],["星痕計算機","xinghen"],["寵物計算機","chongwu"],["裝備計算機","zhuangbei"]];
 function calcIdOfHref(href){var h=decodeURIComponent(String(href||""));for(var i=0;i<CALC_IDS.length;i++)if(h.indexOf(CALC_IDS[i][0])>=0)return CALC_IDS[i][1];return null;}
 var api={formalHref:formalHref,adminHrefs:adminHrefs,calcIdOfHref:calcIdOfHref};
@@ -75,9 +74,9 @@ function transform(){
     var id=calcIdOfHref(a.getAttribute("href"));
     if(id&&a.classList.contains("sub")){a.setAttribute("data-order-id",id);calcLinks.push(a);}
   });
-  /* 管理員三項：確保存在、標記、預設序（menu-order 於 DOMContentLoaded 再套用已存順序） */
+  /* 管理員兩項：確保存在、標記、預設序（menu-order 於 DOMContentLoaded 再套用已存順序） */
   var adminHead=byText("管理員")[0]||null;
-  var defs=[["announcement","公告設定"],["feedback","問題回報管理"],["changelog-admin","更新日誌管理"]];
+  var defs=[["announcement","公告設定"],["feedback","問題回報管理"]];
   var adminLinks=defs.map(function(d){
     var a=s.querySelector('a[data-order-id="'+d[0]+'"]')||byText(d[1])[0];
     if(!a){a=document.createElement("a");a.textContent=d[1];}

@@ -825,7 +825,7 @@ test('v29 我的回報：未讀優先、分頁不誤標已讀、登出重設徽�
     for (let i = 0; i < 25; i++) items.push({ id: 'r' + i, text: '回報' + i, createdAt: 1000 + i, email: 'a@example.test', reply: i === 0 ? '舊回覆' : '', replyAt: i === 0 ? 5000 : 0 });
     window.__authCb = null; window.__snapCb = null; window.__whereCalls = 0;
     const mock = { apps: [{}],
-      auth: () => ({ currentUser: { email: 'a@example.test', uid: 'u29' }, onAuthStateChanged: cb => { window.__authCb = cb; cb({ email: 'a@example.test', uid: 'u29' }); return () => {}; } }),
+      auth: () => ({ currentUser: { email: 'a@example.test', uid: 'u29' }, onAuthStateChanged: cb => { (window.__authCbs = window.__authCbs || []).push(cb); window.__authCb = u => window.__authCbs.forEach(f => f(u)); cb({ email: 'a@example.test', uid: 'u29' }); return () => {}; } }),
       firestore: () => ({ collection: () => ({ where: () => { window.__whereCalls++; return { orderBy: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: f => items.forEach(d => f({ id: d.id, data: () => ({ ...d }) })) }); return () => {}; } }) }), limit: () => ({ onSnapshot: cb => { window.__snapCb = cb; cb({ forEach: f => items.forEach(d => f({ id: d.id, data: () => ({ ...d }) })) }); return () => {}; } }) }; } }) }) };
     Object.defineProperty(window, 'firebase', { value: mock, writable: false, configurable: true });
   });
@@ -1534,7 +1534,7 @@ test('v35 舊Rules我的回報：sortAt缺索引失敗仍顯示主查詢紀錄�
       orderBy: () => ({ limit: () => ({ onSnapshot: (cb, errCb) => { errCb(noIndex()); return () => {}; } }) }),
     }) }) });
     firestore.FieldValue = { serverTimestamp: () => ({ __serverTimestamp: true }) };
-    const mock = { apps: [{}], auth: () => ({ currentUser: { email: 'a@example.test', uid: 'u35x' }, onAuthStateChanged: cb => { window.__authCb35 = cb; cb({ email: 'a@example.test', uid: 'u35x' }); return () => {}; } }), firestore };
+    const mock = { apps: [{}], auth: () => ({ currentUser: { email: 'a@example.test', uid: 'u35x' }, onAuthStateChanged: cb => { (window.__authCbs35 = window.__authCbs35 || []).push(cb); window.__authCb35 = u => window.__authCbs35.forEach(f => f(u)); cb({ email: 'a@example.test', uid: 'u35x' }); return () => {}; } }), firestore };
     Object.defineProperty(window, 'firebase', { value: mock, writable: false, configurable: true });
   });
   await page.goto(BASE);

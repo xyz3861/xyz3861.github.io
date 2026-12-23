@@ -17,7 +17,7 @@ async function cardIds(page) {
 }
 async function sidebarIds(page, group) {
   const ids = group === 'admin'
-    ? ['announcement', 'feedback', 'changelog-admin']
+    ? ['announcement', 'feedback']
     : ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei'];
   return page.locator('#sidebar a.sub[data-order-id]').evaluateAll(
     (els, want) => els.map(el => el.getAttribute('data-order-id')).filter(id => want.includes(id)), ids);
@@ -136,7 +136,7 @@ test('舊資料注入含已移除/跨組 id 不重現、有效序保留', async 
   ]);
   await page.goto(BASE);
   expect(await cardIds(page)).toEqual(['chongwu', 'shuaguai', 'wanyaoguo', 'xinghen', 'zhuangbei']);
-  expect(await sidebarIds(page, 'admin')).toEqual(['feedback', 'announcement', 'changelog-admin']);
+  expect(await sidebarIds(page, 'admin')).toEqual(['feedback', 'announcement']);
   await expect(page.locator('#sidebar a.return-formal')).toHaveCount(1);
   await expect(page.locator('#sidebar a.return-formal')).toBeVisible();
 });
@@ -206,7 +206,7 @@ test('管理員頁：非管理員無工具列；管理員可拖曳且 calc 鍵�
   await page.setViewportSize({ width: 480, height: 1000 });
   await page.goto(BASE + encodeURIComponent('管理員') + '/');
   await expect(page.locator('#menu-order-bar')).toBeHidden();
-  await expect(page.locator('.list a.tool')).toHaveCount(3);
+  await expect(page.locator('.list a.tool')).toHaveCount(2);
   await expect(page.locator('.list')).not.toContainText('返回正式版');
 
   await page.addInitScript(fakeFirebaseInit, OWNER);
@@ -216,13 +216,13 @@ test('管理員頁：非管理員無工具列；管理員可拖曳且 calc 鍵�
   ]);
   await page.reload();
   await expect(page.locator('#menu-order-start')).toBeVisible();
-  expect(await cardIds(page)).toEqual(['announcement', 'feedback', 'changelog-admin']);
+  expect(await cardIds(page)).toEqual(['announcement', 'feedback']);
   const calcBefore = await page.evaluate(() =>
     localStorage.getItem('test:guest:shuaguai.menuOrder.v1'));
   await page.click('#menu-order-start');
   const itemH = (await page.locator('.list .menu-order-item').first().boundingBox()).height;
-  await dragHandle(page, 0, itemH * 2 + 24);
-  expect((await cardIds(page))[2]).toBe('announcement');
+  await dragHandle(page, 0, itemH + 24);
+  expect(await cardIds(page)).toEqual(['feedback', 'announcement']);
   await page.click('#menu-order-done');
   expect(await sidebarIds(page, 'admin')).toEqual(await cardIds(page));
   // 假管理員 uid 為 u-owner，管理員排序存入該 uid 的命名空間（不再是 guest）

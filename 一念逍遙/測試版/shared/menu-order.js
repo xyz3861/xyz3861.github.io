@@ -1,7 +1,7 @@
 /* 目錄／管理員自訂排序：卡片與側欄順序一致（v39 B-032 兩組獨立）。
    calc 組：五計算機，本機鍵 shuaguai.menuOrder.v1 {order,updatedAt}（v38 格式不變），
      雲端 users-test 欄位 testMenuOrder / testMenuOrderUpdatedAt。
-   admin 組：公告設定→問題回報管理→更新日誌管理（預設），本機獨立鍵
+   admin 組：公告設定→問題回報管理（預設），本機獨立鍵
      shuaguai.menuOrder.testAdmin.v1，雲端 testAdminMenuOrder / testAdminMenuOrderUpdatedAt；
      僅管理員可操作。兩組獨立 draft/pendingPush/pendingRemote/衝突狀態，
      完成只 merge 寫入該組欄位、只寫該組本機鍵，互不覆蓋（規劃第 17/18/19/22.3 節）。
@@ -14,7 +14,7 @@
 (function () {
   "use strict";
   var DEFAULT_ORDER = ["shuaguai", "wanyaoguo", "xinghen", "chongwu", "zhuangbei"];
-  var ADMIN_DEFAULT_ORDER = ["announcement", "feedback", "changelog-admin"];
+  var ADMIN_DEFAULT_ORDER = ["announcement", "feedback"];
   var HREF_ID = [
     ["刷怪計算機", "shuaguai"],
     ["萬妖果計算機", "wanyaoguo"],
@@ -23,7 +23,6 @@
     ["裝備計算機", "zhuangbei"]
   ];
   var ADMIN_HREF_ID = [
-    ["更新日誌管理", "changelog-admin"],
     ["接收的回饋", "feedback"],
     ["問題回報管理", "feedback"],
     ["公告設定", "announcement"]

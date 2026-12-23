@@ -83,17 +83,16 @@ t("重試延遲遞增且有上限", api.retryDelayMs(1) === 1000 && api.retryDel
   api.retryDelayMs(5) === 16000 && api.retryDelayMs(99) === 16000 && api.MAX_SYNC_RETRIES === 5);
 t("sameOrder 正規化比較", api.sameOrder(["chongwu"], ["chongwu", "shuaguai", "wanyaoguo", "xinghen", "zhuangbei"]));
 
-/* 九頁靜態接入（含更新日誌管理） */
+/* 九頁靜態接入 */
 const pages = [
   "index.html", "刷怪計算機/index.html", "萬妖果計算機/index.html",
   "星痕計算機/index.html", "寵物計算機/index.html", "裝備計算機/index.html", "管理員/index.html",
-  "管理員/公告設定/index.html", "管理員/接收的回饋/index.html",
-  "管理員/更新日誌管理/index.html"
+  "管理員/公告設定/index.html", "管理員/接收的回饋/index.html"
 ];
 pages.forEach(function (rel) {
   const s = fs.readFileSync(path.join(root, rel), "utf8");
   const depth = rel.split("/").length - 1;
-  const ver = "20261223d";
+  const ver = "20261223e";
   const expectSrc = "../".repeat(depth) + "shared/menu-order.js?v=" + ver;
   t(rel + " 載入 menu-order", s.includes('src="' + expectSrc + '"'));
   t(rel + " menuOrder 列入私有鍵（UID 隔離）", s.includes("presetOpen|authEmail|menuOrder"));
@@ -161,21 +160,21 @@ t("v19 斷線清除伺服器確認", js.includes('addEventListener("offline", fu
 t("v19 重連強制重新訂閱", js.includes("subscribeCloud(true)"));
 
 /* v39 B-032：兩組獨立排序（calc/admin 本機鍵與雲端欄位、normalize 分組） */
-const A = ["announcement", "feedback", "changelog-admin"];
+const A = ["announcement", "feedback"];
 t("v39 管理員預設序", eq(api.ADMIN_DEFAULT_ORDER, A));
 t("v39 calc 本機鍵不變", api.GROUPS.calc.key === "shuaguai.menuOrder.v1");
 t("v39 admin 獨立本機鍵", api.GROUPS.admin.key === "shuaguai.menuOrder.testAdmin.v1");
 t("v39 雲端欄位分組", api.GROUPS.calc.cloudOrder === "testMenuOrder" &&
   api.GROUPS.admin.cloudOrder === "testAdminMenuOrder" &&
   api.GROUPS.admin.cloudAt === "testAdminMenuOrderUpdatedAt");
-t("v39 admin normalize 缺漏補預設位", eq(api.normalizeGroup(["changelog-admin"], "admin"),
-  ["changelog-admin", "announcement", "feedback"]));
+t("v39 admin normalize 缺漏補預設位", eq(api.normalizeGroup(["feedback"], "admin"),
+  ["feedback", "announcement"]));
 t("v39 跨組 id 剔除（calc 混 admin）", eq(api.normalizeGroup(["announcement", "chongwu", "feedback"], "calc"),
   ["chongwu", "shuaguai", "wanyaoguo", "xinghen", "zhuangbei"]));
 t("v39 跨組 id 剔除（admin 混 calc）", eq(api.normalizeGroup(["shuaguai", "feedback", "chongwu"], "admin"),
-  ["feedback", "announcement", "changelog-admin"]));
-t("v39 已移除入口 id 不重現", eq(api.normalizeGroup(["return-formal", "feedback", "announcement"], "admin"),
-  ["feedback", "announcement", "changelog-admin"]) &&
+  ["feedback", "announcement"]));
+t("v39 已移除入口 id 不重現", eq(api.normalizeGroup(["return-formal", "changelog-admin", "feedback", "announcement"], "admin"),
+  ["feedback", "announcement"]) &&
   eq(api.normalizeGroup(["return-formal", "chongwu"], "calc"),
   ["chongwu", "shuaguai", "wanyaoguo", "xinghen", "zhuangbei"]));
 t("v39 舊格式 {order,updatedAt} 視為 calc", eq(
@@ -183,14 +182,14 @@ t("v39 舊格式 {order,updatedAt} 視為 calc", eq(
   ["chongwu", "shuaguai", "wanyaoguo", "xinghen", "zhuangbei"]));
 t("v39 adminIdOfHref", api.adminIdOfHref("公告設定/") === "announcement" &&
   api.adminIdOfHref("接收的回饋/") === "feedback" &&
-  api.adminIdOfHref("更新日誌管理/") === "changelog-admin" &&
+  api.adminIdOfHref("更新日誌管理/") === null &&
   api.adminIdOfHref("../刷怪計算機/") === null);
 t("v39 idOfCard data-order-id 優先且跨組拒絕",
   api.idOfCard("feedback", "公告設定/", "admin") === "feedback" &&
   api.idOfCard("feedback", "刷怪計算機/", "calc") === null &&
   api.idOfCard("return-formal", "../../", "admin") === null &&
-  api.idOfCard(null, "更新日誌管理/", "admin") === "changelog-admin");
-t("v39 sameOrder 分組", api.sameOrder(["feedback"], ["feedback", "announcement", "changelog-admin"], A));
+  api.idOfCard("changelog-admin", "更新日誌管理/", "admin") === null);
+t("v39 sameOrder 分組", api.sameOrder(["feedback"], ["feedback", "announcement"], A));
 t("v39 完成只寫該組欄位（merge 單組）",
   js.includes("payload[group.def.cloudOrder]") && js.includes("{ merge: true }") &&
   !js.includes("testAdminMenuOrder:") && !js.includes("adminMenuOrder"));
@@ -208,8 +207,7 @@ const adminPage = fs.readFileSync(path.join(root, "管理員/index.html"), "utf8
 const adminCards = adminPage.slice(adminPage.indexOf('<nav class="list">'));
 t("v39 管理員頁卡片序與標記", adminCards.indexOf('data-order-id="announcement"') <
   adminCards.indexOf('data-order-id="feedback"') &&
-  adminCards.indexOf('data-order-id="feedback"') < adminCards.indexOf('data-order-id="changelog-admin"') &&
-  (adminPage.match(/class="tool"/g) || []).length === 3);
+  !adminCards.includes("changelog-admin") && (adminPage.match(/class="tool"/g) || []).length === 2);
 t("v39 管理員頁無返回正式版卡片、側欄恰一處",
   (adminPage.match(/返回正式版/g) || []).length === 1 &&
   (home.match(/返回正式版/g) || []).length === 1);
@@ -218,14 +216,14 @@ t("v39 返回正式版全員可見固定位", home.includes('class="side-sep"') 
   home.indexOf("return-formal") > home.indexOf('data-order-id="chongwu"') &&
   home.indexOf("return-formal") < home.indexOf(">管理員</a>"));
 t("v39 首頁/管理員頁載入 custom-select 與新 cache",
-  home.includes('shared/custom-select.js?v=20261223d') &&
-  home.includes('shared/sidebar.js?v=20261223d') &&
-  adminPage.includes('../shared/custom-select.js?v=20261223d') &&
-  adminPage.includes('../shared/menu-order.js?v=20261223d') &&
-  adminPage.includes('../shared/sidebar.js?v=20261223d'));
+  home.includes('shared/custom-select.js?v=20261223e') &&
+  home.includes('shared/sidebar.js?v=20261223e') &&
+  adminPage.includes('../shared/custom-select.js?v=20261223e') &&
+  adminPage.includes('../shared/menu-order.js?v=20261223e') &&
+  adminPage.includes('../shared/sidebar.js?v=20261223e'));
 const sidebarJs = fs.readFileSync(path.join(root, "shared", "sidebar.js"), "utf8");
 t("v39 sidebar 轉換冪等保底", sidebarJs.includes("return-formal") &&
-  sidebarJs.includes("changelog-admin") && sidebarJs.includes('esc.register("sidebar",10'));
+  !sidebarJs.includes("changelog-admin") && sidebarJs.includes('esc.register("sidebar",10'));
 
 console.log("通過 " + pass + " / 失敗 " + fail + " / 總計 " + (pass + fail));
 process.exit(fail ? 1 : 0);

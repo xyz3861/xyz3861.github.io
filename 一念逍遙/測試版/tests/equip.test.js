@@ -80,7 +80,7 @@ function walk(d) {
     ? (/^(node_modules|tests)$/.test(e.name) ? [] : walk(path.join(d, e.name))) : e.name === "index.html" ? [path.join(d, e.name)] : []);
 }
 const pages = walk(BASE);
-t("測試版 20 頁", pages.length === 20);
+t("測試版 19 頁", pages.length === 19);
 for (const p of pages) {
   const s = fs.readFileSync(p, "utf8"), rel = path.relative(BASE, p);
   const re = s.match(/var PRIV=(\/\^.*\/);/);

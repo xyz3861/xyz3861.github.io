@@ -134,7 +134,7 @@ async function petSnapshot(page, stateKey, presetsKey) {
   return page.evaluate(([sk, pk]) => {
     const saved = JSON.parse(localStorage.getItem(sk) || "null");
     const mem = window.__petV39 && window.__petV39.getState ? window.__petV39.getState() : null;
-    const writes = (window.__petWrites || []).filter((w) => w.path.indexOf("users-test/") === 0);
+    const writes = (window.__petWrites || []).filter((w) => w.path.indexOf("users-test/") === 0 && !("changelogReadSeq" in w.v));
     const last = writes[writes.length - 1];
     return {
       dom: { cur: document.getElementById("pet1-cur-grade").value,
@@ -316,11 +316,11 @@ test("清空設定登入同步：雲端寫入清空狀態、目標與方案不�
   await expectClearedStorage(page, stateKey, presetsKey, presetBefore);
   // 雲端寫入（debounce 後）必須是清空後狀態，不得回填舊仙品或動方案
   await expect.poll(async () => {
-    const writes = await page.evaluate(() => window.__petWrites.filter((w) => w.path.indexOf("users-test/") === 0));
+    const writes = await page.evaluate(() => window.__petWrites.filter((w) => w.path.indexOf("users-test/") === 0 && !("changelogReadSeq" in w.v)));
     const last = writes[writes.length - 1];
     return last && last.v.testChongwuSettings && last.v.testChongwuSettings["pet1-cur-grade"];
   }).toBe("無寵物");
-  const writes = await page.evaluate(() => window.__petWrites.filter((w) => w.path.indexOf("users-test/") === 0));
+  const writes = await page.evaluate(() => window.__petWrites.filter((w) => w.path.indexOf("users-test/") === 0 && !("changelogReadSeq" in w.v)));
   const last = writes[writes.length - 1].v;
   expect(last.testChongwuSettings["bag-body"]).toBe("");
   expect(last.testChongwuSettings["pet1-tgt-grade"]).toBe("仙品+2");

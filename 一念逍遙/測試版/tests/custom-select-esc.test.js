@@ -56,9 +56,9 @@ t("無 hidden 全保留", JSON.stringify(cs.visibleOptionIndexes([{}, {}])) === 
 t("返回正式版路徑 目錄", sb.formalHref("") === "../");
 t("返回正式版路徑 計算機/管理員", sb.formalHref("../") === "../../");
 t("返回正式版路徑 管理員子頁", sb.formalHref("../../") === "../../../");
-t("管理員三項路徑", sb.adminHrefs("../").announcement === "../管理員/公告設定/" &&
+t("管理員兩項路徑", sb.adminHrefs("../").announcement === "../管理員/公告設定/" &&
   sb.adminHrefs("../").feedback === "../管理員/接收的回饋/" &&
-  sb.adminHrefs("")["changelog-admin"] === "管理員/更新日誌管理/");
+  Object.keys(sb.adminHrefs("")).length === 2);
 
 /* 靜態接入檢查 */
 const csJs = fs.readFileSync(path.join(root, "shared", "custom-select.js"), "utf8");
@@ -107,7 +107,7 @@ const moJs = fs.readFileSync(path.join(root, "shared", "menu-order.js"), "utf8")
 t("menu-order 拖曳 Esc 層", moJs.includes('esc.register("menu-order-drag", 40'));
 ["index.html", "管理員/index.html"].forEach(function (rel) {
   const s = fs.readFileSync(path.join(root, rel), "utf8");
-  t(rel + " 載入 custom-select", s.includes("shared/custom-select.js?v=20261223d"));
+  t(rel + " 載入 custom-select", s.includes("shared/custom-select.js?v=20261223e"));
   t(rel + " 返回正式版恰一處且非 admin-only",
     (s.match(/返回正式版/g) || []).length === 1 && !s.includes('admin-only" target="_blank" rel="noopener" hidden>返回正式版'));
 });

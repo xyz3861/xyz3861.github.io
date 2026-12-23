@@ -80,19 +80,5 @@ test("非管理員登入：側欄管理員入口不顯示", async ({ page }) => 
 test("管理員登入（Auth 確認）：側欄管理員入口正常顯示", async ({ page }) => {
   await setup(page, { uid: "u-owner", email: OWNER }, {});
   await page.goto(BASE);
-  await expect(page.locator("#sidebar a.admin-only:not([hidden])")).toHaveCount(4);
-});
-
-test("未登入＋殘留快取：管理員頁 gate 不放行；管理員登入才放行", async ({ page }) => {
-  await setup(page, null, CACHE_AS_OWNER);
-  await page.goto(BASE + encodeURIComponent("管理員") + "/" + encodeURIComponent("更新日誌管理") + "/");
-  await expect(page.locator("#admin-main")).toBeHidden();
-  await expect(page.locator("#admin-gate")).toBeVisible();
-});
-
-test("管理員登入：管理員頁 gate 放行", async ({ page }) => {
-  await setup(page, { uid: "u-owner", email: OWNER }, {});
-  await page.goto(BASE + encodeURIComponent("管理員") + "/" + encodeURIComponent("更新日誌管理") + "/");
-  await expect(page.locator("#admin-main")).toBeVisible();
-  await expect(page.locator("#admin-gate")).toBeHidden();
+  await expect(page.locator("#sidebar a.admin-only:not([hidden])")).toHaveCount(3);
 });
