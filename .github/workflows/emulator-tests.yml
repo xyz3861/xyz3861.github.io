@@ -15,4 +15,4 @@ jobs:
         with: { node-version: 20 }
       - run: npm ci
       - run: npx playwright install --with-deps webkit
-      - run: npx playwright test diag-theme.spec.js --project=webkit --repeat-each=25 --workers=5 --reporter=line || true
+      - run: npx playwright test diag-theme.spec.js --project=webkit --repeat-each=60 --workers=5 --reporter=line || true
