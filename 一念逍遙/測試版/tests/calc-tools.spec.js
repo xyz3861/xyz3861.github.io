@@ -7,7 +7,7 @@ isolateOnline(test);
 const BASE = (process.env.BASE_URL || "http://127.0.0.1:4173/" + encodeURIComponent("一念逍遙") + "/" + encodeURIComponent("測試版") + "/").replace(/\/?$/, "/");
 const FORMAL_BASE = /\/(測試版|%E6%B8%AC%E8%A9%A6%E7%89%88)\/$/i.test(BASE) ? new URL("../", BASE).href : BASE;
 const JUMP = {
-  刷怪計算機: 6, 萬妖果計算機: 4, 星痕計算機: 9, 寵物計算機: 6, 裝備計算機: 4,
+  刷怪計算機: 6, 萬妖果計算機: 4, 星痕計算機: 9, 寵物計算機: 5, 裝備計算機: 4,
 };
 /* code 是固定的舊連結：選項順序一改就會解錯，這裡會失敗 */
 const CASES = {
@@ -18,8 +18,8 @@ const CASES = {
   星痕計算機: { key: "xinghen", code: "1_5.6_2__0__0_15.3_3__0__0__0__0",
     fill: { "xh-attr-0": "5.6", "xh-star-0": "二星", "xh-attr-3": "15.3", "xh-star-3": "三星" }, outs: [], sees: ["鬼金羊", "二星 5.6", "角木蛟", "三星 15.3"], not: ["女士蝠"] },
   寵物計算機: { key: "chongwu",
-    code: "1_10_3_0_0_12_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_7____________20____5",
-    fill: { "pet1-cur-grade": "靈品", "pet1-cur-lv0": "3", "pet1-tgt-grade": "靈品+1", "bag-body": "7", "bag-purple-jin": "20", "bag-purple-tu": "5" }, outs: ["out-summary"], sees: ["靈獸一", "人靈", "3", "7 隻", "25 個"], not: ["靈獸二", "天靈", "禁止計算"] },
+    code: "1_10_3_0_0_12_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0_0",
+    fill: { "pet1-cur-grade": "靈品", "pet1-cur-lv0": "3", "pet1-tgt-grade": "靈品+1" }, outs: ["out-summary"], sees: ["靈獸一", "人靈", "3", "靈獸一本體", "滌靈精魄", "尚缺"], not: ["背包", "天靈", "禁止計算"] },
 };
 async function open(page, base, dir, hash) {
   const errors = [];
@@ -157,6 +157,18 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
       await expect.poll(async () => pick((await cloud())[F + "Settings"])).toEqual(blank);
     }
     expect((await cloud())[F + "Presets"].map((p) => p.name)).toEqual(["雲端方案"]);
+  });
+
+  test("寵物：背包拿掉；本體三隻分開、精魄合計，舊背包數字不影響結果也不會被刪", async ({ page }) => {
+    await open(page, SITE.base, "寵物計算機");
+    await fill(page, { "pet1-cur-grade": "白", "pet1-tgt-grade": "紫+2", "pet2-cur-grade": "紫+2", "pet2-tgt-grade": "白" });
+    const tiles = () => page.locator("#out-summary .stat").evaluateAll((l) => l.map((e) => [e.querySelector(".k").textContent, e.querySelector(".v").textContent]));
+    const a = await tiles();
+    expect(a.map((x) => x[0])).toEqual(["靈獸一本體", "靈獸二本體", "靈獸三本體", "滌靈精魄", "紫色精魄", "藍色精魄", "綠色精魄"]);
+    expect(a[0][1]).toMatch(/^尚缺 \d+ 隻$/); expect(a.slice(1).map((x) => x[1])).toEqual(Array(6).fill("足夠"));
+    await expect(page.locator("body")).not.toContainText("平替"); await expect(page.locator("#bag-body")).toBeHidden();
+    await fill(page, { "bag-body": "99", "bag-purple-jin": "9999" }); expect(await tiles()).toEqual(a);
+    await page.reload(); expect(await tiles()).toEqual(a); expect(await values(page, ["bag-body", "bag-purple-jin"])).toEqual({ "bag-body": "99", "bag-purple-jin": "9999" });
   });
 
   test("寵物：手動換血脈，天地人超過上限自動降到上限、靈品以下歸 0；載入舊資料不偷改", async ({ page }) => {

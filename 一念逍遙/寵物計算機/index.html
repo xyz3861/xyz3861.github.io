@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="寵物計算機：填三隻靈獸目前與目標的血脈、化形等級和背包數量，全部重置後算出精魄還剩或還缺多少。">
+<meta name="description" content="寵物計算機：填三隻靈獸目前與目標的血脈和化形等級，算出每隻還缺多少本體，以及滌靈、紫、藍、綠精魄還缺多少。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="寵物計算機｜一念逍遙">
-<meta property="og:description" content="寵物計算機：填三隻靈獸目前與目標的血脈、化形等級和背包數量，全部重置後算出精魄還剩或還缺多少。">
+<meta property="og:description" content="寵物計算機：填三隻靈獸目前與目標的血脈和化形等級，算出每隻還缺多少本體，以及滌靈、紫、藍、綠精魄還缺多少。">
 <meta property="og:url" content="https://xyz3861.github.io/%E4%B8%80%E5%BF%B5%E9%80%8D%E9%81%99/%E5%AF%B5%E7%89%A9%E8%A8%88%E7%AE%97%E6%A9%9F/">
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://www.gstatic.com">
@@ -214,22 +214,19 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 .field.cur select,.field.cur input{border-color:var(--cur);box-shadow:none}
 .field.tgt select,.field.tgt input{border-color:var(--tar);box-shadow:none}
 
-.field.bag-purple label{color:#c39bd8}.field.bag-purple input{border-color:rgba(195,155,216,.6)}
-.field.bag-blue label{color:#7fb4d8}.field.bag-blue input{border-color:rgba(127,180,216,.6)}
-.field.bag-green label{color:#8fd18a}.field.bag-green input{border-color:rgba(143,209,138,.6)}
 
 .stat.c-purple .k{color:#c39bd8}.stat.c-purple{border-color:rgba(195,155,216,.6)}
 .stat.c-blue .k{color:#7fb4d8}.stat.c-blue{border-color:rgba(127,180,216,.6)}
 .stat.c-green .k{color:#8fd18a}.stat.c-green{border-color:rgba(143,209,138,.6)}
 /* 無障礙補正：上列紫/藍/綠為深色底配色，淺色底對比僅約 1.5–2.3:1（axe .gold>.k serious）；
    淺色改同色相深色（on #f6ecd2 分別 6.89/6.01/5.58:1），深色不變。 */
-html[data-theme="light"] .stat.c-purple .k,html[data-theme="light"] .field.bag-purple label{color:#7b2d8b}
-html[data-theme="light"] .stat.c-blue .k,html[data-theme="light"] .field.bag-blue label{color:#1d5f7a}
-html[data-theme="light"] .stat.c-green .k,html[data-theme="light"] .field.bag-green label{color:#256b1e}
+html[data-theme="light"] .stat.c-purple .k{color:#7b2d8b}
+html[data-theme="light"] .stat.c-blue .k{color:#1d5f7a}
+html[data-theme="light"] .stat.c-green .k{color:#256b1e}
 @media (prefers-color-scheme:light){
-  html:not([data-theme]) .stat.c-purple .k,html:not([data-theme]) .field.bag-purple label{color:#7b2d8b}
-  html:not([data-theme]) .stat.c-blue .k,html:not([data-theme]) .field.bag-blue label{color:#1d5f7a}
-  html:not([data-theme]) .stat.c-green .k,html:not([data-theme]) .field.bag-green label{color:#256b1e}
+  html:not([data-theme]) .stat.c-purple .k{color:#7b2d8b}
+  html:not([data-theme]) .stat.c-blue .k{color:#1d5f7a}
+  html:not([data-theme]) .stat.c-green .k{color:#256b1e}
 }
 /* v39 寵物：清空/快捷/收合/警告/明細（沿用刷怪 .reset 樣式） */
 .reset{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--muted);font-size:.85rem;font-weight:500;cursor:pointer;padding:10px 12px;white-space:nowrap}
@@ -250,7 +247,10 @@ html[data-theme="light"] .stat.c-green .k,html[data-theme="light"] .field.bag-gr
 .pet-actions .notice{margin:0}
 .warn-box{border:1px solid var(--bad);background:var(--bad-soft);border-radius:12px;padding:10px 14px;margin-top:12px;font-size:.88rem;line-height:1.6}
 .warn-box ul{margin:6px 0 0;padding-left:1.2em}
-#out-summary .warn-box{margin-top:0}
+#out-summary .warn-box,#share-body .warn-box{margin-top:0}
+.stats.pet-body{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pet-body .v{font-size:1.05rem}
+.stats.pet-body+.stats{margin-top:10px}
 .result-details{margin-top:14px}
 .result-details summary{cursor:pointer;font-weight:700;color:var(--accent);min-height:2.5rem;display:flex;align-items:center}
 .result-details h3{margin:14px 0 8px;font-size:.95rem}
@@ -464,7 +464,7 @@ html[data-theme="light"] .stat.c-green .k,html[data-theme="light"] .field.bag-gr
 <main class="wrap">
   <header class="page-head">
     <h1>寵物計算機</h1>
-    <p>填三隻靈獸目前與目標的血脈、化形等級和背包數量，全部重置後算出精魄還剩或還缺多少。</p>
+    <p>填三隻靈獸目前與目標的血脈和化形等級，算出每隻還缺多少本體，以及滌靈、紫、藍、綠精魄還缺多少。</p>
 <div class="head-auth"><span id="auth-status">未登入</span><button type="button" id="btn-head-login">使用 Google 登入</button><button type="button" id="btn-head-logout" hidden>登出</button></div><script>(function(){try{var e=__store.getItem("shuaguai.authEmail.v1");if(e){document.getElementById("auth-status").textContent=e;document.getElementById("btn-head-login").hidden=true;document.getElementById("btn-head-logout").hidden=false;}}catch(err){}})();</script>
   </header>
   <div class="announce" id="announce" hidden>
@@ -559,44 +559,23 @@ html[data-theme="light"] .stat.c-green .k,html[data-theme="light"] .field.bag-gr
     </div>
   </section>
 
-  <section class="card" id="sec-bag">
-    <h2>背包</h2>
-    <p class="hint">寵物本體只填額外的寵物；精魄填背包現有數量。</p>
-    <div class="grid">
-      <div class="field"><label for="bag-body">寵物本體</label><div class="input-wrap"><input id="bag-body" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">隻</span></div></div>
-      <div class="field"><label for="bag-di">滌靈精魄</label><div class="input-wrap"><input id="bag-di" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
-      <div class="field bag-purple"><label for="bag-purple-jin">紫色</label><div class="input-wrap"><input id="bag-purple-jin" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
-      <div class="field bag-purple"><label for="bag-purple-mu">紫色</label><div class="input-wrap"><input id="bag-purple-mu" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
-      <div class="field bag-purple"><label for="bag-purple-shui">紫色</label><div class="input-wrap"><input id="bag-purple-shui" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
-      <div class="field bag-purple"><label for="bag-purple-huo">紫色</label><div class="input-wrap"><input id="bag-purple-huo" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
-      <div class="field bag-purple"><label for="bag-purple-tu">紫色</label><div class="input-wrap"><input id="bag-purple-tu" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
-      <div class="field bag-blue"><label for="bag-blue-jin">藍色</label><div class="input-wrap"><input id="bag-blue-jin" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
-      <div class="field bag-blue"><label for="bag-blue-mu">藍色</label><div class="input-wrap"><input id="bag-blue-mu" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
-      <div class="field bag-blue"><label for="bag-blue-shui">藍色</label><div class="input-wrap"><input id="bag-blue-shui" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
-      <div class="field bag-blue"><label for="bag-blue-huo">藍色</label><div class="input-wrap"><input id="bag-blue-huo" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
-      <div class="field bag-blue"><label for="bag-blue-tu">藍色</label><div class="input-wrap"><input id="bag-blue-tu" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
-      <div class="field bag-green"><label for="bag-green-jin">綠色</label><div class="input-wrap"><input id="bag-green-jin" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
-      <div class="field bag-green"><label for="bag-green-mu">綠色</label><div class="input-wrap"><input id="bag-green-mu" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
-      <div class="field bag-green"><label for="bag-green-shui">綠色</label><div class="input-wrap"><input id="bag-green-shui" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
-      <div class="field bag-green"><label for="bag-green-huo">綠色</label><div class="input-wrap"><input id="bag-green-huo" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
-      <div class="field bag-green"><label for="bag-green-tu">綠色</label><div class="input-wrap"><input id="bag-green-tu" type="number" inputmode="numeric" min="0" step="1" placeholder="0"><span class="unit">個</span></div></div>
-    </div>
-  </section>
+  <!-- 背包已停用（宇澤 2026-12-23）：不顯示、不計算；只保留欄位，讓玩家舊存檔與方案裡的數字原封不動 -->
+  <div id="bag-legacy" hidden><input id="bag-body" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-di" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-purple-jin" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-purple-mu" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-purple-shui" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-purple-huo" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-purple-tu" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-blue-jin" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-blue-mu" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-blue-shui" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-blue-huo" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-blue-tu" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-green-jin" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-green-mu" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-green-shui" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-green-huo" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"><input id="bag-green-tu" type="number" min="0" step="1" tabindex="-1" aria-label="背包（已停用）"></div>
 
   <section class="card" id="sec-result">
     <h2>計算結果</h2>
-    <p class="hint" id="result-status">預設只顯示尚缺／足夠；總消耗、返還、補齊與結餘在「查看計算明細」。</p>
+    <p class="hint" id="result-status">本體三隻分開算；精魄三隻合計。目前投入的全部退回，不夠的才算缺。</p>
     <div id="out-summary"></div>
     <details class="result-details" id="result-details">
       <summary>查看計算明細</summary>
-      <p class="hint" style="margin-top:8px">全部重置成全身數量，先扣目標本體（不夠的 1 隻用 10 紫色精魄平替），再扣目標精魄。目標依有效等級計算，前置補齊已包含於總需求。</p>
-      <h3>一、全身數量（目前全退＋背包）</h3>
-      <div class="stats" id="out-total"></div>
-      <h3>二、扣目標本體</h3>
+      <p class="hint" style="margin-top:8px">目標需要減去目前退回。本體不和紫色精魄互換。目標依有效等級計算，前置補齊已包含於目標需要。</p>
+      <h3>一、本體（每隻分開）</h3>
       <div class="stats" id="out-body"></div>
-      <h3>三、目標精魄需求</h3>
+      <h3>二、目前退回的精魄（三隻合計）</h3>
+      <div class="stats" id="out-total"></div>
+      <h3>三、目標需要的精魄（三隻合計）</h3>
       <div class="stats" id="out-need"></div>
-      <h3>四、最後結餘</h3>
+      <h3>四、相差</h3>
       <div class="stats" id="out-final"></div>
       <h3>五、前置補齊資源明細（已包含於總需求，請勿重複加總）</h3>
       <div id="out-supplement"></div>
@@ -761,12 +740,20 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
     }
     return out;
   }
+  /* 結算（宇澤 2026-12-23）：本體每隻分開、不互抵；精魄（綠藍紫滌靈）三隻合計；
+     目標需要－目前退回，正數為缺；本體與紫色精魄不互換，不計背包。 */
+  function settle(pets) {
+    var have = [0, 0, 0, 0, 0], need = [0, 0, 0, 0, 0];
+    pets.forEach(function (p) { for (var i = 1; i < 5; i++) { have[i] += p.curCost[i]; need[i] += p.tgtCost[i]; } });
+    return {body: pets.map(function (p) { return {have: p.curCost[0], need: p.tgtCost[0], diff: p.tgtCost[0] - p.curCost[0]}; }),
+      have: have, need: need, diff: need.map(function (v, i) { return v - have[i]; })};
+  }
   if (typeof window !== "undefined") {
     window.__petV39 = {GRADES: GRADES, GRADE_DISPLAY: GRADE_DISPLAY, LABELS: LABELS, SPIRITS: SPIRITS,
       displayGrade: displayGrade, gradeRank: gradeRank, gradeCategory: gradeCategory, capFor: capFor,
       lv: lv, parseLevel: parseLevel, stage: stage, stageName: stageName, cost: cost,
       validateCurrent: validateCurrent, targetEffective: targetEffective,
-      shortcutLevels: shortcutLevels, allowedCurrentValue: allowedCurrentValue, computePet: computePet};
+      shortcutLevels: shortcutLevels, allowedCurrentValue: allowedCurrentValue, computePet: computePet, settle: settle};
   }
   /*__PET_V39_PURE_END__*/
 
@@ -951,41 +938,19 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
       ["out-total", "out-body", "out-need", "out-final"].forEach(function (id) { $(id).innerHTML = ""; });
       $("out-supplement").innerHTML = "<p class=\"notice\">禁止計算期間不顯示補齊明細。</p>";
     } else {
-      status.textContent = "預設只顯示尚缺／足夠；總消耗、返還、補齊與結餘在「查看計算明細」。";
-      function bagSum(c) {
-        return ["jin", "mu", "shui", "huo", "tu"].reduce(function (a, k) {
-          return a + Math.max(0, Math.floor(Number($("bag-" + c + "-" + k).value) || 0));
-        }, 0);
-      }
-      /* 背包空白視為 0 計算，不回寫儲存資料。 */
-      var bag = [Math.max(0, Math.floor(Number($("bag-body").value) || 0)), bagSum("green"),
-        bagSum("blue"), bagSum("purple"), Math.max(0, Math.floor(Number($("bag-di").value) || 0))];
-      var total = bag.slice(), need = [0, 0, 0, 0, 0];
-      pets.forEach(function (p) {
-        for (var i = 0; i < 5; i++) { total[i] += p.curCost[i]; need[i] += p.tgtCost[i]; }
-      });
-      var short = Math.max(0, need[0] - total[0]), sub = short * 10;
-      var extra = Math.max(0, total[0] - need[0]), conv = extra * 10;
-      var final = total.map(function (v, i) { return v - need[i]; });
-      final[3] += conv - sub;
-      var canSub = Math.min(short, Math.floor(Math.max(0, total[3] - need[3]) / 10));
-      var items = [[LABELS[0], short === 0 ? "足夠"
-        : "尚缺 " + fmt(short) + " 隻" + (canSub >= short ? "（可用紫色精魄平替）" : "（平替後仍缺 " + fmt(short - canSub) + " 隻）"), short > canSub]];
-      [4, 3, 2, 1].forEach(function (i) {
-        items.push([LABELS[i], final[i] >= 0 ? "足夠" : "尚缺 " + fmt(-final[i]) + " 個", final[i] < 0]);
-      });
-      summary.innerHTML = '<div class="stats" id="out-summary-stats"></div>';
-      stats("out-summary-stats", items);
-      stats("out-total", [0, 4, 3, 2, 1].map(function (i) { return [LABELS[i], fmt(total[i]) + (i === 0 ? " 隻" : " 個")]; }));
-      stats("out-body", [["可用本體", fmt(total[0]) + " 隻"], ["目標本體", fmt(need[0]) + " 隻"],
-        ["本體不夠", fmt(short) + " 隻"], ["平替需紫色", fmt(sub) + " 個", 1],
-        ["實際可平替", fmt(canSub) + " 隻"], ["平替後仍缺本體", fmt(short - canSub) + " 隻", short - canSub > 0],
-        ["多的本體換紫", fmt(extra) + " 隻 → " + fmt(conv) + " 個"]]);
-      stats("out-need", [4, 3, 2, 1].map(function (i) { return [LABELS[i], fmt(need[i]) + " 個"]; }));
-      stats("out-final", [4, 3, 2, 1].map(function (i) {
-        var v = final[i];
-        return [LABELS[i], (v >= 0 ? "剩 " : "缺 ") + fmt(Math.abs(v)) + " 個", v < 0];
+      status.textContent = "本體三隻分開算；精魄三隻合計。目前投入的全部退回，不夠的才算缺。";
+      var r = settle(pets), MAT = [4, 3, 2, 1];
+      var lack = function (v, u) { return v > 0 ? "尚缺 " + fmt(v) + u : "足夠"; };
+      var gap = function (v, u) { return (v > 0 ? "缺 " : v < 0 ? "多 " : "") + fmt(Math.abs(v)) + u; };
+      summary.innerHTML = '<div class="stats pet-body" id="out-summary-body"></div><div class="stats" id="out-summary-stats"></div>';
+      stats("out-summary-body", r.body.map(function (b, i) { return [PET_NAMES[i] + "本體", lack(b.diff, " 隻"), b.diff > 0]; }));
+      stats("out-summary-stats", MAT.map(function (i) { return [LABELS[i], lack(r.diff[i], " 個"), r.diff[i] > 0]; }));
+      stats("out-body", r.body.map(function (b, i) {
+        return [PET_NAMES[i], "目前 " + fmt(b.have) + " → 需要 " + fmt(b.need) + "，" + (b.diff ? gap(b.diff, " 隻") : "剛好"), b.diff > 0];
       }));
+      stats("out-total", MAT.map(function (i) { return [LABELS[i], fmt(r.have[i]) + " 個"]; }));
+      stats("out-need", MAT.map(function (i) { return [LABELS[i], fmt(r.need[i]) + " 個"]; }));
+      stats("out-final", MAT.map(function (i) { return [LABELS[i], gap(r.diff[i], " 個"), r.diff[i] > 0]; }));
       /* 前置補齊明細：已包含於總需求，不得重複加總。 */
       var suppTotal = [0, 0, 0, 0, 0], suppLines = [];
       pets.forEach(function (p) {
@@ -1106,7 +1071,7 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
     }
     if (window.__cwClearBaseline) window.__cwClearBaseline(getStateObj());
     autoCollapseEval([readPet(1), readPet(2), readPet(3)]);
-    resetNotice("已清空目前狀態與背包，目標與方案未變更。", "success");
+    resetNotice("已清空目前狀態，目標與方案未變更。", "success");
   });
 
   [1, 2, 3].forEach(function (i) {
@@ -1175,13 +1140,11 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
 <script src="../shared/calc-tools.js?v=20261223m"></script>
 <script>
 (function () {
-  var T = window.CalcTools, C = ["jin", "mu", "shui", "huo", "tu"], fields = [];
+  var T = window.CalcTools, fields = [];
   [1, 2, 3].forEach(function (i) {
     ["cur", "tgt"].forEach(function (g) { ["grade", "lv0", "lv1", "lv2"].forEach(function (k) { fields.push("pet" + i + "-" + g + "-" + k); }); });
   });
-  fields.push("bag-body", "bag-di");
-  ["green", "blue", "purple"].forEach(function (c) { C.forEach(function (k) { fields.push("bag-" + c + "-" + k); }); });
-  T.jump([["sec-presets", "儲存方案"], ["sec-pet1", "靈獸一"], ["sec-pet2", "靈獸二"], ["sec-pet3", "靈獸三"], ["sec-bag", "背包"], ["sec-result", "計算結果"]]);
+  T.jump([["sec-presets", "儲存方案"], ["sec-pet1", "靈獸一"], ["sec-pet2", "靈獸二"], ["sec-pet3", "靈獸三"], ["sec-result", "計算結果"]]);
   T.setup({
     name: "寵物計算機", fields: fields, render: window.__calcRender,
     apply: window.__petApplyValue, alias: {"未培養": "白"}, /* 舊值與「白」完全等價，皆顯示下品 */
@@ -1201,10 +1164,7 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
             return a === "未啟動" && (b === a || b === "維持原狀") ? "" : line(r[0], a, b);
           }).join("") + "<small>" + v.esc(v.text("hint-" + p)) + "</small></div>";
       }).join("");
-      function sum(c) { return C.reduce(function (a, k) { return a + Math.floor(Number(v.val("bag-" + c + "-" + k)) || 0); }, 0).toLocaleString("zh-TW") + " 個"; }
-      function one(id, u) { return Math.floor(Number(v.val(id)) || 0).toLocaleString("zh-TW") + u; }
       return (pets ? "<h3>靈獸（目前 → 目標）</h3>" + '<div class="share-grid pets">' + pets + "</div>" : "")
-        + "<h3>背包</h3>" + v.stats([["寵物本體", one("bag-body", " 隻")], ["滌靈精魄", one("bag-di", " 個")], ["紫色合計", sum("purple")], ["藍色合計", sum("blue")], ["綠色合計", sum("green")]])
         + "<h3>計算結果</h3>" + v.html("out-summary");
     }
   });

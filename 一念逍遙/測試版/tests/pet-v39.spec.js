@@ -243,7 +243,7 @@ test("清空設定：二次確認、僅清目前與背包、方案不動、重�
   await expect(page.locator("#pet1-cur-lv0")).toHaveValue("未啟動");
   await expect(page.locator("#bag-body")).toHaveValue("");
   await expect(page.locator("#pet1-tgt-grade")).toHaveValue("仙品+2"); // 目標維持原狀
-  await expect(page.locator("#reset-notice")).toContainText("已清空目前狀態與背包，目標與方案未變更。");
+  await expect(page.locator("#reset-notice")).toContainText("已清空目前狀態，目標與方案未變更。");
   expect(await page.evaluate((k) => localStorage.getItem(k), PRESETS_KEY)).toBe(presetBefore);
   // reload 前先證明 localStorage 已是清空狀態，區分產品保存與測試種子問題
   await expectClearedStorage(page, STATE_KEY, PRESETS_KEY, presetBefore);

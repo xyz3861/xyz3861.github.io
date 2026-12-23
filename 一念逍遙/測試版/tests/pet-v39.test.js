@@ -153,7 +153,7 @@ t("目標仙品+2填21/10/15 有效21/20/20 二階", s2.tgtStage === 2);
 /* ---- 靜態結構：清空/下拉/改名/簡化 ---- */
 t("清空按鈕在方案卡之前", html.indexOf('id="btn-reset"') > 0 && html.indexOf('id="btn-reset"') < html.indexOf('id="sec-presets"'));
 t("清空文案", html.includes('id="btn-reset">清空設定</button>'));
-t("二次確認文案", html.includes("確認清空") && html.includes("已儲存方案不受影響") && html.includes("已清空目前狀態與背包，目標與方案未變更。"));
+t("二次確認文案", html.includes("確認清空") && html.includes("已儲存方案不受影響") && html.includes("已清空目前狀態，目標與方案未變更。"));
 t("清空不碰方案鍵", !/btn-reset[\s\S]{0,2000}chongwu\.presets/.test(html.slice(html.indexOf('btn-reset").addEventListener'))));
 const selects = [...html.matchAll(/<select id="(pet\d-(?:cur|tgt)-(?:grade|lv\d))"([^>]*)>/g)];
 t("24 個下拉", selects.length === 24);
@@ -165,7 +165,21 @@ for (const [v, label] of [["白","下品"],["綠","中品"],["綠+1","中品+1"]
   const n = [...html.matchAll(new RegExp(`<option value="${v.replace("+","\\+")}">${label.replace("+","\\+")}</option>`, "g"))].length;
   t(`選項 ${v} 顯示 ${label} ×6`, n === 6);
 }
-t("背包精魄欄名保留", html.includes("紫色") && html.includes("藍色") && html.includes("綠色"));
+t("背包停用：欄位只保留不顯示", /<div id="bag-legacy" hidden>(<input [^>]*>){17}<\/div>/.test(html) && !html.includes("<h2>背包</h2>") && !/\$\("bag-/.test(html));
+t("取消本體與紫色互換", !html.includes("平替") && !/short \* 10|extra \* 10|conv/.test(html));
+{
+  const pet = (c, cl, g, gl) => P.computePet(c, cl, g, gl), N = [null, null, null], Z = [0, 0, 0];
+  const none = pet("無寵物", Z, "維持原狀", N);
+  /* 靈獸一缺本體、靈獸二多本體：不得互抵；精魄三隻合計 */
+  const a = pet("白", Z, "紫+2", N), b = pet("紫+2", Z, "白", N), r = P.settle([a, b, none]);
+  t("本體每隻分開、不互抵", r.body[0].diff > 0 && r.body[1].diff === -r.body[0].diff && r.body[2].diff === 0);
+  t("精魄三隻合計互抵", r.diff.slice(1).every((v) => v === 0));
+  const x = P.settle([a, none, none]);
+  t("結算等於消耗表相減", x.body[0].diff === P.cost("紫+2", Z)[0] - P.cost("白", Z)[0] && [1, 2, 3, 4].every((i) => x.diff[i] === P.cost("紫+2", Z)[i] - P.cost("白", Z)[i]));
+  t("缺本體不加紫色", x.diff[3] === P.cost("紫+2", Z)[3] - P.cost("白", Z)[3]);
+  const h = pet("仙品+2", [30, 30, 30], "仙品+5", [30, 30, 30]), y = P.settle([h, h, h]);
+  t("三隻相同時精魄為三倍、本體各自一份", [1, 2, 3, 4].every((i) => y.diff[i] === 3 * (h.tgtCost[i] - h.curCost[i])) && y.body.every((q) => q.diff === h.tgtCost[0] - h.curCost[0]));
+}
 t("查看計算明細收納", html.includes("<summary>查看計算明細</summary>") && html.includes('id="out-supplement"'));
 t("補齊明細標示已含總需求", html.includes("已包含於總需求，請勿重複加總"));
 t("尚缺/足夠簡化", html.includes("尚缺") && html.includes('"足夠"'));

@@ -52,13 +52,7 @@ t('星痕角木蛟三星', JSON.stringify(xh(21.1, 3, [1.2, 1.9, 2.7])) === JSON
 t('星痕空值', xh(NaN, 0, [1, 1, 1]) === '—');
 t('星痕負base', xh(0.1, 3, [1, 1, 1]) === '不合理');
 t('星痕極大值有限', xh(1e9, 0, [1, 1, 1]).every(Number.isFinite));
-// 寵物：本體不足 1=10紫平替、多餘換紫、剛好足夠
-function petFinal(total, need) { const short = Math.max(0, need[0] - total[0]), extra = Math.max(0, total[0] - need[0]); const f = total.map((v, i) => v - need[i]); f[3] += extra * 10 - short * 10; return f; }
-t('寵物37本體保留', petFinal([37, 0, 0, 0, 1], [37, 0, 0, 0, 0])[4] === 1);
-t('寵物不足平替', petFinal([0, 0, 0, 100, 0], [3, 0, 0, 0, 0])[3] === 70);
-t('寵物多餘換紫', petFinal([5, 0, 0, 0, 0], [2, 0, 0, 0, 0])[3] === 30);
-t('寵物剛好足夠', petFinal([2, 10, 10, 10, 10], [2, 10, 10, 10, 10]).every(v => v === 0));
-t('寵物負背包夾0', Math.max(0, Math.floor(Number(-5) || 0)) === 0);
+// 寵物結算（本體分開、精魄合計、不互換）改由 pet-v39.test.js 直接測頁面程式
 // 萬妖果：進度上限100、空值不計算
 t('萬妖果進度封頂', Math.min(100, 150) === 100);
 t('萬妖果負值夾0', (v => isFinite(v) ? Math.max(0, v) : null)(-3) === 0);
