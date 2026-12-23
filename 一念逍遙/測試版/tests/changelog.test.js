@@ -251,7 +251,7 @@ class FakeDb {
     });
   }
   t("測試版頻道頁實體目錄齊全", channelPages(root, ["", "正式版"]
-    .concat(groups.map((g) => g.id), api.groupMainVersions(hist, "formal").map((g) => "正式版/" + g.id)), "20261223g"));
+    .concat(groups.map((g) => g.id), api.groupMainVersions(hist, "formal").map((g) => "正式版/" + g.id)), "20261223h"));
 
   /* ---------- 正式版：程式除環境設定外逐字相同、日誌只含正式版且與測試版的正式版條目一致 ---------- */
   const FORMAL = path.join(root, "..");

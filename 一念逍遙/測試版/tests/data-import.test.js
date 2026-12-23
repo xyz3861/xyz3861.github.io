@@ -120,6 +120,10 @@ async function run(data, over = {}) {
   const blank = { id: 1, name: "甲", state: { "cur-lv": "", "cur-star": "0" }, updated_at: 5 };
   p = one([blank], { zhuangbeiPresets: [P(9, "甲", 3, 1)] });
   t("空白方案不覆蓋有內容的", p.items.length === 0 && eq(p.blank, ["甲"]));
+  p = one([blank], { zhuangbeiPresets: [P(9, "乙", 3, 1)] });
+  t("空白方案沒有同名：照樣新增", p.items.length === 1 && p.items[0].type === "add" && !p.blank.length && p.list.length === 2);
+  p = one([blank], { zhuangbeiPresets: [{ id: 9, name: "甲", state: { "cur-lv": "" }, updated_at: 1 }] });
+  t("兩邊都空白但內容不同：可覆蓋", p.items.length === 1 && p.items[0].type === "overwrite");
   t("0 以外的數字不算空白", !di.isBlankPreset(calc("zhuangbei"), P(1, "a", 1, 1)));
   t("刷怪空白判斷看面板數字", di.isBlankPreset(calc("shuaguai"), { state: { realm: "煉氣", crit: null } }) && !di.isBlankPreset(calc("shuaguai"), { state: { crit: 5 } }));
   t("各計算機未填的方案算空白", di.isBlankPreset(calc("chongwu"), { state: { a: "無寵物", b: "未啟動", c: "維持原狀", d: "" } }) &&

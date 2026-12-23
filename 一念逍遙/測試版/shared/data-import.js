@@ -3,7 +3,7 @@
    1. 方向固定「從目前所在的站，送到另一站」：測試版入口＝匯入正式版，正式版入口＝匯入測試版。
    2. 五個計算機自選；只帶「儲存的方案」，不動目的端目前填寫的數字。
    3. 目的端同名方案覆蓋，其餘方案保留；匯入前先列出會被覆蓋的方案警告，可取消。
-   4. 須登入。空白方案不覆蓋有內容的方案。
+   4. 須登入。空白方案照樣帶過去，但不覆蓋有內容的同名方案。
    資料規則（各計算機同步合併是「依 id 取 updated_at 較新者」，刪除靠刪除紀錄）：
    - 覆蓋沿用目的端的 id、換成較新的 updated_at，否則目的端裝置的舊方案會在同步時蓋回來。
    - 還原同理：覆蓋的方案以更新的時間寫回舊內容；新增的方案寫入刪除紀錄。
@@ -137,7 +137,7 @@
       /* 每個目的端方案只會被對到一次，來源有兩個同名方案時不會互相蓋掉 */
       var old = at >= 0 ? free.splice(at, 1)[0] : null;
       if (old && stable(old.state) === stable(sp.state)) { out.same++; return; }
-      if (isBlankPreset(calc, sp) && !(old && isBlankPreset(calc, old))) { out.blank.push(sp.name); return; }
+      if (old && isBlankPreset(calc, sp) && !isBlankPreset(calc, old)) { out.blank.push(sp.name); return; }
       var np = clone(sp), id = old ? old.id : sp.id;
       if (!old && (used[id] || typeof id !== "number")) {
         do { id = makeId(); } while (used[id]);
@@ -358,7 +358,7 @@
       ".di-overlay{position:fixed;inset:0;z-index:90;background:rgba(8,10,28,.55);display:flex;align-items:center;justify-content:center;padding:16px}" +
       ".di-overlay[hidden]{display:none}" +
       ".di-box{background:linear-gradient(var(--surface,#fff),var(--surface,#fff)),var(--bg,#fff);color:var(--ink,#1c1f38);border:1px solid var(--line,#aab0d4);border-radius:16px;max-width:520px;width:100%;max-height:85vh;overflow-y:auto;padding:20px;box-sizing:border-box;line-height:1.6}" +
-      ".di-box h2{margin:0;font-size:1.2rem}" +
+      ".di-box h2{margin:0;font-size:1.2rem;outline:none}" +
       ".di-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}" +
       ".di-box p{margin:8px 0}" +
       ".di-box button{border:1px solid var(--line,#aab0d4);background:var(--surface-2,#f2f3fa);color:var(--accent,#3d4196);border-radius:10px;font:inherit;font-weight:700;cursor:pointer;padding:8px 16px;min-height:44px}" +
@@ -452,7 +452,7 @@
       row.appendChild(box); row.appendChild(el("b", null, p.label));
       var over = count([p], "overwrite"), add = count([p], "add");
       row.appendChild(el("span", null, !p.total ? "沒有方案"
-        : !p.items.length ? (p.blank.length ? "沒有可匯入的方案" : "兩邊已相同")
+        : !p.items.length ? (p.blank.length ? "空白方案不覆蓋" : "兩邊已相同")
           : [over ? "覆蓋 " + over : "", add ? "新增 " + add : ""].filter(Boolean).join("・")));
       return row;
     });
@@ -479,7 +479,8 @@
       });
     }
     var blanks = plan.reduce(function (n, p) { return n + p.blank.length; }, 0);
-    if (blanks) nodes.push(el("p", "di-note", "有 " + blanks + " 個沒填內容的方案，不會匯入。"));
+    if (blanks) nodes.push(el("p", "di-note", "有 " + blanks + " 個方案沒填內容，不會蓋掉" + ENVS[DST].label + "有內容的同名方案。"));
+    nodes.push(el("p", null, "按確認後會直接改到" + ENVS[DST].label + "的方案。"));
     nodes.push(el("p", "di-note", ENVS[DST].label + "的其他方案和正在填的數字不會動。匯入前會自動備份在這台裝置，可以還原。"));
     var cancel = button("di-cancel", "取消", openPicker);
     var go = button("di-go " + (over ? "di-danger" : "di-primary"), over ? "確認覆蓋並匯入" : "確認匯入", function () {

@@ -145,6 +145,24 @@ test("測試版入口為匯入正式版：自選、警告、覆蓋、還原", as
   await expect(page.locator(".di-restore")).toHaveCount(0);
 });
 
+test("空白方案：沒同名可匯入，有同名且有內容就不覆蓋並說明原因", async ({ page }) => {
+  const empty = { "in-main-realm": "化神", "in-progress": "", "in-top": "否" };
+  await setup(page, {
+    "users-test/u1": { testWanyaoguoPresets: [P(1, "123", empty, 10), P(2, "456", empty, 10)],
+      testZhuangbeiPresets: [P(3, "主力", { "cur-lv": "" }, 10)] },
+    "users/u1": { wanyaoguoPresets: [P(9, "456", { "in-progress": "30" }, 10)], zhuangbeiPresets: [P(8, "主力", { "cur-lv": "90" }, 10)] } });
+  await openEntry(page);
+  await expect(page.locator(".di-pick", { hasText: "裝備計算機" })).toContainText("空白方案不覆蓋");
+  await expect(page.locator(".di-pick", { hasText: "萬妖果計算機" })).toContainText("新增 1");
+  await pick(page, "wanyaoguo").check();
+  await page.locator(".di-next").click();
+  await expect(page.locator(".di-box")).toContainText("有 1 個方案沒填內容，不會蓋掉正式版有內容的同名方案");
+  await page.locator(".di-go").click();
+  await expect(page.locator(".di-msg")).toContainText("已覆蓋 0 個、新增 1 個方案");
+  const after = await doc(page, "users/u1");
+  expect(after.wanyaoguoPresets.map((p) => [p.name, p.state["in-progress"]])).toEqual([["456", "30"], ["123", ""]]);
+});
+
 test("警告畫面按取消不寫入，Esc 可關閉", async ({ page }) => {
   await setup(page, seed());
   await openEntry(page);
