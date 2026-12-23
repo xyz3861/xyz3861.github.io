@@ -1,7 +1,7 @@
 /* 方案匯入（正式版 <-> 測試版，同一登入帳號、玩家主動）。
    宇澤 2026-12-23 定案，取代 v39.1 B-036 舊版（設定／排序／主題匯入、偵測橫幅皆移除）：
    1. 方向固定「從目前所在的站，送到另一站」：測試版入口＝匯入正式版，正式版入口＝匯入測試版。
-   2. 五個計算機自選；只帶「儲存的方案」，不動目的端目前填寫的數字。
+   2. 五個計算機的每個方案都列出並可單獨勾選；只帶「儲存的方案」，不動目的端目前填寫的數字。
    3. 目的端同名方案覆蓋，其餘方案保留；匯入前先列出會被覆蓋的方案警告，可取消。
    4. 須登入。空白方案照樣帶過去，但不覆蓋有內容的同名方案。
    資料規則（各計算機同步合併是「依 id 取 updated_at 較新者」，刪除靠刪除紀錄）：
@@ -119,9 +119,13 @@
   }
   function newestFirst(a, b) { return num(b.updated_at) - num(a.updated_at); }
 
-  /* 單一計算機的匯入計畫。items：{type:'overwrite'|'add', name, id, stamp, old}。
+  function presetKey(p) { return stable([p.id, p.name]); }
+  /* 單一計算機的匯入計畫。keys 為勾選的方案（不給＝全部）。
+     rows：每個來源方案一列 {key, name, blank, kind:'overwrite'|'add'|'same'|'keep'}，供畫面列出。
+     items：這次真的要寫的 {type:'overwrite'|'add', name, blank, id, stamp, old}。
+     先替所有來源方案配對同名、再略過沒勾的，勾選多寡不會改變各方案是覆蓋還是新增。
      目的端清單只替換或新增對應方案，其餘（含看不懂的項目）原樣保留。 */
-  function planCalc(calc, srcDoc, dstDoc, srcEnv, dstEnv, now, makeId) {
+  function planCalc(calc, srcDoc, dstDoc, srcEnv, dstEnv, now, makeId, keys) {
     var sf = fields(srcEnv, calc), df = fields(dstEnv, calc);
     var src = visible(rawList(srcDoc, sf.presets, ENVS[srcEnv].label + calc.label),
       tombstones(rawList(srcDoc, sf.deleted, ENVS[srcEnv].label + calc.label))).sort(newestFirst);
@@ -130,14 +134,17 @@
     var free = visible(list, dead).sort(newestFirst);
     var used = {};
     list.forEach(function (p) { if (p && p.id != null) used[p.id] = true; });
-    var out = { id: calc.id, label: calc.label, total: src.length, same: 0, blank: [], items: [], list: list };
+    var out = { id: calc.id, label: calc.label, rows: [], items: [], list: list };
     src.forEach(function (sp) {
       var at = -1;
       free.some(function (p, i) { if (p.name === sp.name) { at = i; return true; } return false; });
       /* 每個目的端方案只會被對到一次，來源有兩個同名方案時不會互相蓋掉 */
       var old = at >= 0 ? free.splice(at, 1)[0] : null;
-      if (old && stable(old.state) === stable(sp.state)) { out.same++; return; }
-      if (old && isBlankPreset(calc, sp) && !isBlankPreset(calc, old)) { out.blank.push(sp.name); return; }
+      var key = presetKey(sp), blank = isBlankPreset(calc, sp);
+      var kind = !old ? "add" : stable(old.state) === stable(sp.state) ? "same"
+        : blank && !isBlankPreset(calc, old) ? "keep" : "overwrite";
+      out.rows.push({ key: key, name: sp.name, blank: blank, kind: kind });
+      if (kind === "same" || kind === "keep" || (keys && keys.indexOf(key) < 0)) return;
       var np = clone(sp), id = old ? old.id : sp.id;
       if (!old && (used[id] || typeof id !== "number")) {
         do { id = makeId(); } while (used[id]);
@@ -147,15 +154,17 @@
       np.updated_at = Math.max(now, old ? num(old.updated_at) + 1 : 0,
         dead[id] === undefined ? 0 : dead[id] + 1);
       if (old) list[list.indexOf(old)] = np; else list.push(np);
-      out.items.push({ type: old ? "overwrite" : "add", name: sp.name, id: id,
+      out.items.push({ type: kind, name: sp.name, blank: blank, id: id,
         stamp: np.updated_at, old: old ? clone(old) : null, src: stable(sp.state) });
     });
     return out;
   }
   function defaultMakeId() { return Date.now() * 1000 + Math.floor(Math.random() * 1000); }
-  function buildPlan(srcDoc, dstDoc, srcEnv, dstEnv, calcIds, now, makeId) {
+  /* picks：{計算機 id: [方案 key]}；不給＝所選計算機的全部方案。 */
+  function buildPlan(srcDoc, dstDoc, srcEnv, dstEnv, calcIds, now, makeId, picks) {
     return CALCS.filter(function (c) { return calcIds.indexOf(c.id) >= 0; }).map(function (c) {
-      return planCalc(c, srcDoc, dstDoc, srcEnv, dstEnv, now, makeId || defaultMakeId);
+      return planCalc(c, srcDoc, dstDoc, srcEnv, dstEnv, now, makeId || defaultMakeId,
+        picks ? picks[c.id] || [] : null);
     });
   }
   /* 警告畫面內容的簽章：寫入當下重算，不同就代表資料在確認期間變了，停止並請玩家重看。 */
@@ -221,7 +230,7 @@
     return /permission-denied|unauthenticated|invalid-argument|failed-precondition/
       .test(String(e && e.code || ""));
   }
-  /* opts：uid,user,srcEnv,dstEnv,calcs,signature,storage,now?,makeId? */
+  /* opts：uid,user,srcEnv,dstEnv,calcs,picks?,signature,storage,now?,makeId? */
   function executeImport(db, opts) {
     var denied = accessGuardError(opts);
     if (denied) return Promise.reject(denied);
@@ -235,7 +244,7 @@
       return Promise.all([tx.get(srcRef), tx.get(dstRef)]).then(function (snaps) {
         var dstDoc = snapData(snaps[1]);
         if (last && !planRestore(last.backup, dstDoc, now).skipped.length) return last.result;
-        var plan = buildPlan(snapData(snaps[0]), dstDoc, opts.srcEnv, opts.dstEnv, opts.calcs, now, opts.makeId);
+        var plan = buildPlan(snapData(snaps[0]), dstDoc, opts.srcEnv, opts.dstEnv, opts.calcs, now, opts.makeId, opts.picks);
         if (signature(plan) !== opts.signature)
           throw fail("changed", "方案剛剛有變動，還沒匯入。請重新確認一次。");
         var write = {}, touched = plan.filter(function (p) { return p.items.length; });
@@ -328,7 +337,7 @@
 
   var api = { CALCS: CALCS, ENVS: ENVS, CURRENT_ENV: CURRENT_ENV, MAX_BACKUPS: MAX_BACKUPS,
     ACCESS_MODE: ACCESS_MODE, ADMIN_EMAIL: ADMIN_EMAIL, isAdminUser: isAdminUser, canUseImport: canUseImport,
-    fields: fields, isBlankPreset: isBlankPreset, buildPlan: buildPlan, signature: signature,
+    fields: fields, presetKey: presetKey, isBlankPreset: isBlankPreset, buildPlan: buildPlan, signature: signature,
     backupKey: backupKey, readBackups: readBackups, planRestore: planRestore,
     executeImport: executeImport, executeRestore: executeRestore };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
@@ -368,7 +377,13 @@
       ".di-pick{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 0;border-top:1px solid var(--line,#aab0d4);cursor:pointer}" +
       ".di-pick input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--accent,#3d4196)}" +
       ".di-pick b{flex:1}.di-pick span,.di-note{color:var(--muted,#5d6285);font-size:.88rem}" +
-      ".di-pick.off{cursor:default;opacity:.65}" +
+      ".di-pick.off,.di-preset.off{cursor:default}.di-pick.off b,.di-preset.off b{color:var(--muted,#5d6285)}" +
+      ".di-preset{display:flex;align-items:center;gap:10px;min-height:44px;padding:2px 0 2px 34px;cursor:pointer}" +
+      ".di-preset input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--accent,#3d4196)}" +
+      ".di-preset b{flex:1;min-width:0;font-weight:500;overflow-wrap:anywhere}" +
+      ".di-preset span{font-size:.85rem;color:var(--muted,#5d6285);text-align:right;flex:none;max-width:60%}" +
+      ".di-preset .di-over{color:var(--bad,#c62f35);font-weight:700}" +
+      ".di-preset em{font-style:normal}.di-preset i{font-style:normal;border:1px solid var(--line,#aab0d4);border-radius:6px;padding:0 6px;margin-right:5px;white-space:nowrap}" +
       ".di-warn{border:1px solid #c62f35;border-radius:12px;padding:10px 14px;margin:10px 0}" +
       ".di-warn ul,.di-list{margin:4px 0;padding-left:1.3em;list-style:disc;overflow-wrap:anywhere}" +
       ".di-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px}" +
@@ -416,7 +431,9 @@
   }
   function names(items, type) {
     var ul = el("ul", "di-list");
-    items.filter(function (it) { return it.type === type; }).forEach(function (it) { ul.appendChild(el("li", null, it.name)); });
+    items.filter(function (it) { return it.type === type; }).forEach(function (it) {
+      ul.appendChild(el("li", null, it.name + (it.blank ? "（空白）" : "")));
+    });
     return ul;
   }
   function count(plan, type) {
@@ -437,30 +454,60 @@
         if (mine === generation) message(ENTRY_TEXT, "讀取失敗：" + errorText(e));
       });
   }
+  var KIND_TEXT = { overwrite: "會覆蓋", add: "新增", same: "內容相同", keep: "不會覆蓋" };
+  function canPick(row) { return row.kind === "overwrite" || row.kind === "add"; }
+  /* 每個計算機一列（勾選＝全選該計算機），底下列出每個方案，可單獨勾選。 */
   function renderPicker(uid, srcDoc, dstDoc) {
-    var ids = CALCS.map(function (c) { return c.id; });
-    var plan = buildPlan(srcDoc, dstDoc, SRC, DST, ids, Date.now());
+    var plan = buildPlan(srcDoc, dstDoc, SRC, DST, CALCS.map(function (c) { return c.id; }), Date.now());
+    var nodes = [], syncs = [];
     var next = button("di-next di-primary", "下一步", function () {
-      renderWarning(uid, plan.filter(function (p) { return picked[p.id] && p.items.length; }));
+      var picks = {}, ids = [];
+      plan.forEach(function (p) {
+        picks[p.id] = p.rows.filter(function (r) { return canPick(r) && picked[p.id + r.key]; }).map(function (r) { return r.key; });
+        if (picks[p.id].length) ids.push(p.id);
+      });
+      renderWarning(uid, buildPlan(srcDoc, dstDoc, SRC, DST, ids, Date.now(), null, picks), picks);
     });
-    function sync() { next.disabled = !plan.some(function (p) { return picked[p.id] && p.items.length; }); }
-    var rows = plan.map(function (p) {
-      var row = el("label", "di-pick" + (p.items.length ? "" : " off")), box = el("input");
-      box.type = "checkbox"; box.value = p.id; box.disabled = !p.items.length;
-      box.checked = !!picked[p.id] && p.items.length > 0;
-      box.addEventListener("change", function () { picked[p.id] = box.checked; sync(); });
-      row.appendChild(box); row.appendChild(el("b", null, p.label));
-      var over = count([p], "overwrite"), add = count([p], "add");
-      row.appendChild(el("span", null, !p.total ? "沒有方案"
-        : !p.items.length ? (p.blank.length ? "空白方案不覆蓋" : "兩邊已相同")
-          : [over ? "覆蓋 " + over : "", add ? "新增 " + add : ""].filter(Boolean).join("・")));
-      return row;
+    function sync() {
+      var total = syncs.reduce(function (n, fn) { return n + fn(); }, 0);
+      next.disabled = !total;
+      next.textContent = total ? "下一步（已選 " + total + " 個）" : "下一步";
+    }
+    plan.forEach(function (p) {
+      var usable = p.rows.filter(canPick), boxes = [];
+      var row = el("label", "di-pick" + (usable.length ? "" : " off")), all = el("input"), info = el("span");
+      all.type = "checkbox"; all.value = p.id; all.disabled = !usable.length;
+      all.addEventListener("change", function () {
+        usable.forEach(function (r) { picked[p.id + r.key] = all.checked; });
+        sync();
+      });
+      row.appendChild(all); row.appendChild(el("b", null, p.label)); row.appendChild(info);
+      nodes.push(row);
+      p.rows.forEach(function (r) {
+        var line = el("label", "di-preset" + (canPick(r) ? "" : " off")), box = el("input"), tag = el("span");
+        box.type = "checkbox"; box.disabled = !canPick(r);
+        box.addEventListener("change", function () { picked[p.id + r.key] = box.checked; sync(); });
+        if (canPick(r)) boxes.push([box, r]);
+        if (r.blank) tag.appendChild(el("i", null, "空白"));
+        if (r.kind !== "add") tag.appendChild(el("i", null, "同名"));
+        tag.appendChild(el("em", r.kind === "overwrite" ? "di-over" : null, KIND_TEXT[r.kind]));
+        line.appendChild(box); line.appendChild(el("b", null, r.name)); line.appendChild(tag);
+        nodes.push(line);
+      });
+      syncs.push(function () {
+        var n = 0;
+        boxes.forEach(function (x) { x[0].checked = !!picked[p.id + x[1].key]; if (x[0].checked) n++; });
+        all.checked = n > 0 && n === usable.length;
+        all.indeterminate = n > 0 && n < usable.length;
+        info.textContent = !p.rows.length ? "沒有方案" : !usable.length ? "沒有需要匯入的" : "已選 " + n + "／" + usable.length;
+        return n;
+      });
     });
     sync();
-    show(ENTRY_TEXT, [el("p", null, "把" + ENVS[SRC].label + "儲存的方案帶到" + ENVS[DST].label + "，請勾選計算機。")]
-      .concat(rows, [historyNode(uid)]), [next]);
+    show(ENTRY_TEXT, [el("p", null, "把" + ENVS[SRC].label + "儲存的方案帶到" + ENVS[DST].label +
+      "，請勾選要匯入的方案。勾計算機可以一次全選。")].concat(nodes, [historyNode(uid)]), [next]);
   }
-  function renderWarning(uid, plan) {
+  function renderWarning(uid, plan, picks) {
     var over = count(plan, "overwrite"), nodes = [];
     if (over) {
       var warn = el("div", "di-warn");
@@ -478,17 +525,15 @@
         nodes.push(el("div", null, p.label)); nodes.push(names(p.items, "add"));
       });
     }
-    var blanks = plan.reduce(function (n, p) { return n + p.blank.length; }, 0);
-    if (blanks) nodes.push(el("p", "di-note", "有 " + blanks + " 個方案沒填內容，不會蓋掉" + ENVS[DST].label + "有內容的同名方案。"));
     nodes.push(el("p", null, "按確認後會直接改到" + ENVS[DST].label + "的方案。"));
-    nodes.push(el("p", "di-note", ENVS[DST].label + "的其他方案和正在填的數字不會動。匯入前會自動備份在這台裝置，可以還原。"));
+    nodes.push(el("p", "di-note", ENVS[DST].label + "的其他方案和正在填的數字不會動，" + ENVS[SRC].label + "的方案也不會少。匯入前會自動備份在這台裝置，可以還原。"));
     var cancel = button("di-cancel", "取消", openPicker);
     var go = button("di-go " + (over ? "di-danger" : "di-primary"), over ? "確認覆蓋並匯入" : "確認匯入", function () {
       if (busy) return;
       busy = true; go.disabled = cancel.disabled = true; go.textContent = "匯入中…";
       var mine = generation;
       executeImport(firebase.firestore(), { uid: uid, user: currentUser(), srcEnv: SRC, dstEnv: DST,
-        calcs: plan.map(function (p) { return p.id; }), signature: signature(plan), storage: storage()
+        calcs: plan.map(function (p) { return p.id; }), picks: picks, signature: signature(plan), storage: storage()
       }).then(function (r) {
         picked = {};
         if (mine !== generation) return;

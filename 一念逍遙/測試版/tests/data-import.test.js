@@ -86,7 +86,7 @@ async function run(data, over = {}) {
     const plan = di.buildPlan(src, dst, s, d, [c.id], NOW)[0], by = (n) => plan.list.find((p) => p.name === n);
     t(tag + "同名覆蓋、沿用目的端編號、時間較新", by("甲").id === 11 && eq(by("甲").state, STATE[c.id](9)) && by("甲").updated_at === NOW);
     t(tag + "沒同名就新增", by("乙").id === 2 && by("乙").updated_at === NOW);
-    t(tag + "內容相同不動", plan.same === 1 && eq(by("丙"), dst[df.presets][1]));
+    t(tag + "內容相同不動", plan.rows.find((r) => r.name === "丙").kind === "same" && eq(by("丙"), dst[df.presets][1]));
     t(tag + "其他方案保留", eq(by("留"), dst[df.presets][2]) && plan.list.length === 4);
     t(tag + "清單標示正確", eq(plan.items.map((i) => i.type + i.name).sort(), ["add乙", "overwrite甲"]));
     /* 目的端裝置還留著舊資料，用頁面真正的合併規則同步 */
@@ -111,7 +111,7 @@ async function run(data, over = {}) {
   p = one([P(1, "甲", 1, 1), P(2, "甲", 2, 5)], { zhuangbeiPresets: [P(9, "甲", 3, 10)] });
   t("來源兩個同名：最新的覆蓋、另一個新增", p.items.length === 2 && p.list.find((x) => x.id === 9).state["cur-lv"] === "2" && p.list.length === 2);
   p = di.buildPlan({ testZhuangbeiPresets: [P(1, "甲", 1, 1)], testZhuangbeiDeletedPresets: [{ id: 1, at: 1 }] }, {}, "test", "formal", ["zhuangbei"], NOW)[0];
-  t("來源已刪除的方案不匯入", p.total === 0 && p.items.length === 0);
+  t("來源已刪除的方案不匯入", p.rows.length === 0 && p.items.length === 0);
   t("來源沒方案：不動", one([], { zhuangbeiPresets: [P(9, "甲", 3, 10)] }).items.length === 0);
   p = one([P(1, "甲", 1, 1)], { zhuangbeiPresets: [{ odd: true }, P(9, "乙", 3, 10)] });
   t("看不懂的項目原樣保留", eq(p.list[0], { odd: true }) && p.list.length === 3);
@@ -119,11 +119,23 @@ async function run(data, over = {}) {
   t("目的端格式不對就停止", bad && bad.code === "bad-data");
   const blank = { id: 1, name: "甲", state: { "cur-lv": "", "cur-star": "0" }, updated_at: 5 };
   p = one([blank], { zhuangbeiPresets: [P(9, "甲", 3, 1)] });
-  t("空白方案不覆蓋有內容的", p.items.length === 0 && eq(p.blank, ["甲"]));
+  t("空白方案不覆蓋有內容的", p.items.length === 0 && p.rows[0].kind === "keep" && p.rows[0].blank);
   p = one([blank], { zhuangbeiPresets: [P(9, "乙", 3, 1)] });
-  t("空白方案沒有同名：照樣新增", p.items.length === 1 && p.items[0].type === "add" && !p.blank.length && p.list.length === 2);
+  t("空白方案沒有同名：照樣新增", p.items.length === 1 && p.items[0].type === "add" && p.rows[0].blank && p.list.length === 2);
   p = one([blank], { zhuangbeiPresets: [{ id: 9, name: "甲", state: { "cur-lv": "" }, updated_at: 1 }] });
   t("兩邊都空白但內容不同：可覆蓋", p.items.length === 1 && p.items[0].type === "overwrite");
+  /* 單獨勾選方案 */
+  const K = di.presetKey, picksOf = (...a) => ({ zhuangbei: a.map(K) });
+  const src3 = [P(1, "甲", 9, 30), P(2, "乙", 5, 20), P(3, "丙", 6, 10)], dst3 = { zhuangbeiPresets: [P(11, "甲", 1, 1), P(12, "丙", 2, 1)] };
+  const sel = (picks, s = src3, d = dst3) => di.buildPlan({ testZhuangbeiPresets: s }, d, "test", "formal", ["zhuangbei"], NOW, null, picks)[0];
+  p = sel(picksOf(src3[0]));
+  t("只選一個：只動那一個", eq(p.items.map((i) => i.name), ["甲"]) && p.list.length === 2 && eq(p.list[1], dst3.zhuangbeiPresets[1]));
+  t("沒選的仍列在清單", eq(p.rows.map((r) => r.name + r.kind), ["甲overwrite", "乙add", "丙overwrite"]));
+  t("一個都沒選：什麼都不動", sel(picksOf()).items.length === 0 && eq(sel(picksOf()).list, dst3.zhuangbeiPresets));
+  t("選了不能匯入的方案也不會寫", sel(picksOf(P(1, "甲", 1, 1)), [P(1, "甲", 1, 30)]).items.length === 0);
+  const twin = [P(1, "甲", 9, 30), P(2, "甲", 5, 20)];
+  p = sel(picksOf(twin[1]), twin);
+  t("來源兩個同名只選較舊的：與畫面顯示一致為新增，不改成覆蓋", eq(p.rows.map((r) => r.kind), ["overwrite", "add"]) && p.items.length === 1 && p.items[0].type === "add" && eq(p.list[0], dst3.zhuangbeiPresets[0]));
   t("0 以外的數字不算空白", !di.isBlankPreset(calc("zhuangbei"), P(1, "a", 1, 1)));
   t("刷怪空白判斷看面板數字", di.isBlankPreset(calc("shuaguai"), { state: { realm: "煉氣", crit: null } }) && !di.isBlankPreset(calc("shuaguai"), { state: { crit: 5 } }));
   t("各計算機未填的方案算空白", di.isBlankPreset(calc("chongwu"), { state: { a: "無寵物", b: "未啟動", c: "維持原狀", d: "" } }) &&
@@ -160,6 +172,13 @@ async function run(data, over = {}) {
   d = { "users-test/u1": { testZhuangbeiPresets: [P(1, "甲", 9, 1)] } }; x = await run(d);
   t("目的端還沒有文件也能匯入", x.r && d["users/u1"].zhuangbeiPresets.length === 1 && Object.keys(d["users/u1"]).length === 1);
 
+  d = seed(); const only = { zhuangbei: [di.presetKey(P(2, "乙", 5, 1))] };
+  const sig = () => di.signature(di.buildPlan(d["users-test/u1"], d["users/u1"], "test", "formal", ["zhuangbei"], NOW, null, only));
+  x = await run(d, { calcs: ["zhuangbei"], picks: only, signature: sig() });
+  t("執行時只寫勾選的方案、備份也只記它", eq(d["users/u1"].zhuangbeiPresets.map((q) => q.name + q.state["cur-lv"]), ["甲1", "乙5"]) && x.backups()[0].calcs[0].items.length === 1);
+  d = seed(); const s0 = sig(); d["users-test/u1"].testZhuangbeiPresets.pop();
+  x = await run(d, { calcs: ["zhuangbei"], picks: only, signature: s0 });
+  t("勾選的方案在確認期間被刪掉：停止", x.e && x.e.code === "changed" && x.db.writes === 0);
   d = seed(); x = await run(d, { signature: "舊畫面" });
   t("確認期間資料變了：停止", x.e && x.e.code === "changed" && x.db.writes === 0 && x.backups().length === 0);
   let s1 = di.signature(di.buildPlan(seed()["users-test/u1"], seed()["users/u1"], "test", "formal", ["zhuangbei"], NOW));

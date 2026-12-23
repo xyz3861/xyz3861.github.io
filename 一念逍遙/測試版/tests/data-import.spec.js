@@ -117,8 +117,10 @@ test("測試版入口為匯入正式版：自選、警告、覆蓋、還原", as
   await expect(page.locator(".di-entry")).toHaveText("匯入正式版", { timeout: 8000 });
   await openEntry(page);
   await expect(page.locator(".di-next")).toBeDisabled();
-  await expect(page.locator(".di-pick", { hasText: "裝備計算機" })).toContainText("覆蓋 1・新增 1");
-  await expect(page.locator(".di-pick", { hasText: "刷怪計算機" })).toContainText("新增 1");
+  await expect(page.locator(".di-pick", { hasText: "裝備計算機" })).toContainText("已選 0／2");
+  await expect(page.locator(".di-preset", { hasText: "主力" })).toContainText("同名會覆蓋");
+  await expect(page.locator(".di-preset", { hasText: "備用" })).toContainText("新增");
+  await expect(page.locator(".di-preset", { hasText: "掛機" })).toContainText("新增");
   await expect(pick(page, "chongwu")).toBeDisabled();
   await pick(page, "zhuangbei").check();
   await page.locator(".di-next").click();
@@ -134,7 +136,7 @@ test("測試版入口為匯入正式版：自選、警告、覆蓋、還原", as
   expect(after.presets).toBeUndefined(); /* 沒勾選刷怪 */
   expect(await doc(page, "users-test/u1")).toEqual(seed()["users-test/u1"]);
   await page.locator(".di-back").click();
-  await expect(page.locator(".di-pick", { hasText: "裝備計算機" })).toContainText("兩邊已相同");
+  await expect(page.locator(".di-pick", { hasText: "裝備計算機" })).toContainText("沒有需要匯入的");
   await page.locator(".di-restore").click();
   await page.locator(".di-go").click();
   await expect(page.locator(".di-msg")).toContainText("已還原 2 個方案");
@@ -145,22 +147,49 @@ test("測試版入口為匯入正式版：自選、警告、覆蓋、還原", as
   await expect(page.locator(".di-restore")).toHaveCount(0);
 });
 
-test("空白方案：沒同名可匯入，有同名且有內容就不覆蓋並說明原因", async ({ page }) => {
+test("每個方案標示空白／同名，空白不蓋掉有內容的", async ({ page }) => {
   const empty = { "in-main-realm": "化神", "in-progress": "", "in-top": "否" };
   await setup(page, {
     "users-test/u1": { testWanyaoguoPresets: [P(1, "123", empty, 10), P(2, "456", empty, 10)],
-      testZhuangbeiPresets: [P(3, "主力", { "cur-lv": "" }, 10)] },
-    "users/u1": { wanyaoguoPresets: [P(9, "456", { "in-progress": "30" }, 10)], zhuangbeiPresets: [P(8, "主力", { "cur-lv": "90" }, 10)] } });
+      testZhuangbeiPresets: [P(3, "一樣", { "cur-lv": "7" }, 10)] },
+    "users/u1": { wanyaoguoPresets: [P(9, "456", { "in-progress": "30" }, 10)], zhuangbeiPresets: [P(8, "一樣", { "cur-lv": "7" }, 5)] } });
   await openEntry(page);
-  await expect(page.locator(".di-pick", { hasText: "裝備計算機" })).toContainText("空白方案不覆蓋");
-  await expect(page.locator(".di-pick", { hasText: "萬妖果計算機" })).toContainText("新增 1");
-  await pick(page, "wanyaoguo").check();
+  const line = (n) => page.locator(".di-preset", { hasText: n });
+  await expect(line("123").locator("span")).toHaveText("空白新增");
+  await expect(line("456").locator("span")).toHaveText("空白同名不會覆蓋");
+  await expect(line("456").locator("input")).toBeDisabled();
+  await expect(line("一樣").locator("span")).toHaveText("同名內容相同");
+  await expect(line("一樣").locator("input")).toBeDisabled();
+  await pick(page, "wanyaoguo").check(); /* 全選只會選到能匯入的 */
+  await expect(page.locator(".di-next")).toHaveText("下一步（已選 1 個）");
   await page.locator(".di-next").click();
-  await expect(page.locator(".di-box")).toContainText("有 1 個方案沒填內容，不會蓋掉正式版有內容的同名方案");
+  await expect(page.locator(".di-box")).toContainText("123（空白）");
   await page.locator(".di-go").click();
   await expect(page.locator(".di-msg")).toContainText("已覆蓋 0 個、新增 1 個方案");
   const after = await doc(page, "users/u1");
   expect(after.wanyaoguoPresets.map((p) => [p.name, p.state["in-progress"]])).toEqual([["456", "30"], ["123", ""]]);
+});
+
+test("只勾一個方案：只有它被匯入，計算機勾選框跟著連動", async ({ page }) => {
+  await setup(page, seed());
+  await openEntry(page);
+  const box = (n) => page.locator(".di-preset", { hasText: n }).locator("input");
+  await box("備用").check();
+  expect(await pick(page, "zhuangbei").evaluate((e) => [e.checked, e.indeterminate])).toEqual([false, true]);
+  await box("主力").check();
+  await expect(pick(page, "zhuangbei")).toBeChecked();
+  await box("主力").uncheck();
+  await page.locator(".di-next").click();
+  await expect(page.locator(".di-warn")).toHaveCount(0);
+  await page.locator(".di-cancel").click();
+  await expect(box("備用")).toBeChecked(); /* 取消回來保留勾選 */
+  await expect(box("主力")).not.toBeChecked();
+  await page.locator(".di-next").click();
+  await page.locator(".di-go").click();
+  await expect(page.locator(".di-msg")).toContainText("已覆蓋 0 個、新增 1 個方案");
+  const after = await doc(page, "users/u1");
+  expect(after.zhuangbeiPresets.map((p) => [p.name, p.state["cur-lv"]])).toEqual([["主力", "10"], ["留著", "20"], ["備用", "50"]]);
+  expect(after.presets).toBeUndefined();
 });
 
 test("警告畫面按取消不寫入，Esc 可關閉", async ({ page }) => {
