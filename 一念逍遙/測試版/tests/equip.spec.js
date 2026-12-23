@@ -201,3 +201,80 @@ test("空白裝置登入不會蓋掉雲端既有設定與方案", async ({ page 
   expect([doc.testZhuangbeiSettings["cur-realm"], doc.testZhuangbeiSettings["cur-lv"]]).toEqual(["4", "180"]);
   expect(doc.testZhuangbeiPresets.map((p) => p.name)).toEqual(["雲端方案"]);
 });
+
+/* ---- 分享連結 ---- */
+const SHARE = "4-4-179-7-1-5-4-200-0-2_0cl199_3ts1";
+test("分享：按鈕複製的連結打開後，看得到原本、改成多少與缺多少", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: (t) => { window.__copied = t; return Promise.resolve(); } } }));
+  await open(page);
+  await page.click("#btn-share");
+  await expect(page.locator("#share-banner")).toContainText("還沒有填任何設定");
+  await pick(page, "cur-realm", "真仙"); await pick(page, "tar-realm", "金仙"); await pick(page, "cur-star", "4"); await pick(page, "tar-star", "4");
+  await page.fill("#cur-lv", "179"); await page.fill("#tar-lv", "200"); await page.fill("#s0-cur-lv", "199");
+  const want = await page.locator("#out-summary .v").allTextContents();
+  await page.click("#btn-share");
+  await expect(page.locator("#share-banner")).toContainText("分享連結已複製");
+  const link = await page.evaluate(() => window.__copied);
+  expect(link).toMatch(/#e=[0-9a-z_-]+$/);
+  await page.goto("about:blank"); await page.goto(link);
+  await expect(page.locator("#sec-share")).toBeVisible();
+  await expect(page.locator("#share-main .v").first()).toHaveText("真仙 → 金仙");
+  await expect(page.locator("#share-items0 .eq-cell").first()).toContainText("199 → 200");
+  await expect(page.locator("#share-items1 .eq-cell")).toHaveCount(6);
+  await expect(page.locator("#share-summary .v")).toHaveText(want);
+});
+
+test("分享：打開不動到自己的資料，回到我的計算機後照舊", async ({ page }) => {
+  const errors = await open(page);
+  await page.fill("#cur-lv", "50");
+  const before = await page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => k.includes("zhuangbei")).sort()));
+  await page.evaluate((c) => { location.hash = "e=" + c; }, SHARE);
+  await expect(page.locator("#sec-share")).toBeVisible();
+  await expect(page.locator("#btn-reset")).toBeHidden(); await expect(page.locator("#sec-items")).toBeHidden();
+  expect(await page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => k.includes("zhuangbei")).sort()))).toBe(before);
+  await page.click("#btn-share-close");
+  await expect(page.locator("#sec-share")).toBeHidden();
+  await expect(page.locator("#cur-lv")).toHaveValue("50");
+  expect(new URL(page.url()).hash).toBe("");
+  expect(errors).toEqual([]);
+});
+
+test("分享：套用要確認一次，套用後才存成自己的設定", async ({ page }) => {
+  await page.goto(URL_EQ + "#e=" + SHARE);
+  await page.click("#btn-share-apply");
+  await expect(page.locator("#sec-share")).toBeVisible();
+  expect((await state(page))?.["cur-realm"] || "0").toBe("0");
+  await page.click("#btn-share-apply");
+  await expect(page.locator("#sec-share")).toBeHidden();
+  await expect(page.locator("#s0-cur-lv")).toHaveValue("199"); await expect(page.locator("#s3-tar-star")).toHaveValue("1");
+  const s = await state(page);
+  expect([s["cur-realm"], s["cur-lv"], s["tar-xianmo"], s["s0-cur-lv"], s["s1-cur-lv"]]).toEqual(["4", "179", "2", "199", ""]);
+});
+
+test("分享：壞掉的連結只提示，不顯示錯誤結果", async ({ page }) => {
+  await page.goto(URL_EQ + "#e=4-4-179");
+  await expect(page.locator("#share-banner")).toContainText("不完整或已損壞");
+  await expect(page.locator("#sec-share")).toBeHidden();
+  await expect(page.locator("#sec-items")).toBeVisible();
+});
+
+test("分享：登入中打開不寫雲端", async ({ page }) => {
+  await fakeCloud(page);
+  await open(page);
+  await page.evaluate(() => window.__login("uA")); await ready(page, "uA");
+  await page.fill("#cur-lv", "66");
+  await expect.poll(async () => ((await cloud(page, "uA")) || {}).testZhuangbeiSettings?.["cur-lv"]).toBe("66");
+  await page.goto("about:blank"); await page.goto(URL_EQ + "#e=" + SHARE); await ready(page, "uA");
+  await expect(page.locator("#sec-share")).toBeVisible();
+  await page.waitForTimeout(1200);
+  expect((await cloud(page, "uA")).testZhuangbeiSettings["cur-lv"]).toBe("66");
+  await page.click("#btn-share-close");
+  await expect(page.locator("#cur-lv")).toHaveValue("66");
+});
+
+test("分享頁 320px 不橫向捲動", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto(URL_EQ + "#e=7-6-280-7-3-7-5-270-6-1_0cl280_0tl100");
+  await expect(page.locator("#sec-share")).toBeVisible();
+  expect(await page.evaluate(() => [document.documentElement.scrollWidth, ...[...document.querySelectorAll("#sec-share .eq-cell,#sec-share .stat")].map((e) => e.scrollWidth - e.clientWidth)].map((v, i) => (i ? v <= 1 : v <= 320)).every(Boolean))).toBe(true);
+});

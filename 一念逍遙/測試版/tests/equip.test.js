@@ -49,6 +49,18 @@ t("壞資料不產生 NaN", Object.values(E.compute({ "cur-realm": "x", "cur-lv"
 const follow = E.compute({ "cur-lv": "100", "s0-cur-lv": "", "s1-cur-lv": "0" }).cur.items;
 t("單件空字串跟隨整套、\"0\" 是手動 0", follow[0].level === 100 && follow[1].level === 0);
 
+/* 分享碼：往返不變、個別修改保留、壞碼一律拒絕 */
+for (const z of cases.scenarios) {
+  const s = stateOf(z), back = E.decodeShare(E.encodeShare(s));
+  t("分享往返：" + z.name, !!back && Object.keys(back).length === 46 && JSON.stringify(E.compute(back)) === JSON.stringify(E.compute(s)));
+}
+const shareState = { "cur-realm": "4", "cur-star": "4", "cur-lv": "179", "cur-gubao": "7", "cur-xianmo": "1", "tar-realm": "5", "tar-star": "4", "tar-lv": "200", "tar-xianmo": "2", "s0-cur-lv": "199", "s3-tar-star": "1", "s8-tar-lv": "0" };
+const code = E.encodeShare(shareState);
+t("分享碼格式", code === "4-4-179-7-1-5-4-200-0-2_0cl199_3ts1_8tl0");
+t("分享保留手動 0 與跟隨", E.decodeShare(code)["s8-tar-lv"] === "0" && E.decodeShare(code)["s7-tar-lv"] === "");
+for (const bad of ["", "abc", code.slice(0, 12), code + "_9cl1", code + "_0cl5", code + "<b>", "9-4-179-7-1-5-4-200-0-2", "4-4-999-7-1-5-4-200-0-2", "0-6-1-0-0-0-0-0-0-0", "0-0-0-8-0-0-0-0-0-0", "0-0-0-0-4-0-0-0-0-0"])
+  t("壞分享碼拒絕：" + bad, E.decodeShare(bad) === null);
+
 /* 46 欄：三份清單一致，頁面都有元素，方案與雲端都完整寫入 */
 const lists = [...html.matchAll(/var FIELDS = (\[[^\]]*\]);/g)].map((m) => JSON.parse(m[1]));
 t("三段程式欄位清單一致且 46 欄", lists.length === 3 && lists.every((l) => l.length === 46 && new Set(l).size === 46 && l.join() === lists[0].join()));

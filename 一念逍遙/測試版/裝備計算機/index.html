@@ -245,6 +245,14 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 .field.tgt label{color:var(--tar)}
 .field.cur select,.field.cur input{border-color:var(--cur);box-shadow:none}
 .field.tgt select,.field.tgt input{border-color:var(--tar);box-shadow:none}
+.share-banner{display:flex;gap:10px;align-items:flex-start}
+.share-banner button{border:none;background:none;color:var(--muted);font-size:1rem;cursor:pointer;padding:2px 6px;margin-left:auto;min-height:0}
+.share-view .wrap>.card:not(#sec-share),.share-view .reset-row{display:none}
+.share-line{text-align:center;font-size:.95rem;line-height:1.5}
+.share-line span{display:block;font-size:.75rem;font-weight:700;color:var(--muted)}
+.share-line+.share-line{margin-top:4px}
+#sec-share b{font-weight:900}#sec-share b.from{color:var(--cur)}#sec-share b.to{color:var(--tar)}
+#share-main .v{font-size:1.05rem}
 .eq-legend{display:flex;gap:14px;font-size:.85rem;font-weight:700;margin:0}
 .eq-legend span{display:inline-flex;align-items:center;gap:6px}
 .eq-legend i{width:1.1rem;height:1.1rem;border-radius:5px;border:1px solid currentColor}
@@ -485,7 +493,33 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 
 
-  <div class="reset-row"><p class="notice" id="reset-notice" role="status" hidden></p><button type="button" class="reset" id="btn-reset">清空設定</button></div>
+  <div class="reset-row"><p class="notice" id="reset-notice" role="status" hidden></p><button type="button" class="reset" id="btn-share">分享連結</button><button type="button" class="reset" id="btn-reset">清空設定</button></div>
+  <div class="share-banner" id="share-banner" role="status" hidden><span id="share-banner-text"></span><button type="button" id="share-banner-close" aria-label="關閉">✕</button></div>
+
+  <section class="card" id="sec-share" aria-label="分享的裝備方案" hidden>
+    <h2>分享的裝備方案</h2>
+    <p class="hint">這是別人分享的設定，只供查看，不會動到你自己的資料。</p>
+    <p class="eq-legend"><span class="cur"><i></i>目前</span><span class="tar"><i></i>目標</span></p>
+    <h3 class="eq-title">一鍵設定</h3>
+    <div class="stats" id="share-main"></div>
+    <h3 class="eq-title">裝備</h3>
+    <div class="eq-grid" id="share-items0"></div>
+    <h3 class="eq-title">法寶</h3>
+    <div class="eq-grid" id="share-items1"></div>
+    <h3 class="eq-title">計算結果</h3>
+    <div class="stats" id="share-summary"></div>
+    <p class="notice" id="share-jade" hidden></p>
+    <details class="result-details">
+      <summary>查看計算明細</summary>
+      <h3>一、目前已投入</h3>
+      <div class="stats" id="share-have"></div>
+      <h3>二、目標需要</h3>
+      <div class="stats" id="share-need"></div>
+      <h3>三、相差（補天玉合成前）</h3>
+      <div class="stats" id="share-diff"></div>
+    </details>
+    <div class="pet-actions"><button type="button" class="btn-primary" id="btn-share-close">回到我的計算機</button><button type="button" class="btn-small" id="btn-share-apply">套用到我的設定</button><span class="notice" id="share-msg" role="status"></span></div>
+  </section>
 
   <section class="card" id="sec-presets" aria-label="儲存方案">
     <button type="button" class="collapse-head" id="preset-toggle" aria-expanded="false">
@@ -683,8 +717,37 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     var r = function (v) { return Math.round(v / 100); };
     return {cur: cur, tar: tar, have: h.map(r), need: n.map(r), diff: diff, made: made};
   }
+  /* 分享碼：只放數字設定，不含帳號、方案名稱或任何個人資料。
+     目前5項-目標5項（境界-精煉-祭煉-古寶-仙魔），後接個別修改 _格 c目前/t目標 s精煉/l祭煉 值。
+     例：4-4-179-7-1-5-4-200-0-2_0cl199_3ts1 */
+  var SHARE_KEYS = ["realm", "star", "lv", "gubao", "xianmo"];
+  function encodeShare(state) {
+    var head = [], tail = "";
+    [["cur", "c"], ["tar", "t"]].forEach(function (p) {
+      var d = readSide(state, p[0]);
+      head.push(d.realm, d.star, d.level, d.relic, d.xianmo);
+      d.items.forEach(function (it, i) {
+        if ((state["s" + i + "-" + p[0] + "-star"] || "") !== "") tail += "_" + i + p[1] + "s" + it.star;
+        if ((state["s" + i + "-" + p[0] + "-lv"] || "") !== "") tail += "_" + i + p[1] + "l" + it.level;
+      });
+    });
+    return head.join("-") + tail;
+  }
+  /* 格式不完整或有任何一個值超出範圍就回傳 null，不顯示猜出來的結果 */
+  function decodeShare(code) {
+    if (!/^\d{1,3}(-\d{1,3}){9}(_[0-8][ct][sl]\d{1,3}){0,36}$/.test(String(code || ""))) return null;
+    var parts = code.split("_"), head = parts.shift().split("-"), state = {}, i;
+    ["cur", "tar"].forEach(function (side, n) {
+      SHARE_KEYS.forEach(function (k, j) { state[side + "-" + k] = String(Number(head[n * 5 + j])); });
+      for (i = 0; i < SLOTS; i++) { state["s" + i + "-" + side + "-star"] = ""; state["s" + i + "-" + side + "-lv"] = ""; }
+    });
+    parts.forEach(function (x) {
+      state["s" + x[0] + "-" + (x[1] === "c" ? "cur" : "tar") + "-" + (x[2] === "s" ? "star" : "lv")] = String(Number(x.slice(3)));
+    });
+    return encodeShare(state).split("_").sort().join() === code.split("_").sort().join() ? state : null;
+  }
   if (typeof window !== "undefined") {
-    window.__equipCalc = {REALMS: REALMS, RELICS: RELICS, LABELS: LABELS, levelCap: levelCap,
+    window.__equipCalc = {encodeShare: encodeShare, decodeShare: decodeShare, REALMS: REALMS, RELICS: RELICS, LABELS: LABELS, levelCap: levelCap,
       itemCost100: itemCost100, readSide: readSide, compute: compute};
   }
   /*__EQUIP_PURE_END__*/
@@ -752,6 +815,23 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       if (o.hidden !== over) { o.hidden = over; o.disabled = over; }
     });
   }
+  function renderResult(pre, r) {
+    stats(pre + "-summary", LABELS.map(function (l, j) {
+      var v = r.diff[j];
+      return [l, v > 0 ? "尚缺 " + fmt(v) : v < 0 ? "多 " + fmt(-v) : "足夠", v > 0];
+    }));
+    var notes = [];
+    if (r.made) notes.push("已自動用多的 " + fmt(r.made * 4) + " 補天玉合成 " + fmt(r.made) + " 補天玉髓。");
+    if (r.diff[3] > 0) notes.push("尚缺的補天玉髓等於 " + fmt(r.diff[3] * 4) + " 補天玉。");
+    $(pre + "-jade").textContent = notes.join("");
+    $(pre + "-jade").hidden = !notes.length;
+    stats(pre + "-have", LABELS.map(function (l, j) { return [l, fmt(r.have[j])]; }));
+    stats(pre + "-need", LABELS.map(function (l, j) { return [l, fmt(r.need[j])]; }));
+    stats(pre + "-diff", LABELS.map(function (l, j) {
+      var v = r.need[j] - r.have[j];
+      return [l, (v > 0 ? "缺 " : v < 0 ? "多 " : "") + fmt(Math.abs(v)), v > 0];
+    }));
+  }
   function render() {
     var r = compute(getStateObj()), edited = false;
     SIDES.forEach(function (side) {
@@ -781,21 +861,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     }
     $("btn-clear-items").disabled = !edited;
 
-    stats("out-summary", LABELS.map(function (l, j) {
-      var v = r.diff[j];
-      return [l, v > 0 ? "尚缺 " + fmt(v) : v < 0 ? "多 " + fmt(-v) : "足夠", v > 0];
-    }));
-    var notes = [];
-    if (r.made) notes.push("已自動用多的 " + fmt(r.made * 4) + " 補天玉合成 " + fmt(r.made) + " 補天玉髓。");
-    if (r.diff[3] > 0) notes.push("尚缺的補天玉髓等於 " + fmt(r.diff[3] * 4) + " 補天玉。");
-    $("out-jade").textContent = notes.join("");
-    $("out-jade").hidden = !notes.length;
-    stats("out-have", LABELS.map(function (l, j) { return [l, fmt(r.have[j])]; }));
-    stats("out-need", LABELS.map(function (l, j) { return [l, fmt(r.need[j])]; }));
-    stats("out-diff", LABELS.map(function (l, j) {
-      var v = r.need[j] - r.have[j];
-      return [l, (v > 0 ? "缺 " : v < 0 ? "多 " : "") + fmt(Math.abs(v)), v > 0];
-    }));
+    renderResult("out", r);
     if (window.__applyingRemote || window.__authSwitching) refreshSelects();
   }
 
@@ -850,6 +916,87 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     resetNotice("已清空目前輸入，方案未變更。", "success");
   });
 
+  /* 分享連結（按鈕與提示照刷怪）：設定放在網址 #e= 後面，不寫雲端、不需登入。
+     打開連結只顯示唯讀對照，不碰自己的欄位、本機與雲端資料；按「套用」並確認才會寫入。 */
+  var shared = null, pendingApply = false;
+  function shareBanner(text) { $("share-banner-text").textContent = text; $("share-banner").hidden = !text; }
+  $("share-banner-close").addEventListener("click", function () { shareBanner(""); });
+  $("btn-share").addEventListener("click", function () {
+    var state = getStateObj();
+    if (FIELDS.every(function (id) { return state[id] === "" || state[id] === "0"; })) {
+      shareBanner("還沒有填任何設定，填好再分享。"); return;
+    }
+    var url = window.location.origin + window.location.pathname + "#e=" + encodeShare(state);
+    function manual() { window.prompt("複製這個分享連結：", url); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () {
+        shareBanner("分享連結已複製。對方打開就會看到你的目前、目標，還有缺多少或多多少。");
+      }, manual);
+    } else manual();
+  });
+  function change(a, b) {
+    return a === b ? '<b>' + esc(a) + "</b>" : '<b class="from">' + esc(a) + '</b> → <b class="to">' + esc(b) + "</b>";
+  }
+  function starName(n) { return n ? String(n) : "無"; }
+  function relicName(i) { return RELICS[i][0] + (RELICS[i][1] ? "（−" + RELICS[i][1] + "%）" : ""); }
+  function renderShare() {
+    var r = compute(shared), c = r.cur, t = r.tar;
+    $("share-main").innerHTML = [["境界", REALMS[c.realm].name, REALMS[t.realm].name], ["精煉", starName(c.star), starName(t.star)],
+      ["祭煉", c.level + " 級", t.level + " 級"], ["仙魔", c.xianmo + " 件", t.xianmo + " 件"], ["古寶", relicName(c.relic), relicName(t.relic)]]
+      .map(function (x) { return '<div class="stat"><div class="k">' + x[0] + '</div><div class="v">' + change(x[1], x[2]) + "</div></div>"; }).join("");
+    ["裝備", "法寶"].forEach(function (group, g) {
+      $("share-items" + g).innerHTML = c.items.map(function (a, i) {
+        var b = t.items[i];
+        if ((i >= FIRST_RELIC_SLOT) !== !!g) return "";
+        var tag = a.xianmo && b.xianmo ? "仙魔" : a.xianmo ? "仙魔 → 一般" : b.xianmo ? "一般 → 仙魔" : "";
+        return '<div class="eq-cell' + (tag ? " xianmo" : "") + '">' + (tag ? '<span class="eq-tag">' + tag + "</span>" : "")
+          + '<div class="share-line"><span>精煉</span>' + change(starName(a.star), starName(b.star))
+          + '</div><div class="share-line"><span>祭煉</span>' + change(String(a.level), String(b.level)) + "</div></div>";
+      }).join("");
+    });
+    renderResult("share", r);
+  }
+  function cancelApply() {
+    pendingApply = false;
+    $("btn-share-apply").textContent = "套用到我的設定";
+    $("btn-share-apply").classList.remove("danger");
+    $("share-msg").textContent = "";
+  }
+  function closeShare() {
+    shared = null; cancelApply();
+    document.body.classList.remove("share-view");
+    $("sec-share").hidden = true;
+    try { history.replaceState(null, "", window.location.pathname + window.location.search); } catch (e) {}
+    window.scrollTo(0, 0);
+  }
+  function openShare() {
+    var m = /[#&]e=([^&]*)/.exec(window.location.hash || "");
+    if (!m) return;
+    shared = decodeShare(m[1]);
+    if (!shared) { closeShare(); shareBanner("分享連結不完整或已損壞，請對方重新複製一次。"); return; }
+    shareBanner(""); cancelApply();
+    renderShare();
+    document.body.classList.add("share-view");
+    $("sec-share").hidden = false;
+  }
+  $("btn-share-close").addEventListener("click", closeShare);
+  $("btn-share-apply").addEventListener("click", function () {
+    if (!shared) return;
+    if (!pendingApply) {
+      pendingApply = true;
+      this.textContent = "確認套用";
+      this.classList.add("danger");
+      $("share-msg").textContent = "再按一次「確認套用」，你目前填的內容會被取代，已儲存方案不受影響。";
+      return;
+    }
+    var state = shared;
+    FIELDS.forEach(function (id) { applyValue(id, state[id]); });
+    commitFields(FIELDS);
+    closeShare();
+    shareBanner("已套用分享的設定，可以再自行修改或存成方案。");
+  });
+  window.addEventListener("hashchange", openShare);
+
   $("btn-clear-items").addEventListener("click", function () {
     var ids = FIELDS.filter(function (id) { return /^s\d-/.test(id); });
     ids.forEach(function (id) { $(id).value = ""; });
@@ -874,6 +1021,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   clampStored();
   render();
   refreshSelects();
+  openShare();
 })();
 </script>
 
