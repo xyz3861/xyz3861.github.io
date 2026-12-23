@@ -272,7 +272,11 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 .eq-row .lv-max{grid-column:1/-1;text-align:center;color:var(--accent);min-height:0}
 .eq-row .lv-max:empty{display:none}
 .eq-tag{display:block;border:1px solid var(--xianmo);color:var(--xianmo);border-radius:8px;font-size:.75rem;font-weight:700;text-align:center;padding:2px 0;margin-bottom:4px}
-.eq-tag.tar{border-style:dashed}
+/* 藍橘兩排固定在格子正中間：上下留一樣高，目前仙魔在上、目標仙魔在下 */
+#sec-items .eq-cell{display:grid;grid-template-rows:1fr auto 1fr}
+#sec-items .eq-tag.cur{grid-row:1;align-self:end;margin:0 0 6px}
+#sec-items .eq-mid{grid-row:2;min-width:0}
+#sec-items .eq-tag.tar{grid-row:3;align-self:start;margin:6px 0 0}
 .eq-row input,.eq-row select[data-custom-select]{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--input-bg);color:var(--muted);padding:7px 2px;font-size:1rem;font-weight:500;text-align:center;text-align-last:center;min-height:2.75rem;appearance:none;-webkit-appearance:none}
 .eq-row input::placeholder{color:var(--muted);opacity:1}
 .eq-row.cur input,.eq-row.cur select[data-custom-select]{border-color:var(--cur);background:var(--cur-soft)}
@@ -567,60 +571,78 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     <div class="eq-grid">
       <div class="eq-cell" id="s0" role="group" aria-label="裝備1">
         <span class="eq-tag cur" id="s0-cur-xianmo" hidden>目前仙魔</span>
-        <span class="eq-tag tar" id="s0-tar-xianmo" hidden>目標仙魔</span>
+        <div class="eq-mid">
         <div class="eq-row cur"><select id="s0-cur-star" aria-label="裝備1目前精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s0-cur-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="裝備1目前祭煉"><span class="lv-max" id="s0-cur-lv-max"></span></div>
         <div class="eq-row tar"><select id="s0-tar-star" aria-label="裝備1目標精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s0-tar-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="裝備1目標祭煉"><span class="lv-max" id="s0-tar-lv-max"></span></div>
+        </div>
+        <span class="eq-tag tar" id="s0-tar-xianmo" hidden>目標仙魔</span>
       </div>
       <div class="eq-cell" id="s1" role="group" aria-label="裝備2">
         <span class="eq-tag cur" id="s1-cur-xianmo" hidden>目前仙魔</span>
-        <span class="eq-tag tar" id="s1-tar-xianmo" hidden>目標仙魔</span>
+        <div class="eq-mid">
         <div class="eq-row cur"><select id="s1-cur-star" aria-label="裝備2目前精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s1-cur-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="裝備2目前祭煉"><span class="lv-max" id="s1-cur-lv-max"></span></div>
         <div class="eq-row tar"><select id="s1-tar-star" aria-label="裝備2目標精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s1-tar-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="裝備2目標祭煉"><span class="lv-max" id="s1-tar-lv-max"></span></div>
+        </div>
+        <span class="eq-tag tar" id="s1-tar-xianmo" hidden>目標仙魔</span>
       </div>
       <div class="eq-cell" id="s2" role="group" aria-label="裝備3">
         <span class="eq-tag cur" id="s2-cur-xianmo" hidden>目前仙魔</span>
-        <span class="eq-tag tar" id="s2-tar-xianmo" hidden>目標仙魔</span>
+        <div class="eq-mid">
         <div class="eq-row cur"><select id="s2-cur-star" aria-label="裝備3目前精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s2-cur-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="裝備3目前祭煉"><span class="lv-max" id="s2-cur-lv-max"></span></div>
         <div class="eq-row tar"><select id="s2-tar-star" aria-label="裝備3目標精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s2-tar-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="裝備3目標祭煉"><span class="lv-max" id="s2-tar-lv-max"></span></div>
+        </div>
+        <span class="eq-tag tar" id="s2-tar-xianmo" hidden>目標仙魔</span>
       </div>
     </div>
     <h3 class="eq-title">法寶</h3>
     <div class="eq-grid">
       <div class="eq-cell" id="s3" role="group" aria-label="法寶1">
         <span class="eq-tag cur" id="s3-cur-xianmo" hidden>目前仙魔</span>
-        <span class="eq-tag tar" id="s3-tar-xianmo" hidden>目標仙魔</span>
+        <div class="eq-mid">
         <div class="eq-row cur"><select id="s3-cur-star" aria-label="法寶1目前精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s3-cur-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="法寶1目前祭煉"><span class="lv-max" id="s3-cur-lv-max"></span></div>
         <div class="eq-row tar"><select id="s3-tar-star" aria-label="法寶1目標精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s3-tar-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="法寶1目標祭煉"><span class="lv-max" id="s3-tar-lv-max"></span></div>
+        </div>
+        <span class="eq-tag tar" id="s3-tar-xianmo" hidden>目標仙魔</span>
       </div>
       <div class="eq-cell" id="s4" role="group" aria-label="法寶2">
         <span class="eq-tag cur" id="s4-cur-xianmo" hidden>目前仙魔</span>
-        <span class="eq-tag tar" id="s4-tar-xianmo" hidden>目標仙魔</span>
+        <div class="eq-mid">
         <div class="eq-row cur"><select id="s4-cur-star" aria-label="法寶2目前精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s4-cur-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="法寶2目前祭煉"><span class="lv-max" id="s4-cur-lv-max"></span></div>
         <div class="eq-row tar"><select id="s4-tar-star" aria-label="法寶2目標精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s4-tar-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="法寶2目標祭煉"><span class="lv-max" id="s4-tar-lv-max"></span></div>
+        </div>
+        <span class="eq-tag tar" id="s4-tar-xianmo" hidden>目標仙魔</span>
       </div>
       <div class="eq-cell" id="s5" role="group" aria-label="法寶3">
         <span class="eq-tag cur" id="s5-cur-xianmo" hidden>目前仙魔</span>
-        <span class="eq-tag tar" id="s5-tar-xianmo" hidden>目標仙魔</span>
+        <div class="eq-mid">
         <div class="eq-row cur"><select id="s5-cur-star" aria-label="法寶3目前精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s5-cur-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="法寶3目前祭煉"><span class="lv-max" id="s5-cur-lv-max"></span></div>
         <div class="eq-row tar"><select id="s5-tar-star" aria-label="法寶3目標精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s5-tar-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="法寶3目標祭煉"><span class="lv-max" id="s5-tar-lv-max"></span></div>
+        </div>
+        <span class="eq-tag tar" id="s5-tar-xianmo" hidden>目標仙魔</span>
       </div>
       <div class="eq-cell" id="s6" role="group" aria-label="法寶4">
         <span class="eq-tag cur" id="s6-cur-xianmo" hidden>目前仙魔</span>
-        <span class="eq-tag tar" id="s6-tar-xianmo" hidden>目標仙魔</span>
+        <div class="eq-mid">
         <div class="eq-row cur"><select id="s6-cur-star" aria-label="法寶4目前精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s6-cur-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="法寶4目前祭煉"><span class="lv-max" id="s6-cur-lv-max"></span></div>
         <div class="eq-row tar"><select id="s6-tar-star" aria-label="法寶4目標精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s6-tar-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="法寶4目標祭煉"><span class="lv-max" id="s6-tar-lv-max"></span></div>
+        </div>
+        <span class="eq-tag tar" id="s6-tar-xianmo" hidden>目標仙魔</span>
       </div>
       <div class="eq-cell" id="s7" role="group" aria-label="法寶5">
         <span class="eq-tag cur" id="s7-cur-xianmo" hidden>目前仙魔</span>
-        <span class="eq-tag tar" id="s7-tar-xianmo" hidden>目標仙魔</span>
+        <div class="eq-mid">
         <div class="eq-row cur"><select id="s7-cur-star" aria-label="法寶5目前精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s7-cur-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="法寶5目前祭煉"><span class="lv-max" id="s7-cur-lv-max"></span></div>
         <div class="eq-row tar"><select id="s7-tar-star" aria-label="法寶5目標精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s7-tar-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="法寶5目標祭煉"><span class="lv-max" id="s7-tar-lv-max"></span></div>
+        </div>
+        <span class="eq-tag tar" id="s7-tar-xianmo" hidden>目標仙魔</span>
       </div>
       <div class="eq-cell" id="s8" role="group" aria-label="法寶6">
         <span class="eq-tag cur" id="s8-cur-xianmo" hidden>目前仙魔</span>
-        <span class="eq-tag tar" id="s8-tar-xianmo" hidden>目標仙魔</span>
+        <div class="eq-mid">
         <div class="eq-row cur"><select id="s8-cur-star" aria-label="法寶6目前精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s8-cur-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="法寶6目前祭煉"><span class="lv-max" id="s8-cur-lv-max"></span></div>
         <div class="eq-row tar"><select id="s8-tar-star" aria-label="法寶6目標精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s8-tar-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="法寶6目標祭煉"><span class="lv-max" id="s8-tar-lv-max"></span></div>
+        </div>
+        <span class="eq-tag tar" id="s8-tar-xianmo" hidden>目標仙魔</span>
       </div>
     </div>
     <div class="pet-actions"><button type="button" class="btn-small" id="btn-clear-items">清除個別修改</button><span class="notice" id="items-msg" role="status"></span></div>

@@ -93,6 +93,15 @@ test("仙魔標示依數量套在法寶第一排", async ({ page }) => {
   await expect(page.locator(".eq-tag.tar:visible")).toHaveCount(3);
   await expect(page.locator("#s3-cur-xianmo")).toBeVisible();
   await expect(page.locator("#s6-tar-xianmo")).toBeHidden();
+  // 目前仙魔在藍排上方、目標仙魔在橘排下方；第一排三格的藍橘兩排互相對齊且在格子正中間
+  const top = (id) => page.evaluate((x) => document.getElementById(x).getBoundingClientRect().top, id);
+  expect(await top("s3-cur-xianmo")).toBeLessThan(await top("s3-cur-lv"));
+  expect(await top("s3-tar-xianmo")).toBeGreaterThan(await top("s3-tar-lv"));
+  const mids = await page.evaluate(() => ["s3", "s4", "s5"].map((id) => {
+    const c = document.getElementById(id).getBoundingClientRect(), m = document.querySelector("#" + id + " .eq-mid").getBoundingClientRect();
+    return [m.top, (m.top + m.bottom) / 2 - (c.top + c.bottom) / 2];
+  }));
+  for (const [y, off] of mids) { expect(Math.abs(y - mids[0][0])).toBeLessThan(1); expect(Math.abs(off)).toBeLessThan(1); }
 });
 
 test("清空設定要按兩次，已儲存方案不變、可再載入", async ({ page }) => {
