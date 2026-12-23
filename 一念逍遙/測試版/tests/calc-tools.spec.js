@@ -443,6 +443,12 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
       } }
   });
 
+  test("存成圖片：瀏覽器一直沒回報字型載好，也不會卡住", async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(document, "fonts", { configurable: true, value: { ready: new Promise(() => {}) } }));
+    await open(page, SITE.base, "萬妖果計算機"); await fill(page, CASES["萬妖果計算機"].fill);
+    await page.click("#btn-own-png"); await expect(page.locator("#own-png img")).toBeVisible(); await expect(page.locator("#btn-own-png")).toBeEnabled();
+  });
+
   test("圖片版面：沒填的不列、整段沒填連標題也不留、字不超出框；存完畫面還原", async ({ page }) => {
     await open(page, SITE.base, "寵物計算機");
     const spy = () => page.evaluate(() => { const p = window.CanvasRenderingContext2D.prototype, go = p.fillRect; p.fillRect = function () { if (!window.__shot) { const sec = document.getElementById("sec-share"), seen = (x) => x.offsetHeight > 0;
@@ -462,7 +468,6 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     const d = x.getImageData(0, 0, c.width, c.height).data; let n = 0, was = null; for (let k = 0; k < d.length; k += 4) { const on = d[k] + d[k + 1] + d[k + 2] > 380; if (was !== null && on !== was) n++; was = on; } return n; }, id);
   for (const [i, dir] of Object.keys(JUMP).entries()) {
     test(dir + " 自己的方案存成圖片：和分享畫面同一張，不動資料、不留在分享畫面", async ({ page }) => {
-      const img = (id) => page.locator("#" + id + " img").getAttribute("src");
       await page.emulateMedia({ colorScheme: i % 2 ? "dark" : "light" }); await page.setViewportSize({ width: i % 2 ? 1280 : 390, height: 800 });
       await page.goto("about:blank"); const errors = await open(page, SITE.base, dir); await page.evaluate(() => localStorage.clear()); await page.reload();
       await page.click("#btn-own-png"); await expect(page.locator("#share-banner")).toContainText("填好再存圖"); await expect(page.locator("#own-png")).toBeHidden(); await page.click("#share-banner-close");
@@ -473,19 +478,24 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
       const all = () => page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort())), before = await all(), main = () => page.locator("main").innerText(), text = await main();
       await page.evaluate(() => { const go = window.HTMLAnchorElement.prototype.click; window.HTMLAnchorElement.prototype.click = function () { window.__saved = this.download; return go.call(this); }; });
       await page.evaluate(() => { const p = window.CanvasRenderingContext2D.prototype, go = p.fillText; window.__marks = []; p.fillText = function (t) { if (t === "一念逍遙計算機") window.__marks.push(this.globalAlpha); return go.apply(this, arguments); }; });
+      const drawn = () => page.evaluate(() => { const p = window.CanvasRenderingContext2D.prototype, go = p.fillText, box = p.stroke; window.__drawn = []; p.fillText = function (t, x, y) { window.__drawn.push([t, x, y, this.font, String(this.fillStyle)]); return go.apply(this, arguments); }; p.stroke = function () { window.__drawn.push(["框", this.lineWidth, 0, "", String(this.strokeStyle)]); return box.apply(this, arguments); }; });
+      const size = (id) => page.locator("#" + id + " img").evaluate((e) => [e.naturalWidth, e.naturalHeight]); await drawn();
       await Promise.all([page.waitForEvent("download"), page.click("#btn-own-png")]); await expect(page.locator("#own-png img")).toBeVisible();
       const marks = await page.evaluate(() => window.__marks); expect(marks.length).toBeGreaterThan(5); expect(Math.max(...marks)).toBeLessThan(0.2); /* 有浮水印，而且夠淡 */
       expect(await page.evaluate(() => window.__saved)).toMatch(new RegExp("^" + dir + "_我的設定_\\d{8}-\\d{4}\\.png$"));
-      const mine = await img("own-png"); await expect.poll(() => strokes(page, "own-png"), { timeout: 5000 }).toBeGreaterThan(3000);
+      const mine = await page.evaluate(() => window.__drawn), mySize = await size("own-png"); await expect.poll(() => strokes(page, "own-png"), { timeout: 5000 }).toBeGreaterThan(3000);
       await expect(page.locator("#sec-share")).toBeHidden(); expect(await page.evaluate(() => document.body.classList.contains("share-view"))).toBe(false);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await page.click("#own-png .png-close"); await expect(page.locator("#own-png")).toBeHidden(); await expect(page.locator("#btn-own-png")).toBeFocused(); /* ✕ 關掉，可以再存 */
       await Promise.all([page.waitForEvent("download"), page.click("#btn-own-png")]); await expect(page.locator("#own-png img")).toBeVisible();
       const code = (await share(page)).split("#")[1]; await expect(page.locator("#own-png")).toBeHidden(); /* 按了別的按鈕，舊圖收起 */
       await page.click("#share-banner-close"); expect(await main()).toBe(text); expect(await all()).toBe(before);
-      await page.goto("about:blank"); await open(page, SITE.base, dir, "#" + code); await expect(page.locator("#sec-share")).toBeVisible();
+      await page.goto("about:blank"); await open(page, SITE.base, dir, "#" + code); await expect(page.locator("#sec-share")).toBeVisible(); await drawn();
       await Promise.all([page.waitForEvent("download"), page.click("#btn-share-png")]); await expect(page.locator("#share-png img")).toBeVisible();
-      expect(await img("share-png") === mine, dir + " 兩張圖要一模一樣").toBe(true);
+      /* 兩張圖要一樣：同尺寸，畫上去的每個字、每個框、順序、字型、顏色都相同，位置差不到 1 點（比程式畫了什麼，不受瀏覽器反鋸齒影響） */
+      await expect(page.locator("#share-png img")).toHaveJSProperty("complete", true);
+      const other = await page.evaluate(() => window.__drawn), look = (l) => l.map((x) => [x[0], x[3], x[4]]); expect(mine.length).toBeGreaterThan(50); expect(await size("share-png")).toEqual(mySize);
+      expect(look(other)).toEqual(look(mine)); expect(Math.max(...mine.map((x, k) => Math.max(Math.abs(x[1] - other[k][1]), Math.abs(x[2] - other[k][2]))))).toBeLessThan(1);
       await page.click("#share-png .png-close"); await expect(page.locator("#share-png")).toBeHidden(); await expect(page.locator("#sec-share")).toBeVisible(); expect(errors).toEqual([]);
     });
   }

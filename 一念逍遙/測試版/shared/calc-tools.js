@@ -275,7 +275,8 @@ function imageButton(btn, out, kind, draw) {
   btn.addEventListener("click", function () {
     var name = pageName(), t = new Date(), two = function (n) { return (n < 10 ? "0" : "") + n; };
     btn.disabled = true;
-    Promise.resolve(document.fonts && document.fonts.ready).then(function () {
+    /* 不等 document.fonts.ready：全站只用系統字型，而它偶爾不會回報，按鈕會卡住（2026-12-24） */
+    Promise.resolve().then(function () {
       var canvas = draw(), file = name + "_" + kind + "_" + t.getFullYear() + two(t.getMonth() + 1) + two(t.getDate()) + "-" + two(t.getHours()) + two(t.getMinutes()) + ".png";
       if (!canvas) { reset(); return null; }
       return new Promise(function (ok, fail) { canvas.toBlob(function (b) { if (b) ok(b); else fail(new Error("empty")); }, "image/png"); }).then(function (blob) {
