@@ -163,11 +163,13 @@ function fakeInit(cfg) {
       });
     }
   };
+  var heldAuth = [];
   var auth = {
     get currentUser() { return currentUser; },
     onAuthStateChanged: function (cb) {
       listeners.push(cb);
-      setTimeout(function () { try { cb(currentUser); } catch (e) {} }, cfg.authDelay || 0);
+      var fire = function () { try { cb(currentUser); } catch (e) {} };
+      if (cfg.authHold) heldAuth.push(fire); else setTimeout(fire, 0); /* authHold：由測試 releaseAuth() 放行，不靠時間差 */
       return function () { listeners = listeners.filter(function (x) { return x !== cb; }); };
     },
     signOut: function () { window.__fake.setUser(null); return Promise.resolve(); },
@@ -198,6 +200,7 @@ function fakeInit(cfg) {
     },
     delay: function (prefix, ms) { delays[prefix] = ms; },
     clearDelays: function () { delays = {}; },
+    releaseAuth: function () { heldAuth.splice(0).forEach(function (f) { f(); }); },
     gateNext: function (prefix) {
       var release;
       gates[prefix] = { promise: new Promise(function (r) { release = r; }) };
@@ -335,10 +338,13 @@ test("已在別台讀過的登入者：身分確認前不得先跳通知", async
     new MutationObserver(() => { if (document.querySelector(".changelog-overlay")) window.__popupSeen++; })
       .observe(document, { childList: true, subtree: true });
   });
-  await open(page, { entries: L(2, true), user: A, authDelay: 700,
+  await open(page, { entries: L(2, true), user: A, authHold: true,
     data: { [SITE.users + "userA"]: { changelogReadSeq: 2 } } }, HOME);
+  await expect.poll(async () => !!(await state(page))).toBe(true); /* 日誌程式已載入、身分仍未確認 */
   await page.waitForTimeout(400);
   expect((await state(page)).authKnown).toBe(false);
+  expect(await page.evaluate(() => window.__popupSeen)).toBe(0);
+  await page.evaluate(() => window.__fake.releaseAuth());
   await settled(page);
   await expect(dot(page)).toBeHidden();
   expect(await page.evaluate(() => window.__popupSeen)).toBe(0);
@@ -397,9 +403,10 @@ test("訪客→登入→登出：已讀不沿用前一身分", async ({ page }) 
 
 test("離線已讀佇列：雲端寫入失敗後，重新連線補寫", async ({ page }) => {
   const doc = SITE.users + "userA";
-  await open(page, { entries: L(2, false), user: A, authDelay: 300,
+  await open(page, { entries: L(2, false), user: A, authHold: true,
     data: { [doc]: { changelogReadSeq: 1, keep: 1 } } }, CHANNEL_PAGE + "v1/");
   await page.evaluate((p) => window.__fake.failNextSet(p), doc);
+  await page.evaluate(() => window.__fake.releaseAuth());
   await expect.poll(() => ls(page, SITE.read + ":userA")).toBe("2"); /* 排入待寫 */
   expect((await fakeGet(page, doc)).changelogReadSeq).toBe(1);
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
