@@ -287,6 +287,8 @@ h3,h4,.eq-title,.xh-card h3,#share-body h3,.result-details h3,.cl-card-title{fon
 
 /* 存成圖片（calc-tools.js） */
 #own-png{margin-top:12px}
+.png-head{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:480px}.png-head .hint{margin:0;min-width:0}
+.png-close{flex:none;width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-size:1.1rem;font-weight:800;cursor:pointer}
 .png-out img{display:block;width:100%;max-width:480px;height:auto;border:1px solid var(--line);border-radius:12px;margin-top:8px}
 .png-mode .share-actions,.png-mode .pet-actions,.png-mode #share-png,.png-mode>.hint,.png-mode details:not([open]),.png-mode .chev{display:none!important}
 

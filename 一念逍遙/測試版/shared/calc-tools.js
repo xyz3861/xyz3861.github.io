@@ -153,6 +153,7 @@ function viewer(cfg) {
     }};
 }
 /* ---------- 分享畫面存成 PNG：照畫面上的框與文字重畫到 canvas，不用外部程式、不上傳 ---------- */
+var WATERMARK = "一念逍遙計算機";
 function drawSection(sec, title) {
   var PAD = 18, box, cs = getComputedStyle, d = document;
   var ctx = d.createElement("canvas").getContext("2d");
@@ -203,6 +204,18 @@ function drawSection(sec, title) {
       if (w[2]) { ctx.fillStyle = s.borderBottomColor; ctx.fillRect(x, y + r.height - w[2], r.width, w[2]); }
     }
   }
+  /* 浮水印：淡色斜排鋪滿整張，蓋在內容上才裁不掉；濃度以不影響讀數字為準 */
+  function watermark(w, h) {
+    var light = d.documentElement.getAttribute("data-theme") === "light", stepX = 250, stepY = 120, reach = Math.sqrt(w * w + h * h) / 2;
+    ctx.save();
+    ctx.globalAlpha = light ? 0.11 : 0.13; ctx.fillStyle = root.getPropertyValue("--gold").trim() || "#d9b45b";
+    ctx.font = "900 22px " + hs.fontFamily; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.translate(w / 2, h / 2); ctx.rotate(-Math.PI / 7);
+    for (var row = -Math.ceil(reach / stepY); row * stepY <= reach; row++) {
+      for (var col = -Math.ceil(reach / stepX) - 1; col * stepX <= reach + stepX; col++) ctx.fillText(WATERMARK, (col + (row % 2 ? 0.5 : 0)) * stepX, row * stepY);
+    }
+    ctx.restore();
+  }
   sec.classList.add("png-mode"); /* 按鈕、說明與沒打開的明細不進圖；同一輪畫完就還原，畫面不會閃 */
   try {
     box = sec.getBoundingClientRect();
@@ -224,6 +237,7 @@ function drawSection(sec, title) {
         else if (c.nodeType === 1 && !(el.tagName === "DETAILS" && !el.open && c.tagName !== "SUMMARY")) walk(c, alpha);
       });
     })(sec, 1);
+    watermark(w, h);
     ctx.globalAlpha = 1;
     pen({fontStyle: "normal", fontWeight: "700", fontSize: "13px", fontFamily: cs(d.body).fontFamily, color: root.getPropertyValue("--muted").trim()})("一念逍遙計算機・計算結果僅供參考", PAD, h - foot - 4, 0, 24);
   } finally { sec.classList.remove("png-mode"); }
@@ -233,8 +247,9 @@ function drawSection(sec, title) {
 function imageButton(btn, out, kind, draw) {
   btn.type = "button"; btn.textContent = "存成圖片";
   out.className = "png-out"; out.hidden = true;
-  out.innerHTML = '<p class="hint" role="status"></p><img alt="' + kind + '的圖片">';
+  out.innerHTML = '<div class="png-head"><p class="hint" role="status"></p><button type="button" class="png-close" aria-label="關閉圖片">✕</button></div><img alt="' + kind + '的圖片">';
   function reset() { out.hidden = true; out.querySelector("img").removeAttribute("src"); }
+  out.querySelector(".png-close").addEventListener("click", function () { reset(); btn.focus({preventScroll: true}); });
   btn.addEventListener("click", function () {
     var name = pageName(), t = new Date(), two = function (n) { return (n < 10 ? "0" : "") + n; };
     btn.disabled = true;
