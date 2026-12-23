@@ -18,6 +18,7 @@ async function open(page) {
   return errors;
 }
 async function pick(page, id, text) {
+  if (/-xianmo$/.test(id)) return page.locator(`.xm-btn[data-xianmo=${id.slice(0, 3)}]`).filter({ hasText: new RegExp("^" + text) }).click();
   await page.click("#" + id);
   await page.locator(`#${id}-cs-list .cs-option`).filter({ hasText: new RegExp("^" + text) }).first().click();
 }
@@ -107,24 +108,42 @@ test("仙魔標示依數量套在法寶第一排", async ({ page }) => {
   for (const [y, off] of mids) { expect(Math.abs(y - mids[0][0])).toBeLessThan(1); expect(Math.abs(off)).toBeLessThan(1); }
   // 標籤顏色跟著目前藍、目標橘
   const color = (sel) => page.evaluate((x) => getComputedStyle(document.querySelector(x)).color, sel);
-  expect(await color("#s3-cur-xianmo")).toBe(await color("label[for=cur-xianmo]"));
-  expect(await color("#s3-tar-xianmo")).toBe(await color("label[for=tar-xianmo]"));
+  expect(await color("#s3-cur-xianmo")).toBe(await color("label[for=cur-gubao]"));
+  expect(await color("#s3-tar-xianmo")).toBe(await color("label[for=tar-gubao]"));
   expect(await color("#s3-cur-xianmo")).not.toBe(await color("#s3-tar-xianmo"));
 });
 
-test("仙魔法寶欄位同色排在一起：電腦藍上橘下、手機藍左橘右", async ({ page }) => {
+test("仙魔件數按鈕：點了就選、只有一顆亮，重新整理後還在", async ({ page }) => {
   await open(page);
-  const pos = () => page.evaluate(() => ["cur-xianmo", "cur-gubao", "tar-xianmo", "tar-gubao"].map((id) => {
-    const r = document.getElementById(id).closest(".field").getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)];
-  }));
+  const on = (side) => page.locator(`.xm-btn[data-xianmo=${side}][aria-pressed=true]`);
+  await expect(on("cur")).toHaveText("無"); await expect(on("tar")).toHaveText("無");
+  await pick(page, "cur-xianmo", "2 件"); await pick(page, "tar-xianmo", "3 件"); await pick(page, "tar-xianmo", "1 件");
+  await expect(on("cur")).toHaveText("2 件"); await expect(on("tar")).toHaveText("1 件");
+  const s = await state(page);
+  expect([s["cur-xianmo"], s["tar-xianmo"]]).toEqual(["2", "1"]);
+  await page.reload();
+  await expect(on("cur")).toHaveText("2 件"); await expect(on("tar")).toHaveText("1 件");
+  await page.click("#btn-reset"); await page.click("#btn-reset");
+  await expect(on("cur")).toHaveText("無"); await expect(on("tar")).toHaveText("無");
+});
+
+test("一鍵設定含仙魔與古寶：電腦藍色整組在上、橘色整組在下；手機件數各一排、古寶藍左橘右", async ({ page }) => {
+  await open(page);
+  await expect(page.locator("h2", { hasText: "仙魔法寶" })).toHaveCount(0);
+  const pos = () => page.evaluate(() => Object.fromEntries(Object.entries({ cr: "#cur-realm", cx: ".xm-btn[data-xianmo=cur]", cg: "#cur-gubao",
+    tr: "#tar-realm", tx: ".xm-btn[data-xianmo=tar]", tg: "#tar-gubao" }).map(([k, q]) => {
+    const r = document.querySelector(q).getBoundingClientRect(); return [k, { x: r.left, y: r.top, mid: (r.top + r.bottom) / 2 }];
+  })));
   await page.setViewportSize({ width: 1280, height: 900 });
-  let [cx, cg, tx, tg] = await pos();
-  expect([cx[1], tx[1]]).toEqual([cg[1], tg[1]]); expect(cx[1]).toBeLessThan(tx[1]);
-  expect([cx[0], cg[0]]).toEqual([tx[0], tg[0]]);
+  let p = await pos();
+  expect(p.cr.y).toBeLessThan(p.cx.y); expect(p.cx.y).toBeLessThan(p.tr.y); expect(p.tr.y).toBeLessThan(p.tx.y);
+  for (const [x, g] of [[p.cx, p.cg], [p.tx, p.tg]]) { expect(Math.abs(x.mid - g.mid)).toBeLessThan(2); expect(x.x).toBeLessThan(g.x); }
   await page.setViewportSize({ width: 390, height: 844 });
-  [cx, cg, tx, tg] = await pos();
-  expect([cx[0], tx[0]]).toEqual([cg[0], tg[0]]); expect(cx[0]).toBeLessThan(tx[0]);
-  expect([cx[1], cg[1]]).toEqual([tx[1], tg[1]]);
+  p = await pos();
+  expect(p.cx.y).toBeLessThan(p.tx.y); expect(p.cx.x).toBe(p.tx.x); expect(p.tx.y).toBeLessThan(p.cg.y);
+  expect(p.cg.y).toBe(p.tg.y); expect(p.cg.x).toBeLessThan(p.tg.x);
+  const h = await page.locator(".xm-btn").evaluateAll((els) => els.map((e) => [e.getBoundingClientRect().height, e.scrollWidth - e.clientWidth]));
+  for (const [hh, over] of h) { expect(hh).toBeGreaterThanOrEqual(38); expect(over).toBeLessThanOrEqual(0); }
 });
 
 test("清空設定要按兩次，已儲存方案不變、可再載入", async ({ page }) => {

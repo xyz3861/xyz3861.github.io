@@ -262,6 +262,21 @@
  },
  {
   "env": "formal",
+  "version": "v3.3.4",
+  "seq": 16,
+  "newVersion": "v3.3.4",
+  "date": "2026-12-23",
+  "title": "仙魔併入一鍵設定",
+  "items": [
+   {
+    "category": "調整",
+    "text": "裝備計算機的仙魔法寶併入一鍵設定，件數改成按鈕直接點，古寶放在旁邊；已經儲存的設定和方案不受影響"
+   }
+  ],
+  "source": "v3.3.4發布紀錄"
+ },
+ {
+  "env": "formal",
   "version": "初版",
   "seq": 1,
   "newVersion": "v1.0.0",
