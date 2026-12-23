@@ -192,7 +192,10 @@ function rowByName(page, name) {
 }
 async function setProbe(page, calc, value) {
   const el = page.locator(calc.probe.input);
-  if (await el.evaluate((e) => e.tagName === 'SELECT')) await el.selectOption(value); else await el.fill(value);
+  if (await el.evaluate((e) => e.tagName === 'SELECT')) {
+    if (await el.isHidden()) await page.click('#pet1-toggle'); /* 空白的寵物卡會自動收合，先展開 */
+    await el.selectOption(value);
+  } else await el.fill(value);
   await expect(page.locator(calc.probe.input)).toHaveValue(value);
 }
 async function createPreset(page, name) {
