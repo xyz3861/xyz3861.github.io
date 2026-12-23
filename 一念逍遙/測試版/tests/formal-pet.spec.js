@@ -66,13 +66,13 @@ test("v38 舊存檔開啟：未培養顯示下品、原值不被改寫、儲存�
   let saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), STATE_KEY);
   expect(saved["pet2-cur-grade"]).toBe("未培養");
   expect(saved["bag-di"]).toBe("7");
-  // 儲存→重載：改背包後新值保存，舊值仍在
-  await page.fill("#bag-di", "9");
-  await page.dispatchEvent("#bag-di", "input");
+  // 儲存→重載：改其他欄位後，背包停用但舊數字原封不動
+  await expect(page.locator("#bag-di")).toBeHidden();
+  await page.evaluate(() => { const e = document.getElementById("pet3-cur-grade"); e.value = "藍"; e.dispatchEvent(new Event("input", { bubbles: true })); });
   saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), STATE_KEY);
-  expect(saved["bag-di"]).toBe("9");
+  expect([saved["bag-di"], saved["pet3-cur-grade"]]).toEqual(["7", "藍"]);
   await page.reload();
-  await expect(page.locator("#bag-di")).toHaveValue("9");
+  await expect(page.locator("#bag-di")).toHaveValue("7");
   await expect(page.locator("#pet2-cur-grade")).toHaveValue("未培養");
 });
 
@@ -116,7 +116,7 @@ test("清空設定：二次確認、僅清目前與背包、方案不動、重�
   await expect(page.locator("#pet1-cur-grade")).toHaveValue("無寵物");
   await expect(page.locator("#bag-body")).toHaveValue("");
   await expect(page.locator("#pet1-tgt-grade")).toHaveValue("仙品+2");
-  await expect(page.locator("#reset-notice")).toContainText("已清空目前狀態與背包，目標與方案未變更。");
+  await expect(page.locator("#reset-notice")).toContainText("已清空目前狀態，目標與方案未變更。");
   expect(await page.evaluate((k) => localStorage.getItem(k), PRESETS_KEY)).toBe(presetBefore);
   await page.reload();
   await expect(page.locator("#pet1-cur-grade")).toHaveValue("無寵物");

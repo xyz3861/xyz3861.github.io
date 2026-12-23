@@ -20,7 +20,7 @@ const PRESET_NAME = "首登方案";
 
 // 三頁共用同一方案模組寫法：prefix 為儲存鍵前綴，field 為可斷言的欄位。
 const CALCS = [
-  { label: "寵物", dir: "寵物計算機", prefix: "chongwu", field: "bag-di", seed: "7", changed: "9" },
+  { label: "寵物", dir: "寵物計算機", prefix: "chongwu", field: "pet1-cur-grade", seed: "藍", changed: "紫" },
   { label: "萬妖果", dir: "萬妖果計算機", prefix: "wanyaoguo", field: "in-progress", seed: "42", changed: "43" },
   { label: "星痕", dir: "星痕計算機", prefix: "xinghen", field: "xh-attr-0", seed: "12345", changed: "12346" },
   { label: "裝備", dir: "裝備計算機", prefix: "zhuangbei", field: "cur-lv", seed: "40", changed: "41" },
@@ -94,7 +94,8 @@ for (const base of [{ name: "正式版", url: FORMAL_BASE, env: "" }, { name: "�
       await row.getByRole("button", { name: "確認載入方案 " + PRESET_NAME }).click();
       await expect(page.locator("#" + calc.field)).toHaveValue(calc.seed);
       // 改欄位後按該方案的「儲存」：第一次確認、第二次寫入目前設定
-      await page.fill("#" + calc.field, calc.changed);
+      const el = page.locator("#" + calc.field);
+      if (await el.evaluate((e) => e.tagName === "SELECT")) await el.selectOption(calc.changed); else await el.fill(calc.changed);
       await page.dispatchEvent("#" + calc.field, "input");
       await row.getByRole("button", { name: "以目前設定儲存方案 " + PRESET_NAME }).click();
       await row.getByRole("button", { name: "確認以目前設定儲存方案 " + PRESET_NAME }).click();

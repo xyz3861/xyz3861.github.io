@@ -29,7 +29,7 @@ const CALCS = [
   { name: '星痕計算機', prefix: 'xinghen', field: 'testXinghenPresets', deleted: 'testXinghenDeletedPresets',
     probe: { input: '#xh-attr-0', key: 'xh-attr-0', v1: '4.5', v2: '5.5', v3: '6.5', v9: '9.5' } },
   { name: '寵物計算機', prefix: 'chongwu', field: 'testChongwuPresets', deleted: 'testChongwuDeletedPresets',
-    probe: { input: '#bag-body', key: 'bag-body', v1: '3', v2: '9', v3: '12', v9: '21' } },
+    probe: { input: '#pet1-cur-grade', key: 'pet1-cur-grade', v1: '綠', v2: '藍', v3: '紫', v9: '靈品' } },
   { name: '裝備計算機', prefix: 'zhuangbei', field: 'testZhuangbeiPresets', deleted: 'testZhuangbeiDeletedPresets',
     probe: { input: '#cur-lv', key: 'cur-lv', v1: '11', v2: '22', v3: '33', v9: '99' } },
 ];
@@ -191,7 +191,8 @@ function rowByName(page, name) {
   return page.locator('.preset-row', { has: page.locator('.pname', { hasText: name }) }).first();
 }
 async function setProbe(page, calc, value) {
-  await page.fill(calc.probe.input, value);
+  const el = page.locator(calc.probe.input);
+  if (await el.evaluate((e) => e.tagName === 'SELECT')) await el.selectOption(value); else await el.fill(value);
   await expect(page.locator(calc.probe.input)).toHaveValue(value);
 }
 async function createPreset(page, name) {
