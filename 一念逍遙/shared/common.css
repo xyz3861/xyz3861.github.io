@@ -268,3 +268,30 @@ html[data-theme="light"] .sidebar .brand,html[data-theme="light"] .test-badge{co
 .field select.is-follow{color:var(--muted)}
 .field select.is-edited{color:var(--ink);font-weight:900}
 .btn-small:disabled{opacity:.55;cursor:default}
+
+/* ===== 電腦側欄：收合、浮出、拖曳調寬（v3.5.0，只在 900px 以上；手機維持滑動抽屜） ===== */
+:root{--side-w:220px}
+.side-toggle,.side-resizer{display:none}
+@media (min-width:900px){
+  body{padding-left:var(--side-w)}
+  .bottombar{left:var(--side-w)}
+  .sidebar{width:var(--side-w);box-sizing:border-box}
+  .sidebar .brand{padding-left:48px}
+  .side-toggle{display:flex;align-items:center;justify-content:center;position:fixed;top:16px;left:14px;z-index:62; /* 收合、浮出、展開都在同一位置：滑過去浮出後直接按就能固定 */width:38px;height:38px;border:1px solid transparent;border-radius:10px;background:none;color:var(--muted);cursor:pointer;padding:0}
+  .side-toggle:hover{background:var(--surface-2);color:var(--ink)}
+  .side-toggle:focus-visible,.side-resizer:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .side-toggle svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;pointer-events:none}
+  .side-resizer{display:block;position:fixed;top:0;bottom:0;left:calc(var(--side-w) - 4px);width:8px;z-index:61;cursor:col-resize;touch-action:none}
+  .side-resizer::after{content:"";position:absolute;top:0;bottom:0;left:3px;width:2px;background:var(--accent);opacity:0;transition:opacity .15s}
+  .side-resizer:hover::after,.side-resizer:focus-visible::after,.side-resizing .side-resizer::after{opacity:1}
+  .side-closed body{padding-left:60px}
+  .side-closed .bottombar{left:0}
+  .side-closed .sidebar{transform:translateX(-100%);visibility:hidden;transition:transform .18s ease,visibility 0s linear .18s}
+  .side-closed .sidebar.peek{transform:none;visibility:visible;transition:transform .18s ease,visibility 0s;box-shadow:8px 0 32px rgba(0,0,0,.35)}
+  .side-closed .side-toggle:not(.peek){border-color:var(--line);background:var(--surface);color:var(--ink)}
+  .side-closed .side-resizer{left:0}
+  .side-resizing,.side-resizing *{cursor:col-resize!important;user-select:none!important;-webkit-user-select:none!important}
+  .side-resizing .sidebar{transition:none!important}
+}
+@media (min-width:900px) and (prefers-reduced-motion:reduce){.side-closed .sidebar,.side-closed .sidebar.peek{transition:none}}
+@media print{.side-toggle,.side-resizer{display:none!important}}

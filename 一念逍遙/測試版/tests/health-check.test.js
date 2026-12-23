@@ -168,6 +168,7 @@ t('v36 Emulator五種port隔離', run36.includes('check_ports')&&['firebase.json
 
 // v37 介面優化：共用下拉展開/側欄永久展開/OG/管理員整理/分頁
 const sidebar37=fs.readFileSync(path.join(BASE,'shared/sidebar.js'),'utf8');
+{const sb=f=>{const x=fs.readFileSync(path.join(BASE,f),'utf8');return x.slice(x.indexOf('/* 電腦側欄（>=900px）'),x.indexOf('  paint();\n})();'));};t('電腦側欄兩站同一段程式',sb('shared/sidebar.js').length>2000&&sb('shared/sidebar.js')===sb('../shared/sidebar.js'));}
 t('v37舊收合按鈕與舊收合值不復用', Object.values(src).every(x=>!x.includes('btn-collapse'))&&!css.includes('btn-collapse')&&!css.includes('side-collapsed')&&sidebar37.includes('忽略舊 shuaguai.sidebar.v1')&&!sidebar37.includes('setItem("shuaguai.sidebar.v1"')&&sidebar37.includes('EDGE=56')&&sidebar37.includes('suppressClick'));
 t('v37問題類型共用下拉展開', pr.includes('pr-listbox')&&pr.includes("aria-haspopup=\"listbox\"")&&pr.includes('aria-activedescendant')&&css.includes('.pr-listbox{')&&css.includes('.pr-option[aria-selected="true"]')&&pr.includes("phEl.setAttribute('aria-disabled','true')"));
 t('v37下拉Esc與外部點擊優先', pr.includes('if(ddOpen){e.preventDefault();e.stopPropagation();closeDropdown();sel.focus();return;}')&&pr.includes('if(ddOpen){closeDropdown();sel.focus();return;}closePanel();'));

@@ -197,6 +197,7 @@ document.addEventListener("touchcancel",function(e){endDrag(true,e);},{passive:t
 document.addEventListener("click",function(e){if(suppressClick&&e.detail!==0&&Date.now()<suppressClick.until&&Math.hypot(e.clientX-suppressClick.x,e.clientY-suppressClick.y)<=24){suppressClick=null;e.preventDefault();e.stopPropagation();}},true);
 window.addEventListener("resize",function(){if(!isMobile()){drag=null;clearDragStyle();close();}});
 
+var SIDE_NS="test:"; /* 本站 localStorage 前綴（只給 storage 事件比對） */
 /* 電腦側欄（>=900px）：按圖示收合／展開；收合時滑鼠移到圖示就浮出、移開收回；
    拖右緣調寬（180–360），拖到很窄就收合、從左緣往右拖就展開；方向鍵可調、雙擊還原。
    狀態只存這台裝置（不分帳號、不上雲端），首繪由 theme-init.js 套用。 */
@@ -242,7 +243,7 @@ window.addEventListener("resize",function(){if(!isMobile()){drag=null;clearDragS
     else if(e.key==="Home"||e.key==="End"){e.preventDefault();set(e.key==="Home",e.key==="End"?MAX:null);save();}
     else if(e.key==="Enter"){e.preventDefault();set(!closed());save();}
   });
-  window.addEventListener("storage",function(e){if(e.key!=="test:"+KEY||!e.newValue)return;try{var v=JSON.parse(e.newValue);set(v.closed===true,v.w);}catch(x){}});
+  window.addEventListener("storage",function(e){if(e.key!==SIDE_NS+KEY||!e.newValue)return;try{var v=JSON.parse(e.newValue);set(v.closed===true,v.w);}catch(x){}});
   paint();
 })();
 

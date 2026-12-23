@@ -1,13 +1,15 @@
-// 電腦側欄（測試版 v5.5.0）：收合、滑鼠浮出、拖曳調寬、換頁保留、手機不受影響。不連線上。
+// 電腦側欄（測試版 v5.5.0、正式版 v3.5.0）：收合、滑鼠浮出、拖曳調寬、換頁保留、手機不受影響。不連線上。
 "use strict";
 const { test, expect } = require("@playwright/test");
 const { isolateOnline } = require("./isolate-online");
 isolateOnline(test);
 const BASE = (process.env.BASE_URL || "http://127.0.0.1:4173/" + encodeURIComponent("一念逍遙") + "/" + encodeURIComponent("測試版") + "/").replace(/\/?$/, "/");
-const url = (dir) => BASE + (dir ? dir.split("/").map(encodeURIComponent).join("/") + "/" : "");
-const KEY = "test:shuaguai.sideLayout.v1";
+const FORMAL_BASE = /\/(測試版|%E6%B8%AC%E8%A9%A6%E7%89%88)\/$/i.test(BASE) ? new URL("../", BASE).href : BASE;
+for (const SITE of [{ name: "測試版", base: BASE, ns: "test:", log: "更新日誌/正式版/v3" }, { name: "正式版", base: FORMAL_BASE, ns: "", log: "更新日誌/v3" }]) test.describe(SITE.name, () => {
+const url = (dir) => SITE.base + (dir ? dir.split("/").map(encodeURIComponent).join("/") + "/" : "");
+const KEY = SITE.ns + "shuaguai.sideLayout.v1";
 async function open(page, dir = "寵物計算機", layout) {
-  await page.addInitScript(([k, v]) => { localStorage.setItem("changelogPopupSeen:test", "999"); if (v && !sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem(k, v); } }, [KEY, layout ? JSON.stringify(layout) : ""]);
+  await page.addInitScript(([k, v]) => { localStorage.setItem("changelogPopupSeen:test", "999"); localStorage.setItem("changelogPopupSeen", "999"); if (v && !sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem(k, v); } }, [KEY, layout ? JSON.stringify(layout) : ""]);
   await page.goto(url(dir));
 }
 const m = (page) => page.evaluate(() => { const s = document.getElementById("sidebar"), r = s.getBoundingClientRect(); return { left: Math.round(r.left), width: Math.round(r.width), pad: parseInt(getComputedStyle(document.body).paddingLeft, 10),
@@ -26,8 +28,9 @@ test("預設展開 220；按圖示收合、再按展開，重新整理與換頁�
   await expect(btn).toHaveAttribute("aria-expanded", "true"); await expect(btn).toHaveAttribute("aria-label", "收合側欄");
   await btn.click(); await settle(page, { left: -220, pad: 60, vis: "hidden", over: 0 });
   await expect(btn).toHaveAttribute("aria-expanded", "false"); expect(await saved(page)).toEqual({ closed: true, w: 220 });
+  await page.mouse.move(700, 500); /* 滑鼠停在圖示上時重新整理，Firefox 會視為移入而浮出（正確行為） */
   await page.reload(); await settle(page, { left: -220, pad: 60, vis: "hidden" });
-  for (const dir of ["", "更新日誌", "更新日誌/正式版/v3", "裝備計算機"]) { await page.goto(url(dir)); await settle(page, { left: -220, pad: 60, over: 0 }); }
+  for (const dir of ["", "更新日誌", SITE.log, "裝備計算機"]) { await page.goto(url(dir)); await settle(page, { left: -220, pad: 60, over: 0 }); }
   await page.mouse.move(700, 500); await btn.focus(); await page.keyboard.press("Enter"); await settle(page, { left: 0, width: 220, pad: 220, vis: "visible" });
   expect(await saved(page)).toEqual({ closed: false, w: 220 });
 });
@@ -42,7 +45,7 @@ test("收合時：滑鼠移到圖示浮出、內容不位移、移開收回；�
   await settle(page, { left: 0, width: 260, pad: 260 }); await page.mouse.move(800, 400); await page.waitForTimeout(400); await settle(page, { left: 0, pad: 260 });
   /* 浮出時連結可以直接點 */
   await page.mouse.click(cx, cy); await page.mouse.move(800, 400); await settle(page, { left: -260 }); await page.mouse.move(cx, cy); await settle(page, { left: 0 });
-  await page.locator("#sidebar a", { hasText: "星痕計算機" }).click(); await expect(page).toHaveURL(/%E6%98%9F%E7%97%95/); await settle(page, { left: -260 });
+  await page.locator("#sidebar a", { hasText: "星痕計算機" }).click(); await expect(page).toHaveURL(/%E6%98%9F%E7%97%95/); await page.waitForLoadState("load"); await page.mouse.move(800, 400); await settle(page, { left: -260 });
 });
 
 test("拖邊線調寬：範圍 180–360，拖到左邊收合，從左緣拖出展開；雙擊還原", async ({ page }) => {
@@ -82,4 +85,10 @@ test("手機與平板直向不受影響：沒有圖示與拖曳線，漢堡抽�
   await page.locator("#side-backdrop").click({ position: { x: 370, y: 600 } }); await settle(page, { left: -220 });
   await page.setViewportSize({ width: 899, height: 800 }); await expect(page.locator("#btn-menu")).toBeVisible(); await expect(page.locator("#side-toggle")).toBeHidden();
   await page.setViewportSize({ width: 900, height: 800 }); await expect(page.locator("#btn-menu")).toBeHidden(); await expect(page.locator("#side-toggle")).toBeVisible(); await settle(page, { left: -300 });
+});
+
+test("另一站的側欄設定互不影響", async ({ page }) => {
+  await page.addInitScript(([k]) => localStorage.setItem(k, JSON.stringify({ closed: true, w: 300 })), [(SITE.ns ? "" : "test:") + "shuaguai.sideLayout.v1"]);
+  await open(page); await settle(page, { left: 0, width: 220, pad: 220 });
+});
 });

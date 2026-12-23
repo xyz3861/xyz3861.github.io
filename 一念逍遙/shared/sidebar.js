@@ -3,7 +3,7 @@
 function isMobile(){return window.innerWidth<900;}
 function setOpen(open){s.classList.toggle("open",open);d.classList.toggle("show",open);b.setAttribute("aria-expanded",open?"true":"false");}
 function close(){setOpen(false);}
-/* v37 電腦版側欄永久展開：忽略舊 shuaguai.sidebar.v1 收合值，不讀不寫 */
+/* 忽略舊 shuaguai.sidebar.v1 收合值（不讀不寫）；v3.5.0 起電腦版可收合調寬，狀態存 shuaguai.sideLayout.v1 */
 document.body.classList.remove("side-collapsed");
 b.setAttribute("aria-expanded","false");b.setAttribute("aria-controls","sidebar");
 b.addEventListener("click",function(){
@@ -56,6 +56,55 @@ document.addEventListener("touchcancel",function(e){endDrag(true,e);},{passive:t
 /* 拖曳結束後的合成 click 不得誤觸連結/按鈕 */
 document.addEventListener("click",function(e){if(suppressClick&&e.detail!==0&&Date.now()<suppressClick.until&&Math.hypot(e.clientX-suppressClick.x,e.clientY-suppressClick.y)<=24){suppressClick=null;e.preventDefault();e.stopPropagation();}},true);
 window.addEventListener("resize",function(){if(!isMobile()){drag=null;clearDragStyle();close();}});
+var SIDE_NS=""; /* 本站 localStorage 前綴（只給 storage 事件比對） */
+/* 電腦側欄（>=900px）：按圖示收合／展開；收合時滑鼠移到圖示就浮出、移開收回；
+   拖右緣調寬（180–360），拖到很窄就收合、從左緣往右拖就展開；方向鍵可調、雙擊還原。
+   狀態只存這台裝置（不分帳號、不上雲端），首繪由 theme-init.js 套用。 */
+(function(){
+  var KEY="shuaguai.sideLayout.v1",MIN=180,MAX=360,DEF=220,SNAP=120,root=document.documentElement,timer=null,dragging=false;
+  var tg=document.createElement("button"),rz=document.createElement("div");
+  tg.type="button";tg.id="side-toggle";tg.className="side-toggle";tg.setAttribute("aria-controls","sidebar");
+  tg.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg>';
+  rz.id="side-resizer";rz.className="side-resizer";rz.tabIndex=0;rz.setAttribute("role","separator");rz.setAttribute("aria-orientation","vertical");
+  rz.setAttribute("aria-label","調整側欄寬度");rz.setAttribute("aria-valuemin","0");rz.setAttribute("aria-valuemax",String(MAX));
+  s.parentNode.insertBefore(tg,s);s.parentNode.insertBefore(rz,s.nextSibling);
+  function closed(){return root.classList.contains("side-closed");}
+  function width(){return parseInt(root.style.getPropertyValue("--side-w"),10)||DEF;}
+  function clamp(w){return Math.round(Math.max(MIN,Math.min(MAX,w)));}
+  function save(){try{__store.setItem(KEY,JSON.stringify({closed:closed(),w:width()}));}catch(e){}}
+  function peek(on){clearTimeout(timer);on=on&&closed();s.classList.toggle("peek",on);tg.classList.toggle("peek",on);}
+  function paint(){
+    var c=closed();
+    tg.setAttribute("aria-expanded",String(!c));tg.setAttribute("aria-label",c?"展開側欄":"收合側欄");tg.title=c?"展開側欄":"收合側欄";
+    rz.setAttribute("aria-valuenow",String(c?0:width()));rz.setAttribute("aria-valuetext",c?"已收合":width()+" 像素");
+  }
+  function set(c,w){if(w!=null)root.style.setProperty("--side-w",clamp(w)+"px");root.classList.toggle("side-closed",c);if(!c)peek(false);paint();}
+  tg.addEventListener("click",function(){var c=!closed();peek(false);set(c);save();});
+  function hover(e){if(e.pointerType==="mouse"&&!dragging&&!isMobile())peek(true);}
+  function leave(e){if(e.pointerType!=="mouse"||dragging)return;clearTimeout(timer);timer=setTimeout(function(){peek(false);},220);}
+  [tg,s].forEach(function(el){el.addEventListener("pointerenter",hover);el.addEventListener("pointerleave",leave);});
+  s.addEventListener("focusout",function(e){if(!s.contains(e.relatedTarget))leave({pointerType:"mouse"});});
+  rz.addEventListener("pointerdown",function(e){
+    if(e.button!==0||isMobile())return;e.preventDefault();
+    var c0=closed(),w0=width(),moved=false;dragging=true;peek(false);
+    try{rz.setPointerCapture(e.pointerId);}catch(x){}
+    function move(ev){if(!moved&&Math.abs(ev.clientX-e.clientX)<4)return;moved=true;root.classList.add("side-resizing");
+      if(ev.clientX<SNAP)set(true);else set(false,ev.clientX);}
+    function end(ev){dragging=false;root.classList.remove("side-resizing");rz.removeEventListener("pointermove",move);rz.removeEventListener("pointerup",end);rz.removeEventListener("pointercancel",end);
+      if(ev.type==="pointercancel"){set(c0,w0);return;}
+      if(!moved)return;if(closed())root.style.setProperty("--side-w",w0+"px");paint();save();}
+    rz.addEventListener("pointermove",move);rz.addEventListener("pointerup",end);rz.addEventListener("pointercancel",end);
+  });
+  rz.addEventListener("dblclick",function(){set(false,DEF);save();});
+  rz.addEventListener("keydown",function(e){
+    var d=e.key==="ArrowRight"?10:e.key==="ArrowLeft"?-10:0;
+    if(d){e.preventDefault();if(closed()){if(d>0)set(false,MIN);}else if(width()+d<MIN)set(true);else set(false,width()+d);save();}
+    else if(e.key==="Home"||e.key==="End"){e.preventDefault();set(e.key==="Home",e.key==="End"?MAX:null);save();}
+    else if(e.key==="Enter"){e.preventDefault();set(!closed());save();}
+  });
+  window.addEventListener("storage",function(e){if(e.key!==SIDE_NS+KEY||!e.newValue)return;try{var v=JSON.parse(e.newValue);set(v.closed===true,v.w);}catch(x){}});
+  paint();
+})();
 })();
 (function(){var el=document.getElementById("side-email"),st=document.getElementById("auth-status");
 function upd(){var t=st?st.textContent:"";el.textContent=t&&t!=="未登入"?t:"";}
