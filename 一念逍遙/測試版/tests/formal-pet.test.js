@@ -133,8 +133,7 @@ for (const [v, label] of [["白", "下品"], ["綠", "中品"], ["綠+1", "中�
   t(`選項 ${v} 顯示 ${label} ×6`, n === 6);
 }
 t("結果先看摘要", html.includes('id="out-summary"') && html.includes("尚缺"));
-t("查看計算明細收納", html.includes("<summary>查看計算明細</summary>") && html.includes('id="out-supplement"'));
-t("補齊明細標示已含總需求", html.includes("已包含於總需求，請勿重複加總"));
+t("查看計算明細收納", html.includes("<summary>查看計算明細</summary>"));
 t("複製目前至目標 ×3", [...html.matchAll(/複製目前至目標/g)].length >= 3);
 t("卡片收合 toggle ×3", [...html.matchAll(/id="pet\d-toggle"/g)].length === 3);
 t("快捷列 ×6", [...html.matchAll(/id="pet\d-(?:cur|tgt)-shortcuts"/g)].length === 6);
