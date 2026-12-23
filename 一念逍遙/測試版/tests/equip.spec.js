@@ -105,6 +105,26 @@ test("仙魔標示依數量套在法寶第一排", async ({ page }) => {
     return [m.top, (m.top + m.bottom) / 2 - (c.top + c.bottom) / 2];
   }));
   for (const [y, off] of mids) { expect(Math.abs(y - mids[0][0])).toBeLessThan(1); expect(Math.abs(off)).toBeLessThan(1); }
+  // 標籤顏色跟著目前藍、目標橘
+  const color = (sel) => page.evaluate((x) => getComputedStyle(document.querySelector(x)).color, sel);
+  expect(await color("#s3-cur-xianmo")).toBe(await color("label[for=cur-xianmo]"));
+  expect(await color("#s3-tar-xianmo")).toBe(await color("label[for=tar-xianmo]"));
+  expect(await color("#s3-cur-xianmo")).not.toBe(await color("#s3-tar-xianmo"));
+});
+
+test("仙魔法寶欄位同色排在一起：電腦藍上橘下、手機藍左橘右", async ({ page }) => {
+  await open(page);
+  const pos = () => page.evaluate(() => ["cur-xianmo", "cur-gubao", "tar-xianmo", "tar-gubao"].map((id) => {
+    const r = document.getElementById(id).closest(".field").getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)];
+  }));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  let [cx, cg, tx, tg] = await pos();
+  expect([cx[1], tx[1]]).toEqual([cg[1], tg[1]]); expect(cx[1]).toBeLessThan(tx[1]);
+  expect([cx[0], cg[0]]).toEqual([tx[0], tg[0]]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  [cx, cg, tx, tg] = await pos();
+  expect([cx[0], tx[0]]).toEqual([cg[0], tg[0]]); expect(cx[0]).toBeLessThan(tx[0]);
+  expect([cx[1], cg[1]]).toEqual([tx[1], tg[1]]);
 });
 
 test("清空設定要按兩次，已儲存方案不變、可再載入", async ({ page }) => {

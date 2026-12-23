@@ -258,7 +258,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 .eq-legend i{width:1.1rem;height:1.1rem;border-radius:5px;border:1px solid currentColor}
 .eq-legend .cur{color:var(--cur)}.eq-legend .cur i{background:var(--cur-soft)}
 .eq-legend .tar{color:var(--tar)}.eq-legend .tar i{background:var(--tar-soft)}
-@media (min-width:720px){.set-grid{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,auto);grid-auto-flow:column}}
+@media (min-width:720px){.set-grid{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,auto);grid-auto-flow:column}.set-grid.two{grid-template-columns:repeat(2,1fr)}}
 /* 個別微調：每格上排目前、下排目標；左精煉、右等級 */
 .lv-max{font-size:.75rem;font-weight:700;color:var(--muted);min-height:1.1em;line-height:1.1}
 .eq-title{margin:14px 0 8px;font-size:.95rem}
@@ -271,7 +271,8 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 .eq-row+.eq-row{margin-top:6px}
 .eq-row .lv-max{grid-column:1/-1;text-align:center;color:var(--accent);min-height:0}
 .eq-row .lv-max:empty{display:none}
-.eq-tag{display:block;border:1px solid var(--xianmo);color:var(--xianmo);border-radius:8px;font-size:.75rem;font-weight:700;text-align:center;padding:2px 0;margin-bottom:4px}
+.eq-tag{display:block;border:1px solid currentColor;border-radius:8px;font-size:.75rem;font-weight:700;text-align:center;padding:2px 0;margin-bottom:4px}
+.eq-tag.cur{color:var(--cur)}.eq-tag.tar{color:var(--tar)}
 /* 藍橘兩排固定在格子正中間：上下留一樣高，目前仙魔在上、目標仙魔在下 */
 #sec-items .eq-cell{display:grid;grid-template-rows:1fr auto 1fr}
 #sec-items .eq-tag.cur{grid-row:1;align-self:end;margin:0 0 6px}
@@ -555,7 +556,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   <section class="card">
     <h2>仙魔法寶</h2>
     <p class="hint">選有幾件，最多 3 件；古寶只降低仙魔法寶的祭煉消耗。</p>
-    <div class="grid">
+    <div class="grid set-grid two">
       <div class="field cur"><label for="cur-xianmo">目前仙魔</label><select id="cur-xianmo" data-custom-select><option value="0" selected>0 件</option><option value="1">1 件</option><option value="2">2 件</option><option value="3">3 件</option></select></div>
       <div class="field tgt"><label for="tar-xianmo">目標仙魔</label><select id="tar-xianmo" data-custom-select><option value="0" selected>0 件</option><option value="1">1 件</option><option value="2">2 件</option><option value="3">3 件</option></select></div>
       <div class="field cur"><label for="cur-gubao">目前古寶</label><select id="cur-gubao" data-custom-select><option value="0" selected>無</option><option value="1">0星（−5%）</option><option value="2">1星（−10%）</option><option value="3">2星（−15%）</option><option value="4">3星（−20%）</option><option value="5">4星（−25%）</option><option value="6">5星（−30%）</option><option value="7">覺醒（−35%）</option></select></div>
@@ -1047,7 +1048,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 })();
 </script>
 
-<script src="../shared/version.js?v=20261223j"></script><script src="../shared/sidebar.js?v=20261223j"></script>
+<script src="../shared/version.js?v=20261223k"></script><script src="../shared/sidebar.js?v=20261223k"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -1630,5 +1631,5 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 
 
-<script src="../shared/problem-report.js?v=20261220j"></script><script src="../shared/changelog.js?v=20261223j"></script></body>
+<script src="../shared/problem-report.js?v=20261220j"></script><script src="../shared/changelog.js?v=20261223k"></script></body>
 </html>

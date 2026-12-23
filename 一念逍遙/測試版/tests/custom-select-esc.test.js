@@ -107,7 +107,7 @@ const moJs = fs.readFileSync(path.join(root, "shared", "menu-order.js"), "utf8")
 t("menu-order 拖曳 Esc 層", moJs.includes('esc.register("menu-order-drag", 40'));
 ["index.html", "管理員/index.html"].forEach(function (rel) {
   const s = fs.readFileSync(path.join(root, rel), "utf8");
-  t(rel + " 載入 custom-select", s.includes("shared/custom-select.js?v=20261223j"));
+  t(rel + " 載入 custom-select", s.includes("shared/custom-select.js?v=20261223k"));
   t(rel + " 返回正式版恰一處且非 admin-only",
     (s.match(/返回正式版/g) || []).length === 1 && !s.includes('admin-only" target="_blank" rel="noopener" hidden>返回正式版'));
 });
