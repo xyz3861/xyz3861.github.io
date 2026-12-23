@@ -100,11 +100,11 @@ t('失效 active 零張 current', rows.every(r => !r.classList.contains('current
 for (const c of ['刷怪計算機', '萬妖果計算機', '星痕計算機', '寵物計算機', '裝備計算機']) {
   const s = fs.readFileSync(path.join(BASE, c, 'index.html'), 'utf8');
   t(c + ' current toggle', s.includes('row.classList.toggle("current", p.id === activePresetId)'));
-  t(c + ' 載入 preset-notice', s.includes('shared/preset-notice.js?v=20261223e'));
+  t(c + ' 載入 preset-notice', s.includes('shared/preset-notice.js?v=20261223f'));
   t(c + ' 刪除警告提示', s.includes('將被刪除'));
   t(c + ' 成功提示明確 success', /已儲存方案「" \+ (p\.name|name) \+ "」。", "success"\)/.test(s));
   t(c + ' 空白名稱明確 error', s.includes('請輸入方案名稱。", "error")'));
-  t(c + ' 快取版本統一20261223e', s.includes('?v=20261223e') && !/202612(18e|19l|20h)/.test(s));
+  t(c + ' 快取版本統一20261223f', s.includes('?v=20261223f') && !/202612(18e|19l|20h)/.test(s));
 }
 
 // ---- common.css 顏色定義（亮/暗/系統暗；非 computed style 量測）----

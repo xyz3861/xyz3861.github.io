@@ -64,7 +64,7 @@ async function openAsOwner(page) {
   await page.route("**www.gstatic.com/**", (r) => r.abort());
   await page.addInitScript(fakeInit, {
     user: { uid: "u-owner", email: OWNER },
-    local: { "shuaguai.theme.v1": "light" },
+    local: { "shuaguai.theme.v1": "light", "changelogRead": "999999" }, // 日誌視為已讀，通知不擋側欄
   });
   await page.goto(BASE);
   // 防呆：開錯到測試版頁面時直接指出原因

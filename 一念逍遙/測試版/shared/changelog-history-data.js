@@ -1,7 +1,8 @@
 /* 更新日誌資料（唯一來源，隨網站發布；公開只顯示新版號 newVersion 與玩家文案，version 僅內部追溯）。
    publicHidden 不進公開列表/搜尋/圖鑑；初版日期未知（date 留空、顯示日期未知）。
    發新日誌：加一筆並給 seq（同環境最大值加一，不可重用或改動既有 seq）；
-   需要進站通知時加 "popup": true，否則只亮紅點。 */
+   需要進站通知時加 "popup": true，否則只亮紅點。
+   env formal 的條目須與正式版同名檔完全相同（測試鎖定）。 */
 (function(){var DATA=[
  {
   "env": "test",
@@ -995,6 +996,26 @@
    }
   ],
   "source": "v3.2.0發布結案"
+ },
+ {
+  "env": "formal",
+  "version": "v3.3.0",
+  "seq": 12,
+  "popup": true,
+  "newVersion": "v3.3.0",
+  "date": "2026-12-23",
+  "title": "新增更新日誌",
+  "items": [
+   {
+    "category": "新增",
+    "text": "左側選單新增更新日誌，可查看每個版本改了什麼，也能搜尋版本號或關鍵字"
+   },
+   {
+    "category": "新增",
+    "text": "有新版本時會通知一次，還沒看過的更新會顯示紅點"
+   }
+  ],
+  "source": "v3.3.0發布結案"
  },
  {
   "env": "formal",

@@ -1,0 +1,234 @@
+/* 更新日誌資料（唯一來源，隨網站發布；公開只顯示新版號 newVersion 與玩家文案，version 僅內部追溯）。
+   publicHidden 不進公開列表/搜尋/圖鑑；初版日期未知（date 留空、顯示日期未知）。
+   發新日誌：加一筆並給 seq（同環境最大值加一，不可重用或改動既有 seq）；
+   需要進站通知時加 "popup": true，否則只亮紅點。
+   env formal 的條目須與測試版同名檔完全相同（測試鎖定）。 */
+(function(){var DATA=[
+ {
+  "env": "formal",
+  "version": "v4",
+  "seq": 2,
+  "newVersion": "v1.1.0",
+  "date": "2026-12-18",
+  "title": "四個計算機都能儲存方案",
+  "items": [
+   {
+    "category": "新增",
+    "text": "萬妖果加入儲存方案，四個計算機的儲存方式統一"
+   },
+   {
+    "category": "優化",
+    "text": "方案文案與間距更一致"
+   }
+  ],
+  "source": "正式版里程碑"
+ },
+ {
+  "env": "formal",
+  "version": "v7",
+  "seq": 3,
+  "newVersion": "v1.1.1",
+  "date": "2026-12-18",
+  "title": "儲存方案排版定版",
+  "items": [
+   {
+    "category": "優化",
+    "text": "儲存方案展開／收合箭頭統一"
+   }
+  ],
+  "source": "正式版里程碑"
+ },
+ {
+  "env": "formal",
+  "version": "v14",
+  "seq": 4,
+  "newVersion": "v2.0.0",
+  "date": "2026-12-19",
+  "title": "萬妖果進度可超過 100%",
+  "items": [
+   {
+    "category": "調整",
+    "text": "進度超過 100% 時完整顯示超出的部分"
+   },
+   {
+    "category": "修正",
+    "text": "同步相關問題修正"
+   }
+  ],
+  "source": "正式版里程碑"
+ },
+ {
+  "env": "formal",
+  "version": "v16",
+  "seq": 5,
+  "newVersion": "v2.1.0",
+  "date": "2026-12-19",
+  "title": "目錄可自訂排序",
+  "items": [
+   {
+    "category": "新增",
+    "text": "可依自己的使用習慣調整目錄順序，登入後跨裝置同步"
+   }
+  ],
+  "source": "正式版里程碑"
+ },
+ {
+  "env": "formal",
+  "version": "v19",
+  "seq": 6,
+  "newVersion": "v2.1.1",
+  "date": "2026-12-19",
+  "title": "同步狀態與離線修正",
+  "items": [
+   {
+    "category": "新增",
+    "text": "帳號旁雲端圖示顯示同步狀態"
+   },
+   {
+    "category": "修正",
+    "text": "離線時取消排序，不再誤顯示已同步"
+   },
+   {
+    "category": "優化",
+    "text": "公告亮版／暗版配色統一"
+   }
+  ],
+  "source": "正式版里程碑"
+ },
+ {
+  "env": "formal",
+  "version": "v38",
+  "seq": 7,
+  "newVersion": "v3.0.0",
+  "date": "2026-12-21",
+  "title": "問題回報可以接著聊",
+  "items": [
+   {
+    "category": "新增",
+    "text": "可在同一則回報中接續對話並查看歷史訊息"
+   },
+   {
+    "category": "新增",
+    "text": "有新回覆時顯示未讀提醒"
+   },
+   {
+    "category": "優化",
+    "text": "介面與手機排版改善"
+   }
+  ],
+  "source": "v38發布結案"
+ },
+ {
+  "env": "formal",
+  "version": "v3.1.0",
+  "seq": 8,
+  "newVersion": "v3.1.0",
+  "date": "2026-12-22",
+  "title": "寵物計算機更好用",
+  "items": [
+   {
+    "category": "新增",
+    "text": "寵物計算機可清空設定、複製目前至目標、快速選擇化形等級"
+   },
+   {
+    "category": "調整",
+    "text": "血脈名稱改為下品、中品、上品、珍品；「三靈」改稱「化形」；超過上限的等級會提示修正"
+   },
+   {
+    "category": "優化",
+    "text": "寵物卡片可收合，結果先顯示缺少數量"
+   }
+  ],
+  "source": "v3.1.0發布結案"
+ },
+ {
+  "env": "formal",
+  "version": "v3.1.1",
+  "seq": 9,
+  "newVersion": "v3.1.1",
+  "date": "2026-12-22",
+  "title": "首次登入可直接使用方案",
+  "items": [
+   {
+    "category": "修正",
+    "text": "新裝置第一次登入時，方案載入與儲存按了沒反應、需重新整理才正常的問題"
+   }
+  ],
+  "source": "v3.1.1發布結案"
+ },
+ {
+  "env": "formal",
+  "version": "v3.1.2",
+  "seq": 10,
+  "newVersion": "v3.1.2",
+  "date": "2026-12-23",
+  "title": "畫面較矮時，側欄可以往下滑",
+  "items": [
+   {
+    "category": "修正",
+    "text": "視窗高度不足時，側欄底部的亮暗切換按鈕被切掉、點不到的問題"
+   }
+  ],
+  "source": "v3.1.2發布結案"
+ },
+ {
+  "env": "formal",
+  "version": "v3.2.0",
+  "seq": 11,
+  "newVersion": "v3.2.0",
+  "date": "2026-12-23",
+  "title": "新增裝備計算機",
+  "items": [
+   {
+    "category": "新增",
+    "text": "填目前與目標的祭煉、精煉，算出靈塵、鑄器石、補天玉、補天玉髓還缺或多出多少；可儲存方案，也能用連結分享給別人看"
+   }
+  ],
+  "source": "v3.2.0發布結案"
+ },
+ {
+  "env": "formal",
+  "version": "v3.3.0",
+  "seq": 12,
+  "popup": true,
+  "newVersion": "v3.3.0",
+  "date": "2026-12-23",
+  "title": "新增更新日誌",
+  "items": [
+   {
+    "category": "新增",
+    "text": "左側選單新增更新日誌，可查看每個版本改了什麼，也能搜尋版本號或關鍵字"
+   },
+   {
+    "category": "新增",
+    "text": "有新版本時會通知一次，還沒看過的更新會顯示紅點"
+   }
+  ],
+  "source": "v3.3.0發布結案"
+ },
+ {
+  "env": "formal",
+  "version": "初版",
+  "seq": 1,
+  "newVersion": "v1.0.0",
+  "date": "",
+  "title": "計算機小站建立",
+  "items": [
+   {
+    "category": "新增",
+    "text": "刷怪計算機上線，其後陸續加入萬妖果、星痕與寵物計算機"
+   },
+   {
+    "category": "新增",
+    "text": "目錄、側欄與公告"
+   },
+   {
+    "category": "新增",
+    "text": "Google 登入後可雲端同步設定與儲存方案"
+   }
+  ],
+  "source": "DEVELOPMENT_HISTORY最初建立"
+ }
+];
+if(typeof module!=="undefined"&&module.exports){module.exports=DATA;return;}
+window.ChangelogHistoryData=DATA;})();

@@ -216,8 +216,8 @@
         });
         var formalOnly = entries.every(function (e) { return e.env === "formal"; });
         var testOnly = entries.every(function (e) { return e.env !== "formal"; });
-        var name = formalOnly && m.id === "v3" ? "問題回報可以接著聊" : m.name;
-        var summary = formalOnly && m.id === "v3" ? "想補充問題時，打開原本的回報就能接著說。" : (m.summary || "");
+        var name = formalOnly && m.id === "v3" ? "裝備、寵物與問題回報" : m.name;
+        var summary = formalOnly && m.id === "v3" ? "新增裝備計算機，寵物計算機更好用，問題回報也能接著聊。" : (m.summary || "");
         var badge = "";
         if (formalOnly || testOnly) {
           var lo = displayVersion(entries[entries.length - 1]);
