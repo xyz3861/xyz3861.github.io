@@ -456,7 +456,8 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     expect(await page.evaluate(() => [document.querySelectorAll(".png-mode,.png-skip,.png-thirds").length, document.documentElement.scrollWidth <= window.innerWidth])).toEqual([0, true]);
   });
 
-  /* 圖裡真的有字：數文字色與底色的明暗轉換（整張空白會是 0） */
+  /* 圖裡真的有字：數文字色與底色的明暗轉換（整張空白會是 0）。Safari 核心的 decode() 偶爾提早回報完成，
+     當下畫出來是空的、半秒內就正常（檔案本身完整，2026-12-24 重複 400 多次確認），所以呼叫端用 poll 等它顯示好 */
   const strokes = (page, id) => page.evaluate(async (id) => { const im = document.querySelector("#" + id + " img"); await im.decode(); const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext("2d"); x.drawImage(im, 0, 0);
     const d = x.getImageData(0, 0, c.width, c.height).data; let n = 0, was = null; for (let k = 0; k < d.length; k += 4) { const on = d[k] + d[k + 1] + d[k + 2] > 380; if (was !== null && on !== was) n++; was = on; } return n; }, id);
   for (const [i, dir] of Object.keys(JUMP).entries()) {
@@ -475,7 +476,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
       await Promise.all([page.waitForEvent("download"), page.click("#btn-own-png")]); await expect(page.locator("#own-png img")).toBeVisible();
       const marks = await page.evaluate(() => window.__marks); expect(marks.length).toBeGreaterThan(5); expect(Math.max(...marks)).toBeLessThan(0.2); /* 有浮水印，而且夠淡 */
       expect(await page.evaluate(() => window.__saved)).toMatch(new RegExp("^" + dir + "_我的設定_\\d{8}-\\d{4}\\.png$"));
-      const mine = await img("own-png"); expect(await strokes(page, "own-png")).toBeGreaterThan(3000);
+      const mine = await img("own-png"); await expect.poll(() => strokes(page, "own-png"), { timeout: 5000 }).toBeGreaterThan(3000);
       await expect(page.locator("#sec-share")).toBeHidden(); expect(await page.evaluate(() => document.body.classList.contains("share-view"))).toBe(false);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await page.click("#own-png .png-close"); await expect(page.locator("#own-png")).toBeHidden(); await expect(page.locator("#btn-own-png")).toBeFocused(); /* ✕ 關掉，可以再存 */
@@ -504,7 +505,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
       const buf = require("fs").readFileSync(await file.path());
       expect(buf.subarray(1, 4).toString()).toBe("PNG"); expect(buf.readUInt32BE(16)).toBe(1008); expect(buf.readUInt32BE(20)).toBeLessThan(1008 * 2.4); /* 手機、電腦同寬；最長的刷怪也不超過寬的 2.4 倍 */
       await expect(page.locator("#share-png p")).toContainText("已存到"); await expect(page.locator("#share-png img")).toBeVisible();
-      expect(await strokes(page, "share-png")).toBeGreaterThan(3000);
+      await expect.poll(() => strokes(page, "share-png"), { timeout: 5000 }).toBeGreaterThan(3000);
       expect(await page.locator("#sec-share").getAttribute("class")).toBe("card"); await expect(page.locator("#btn-share-apply")).toBeVisible();
       expect(await page.locator("#share-body, #share-main").first().innerHTML()).toBe(html); expect(await all()).toBe(before);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
