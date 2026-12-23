@@ -127,7 +127,7 @@ async function run(data, over = {}) {
   t("0 以外的數字不算空白", !di.isBlankPreset(calc("zhuangbei"), P(1, "a", 1, 1)));
   t("刷怪空白判斷看面板數字", di.isBlankPreset(calc("shuaguai"), { state: { realm: "煉氣", crit: null } }) && !di.isBlankPreset(calc("shuaguai"), { state: { crit: 5 } }));
   t("各計算機未填的方案算空白", di.isBlankPreset(calc("chongwu"), { state: { a: "無寵物", b: "未啟動", c: "維持原狀", d: "" } }) &&
-    di.isBlankPreset(calc("xinghen"), { state: { a: "零星", b: "" } }) && di.isBlankPreset(calc("wanyaoguo"), { state: { a: "化神", b: "前期", c: "否", d: "0", e: "白" } }) &&
+    di.isBlankPreset(calc("xinghen"), { state: { a: "零星", b: "" } }) && di.isBlankPreset(calc("wanyaoguo"), { state: { a: "化神", b: "前期", c: "是", d: "0", e: "白", f: "否" } }) &&
     !di.isBlankPreset(calc("wanyaoguo"), { state: { a: "合體" } }));
 
   /* 執行 */

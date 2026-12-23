@@ -289,3 +289,17 @@ test("日誌分組渲染順序顏色標籤空隱藏", async ({ page }) => {
   expect(heads.map(h => h.text)).toEqual(["🟢 新增", "🟣 優化", "🟠 修正"]);
   expect(heads[0].color).not.toBe(heads[1].color);
 });
+
+test("萬妖果最高境界：新使用者預設是、是在上，已存的否不變（宇澤 2026-12-23）", async ({ page, browser }) => {
+  const url = BASE + encodeURIComponent("萬妖果計算機") + "/";
+  await setup(page, {}, {}, null, url);
+  expect(await page.locator("#in-top option").allTextContents()).toEqual(["是", "否"]);
+  await expect(page.locator("#in-top")).toHaveValue("是");
+  await page.evaluate(() => window.__setAuthUid("brand-new-user")); /* 切到全新帳號，回到預設 */
+  await expect(page.locator("#in-top")).toHaveValue("是");
+  const context = await browser.newContext(), p2 = await context.newPage();
+  await setup(p2, {}, { "test:guest:wanyaoguo.state.v1": JSON.stringify({ "in-top": "否", "in-progress": "30" }) }, null, url);
+  await expect(p2.locator("#in-progress")).toHaveValue("30");
+  await expect(p2.locator("#in-top")).toHaveValue("否");
+  await context.close();
+});

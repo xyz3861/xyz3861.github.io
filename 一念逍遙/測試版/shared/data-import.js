@@ -25,7 +25,7 @@
   var CALCS = [
     { id: "shuaguai", label: "刷怪計算機", formal: "", test: "test", bumpUpdatedAt: true },
     { id: "wanyaoguo", label: "萬妖果計算機", formal: "wanyaoguo", test: "testWanyaoguo",
-      neutral: ["化神", "前期", "否", "0", "白"] },
+      neutral: ["化神", "前期", "是", "否", "0", "白"] },
     { id: "xinghen", label: "星痕計算機", formal: "xinghen", test: "testXinghen",
       neutral: ["零星", "0"] },
     { id: "chongwu", label: "寵物計算機", formal: "chongwu", test: "testChongwu",
