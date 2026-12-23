@@ -100,7 +100,7 @@ test("未達靈品舊靈脈：隱藏欄位＋設0二次確認修正入口", asyn
   await expect(page.locator("#out-summary")).not.toContainText("禁止計算");
 });
 
-test("清空設定：二次確認、僅清目前、方案不動、重新整理維持", async ({ page }) => {
+test("清空設定：二次確認、目前與目標都恢復預設、方案不動、重新整理維持", async ({ page }) => {
   const presets = [{ id: 1, name: "舊方案", state: { "pet1-cur-grade": "仙品" }, updated_at: 1 }];
   await open(page, {
     "pet1-cur-grade": "仙品", "pet1-cur-lv0": "10", "pet1-cur-lv1": "10", "pet1-cur-lv2": "10",
@@ -113,12 +113,12 @@ test("清空設定：二次確認、僅清目前、方案不動、重新整理�
   await page.click("#btn-reset");
   await expect(page.locator("#pet1-cur-grade")).toHaveValue("無寵物");
   await expect(page.locator("#pet3-cur-grade")).toHaveValue("無寵物");
-  await expect(page.locator("#pet1-tgt-grade")).toHaveValue("仙品+2");
-  await expect(page.locator("#reset-notice")).toContainText("已清空目前狀態，目標與方案未變更。");
+  await expect(page.locator("#pet1-tgt-grade")).toHaveValue("維持原狀");
+  await expect(page.locator("#reset-notice")).toContainText("已清空目前輸入，方案未變更。");
   expect(await page.evaluate((k) => localStorage.getItem(k), PRESETS_KEY)).toBe(presetBefore);
   await page.reload();
   await expect(page.locator("#pet1-cur-grade")).toHaveValue("無寵物");
-  await expect(page.locator("#pet1-tgt-grade")).toHaveValue("仙品+2");
+  await expect(page.locator("#pet1-tgt-grade")).toHaveValue("維持原狀");
 });
 
 test("複製目前至目標（案例A）＋新版存檔值域", async ({ page }) => {

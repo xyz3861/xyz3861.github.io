@@ -153,7 +153,7 @@ t("目標仙品+2填21/10/15 有效21/20/20 二階", s2.tgtStage === 2);
 /* ---- 靜態結構：清空/下拉/改名/簡化 ---- */
 t("清空按鈕在方案卡之前", html.indexOf('id="btn-reset"') > 0 && html.indexOf('id="btn-reset"') < html.indexOf('id="sec-presets"'));
 t("清空文案", html.includes('id="btn-reset">清空設定</button>'));
-t("二次確認文案", html.includes("確認清空") && html.includes("已儲存方案不受影響") && html.includes("已清空目前狀態，目標與方案未變更。"));
+t("二次確認文案", html.includes("確認清空") && html.includes("已儲存方案不受影響") && html.includes("已清空目前輸入，方案未變更。"));
 t("清空不碰方案鍵", !/btn-reset[\s\S]{0,2000}chongwu\.presets/.test(html.slice(html.indexOf('btn-reset").addEventListener'))));
 const selects = [...html.matchAll(/<select id="(pet\d-(?:cur|tgt)-(?:grade|lv\d))"([^>]*)>/g)];
 t("24 個下拉", selects.length === 24);

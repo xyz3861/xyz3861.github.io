@@ -114,7 +114,7 @@ async function open(page, state, presets, opts) {
 }
 
 // 清空後、reload 前直接斷言 localStorage 已同步保存（產品 save 為同步寫入，
-// 不靠等待）：目前三寵清空、目標仙品+2/20 維持、已保存方案逐字不變。
+// 不靠等待）：目前與目標全部恢復預設、已保存方案逐字不變。
 async function expectClearedStorage(page, stateKey, presetsKey, presetBefore) {
   const saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), stateKey);
   for (const i of [1, 2, 3]) {
@@ -122,8 +122,7 @@ async function expectClearedStorage(page, stateKey, presetsKey, presetBefore) {
     for (const j of [0, 1, 2]) expect(saved["pet" + i + "-cur-lv" + j]).toBe("未啟動");
   }
   expect(Object.keys(saved).filter((k) => /^bag-/.test(k))).toEqual([]); /* 背包已移除 */
-  expect(saved["pet1-tgt-grade"]).toBe("仙品+2");
-  expect(saved["pet1-tgt-lv0"]).toBe("20");
+  for (const k of Object.keys(saved).filter((x) => x.includes("-tgt-"))) expect(saved[k], k).toBe("維持原狀");
   expect(await page.evaluate((k) => localStorage.getItem(k), presetsKey)).toBe(presetBefore);
 }
 
@@ -156,10 +155,11 @@ async function expectStage(page, stage, stateKey, presetsKey, presetBefore, want
   const snap = await petSnapshot(page, stateKey, presetsKey);
   const msg = stage + " " + JSON.stringify(snap);
   expect(snap.dom.cur, msg).toBe(want.cur);
-  expect(snap.dom.tgt, msg).toBe("仙品+2");
+  const cleared = want.cur === "無寵物", tgt = cleared ? "維持原狀" : "仙品+2", tgtLv0 = cleared ? "維持原狀" : "20"; /* 清空＝全部恢復預設 */
+  expect(snap.dom.tgt, msg).toBe(tgt);
   expect(snap.dom.p3, msg).toBe(want.p3);
-  expect(snap.memory, msg).toEqual({ cur: want.cur, tgt: "仙品+2", p3: want.p3 });
-  expect(snap.local, msg).toEqual({ cur: want.cur, tgt: "仙品+2", tgtLv0: "20", p3: want.p3 });
+  expect(snap.memory, msg).toEqual({ cur: want.cur, tgt, p3: want.p3 });
+  expect(snap.local, msg).toEqual({ cur: want.cur, tgt, tgtLv0, p3: want.p3 });
   expect(snap.presets, msg).toBe(presetBefore);
   return snap;
 }
@@ -168,7 +168,7 @@ async function expectClearedUI(page) {
   await expect(page.locator("#pet1-cur-grade")).toHaveValue("無寵物");
   await expect(page.locator("#pet1-cur-lv0")).toHaveValue("未啟動");
   await expect(page.locator("#pet3-cur-grade")).toHaveValue("無寵物");
-  await expect(page.locator("#pet1-tgt-grade")).toHaveValue("仙品+2");
+  await expect(page.locator("#pet1-tgt-grade")).toHaveValue("維持原狀");
 }
 
 test("預設：未用卡片自動收合、下拉新名與自訂元件標記", async ({ page }) => {
@@ -224,7 +224,7 @@ test("仙品+2 30/20/20：不得單降19、快捷一次完整操作", async ({ p
   expect(saved["pet1-cur-lv0"]).toBe("10");
 });
 
-test("清空設定：二次確認、僅清目前、方案不動、重新整理維持", async ({ page }) => {
+test("清空設定：二次確認、目前與目標都恢復預設、方案不動、重新整理維持", async ({ page }) => {
   const presets = [{ id: 1, name: "舊方案", state: { "pet1-cur-grade": "仙品" }, updated_at: 1 }];
   await open(page, {
     "pet1-cur-grade": "仙品", "pet1-cur-lv0": "10", "pet1-cur-lv1": "10", "pet1-cur-lv2": "10",
@@ -239,8 +239,8 @@ test("清空設定：二次確認、僅清目前、方案不動、重新整理�
   await expect(page.locator("#pet1-cur-grade")).toHaveValue("無寵物");
   await expect(page.locator("#pet1-cur-lv0")).toHaveValue("未啟動");
   await expect(page.locator("#pet3-cur-grade")).toHaveValue("無寵物");
-  await expect(page.locator("#pet1-tgt-grade")).toHaveValue("仙品+2"); // 目標維持原狀
-  await expect(page.locator("#reset-notice")).toContainText("已清空目前狀態，目標與方案未變更。");
+  await expect(page.locator("#pet1-tgt-grade")).toHaveValue("維持原狀"); // 目標也恢復預設
+  await expect(page.locator("#reset-notice")).toContainText("已清空目前輸入，方案未變更。");
   expect(await page.evaluate((k) => localStorage.getItem(k), PRESETS_KEY)).toBe(presetBefore);
   // reload 前先證明 localStorage 已是清空狀態，區分產品保存與測試種子問題
   await expectClearedStorage(page, STATE_KEY, PRESETS_KEY, presetBefore);
@@ -296,7 +296,7 @@ test("清空後 sessionStorage 例外：fail-closed 不重新種子（Run #89 �
   await expectClearedStorage(page, STATE_KEY, PRESETS_KEY, presetBefore);
 });
 
-test("清空設定登入同步：雲端寫入清空狀態、目標與方案不變、reload 維持", async ({ page }) => {
+test("清空設定登入同步：雲端寫入清空狀態、方案不變、reload 維持", async ({ page }) => {
   const uid = "u-pet-clear";
   const stateKey = "test:" + uid + ":chongwu.state.v1";
   const presetsKey = "test:" + uid + ":chongwu.presets.v1";
@@ -321,11 +321,11 @@ test("清空設定登入同步：雲端寫入清空狀態、目標與方案不�
   const writes = await page.evaluate(() => window.__petWrites.filter((w) => w.path.indexOf("users-test/") === 0 && !("changelogReadSeq" in w.v)));
   const last = writes[writes.length - 1].v;
   expect(last.testChongwuSettings["pet3-cur-grade"]).toBe("無寵物"); expect("bag-body" in last.testChongwuSettings).toBe(false);
-  expect(last.testChongwuSettings["pet1-tgt-grade"]).toBe("仙品+2");
-  expect(last.testChongwuSettings["pet1-tgt-lv0"]).toBe("20");
+  expect(last.testChongwuSettings["pet1-tgt-grade"]).toBe("維持原狀");
+  expect(last.testChongwuSettings["pet1-tgt-lv0"]).toBe("維持原狀");
   expect(last.testChongwuPresets).toEqual(presets);
   const ls = await expectStage(page, "登入階段debounce雲端寫入後", stateKey, presetsKey, presetBefore, { cur: "無寵物", p3: "無寵物" });
-  expect(ls.cloud).toEqual({ cur: "無寵物", tgt: "仙品+2", presets });
+  expect(ls.cloud).toEqual({ cur: "無寵物", tgt: "維持原狀", presets });
   await page.reload();
   await expectClearedUI(page);
   await expectClearedStorage(page, stateKey, presetsKey, presetBefore);

@@ -71,7 +71,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     expect(errors).toEqual([]);
   });
 
-  for (const dir of ["萬妖果計算機", "星痕計算機"]) test(dir + " 清空：要按兩次，方案不動、可再載入，不再標為目前方案", async ({ page }) => {
+  for (const dir of Object.keys(CASES)) test(dir + " 清空：要按兩次，方案不動、可再載入，不再標為目前方案", async ({ page }) => {
     const c = CASES[dir], ids = Object.keys(c.fill), errors = await open(page, SITE.base, dir);
     const blank = await values(page, ids);
     await fill(page, c.fill);
@@ -153,10 +153,8 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     expect(pick((await cloud())[F + "Settings"])).toEqual(mine); expect((await cloud())[F + "UpdatedAt"]).toBe(at);
     await page.click("#btn-share-apply"); await page.click("#btn-share-apply");
     await expect.poll(async () => pick((await cloud())[F + "Settings"])).toEqual(c.fill);
-    if (dir !== "寵物計算機") { /* 寵物清空原本就保留目標，另有測試 */
-      await page.click("#btn-reset"); await page.click("#btn-reset");
-      await expect.poll(async () => pick((await cloud())[F + "Settings"])).toEqual(blank);
-    }
+    await page.click("#btn-reset"); await page.click("#btn-reset");
+    await expect.poll(async () => pick((await cloud())[F + "Settings"])).toEqual(blank);
     expect((await cloud())[F + "Presets"].map((p) => p.name)).toEqual(["雲端方案"]);
   });
 

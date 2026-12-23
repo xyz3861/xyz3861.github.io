@@ -1030,8 +1030,8 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
     pendingFix = {};
   });
 
-  /* 清空設定（同刷怪位置/文案，兩段式二次確認）：僅清目前輸入，
-     目標維持原狀；不動已儲存方案與其他計算機，空白不覆寫雲端方案。 */
+  /* 清空設定（同刷怪位置/文案，兩段式二次確認）：目前與目標全部恢復預設（宇澤 2026-12-23）；
+     不動已儲存方案與其他計算機。 */
   $("btn-reset").addEventListener("click", function () {
     if (!pendingReset) {
       pendingReset = true;
@@ -1043,27 +1043,13 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
     pendingReset = false;
     this.textContent = "清空設定";
     this.classList.remove("danger");
-    /* 清空範圍保底：先快照目標欄位，清空後若任何非同步/重繪路徑改動
-       目標，立即還原並重新保存；方案列表不參與清空。 */
-    var targetBefore = {};
-    FIELDS.filter(function (id) { return id.indexOf("-tgt-") >= 0; })
-      .forEach(function (id) { targetBefore[id] = $(id).value; });
-    var cleared = [];
-    [1, 2, 3].forEach(function (i) {
-      applyValue("pet" + i + "-cur-grade", "無寵物"); cleared.push("pet" + i + "-cur-grade");
-      [0, 1, 2].forEach(function (j) {
-        applyValue("pet" + i + "-cur-lv" + j, "未啟動"); cleared.push("pet" + i + "-cur-lv" + j);
-      });
+    FIELDS.forEach(function (id) {
+      applyValue(id, id.indexOf("-tgt-") >= 0 ? "維持原狀" : id.indexOf("-grade") >= 0 ? "無寵物" : "未啟動");
     });
-    commitFields(cleared);
-    var targetChanged = Object.keys(targetBefore).some(function (id) { return $(id).value !== targetBefore[id]; });
-    if (targetChanged) {
-      Object.keys(targetBefore).forEach(function (id) { applyValue(id, targetBefore[id]); });
-      save(); render();
-    }
+    commitFields(FIELDS);
     if (window.__cwClearBaseline) window.__cwClearBaseline(getStateObj());
     autoCollapseEval([readPet(1), readPet(2), readPet(3)]);
-    resetNotice("已清空目前狀態，目標與方案未變更。", "success");
+    resetNotice("已清空目前輸入，方案未變更。", "success");
   });
 
   [1, 2, 3].forEach(function (i) {
