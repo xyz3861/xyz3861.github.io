@@ -1,0 +1,1634 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="裝備計算機：填整套與單件的目前、目標祭煉和精煉，算出靈塵、鑄器石、補天玉還缺或多出多少。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="裝備計算機｜一念逍遙">
+<meta property="og:description" content="裝備計算機：填整套與單件的目前、目標祭煉和精煉，算出靈塵、鑄器石、補天玉還缺或多出多少。">
+<meta property="og:url" content="https://xyz3861.github.io/%E4%B8%80%E5%BF%B5%E9%80%8D%E9%81%99/%E8%A3%9D%E5%82%99%E8%A8%88%E7%AE%97%E6%A9%9F/">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://www.gstatic.com">
+<title>裝備計算機｜一念逍遙</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#e9ebf5;--surface:#ffffff;--surface-2:#f2f3fa;
+  --ink:#1c1f38;--muted:#5d6285;--line:#aab0d4;
+  --accent:#3d4196;--accent-ink:#ffffff;
+  --gold:#9a7414;--gold-soft:#f6ecd2;--bad:#b42318;--bad-soft:#fbe7e4;
+  --input-bg:#ffffff;
+  --shadow:0 1px 3px rgba(28,31,56,.08),0 8px 24px rgba(28,31,56,.06);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0c0f26;--surface:#171b3a;--surface-2:#1e2347;
+    --ink:#eceaf8;--muted:#a9acd2;--line:#565f9e;
+    --accent:#aab1ff;--accent-ink:#14173a;
+    --gold:#e3c878;--gold-soft:#2c2a18;--bad:#ff9a8f;--bad-soft:#3d1a16;
+    --input-bg:#101331;
+    --shadow:0 1px 3px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);
+  }
+}
+:root[data-theme="dark"]{color-scheme:dark;
+  --bg:#0c0f26;--surface:#171b3a;--surface-2:#1e2347;
+  --ink:#eceaf8;--muted:#a9acd2;--line:#565f9e;
+  --accent:#aab1ff;--accent-ink:#14173a;
+  --gold:#e3c878;--gold-soft:#2c2a18;--bad:#ff9a8f;--bad-soft:#3d1a16;
+  --input-bg:#101331;
+  --shadow:0 1px 3px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);
+}
+:root[data-theme="light"]{color-scheme:light;
+  --bg:#e9ebf5;--surface:#ffffff;--surface-2:#f2f3fa;
+  --ink:#1c1f38;--muted:#5d6285;--line:#aab0d4;
+  --accent:#3d4196;--accent-ink:#ffffff;
+  --gold:#9a7414;--gold-soft:#f6ecd2;--bad:#b42318;--bad-soft:#fbe7e4;
+  --input-bg:#ffffff;
+  --shadow:0 1px 3px rgba(28,31,56,.08),0 8px 24px rgba(28,31,56,.06);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:system-ui,-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;
+  font-variant-numeric:tabular-nums;padding-bottom:24px;
+}
+button,select,input{font:inherit;color:inherit}
+button,select,input{min-height:2.75rem}
+.wrap{max-width:920px;margin:0 auto;padding:0 14px 28px}
+.page-head{position:relative;padding:20px 2px 2px}
+.page-head h1{
+  font-family:"Songti TC","PMingLiU","Noto Serif TC",serif;
+  font-size:1.7rem;font-weight:900;letter-spacing:.04em;margin:0;
+}
+.page-head p{color:var(--muted);font-size:.88rem;margin:4px 0 0;line-height:1.55}
+.btn-theme{position:absolute;top:16px;right:2px;border:1px solid var(--line);background:var(--surface);border-radius:999px;width:44px;height:44px;font-size:1.25rem;cursor:pointer;line-height:1}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:16px;margin-top:14px}
+.card h2{font-family:"Songti TC","PMingLiU","Noto Serif TC",serif;font-size:1.12rem;font-weight:900;margin:0 0 4px;letter-spacing:.02em}
+.card .hint{color:var(--muted);font-size:.85rem;margin:0 0 12px;line-height:1.55}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media (min-width:720px){.grid{grid-template-columns:repeat(4,1fr)}}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field label{font-size:.82rem;font-weight:700;color:var(--muted)}
+.input-wrap{position:relative}
+.input-wrap input,.field select{
+  width:100%;border:1px solid var(--line);border-radius:10px;
+  background:var(--input-bg);padding:9px 10px;font-size:1rem;font-weight:500;
+  appearance:none;-webkit-appearance:none;
+}
+.input-wrap input{padding-right:34px}
+.input-wrap .unit{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.82rem;pointer-events:none}
+.field select{
+  background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:calc(100% - 18px) 55%,calc(100% - 12px) 55%;
+  background-size:6px 6px;background-repeat:no-repeat;padding-right:30px;
+}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media (min-width:720px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.stat .k{font-size:.78rem;font-weight:700;color:var(--muted)}
+.stat .v{font-size:1.22rem;font-weight:900;margin-top:2px;overflow-wrap:anywhere}
+.stat.gold{background:var(--gold-soft);border-color:var(--gold)}
+.stat.gold .v{color:var(--gold)}
+.stat-inline{align-self:end}
+.foot{color:var(--muted);font-size:.82rem;margin-top:16px;line-height:1.6}
+.foot a{color:var(--accent)}
+.back-link{display:inline-block;color:var(--accent);font-size:.88rem;font-weight:700;text-decoration:none;margin-bottom:6px}
+
+/* 全站左側欄 */
+@media (max-width:899px){.page-head{padding-left:56px}}
+@media (min-width:900px){
+  body{padding-left:220px}
+  .bottombar{left:220px}
+}
+
+/* 公告欄 */
+:root{--warn:#9a7414;--warn-soft:#f6ecd2}
+@media (prefers-color-scheme:dark){:root{--warn:#e3c878;--warn-soft:#2c2a18}}
+:root[data-theme="dark"]{--warn:#e3c878;--warn-soft:#2c2a18}
+:root[data-theme="light"]{--warn:#9a7414;--warn-soft:#f6ecd2}
+.announce-edit textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--ink);padding:9px 10px;font-size:1rem;font-family:inherit;min-height:64px}
+.announce-edit .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.announce-edit button{border:1px solid var(--line);background:var(--surface-2);color:var(--accent);border-radius:10px;font-weight:700;font-size:.9rem;cursor:pointer;padding:8px 14px;min-height:2.5rem}
+.announce-edit .notice{color:var(--muted);font-size:.85rem;margin:8px 0 0}
+
+@media (min-width:900px){
+}
+@media (min-width:600px) and (max-width:899px){body{padding-left:72px}}
+
+/* 儲存方案與同步 */
+.btn-sync,.btn-primary,.btn-small{border:1px solid var(--line);border-radius:10px;font-weight:700;cursor:pointer;padding:8px 12px;min-height:2.5rem}
+.btn-sync{background:var(--surface);color:var(--accent);font-size:.85rem}
+.btn-primary{background:var(--accent);color:var(--accent-ink,#fff);border-color:var(--accent)}
+.btn-small{background:var(--surface);color:var(--ink);font-size:.85rem}
+.btn-small.danger{color:var(--bad)}
+.collapse-head{width:100%;display:flex;justify-content:space-between;align-items:center;background:none;border:none;color:inherit;cursor:pointer;padding:0;text-align:left}
+.collapse-head h2{margin:0}
+.share-banner{border:1px solid var(--accent);background:var(--surface-2);border-radius:12px;padding:10px 14px;margin:14px 0 0;font-size:.9rem;line-height:1.6}
+.share-banner[hidden]{display:none}
+.notice{color:var(--muted);font-size:.85rem;margin:8px 0 0}
+@media (min-width:900px){.wrap{max-width:880px;padding:0 28px 28px}}
+
+@media (max-width:719px){
+  
+}
+
+@media (max-width:899px){
+}
+
+@media (max-width:719px){
+  header h1{font-size:1.5rem;padding-right:110px}
+}
+
+
+@media (max-width:719px){
+  header h1{white-space:nowrap}
+}
+
+:root{--bg:#0a1024;--surface:rgba(18,24,52,.82);--surface-2:rgba(28,36,72,.78);--ink:#f0ead6;--muted:#a9b4d4;--line:#4a5a94;--accent:#d9b45b;--accent-ink:#241a05;--gold:#e3c878;--gold-soft:#2c2a18;--input-bg:rgba(10,16,38,.85)}
+:root[data-theme="light"]{--bg:#dfe7f2;--surface:rgba(255,255,255,.86);--surface-2:rgba(238,243,250,.85);--ink:#1c2440;--muted:#55618a;--line:#9aa8cc;--accent:#8a6a1c;--accent-ink:#ffffff;--gold:#9a7414;--gold-soft:#f6ecd2;--input-bg:rgba(255,255,255,.92)}
+body{background:radial-gradient(1200px 600px at 80% -10%,rgba(217,180,91,.20),transparent 60%),radial-gradient(900px 500px at 10% 110%,rgba(64,160,150,.18),transparent 60%),linear-gradient(180deg,#0a1024,#101a3e 55%,#0a1024);background-attachment:fixed}
+:root[data-theme="light"] body{background:radial-gradient(1200px 600px at 80% -10%,rgba(217,180,91,.25),transparent 60%),linear-gradient(180deg,#e8eef7,#d5e0ef)}
+.card,.preset-row,.tool-card{backdrop-filter:blur(6px)}
+
+h2{font-family:"Ma Shan Zheng","Songti TC","PMingLiU",serif;letter-spacing:.05em}
+a{color:var(--accent)}
+
+@media (max-width:719px){
+  header h1{font-size:1.35rem;padding-right:118px}
+}
+
+@media (max-width:719px){
+  header h1{font-size:1.15rem;padding-right:126px}
+}
+
+@media (max-width:719px){
+  header h1{font-size:1.05rem;padding-right:150px}
+}
+
+body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;background-size:cover;background-position:center;background-attachment:fixed}
+:root[data-theme="light"] body{background-image:linear-gradient(rgba(232,238,247,.82),rgba(213,224,239,.88)),none;background-size:cover;background-position:center;background-attachment:fixed}
+
+@media (max-width:899px){
+  header{position:relative}
+  header h1{font-size:clamp(1.05rem,6.2vw,1.6rem);padding-right:0;max-width:calc(100% - 150px);white-space:normal;line-height:1.25}
+}
+
+@media (max-width:899px){
+}
+
+@media (max-width:899px){
+}
+
+[hidden]{display:none!important}
+
+@media (max-width:899px){
+  header h1{font-size:clamp(.95rem,5.4vw,1.5rem);white-space:nowrap;max-width:calc(100% - 86px)}
+}
+
+@media (max-width:899px){
+  .page-head{padding-left:0;padding-top:58px}
+}
+
+@media (max-width:899px){
+  .page-head{padding-left:56px;padding-top:0}
+}
+
+@media (max-width:899px){
+  .page-head{padding-left:56px;padding-top:0;min-height:44px;display:flex;flex-direction:column;justify-content:center}
+  header h1{line-height:44px}
+}
+
+@media (max-width:899px){
+  .page-head .sub,.page-head p{padding-right:150px}
+}
+
+.field.cur label{color:#7fb4d8}
+.field.cur select{border-color:rgba(127,180,216,.55)}
+.field.tgt label{color:var(--accent)}
+.field.tgt select{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+
+.field.bag-purple label{color:#c39bd8}.field.bag-purple input{border-color:rgba(195,155,216,.6)}
+.field.bag-blue label{color:#7fb4d8}.field.bag-blue input{border-color:rgba(127,180,216,.6)}
+.field.bag-green label{color:#8fd18a}.field.bag-green input{border-color:rgba(143,209,138,.6)}
+
+.stat.c-purple .k{color:#c39bd8}.stat.c-purple{border-color:rgba(195,155,216,.6)}
+.stat.c-blue .k{color:#7fb4d8}.stat.c-blue{border-color:rgba(127,180,216,.6)}
+.stat.c-green .k{color:#8fd18a}.stat.c-green{border-color:rgba(143,209,138,.6)}
+
+@media (max-width:719px){
+}
+
+
+
+/* sync status icon */
+/* 清空/警告/明細（沿用寵物、刷怪樣式） */
+.reset{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--muted);font-size:.85rem;font-weight:500;cursor:pointer;padding:10px 12px;white-space:nowrap}
+.reset.danger,.btn-small.danger{color:var(--bad);border-color:var(--bad)}
+.reset-row{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
+.reset-row .notice{margin:0}
+.warn-text{color:var(--warn,#9a7414);font-weight:700}
+.ok-text{color:var(--accent);font-weight:700}
+.pet-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.pet-actions .notice{margin:0}
+.btn-small:disabled{opacity:.55;cursor:default}
+.result-details{margin-top:14px}
+.result-details summary{cursor:pointer;font-weight:700;color:var(--accent);min-height:2.5rem;display:flex;align-items:center}
+.result-details h3{margin:14px 0 8px;font-size:.95rem}
+:root{--xianmo:#c39bd8;--cur:#74c0f5;--cur-soft:rgba(74,158,222,.20);--tar:#ffab66;--tar-soft:rgba(240,140,60,.18)}
+:root[data-theme="light"]{--xianmo:#7b4a9e;--cur:#1a64a0;--cur-soft:#dcedfb;--tar:#a84a00;--tar-soft:#ffe8d3}
+@media (prefers-color-scheme:light){:root:not([data-theme]){--xianmo:#7b4a9e;--cur:#1a64a0;--cur-soft:#dcedfb;--tar:#a84a00;--tar-soft:#ffe8d3}}
+/* 目前＝藍、目標＝橘（整頁一致） */
+.field.cur label{color:var(--cur)}
+.field.tgt label{color:var(--tar)}
+.field.cur select,.field.cur input{border-color:var(--cur);box-shadow:none}
+.field.tgt select,.field.tgt input{border-color:var(--tar);box-shadow:none}
+.share-banner{display:flex;gap:10px;align-items:flex-start}
+.share-banner button{border:none;background:none;color:var(--muted);font-size:1rem;cursor:pointer;padding:2px 6px;margin-left:auto;min-height:0}
+.share-view .wrap>.card:not(#sec-share),.share-view .reset-row{display:none}
+.share-line{text-align:center;font-size:.95rem;line-height:1.5}
+.share-line span{display:block;font-size:.75rem;font-weight:700;color:var(--muted)}
+.share-line+.share-line{margin-top:4px}
+#sec-share b{font-weight:900}#sec-share b.from{color:var(--cur)}#sec-share b.to{color:var(--tar)}
+#share-main .v{font-size:1.05rem}
+.eq-legend{display:flex;gap:14px;font-size:.85rem;font-weight:700;margin:0}
+.eq-legend span{display:inline-flex;align-items:center;gap:6px}
+.eq-legend i{width:1.1rem;height:1.1rem;border-radius:5px;border:1px solid currentColor}
+.eq-legend .cur{color:var(--cur)}.eq-legend .cur i{background:var(--cur-soft)}
+.eq-legend .tar{color:var(--tar)}.eq-legend .tar i{background:var(--tar-soft)}
+@media (min-width:720px){.set-grid{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,auto);grid-auto-flow:column}}
+/* 個別微調：每格上排目前、下排目標；左精煉、右等級 */
+.lv-max{font-size:.75rem;font-weight:700;color:var(--muted);min-height:1.1em;line-height:1.1}
+.eq-title{margin:14px 0 8px;font-size:.95rem}
+.eq-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.eq-cell{border:1px solid var(--line);border-radius:12px;background:var(--surface-2);padding:8px;min-width:0}
+.eq-cell.edited{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.eq-cell.xianmo{border-color:var(--xianmo)}
+.eq-cell.xianmo.edited{border-color:var(--xianmo);box-shadow:inset 0 0 0 1px var(--accent)}
+.eq-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:4px}
+.eq-row+.eq-row{margin-top:6px}
+.eq-row .lv-max{grid-column:1/-1;text-align:center;color:var(--accent);min-height:0}
+.eq-row .lv-max:empty{display:none}
+.eq-tag{display:block;border:1px solid var(--xianmo);color:var(--xianmo);border-radius:8px;font-size:.75rem;font-weight:700;text-align:center;padding:2px 0;margin-bottom:4px}
+/* 藍橘兩排固定在格子正中間：上下留一樣高，目前仙魔在上、目標仙魔在下 */
+#sec-items .eq-cell{display:grid;grid-template-rows:1fr auto 1fr}
+#sec-items .eq-tag.cur{grid-row:1;align-self:end;margin:0 0 6px}
+#sec-items .eq-mid{grid-row:2;min-width:0}
+#sec-items .eq-tag.tar{grid-row:3;align-self:start;margin:6px 0 0}
+.eq-row input,.eq-row select[data-custom-select]{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--input-bg);color:var(--muted);padding:7px 2px;font-size:1rem;font-weight:500;text-align:center;text-align-last:center;min-height:2.75rem;appearance:none;-webkit-appearance:none}
+.eq-row input::placeholder{color:var(--muted);opacity:1}
+.eq-row.cur input,.eq-row.cur select[data-custom-select]{border-color:var(--cur);background:var(--cur-soft)}
+.eq-row.tar input,.eq-row.tar select[data-custom-select]{border-color:var(--tar);background:var(--tar-soft)}
+.eq-row .edited,.eq-row select[data-custom-select].edited{color:var(--ink);font-weight:900}
+.eq-row .cs-listbox{right:auto;min-width:4.5rem}
+.eq-row input[type=number]{-moz-appearance:textfield}
+.eq-row input::-webkit-inner-spin-button{display:none}
+</style>
+<link rel="stylesheet" href="../shared/common.css?v=20261223a">
+<script src="../shared/theme-init.js?v=20261219l"></script>
+<script src="../shared/preset-compare.js?v=20261219l"></script>
+<script src="../shared/preset-notice.js?v=20261219l"></script><script src="../shared/preset-tx.js?v=20261219l"></script>
+<link rel="stylesheet" href="../bg.css?v=20261220j"><script>/* formal namespace storage module:, UID isolation, no legacy import */
+(function(){
+  var uid='guest'; try{uid=localStorage.getItem('currentUid')||'guest';}catch(e){}
+  window.__authUid=uid; window.__authSessionVersion=0;
+  var PRIV=/^(shuaguai\.(autosave|presets|deviceId|updatedAt|activePresetId|baselineState|deletedPresets|presetsBackup|presetOpen|authEmail|menuOrder)|wanyaoguo\.|xinghen\.|chongwu\.|zhuangbei\.)/;
+  function key(k){return PRIV.test(k)?''+uid+':'+k:''+k;}
+  window.__saveError=function(msg){try{console.error(msg);}catch(e){}
+    try{var d=document.getElementById('save-error-tip');if(!d){d=document.createElement('div');d.id='save-error-tip';d.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9999;background:#5a1f1f;color:#fff;padding:8px 12px;border-radius:8px;font-size:.85rem;max-width:80vw';document.body.appendChild(d);}
+    d.textContent=msg;d.hidden=false;clearTimeout(d._t);d._t=setTimeout(function(){d.hidden=true;},5000);}catch(e){}};
+  var __syncState='hidden',__syncText='',__syncLast=0,__syncTipTimer=0,__syncManual=false;
+  function __syncLoggedIn(){try{var st=document.getElementById('auth-status'),auth=document.querySelector('.head-auth'),out=auth?auth.querySelector('[id$="-logout"]'):null;return !!((window.__authUid&&window.__authUid!=='guest')||(st&&/@/.test(st.textContent||''))||(out&&!out.hidden));}catch(e){return false;}}
+  /* v09 同步時間隔離：正式版專屬命名空間，依計算機+UID 分開保存。
+     首頁/管理員用 home，不讀計算機的紀錄，避免誤導為全部已同步。 */
+  function __syncCalcId(){var p=decodeURIComponent(location.pathname);
+    if(p.indexOf('刷怪計算機')>=0)return 'shuaguai';
+    if(p.indexOf('萬妖果計算機')>=0)return 'wanyaoguo';
+    if(p.indexOf('星痕計算機')>=0)return 'xinghen';
+    if(p.indexOf('寵物計算機')>=0)return 'chongwu';
+    if(p.indexOf('裝備計算機')>=0)return 'zhuangbei';
+    return 'home';}
+  function __syncKey(uid){return 'shuaguai.lastSyncAt.'+__syncCalcId()+'.'+(uid||'guest');}
+  function __syncLabel(){return {syncing:'同步中',synced:'已同步',failed:'同步失敗',offline:'離線使用',unknown:'尚無同步紀錄'}[__syncState]||'同步狀態';}
+  function __syncSvg(){var cloud='<path d="M7 18h9.5a4 4 0 0 0 .7-7.9A6 6 0 0 0 5.8 8.7 4.6 4.6 0 0 0 7 18Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',mark='';
+    if(__syncState==='syncing')mark='<g class="sync-spin" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15.8 10.2A4.2 4.2 0 0 0 8.7 8.5"/><path d="M8.4 5.8v3h3"/><path d="M8.2 13.8a4.2 4.2 0 0 0 7.1 1.7"/><path d="M15.6 18.2v-3h-3"/></g>';
+    else if(__syncState==='synced')mark='<path d="m8.7 12.4 2.2 2.2 4.6-4.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>';
+    else if(__syncState==='failed')mark='<path class="sync-fail-mark" d="M12 8.4v5" fill="none" stroke-width="2.1" stroke-linecap="round"/><circle cx="12" cy="16.2" r="1.15" fill="#e5484d"/>';
+    else if(__syncState==='offline')mark='<path class="sync-offline-mark" d="m5 5 14 14" fill="none" stroke-width="1.9" stroke-linecap="round"/>';
+    return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+cloud+mark+'</svg>';}
+  function __syncTimeText(){if(!__syncLast)return '';var d=new Date(__syncLast),now=new Date(),hh=('0'+d.getHours()).slice(-2),mm=('0'+d.getMinutes()).slice(-2);
+    if(d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth()&&d.getDate()===now.getDate())return '今天 '+hh+':'+mm;
+    return (d.getMonth()+1)+'/'+d.getDate()+' '+hh+':'+mm;}
+  function __syncDetail(){
+    if(__syncState==='synced')return __syncLast?('已同步\n'+__syncTimeText()):'尚無同步紀錄';
+    if(__syncState==='unknown')return '尚無同步紀錄';
+    var detail=__syncText.replace(/（[^）]*@[^）]*）/g,'');
+    var lines=[__syncLabel()];if(detail&&detail!==__syncLabel()&&!/同步中/.test(detail)){if(detail.indexOf(__syncLabel())===0)lines=[detail];else lines.push(detail);}
+    else if(__syncLast)lines.push(__syncTimeText());
+    return lines.join('\n');}
+  function __ensureSyncIcon(){try{var wrap=document.getElementById('sync-status-wrap');if(wrap)return wrap;
+    var auth=document.querySelector('.head-auth'),st=document.getElementById('auth-status');if(!auth)return null;
+    wrap=document.createElement('span');wrap.id='sync-status-wrap';wrap.className='sync-icon-wrap';wrap.hidden=true;
+    var btn=document.createElement('button');btn.type='button';btn.id='sync-status';btn.className='sync-icon-btn';
+    var pop=document.createElement('span');pop.id='sync-popover';pop.className='sync-popover';pop.hidden=true;pop.setAttribute('role','status');
+    btn.addEventListener('click',function(e){e.stopPropagation();clearTimeout(__syncTipTimer);__syncManual=!__syncManual;pop.hidden=!__syncManual;if(__syncManual){pop.textContent=__syncDetail();__syncTipTimer=setTimeout(function(){__syncManual=false;pop.hidden=true;},3000);}});
+    document.addEventListener('click',function(){if(__syncManual){__syncManual=false;pop.hidden=true;clearTimeout(__syncTipTimer);}});
+    wrap.appendChild(btn);wrap.appendChild(pop);
+    if(st&&st.parentNode===auth)auth.insertBefore(wrap,st.nextSibling);else auth.insertBefore(wrap,auth.firstChild);
+    return wrap;}catch(e){return null;}}
+  function __renderSyncIcon(){var wrap=__ensureSyncIcon();if(!wrap)return;var btn=document.getElementById('sync-status'),pop=document.getElementById('sync-popover');
+    if(__syncState==='hidden'||!__syncLoggedIn()){wrap.hidden=true;if(pop)pop.hidden=true;__syncManual=false;return;}
+    wrap.hidden=false;btn.dataset.state=__syncState;btn.innerHTML=__syncSvg();btn.title=__syncLabel();btn.setAttribute('aria-label',__syncLabel()+'，點擊查看同步狀態');
+    if(pop&&!pop.hidden)pop.textContent=__syncDetail();}
+  function __showSyncTip(){var wrap=__ensureSyncIcon();if(!wrap)return;var pop=document.getElementById('sync-popover');if(!pop)return;
+    __syncManual=false;pop.textContent=__syncDetail();pop.hidden=false;clearTimeout(__syncTipTimer);
+    __syncTipTimer=setTimeout(function(){if(!__syncManual)pop.hidden=true;},3000);}
+  window.__syncStatus=function(t,state,uid){try{if(uid&&uid!==window.__authUid)return;var old=document.querySelector('body > #sync-status');if(old)old.remove();
+    var text=String(t||'').trim();if(!text)return;var prev=__syncState,prevText=__syncText,next='syncing';
+    if(/未登入/.test(text))next='hidden';
+    else if(/離線使用中|目前離線|網路中斷|尚未同步/.test(text))next='offline';
+    else if(/失敗|異常|錯誤|權限|無法|被擋|請檢查網路/.test(text))next='failed';
+    else if(/離線/.test(text))next='offline';
+    else if(/已同步|同步完成/.test(text))next='synced';
+    else if(/同步中|登入中|載入|偵測到其他裝置|轉址登入/.test(text))next='syncing';
+    else if(!__syncLoggedIn())next='hidden';
+    if(state)next=state;
+    __syncState=next;__syncText=text;
+    if(next==='synced'){__syncLast=Date.now();try{localStorage.setItem(__syncKey(window.__authUid),String(__syncLast));}catch(e){}}
+    __renderSyncIcon();
+    if(next==='failed'&&(prev!=='failed'||prevText!==text))__showSyncTip();
+    else if(next!=='failed'&&!__syncManual){var pop=document.getElementById('sync-popover');if(pop)pop.hidden=true;clearTimeout(__syncTipTimer);}
+  }catch(e){}};
+  function __syncAwaiting(){return !/管理員/.test(decodeURIComponent(location.pathname));}
+  function __initSyncIcon(){try{__ensureSyncIcon();
+    try{__syncLast=Number(localStorage.getItem(__syncKey(window.__authUid)))||0;}catch(e){}
+    if(__syncState==='hidden'&&__syncLoggedIn()){__syncState=__syncAwaiting()?'syncing':(__syncLast?'synced':'unknown');__syncText=__syncState==='syncing'?'同步中…':(__syncState==='synced'?'已同步':'尚無同步紀錄');}
+    var st=document.getElementById('auth-status'),auth=document.querySelector('.head-auth'),out=auth?auth.querySelector('[id$="-logout"]'):null;
+    function authChanged(){if(!__syncLoggedIn()){__syncState='hidden';__syncText='';}
+      else if(__syncState==='hidden'){try{__syncLast=Number(localStorage.getItem(__syncKey(window.__authUid)))||0;}catch(e){}__syncState=__syncAwaiting()?'syncing':(__syncLast?'synced':'unknown');__syncText=__syncState==='syncing'?'同步中…':(__syncState==='synced'?'已同步':'尚無同步紀錄');}
+      __renderSyncIcon();}
+    if(window.MutationObserver){var mo=new MutationObserver(authChanged);if(st)mo.observe(st,{childList:true,characterData:true,subtree:true});if(out)mo.observe(out,{attributes:true,attributeFilter:['hidden']});}
+    document.addEventListener('test-auth-changed',function(e){var next=e&&e.detail?e.detail.uid:'guest';
+      if(!next||next==='guest'){__syncState='hidden';__syncText='';__syncLast=0;}
+      else{try{__syncLast=Number(localStorage.getItem(__syncKey(next)))||0;}catch(err){__syncLast=0;}
+        __syncState=__syncAwaiting()?'syncing':(__syncLast?'synced':'unknown');__syncText=__syncState==='syncing'?'同步中…':(__syncState==='synced'?'已同步':'尚無同步紀錄');}
+      setTimeout(__renderSyncIcon,0);});
+    __renderSyncIcon();}catch(e){}}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',__initSyncIcon);else __initSyncIcon();
+  window.__store={
+    getItem:function(k){try{return localStorage.getItem(key(k));}catch(e){return null;}},
+    setItem:function(k,v){try{localStorage.setItem(key(k),v);}catch(e){window.__saveError('本機儲存失敗，資料可能未保存');throw e;}},
+    removeItem:function(k){try{localStorage.removeItem(key(k));}catch(e){}}
+  };
+  /* 統一帳號生命週期入口：所有登入監聽器都走這裡，
+     不論註冊/執行順序，session 只遞增一次，
+     新監聽器不會被誤判過期。 */
+  window.__setAuthUid=function(next){
+    if(next===uid)return false;
+    uid=next;window.__authUid=next;window.__authSessionVersion++;
+    try{localStorage.setItem('currentUid',next);}catch(e){}
+    if(window.__clearWriteTimer)window.__clearWriteTimer();
+    if(window.__lockForCloudLoad)window.__lockForCloudLoad(next);document.dispatchEvent(new CustomEvent('test-auth-changed',{detail:{uid:next,session:window.__authSessionVersion}}));
+    return true;
+  };
+
+  /* 首次雲端載入鎖定：已登入且首次伺服器快照未完成前，
+     停用會觸發儲存的欄位與方案，避免本機空白/舊值搶先產生
+     新修改時間、覆蓋雲端既有資料。訪客不受影響。 */
+  window.__cloudLocked=false; window.__offlineMode=false;
+  window.__offlineEditedFields={};
+  var __lockTimer=null, __lockUid=null, __prevDisabled=[], __lockObs=null;
+  function __lockEls(){
+    return Array.prototype.slice.call(document.querySelectorAll('input,select,textarea,button')).filter(function(el){
+      if(el.id==='btn-head-login'||el.id==='btn-head-logout'||el.id==='btn-menu'||el.id==='btn-theme'||el.id==='announce-close')return false;
+      if(el.closest&&el.closest('.sidebar'))return false;
+      if(el.id==='cloud-lock-retry'||el.id==='cloud-lock-offline')return false;
+      return true;
+    });
+  }
+  function __lockBanner(show,timeout){
+    var d=document.getElementById('cloud-lock-banner');
+    if(!d){d=document.createElement('div');d.id='cloud-lock-banner';
+      d.style.cssText='position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:10000;background:rgba(20,26,48,.96);color:#f2e7c9;border:1px solid #d9b45b;padding:10px 16px;border-radius:12px;font-size:.9rem;text-align:center;max-width:92vw;box-shadow:0 4px 18px rgba(0,0,0,.4)';
+      d.innerHTML='<div id="cloud-lock-text"></div><div id="cloud-lock-actions" hidden style="margin-top:8px"><button type="button" id="cloud-lock-retry">重試載入</button> <button type="button" id="cloud-lock-offline">離線使用</button></div>';
+      document.body.appendChild(d);
+      document.getElementById('cloud-lock-retry').addEventListener('click',function(){location.reload();});
+      document.getElementById('cloud-lock-offline').addEventListener('click',function(){window.__cloudOfflineUnlock();});
+    }
+    d.hidden=!show;
+    if(show){document.getElementById('cloud-lock-text').textContent=timeout?'雲端資料載入逾時或失敗，可重試，或先離線使用（重新連線會先載入雲端再合併）。':'正在載入您的雲端資料，請稍候……';
+      document.getElementById('cloud-lock-actions').hidden=!timeout;}
+  }
+  function __applyLock(){
+    __prevDisabled=[];
+    __lockEls().forEach(function(el){if(!el.disabled){__prevDisabled.push(el);el.disabled=true;}});
+    __lockBanner(true,false);
+    /* 鎖定期間動態產生的方案按鈕等也要停用 */
+    if(window.MutationObserver&&!__lockObs){__lockObs=new MutationObserver(function(){if(!window.__cloudLocked)return;__lockEls().forEach(function(el){if(!el.disabled){__prevDisabled.push(el);el.disabled=true;}});});__lockObs.observe(document.body,{childList:true,subtree:true});}
+  }
+  function __releaseLock(){
+    if(__lockObs){__lockObs.disconnect();__lockObs=null;}
+    __prevDisabled.forEach(function(el){el.disabled=false;});__prevDisabled=[];
+    __lockBanner(false,false);
+  }
+  window.__lockForCloudLoad=function(u){
+    if(!u||u==='guest'){clearTimeout(__lockTimer);window.__cloudLocked=false;window.__offlineMode=false;if(document.body)__releaseLock();return;}
+    __lockUid=u;window.__cloudLocked=true;window.__offlineMode=false;window.__offlineEditedFields={};
+    if(document.body)__applyLock();else document.addEventListener('DOMContentLoaded',function(){if(window.__cloudLocked)__applyLock();});
+    clearTimeout(__lockTimer);
+    __lockTimer=setTimeout(function(){
+      if(window.__cloudLocked&&__lockUid===window.__authUid)__lockBanner(true,true);
+    },10000);
+  };
+  window.__cloudInitDone=function(){
+    clearTimeout(__lockTimer);
+    var was=window.__cloudLocked;
+    window.__cloudLocked=false;
+    if(was||document.getElementById('cloud-lock-banner'))__releaseLock();
+  };
+  window.__cloudLoadFailed=function(){if(window.__cloudLocked)__lockBanner(true,true);};
+  window.__cloudOfflineUnlock=function(){
+    clearTimeout(__lockTimer);
+    window.__cloudLocked=false;window.__offlineMode=true;
+    try{if(window.__shuaguaiSyncBridge&&window.__shuaguaiSyncBridge.getState)window.__offlineBaseState=window.__shuaguaiSyncBridge.getState();}catch(e){}
+    __releaseLock();
+    if(window.__syncStatus)window.__syncStatus('離線使用中，尚未同步；重新連線會先載入雲端再合併。');
+  };
+  document.addEventListener('input',function(e){
+    if(window.__offlineMode&&e.target&&e.target.id)window.__offlineEditedFields[e.target.id]=true;
+  },true);
+  function watchAuth(){
+    if(!window.firebase||!firebase.apps||!firebase.apps.length){setTimeout(watchAuth,500);return;}
+    firebase.auth().onAuthStateChanged(function(user){
+      window.__setAuthUid(user?user.uid:'guest');
+    });
+  }
+  watchAuth();
+  if(uid!=='guest')window.__lockForCloudLoad(uid);
+  document.addEventListener('change',function(e){
+    var t=e.target;if(!t||t.type!=='number'||t.value==='')return;
+    var v=Number(t.value);if(!isFinite(v)){t.value='';return;}
+    if(t.min!==''&&v<Number(t.min))v=Number(t.min);
+    if(t.max!==''&&v>Number(t.max))v=Number(t.max);
+    if(t.step==='1')v=Math.floor(v);
+    if(String(v)!==t.value){t.value=v;t.dispatchEvent(new Event('input',{bubbles:true}));}
+  },true);
+})();
+</script>
+</head>
+<body>
+<button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
+<div class="side-backdrop" id="side-backdrop"></div>
+<nav class="sidebar" id="sidebar" aria-label="主要導覽"><div class="brand">一念逍遙 <span class="test-badge">正式版</span></div><a href="../">目錄</a><a href="../刷怪計算機/" class="sub">刷怪計算機</a><a href="../萬妖果計算機/" class="sub">萬妖果計算機</a><a href="../星痕計算機/" class="sub">星痕計算機</a><a href="../寵物計算機/" class="sub">寵物計算機</a><a href="../裝備計算機/" class="sub active">裝備計算機</a><a href="../管理員/" class="admin-only" hidden>管理員</a><a href="../管理員/公告設定/" class="sub admin-only" hidden>公告設定</a><a href="../管理員/接收的回饋/" class="sub admin-only" hidden>問題回報管理</a><a href="../測試版/" class="sub admin-only" target="_blank" rel="noopener" hidden>前往測試版 ↗</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
+<script src="../shared/menu-order.js?v=20261223d" defer></script>
+
+<main class="wrap">
+  <header class="page-head">
+    <h1>裝備計算機</h1>
+    <p>填整套與單件的目前、目標祭煉和精煉，算出靈塵、鑄器石、補天玉還缺或多出多少。</p>
+<div class="head-auth"><span id="auth-status">未登入</span><button type="button" id="btn-head-login">使用 Google 登入</button><button type="button" id="btn-head-logout" hidden>登出</button></div><script>(function(){try{var e=__store.getItem("shuaguai.authEmail.v1");if(e){document.getElementById("auth-status").textContent=e;document.getElementById("btn-head-login").hidden=true;document.getElementById("btn-head-logout").hidden=false;}}catch(err){}})();</script>
+  </header>
+  <div class="announce" id="announce" hidden>
+    <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
+    <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
+  </div><script src="../shared/announcement.js?v=20261219l"></script>
+
+
+
+  <div class="reset-row"><p class="notice" id="reset-notice" role="status" hidden></p><button type="button" class="reset" id="btn-share">分享連結</button><button type="button" class="reset" id="btn-reset">清空設定</button></div>
+  <div class="share-banner" id="share-banner" role="status" hidden><span id="share-banner-text"></span><button type="button" id="share-banner-close" aria-label="關閉">✕</button></div>
+
+  <section class="card" id="sec-share" aria-label="分享的裝備方案" hidden>
+    <h2>分享的裝備方案</h2>
+    <p class="hint">這是別人分享的設定，只供查看，不會動到你自己的資料。</p>
+    <p class="eq-legend"><span class="cur"><i></i>目前</span><span class="tar"><i></i>目標</span></p>
+    <h3 class="eq-title">一鍵設定</h3>
+    <div class="stats" id="share-main"></div>
+    <h3 class="eq-title">裝備</h3>
+    <div class="eq-grid" id="share-items0"></div>
+    <h3 class="eq-title">法寶</h3>
+    <div class="eq-grid" id="share-items1"></div>
+    <h3 class="eq-title">計算結果</h3>
+    <div class="stats" id="share-summary"></div>
+    <p class="notice" id="share-jade" hidden></p>
+    <details class="result-details">
+      <summary>查看計算明細</summary>
+      <h3>一、目前已投入</h3>
+      <div class="stats" id="share-have"></div>
+      <h3>二、目標需要</h3>
+      <div class="stats" id="share-need"></div>
+      <h3>三、相差（補天玉合成前）</h3>
+      <div class="stats" id="share-diff"></div>
+    </details>
+    <div class="pet-actions"><button type="button" class="btn-primary" id="btn-share-close">回到我的計算機</button><button type="button" class="btn-small" id="btn-share-apply">套用到我的設定</button><span class="notice" id="share-msg" role="status"></span></div>
+  </section>
+
+  <section class="card" id="sec-presets" aria-label="儲存方案">
+    <button type="button" class="collapse-head" id="preset-toggle" aria-expanded="false">
+      <h2>儲存方案</h2><span id="preset-chev">▼</span>
+    </button>
+    <div id="preset-body" hidden>
+      <p class="hint" style="margin-top:8px">欄位變更會自動儲存；登入後同步到其他裝置，也可以存成方案切換。</p>
+      <div class="preset-save">
+        <input type="text" id="preset-name" aria-label="方案名稱" placeholder="方案名稱" maxlength="60">
+        <button type="button" class="btn-primary" id="btn-save-preset">儲存目前設定</button>
+      </div>
+      <p class="notice" id="preset-notice" role="status" hidden></p>
+      <div id="preset-list"></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>一鍵設定</h2>
+    <p class="hint">一次套用到 9 件（3 裝備、6 法寶）；全身同一境界。</p>
+    <div class="grid set-grid">
+      <div class="field cur"><label for="cur-realm">目前境界</label><select id="cur-realm" data-custom-select><option value="0" selected>返虛</option><option value="1">合體</option><option value="2">大乘</option><option value="3">渡劫</option><option value="4">真仙</option><option value="5">金仙</option><option value="6">太乙</option><option value="7">大羅</option></select></div>
+      <div class="field tgt"><label for="tar-realm">目標境界</label><select id="tar-realm" data-custom-select><option value="0" selected>返虛</option><option value="1">合體</option><option value="2">大乘</option><option value="3">渡劫</option><option value="4">真仙</option><option value="5">金仙</option><option value="6">太乙</option><option value="7">大羅</option></select></div>
+      <div class="field cur"><label for="cur-star">目前精煉</label><select id="cur-star" data-custom-select><option value="0" selected>無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></div>
+      <div class="field tgt"><label for="tar-star">目標精煉</label><select id="tar-star" data-custom-select><option value="0" selected>無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></div>
+      <div class="field cur"><label for="cur-lv">目前祭煉</label><div class="input-wrap"><input id="cur-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-describedby="cur-lv-max"><span class="unit">級</span></div><span class="lv-max" id="cur-lv-max"></span></div>
+      <div class="field tgt"><label for="tar-lv">目標祭煉</label><div class="input-wrap"><input id="tar-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-describedby="tar-lv-max"><span class="unit">級</span></div><span class="lv-max" id="tar-lv-max"></span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>仙魔法寶</h2>
+    <p class="hint">選有幾件，最多 3 件；古寶只降低仙魔法寶的祭煉消耗。</p>
+    <div class="grid">
+      <div class="field cur"><label for="cur-xianmo">目前仙魔</label><select id="cur-xianmo" data-custom-select><option value="0" selected>0 件</option><option value="1">1 件</option><option value="2">2 件</option><option value="3">3 件</option></select></div>
+      <div class="field tgt"><label for="tar-xianmo">目標仙魔</label><select id="tar-xianmo" data-custom-select><option value="0" selected>0 件</option><option value="1">1 件</option><option value="2">2 件</option><option value="3">3 件</option></select></div>
+      <div class="field cur"><label for="cur-gubao">目前古寶</label><select id="cur-gubao" data-custom-select><option value="0" selected>無</option><option value="1">0星（−5%）</option><option value="2">1星（−10%）</option><option value="3">2星（−15%）</option><option value="4">3星（−20%）</option><option value="5">4星（−25%）</option><option value="6">5星（−30%）</option><option value="7">覺醒（−35%）</option></select></div>
+      <div class="field tgt"><label for="tar-gubao">目標古寶</label><select id="tar-gubao" data-custom-select><option value="0" selected>無</option><option value="1">0星（−5%）</option><option value="2">1星（−10%）</option><option value="3">2星（−15%）</option><option value="4">3星（−20%）</option><option value="5">4星（−25%）</option><option value="6">5星（−30%）</option><option value="7">覺醒（−35%）</option></select></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec-items">
+    <h2>個別微調</h2>
+    <p class="hint">每格左邊精煉、右邊祭煉等級。沒改的會跟著一鍵設定，等級清空就恢復跟隨。</p>
+    <p class="eq-legend"><span class="cur"><i></i>目前（上排）</span><span class="tar"><i></i>目標（下排）</span></p>
+    <h3 class="eq-title">裝備</h3>
+    <div class="eq-grid">
+      <div class="eq-cell" id="s0" role="group" aria-label="裝備1">
+        <span class="eq-tag cur" id="s0-cur-xianmo" hidden>目前仙魔</span>
+        <div class="eq-mid">
+        <div class="eq-row cur"><select id="s0-cur-star" aria-label="裝備1目前精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s0-cur-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="裝備1目前祭煉"><span class="lv-max" id="s0-cur-lv-max"></span></div>
+        <div class="eq-row tar"><select id="s0-tar-star" aria-label="裝備1目標精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s0-tar-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="裝備1目標祭煉"><span class="lv-max" id="s0-tar-lv-max"></span></div>
+        </div>
+        <span class="eq-tag tar" id="s0-tar-xianmo" hidden>目標仙魔</span>
+      </div>
+      <div class="eq-cell" id="s1" role="group" aria-label="裝備2">
+        <span class="eq-tag cur" id="s1-cur-xianmo" hidden>目前仙魔</span>
+        <div class="eq-mid">
+        <div class="eq-row cur"><select id="s1-cur-star" aria-label="裝備2目前精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s1-cur-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="裝備2目前祭煉"><span class="lv-max" id="s1-cur-lv-max"></span></div>
+        <div class="eq-row tar"><select id="s1-tar-star" aria-label="裝備2目標精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s1-tar-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="裝備2目標祭煉"><span class="lv-max" id="s1-tar-lv-max"></span></div>
+        </div>
+        <span class="eq-tag tar" id="s1-tar-xianmo" hidden>目標仙魔</span>
+      </div>
+      <div class="eq-cell" id="s2" role="group" aria-label="裝備3">
+        <span class="eq-tag cur" id="s2-cur-xianmo" hidden>目前仙魔</span>
+        <div class="eq-mid">
+        <div class="eq-row cur"><select id="s2-cur-star" aria-label="裝備3目前精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s2-cur-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="裝備3目前祭煉"><span class="lv-max" id="s2-cur-lv-max"></span></div>
+        <div class="eq-row tar"><select id="s2-tar-star" aria-label="裝備3目標精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s2-tar-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="裝備3目標祭煉"><span class="lv-max" id="s2-tar-lv-max"></span></div>
+        </div>
+        <span class="eq-tag tar" id="s2-tar-xianmo" hidden>目標仙魔</span>
+      </div>
+    </div>
+    <h3 class="eq-title">法寶</h3>
+    <div class="eq-grid">
+      <div class="eq-cell" id="s3" role="group" aria-label="法寶1">
+        <span class="eq-tag cur" id="s3-cur-xianmo" hidden>目前仙魔</span>
+        <div class="eq-mid">
+        <div class="eq-row cur"><select id="s3-cur-star" aria-label="法寶1目前精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s3-cur-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="法寶1目前祭煉"><span class="lv-max" id="s3-cur-lv-max"></span></div>
+        <div class="eq-row tar"><select id="s3-tar-star" aria-label="法寶1目標精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s3-tar-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="法寶1目標祭煉"><span class="lv-max" id="s3-tar-lv-max"></span></div>
+        </div>
+        <span class="eq-tag tar" id="s3-tar-xianmo" hidden>目標仙魔</span>
+      </div>
+      <div class="eq-cell" id="s4" role="group" aria-label="法寶2">
+        <span class="eq-tag cur" id="s4-cur-xianmo" hidden>目前仙魔</span>
+        <div class="eq-mid">
+        <div class="eq-row cur"><select id="s4-cur-star" aria-label="法寶2目前精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s4-cur-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="法寶2目前祭煉"><span class="lv-max" id="s4-cur-lv-max"></span></div>
+        <div class="eq-row tar"><select id="s4-tar-star" aria-label="法寶2目標精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s4-tar-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="法寶2目標祭煉"><span class="lv-max" id="s4-tar-lv-max"></span></div>
+        </div>
+        <span class="eq-tag tar" id="s4-tar-xianmo" hidden>目標仙魔</span>
+      </div>
+      <div class="eq-cell" id="s5" role="group" aria-label="法寶3">
+        <span class="eq-tag cur" id="s5-cur-xianmo" hidden>目前仙魔</span>
+        <div class="eq-mid">
+        <div class="eq-row cur"><select id="s5-cur-star" aria-label="法寶3目前精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s5-cur-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="法寶3目前祭煉"><span class="lv-max" id="s5-cur-lv-max"></span></div>
+        <div class="eq-row tar"><select id="s5-tar-star" aria-label="法寶3目標精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s5-tar-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="法寶3目標祭煉"><span class="lv-max" id="s5-tar-lv-max"></span></div>
+        </div>
+        <span class="eq-tag tar" id="s5-tar-xianmo" hidden>目標仙魔</span>
+      </div>
+      <div class="eq-cell" id="s6" role="group" aria-label="法寶4">
+        <span class="eq-tag cur" id="s6-cur-xianmo" hidden>目前仙魔</span>
+        <div class="eq-mid">
+        <div class="eq-row cur"><select id="s6-cur-star" aria-label="法寶4目前精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s6-cur-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="法寶4目前祭煉"><span class="lv-max" id="s6-cur-lv-max"></span></div>
+        <div class="eq-row tar"><select id="s6-tar-star" aria-label="法寶4目標精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s6-tar-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="法寶4目標祭煉"><span class="lv-max" id="s6-tar-lv-max"></span></div>
+        </div>
+        <span class="eq-tag tar" id="s6-tar-xianmo" hidden>目標仙魔</span>
+      </div>
+      <div class="eq-cell" id="s7" role="group" aria-label="法寶5">
+        <span class="eq-tag cur" id="s7-cur-xianmo" hidden>目前仙魔</span>
+        <div class="eq-mid">
+        <div class="eq-row cur"><select id="s7-cur-star" aria-label="法寶5目前精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s7-cur-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="法寶5目前祭煉"><span class="lv-max" id="s7-cur-lv-max"></span></div>
+        <div class="eq-row tar"><select id="s7-tar-star" aria-label="法寶5目標精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s7-tar-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="法寶5目標祭煉"><span class="lv-max" id="s7-tar-lv-max"></span></div>
+        </div>
+        <span class="eq-tag tar" id="s7-tar-xianmo" hidden>目標仙魔</span>
+      </div>
+      <div class="eq-cell" id="s8" role="group" aria-label="法寶6">
+        <span class="eq-tag cur" id="s8-cur-xianmo" hidden>目前仙魔</span>
+        <div class="eq-mid">
+        <div class="eq-row cur"><select id="s8-cur-star" aria-label="法寶6目前精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s8-cur-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="法寶6目前祭煉"><span class="lv-max" id="s8-cur-lv-max"></span></div>
+        <div class="eq-row tar"><select id="s8-tar-star" aria-label="法寶6目標精煉" data-custom-select><option value="" selected hidden>無</option><option value="0">無</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><input id="s8-tar-lv" type="number" inputmode="numeric" min="0" step="1" placeholder="0" aria-label="法寶6目標祭煉"><span class="lv-max" id="s8-tar-lv-max"></span></div>
+        </div>
+        <span class="eq-tag tar" id="s8-tar-xianmo" hidden>目標仙魔</span>
+      </div>
+    </div>
+    <div class="pet-actions"><button type="button" class="btn-small" id="btn-clear-items">清除個別修改</button><span class="notice" id="items-msg" role="status"></span></div>
+  </section>
+
+  <section class="card">
+    <h2>計算結果</h2>
+    <p class="hint">目標需要減去目前已投入（換裝材料全額返還）；已投入、總需求在「查看計算明細」。</p>
+    <div class="stats" id="out-summary"></div>
+    <p class="notice" id="out-jade" hidden></p>
+    <details class="result-details" id="result-details">
+      <summary>查看計算明細</summary>
+      <h3>一、目前已投入</h3>
+      <div class="stats" id="out-have"></div>
+      <h3>二、目標需要</h3>
+      <div class="stats" id="out-need"></div>
+      <h3>三、相差（補天玉合成前）</h3>
+      <div class="stats" id="out-diff"></div>
+      <p class="hint" style="margin-top:12px">4 補天玉可合成 1 補天玉髓，玉髓不能換回補天玉。只計算祭煉與精煉，不含靈石與器紋。</p>
+    </details>
+  </section>
+</main>
+
+<script src="../shared/custom-select.js?v=20261222a"></script>
+<script>
+(function () {
+  "use strict";
+  /*__EQUIP_PURE_START__*/
+  /* 裝備純邏輯：不碰 DOM，供頁面與 node 測試共用。只算祭煉與精煉。
+     全程用整數計算（古寶折扣先乘 100），不累積小數誤差。
+     材料順序一律 [靈塵, 鑄器石, 補天玉, 補天玉髓]。 */
+  var REALMS = [
+    {name: "返虛", k: 40, maxLevel: 170, maxStar: 5, jade: 20, marrow: false},
+    {name: "合體", k: 50, maxLevel: 220, maxStar: 5, jade: 60, marrow: false},
+    {name: "大乘", k: 60, maxLevel: 220, maxStar: 5, jade: 100, marrow: false},
+    {name: "渡劫", k: 70, maxLevel: 220, maxStar: 5, jade: 150, marrow: false},
+    {name: "真仙", k: 80, maxLevel: 220, maxStar: 5, jade: 200, marrow: false},
+    {name: "金仙", k: 90, maxLevel: 230, maxStar: 5, jade: 240, marrow: false},
+    {name: "太乙", k: 100, maxLevel: 260, maxStar: 6, jade: 80, marrow: true},
+    {name: "大羅", k: 110, maxLevel: 280, maxStar: 6, jade: 100, marrow: true}];
+  /* 鑄器石累計倍數（基數＝k×2）：只在 10 級與 20 的倍數扣 */
+  var STONE = [[10, 1], [20, 3], [40, 7], [60, 13], [80, 21], [100, 32], [120, 46], [140, 62.5], [160, 81.5],
+    [180, 103], [200, 127], [220, 153.5], [240, 183.5], [260, 243.5], [280, 333.5]];
+  var JADE_SUM = [0, 1, 6, 16, 36, 76, 136];
+  var RELICS = [["無", 0], ["0星", 5], ["1星", 10], ["2星", 15], ["3星", 20], ["4星", 25], ["5星", 30], ["覺醒", 35]];
+  var LABELS = ["靈塵", "鑄器石", "補天玉", "補天玉髓"];
+  var SLOTS = 9, FIRST_RELIC_SLOT = 3, MAX_XIANMO = 3;
+  function toInt(v, max) {
+    var n = Math.floor(Number(v));
+    return !isFinite(n) || n < 0 ? 0 : Math.min(n, max);
+  }
+  function levelCap(realm, star) { return REALMS[realm].maxLevel - 10 * (REALMS[realm].maxStar - star); }
+  /* 單件總消耗 ×100（relic 為古寶折扣百分比，只減仙魔的祭煉） */
+  function itemCost100(realm, star, level, xianmo, relic) {
+    var r = REALMS[realm], a = Math.min(level, 220), b = Math.max(level - 220, 0), mult = 0;
+    var dust = r.k * (a * (a + 1) / 2 + 220 * b + 5 * b * (b + 1));
+    STONE.forEach(function (x) { if (level >= x[0]) mult = x[1]; });
+    if (r.name === "太乙" && level >= 260) mult -= 60; /* 太乙 260 級不扣 */
+    var rate = xianmo ? 100 - relic : 100, times = xianmo ? 2 : 1, tri = star * (star + 1) / 2;
+    var jade = r.jade * JADE_SUM[star] * 100 * times;
+    return [(dust * rate + r.k * 200 * tri * 100) * times, (r.k * 2 * mult * rate + r.k * 6 * tri * 100) * times,
+      r.marrow ? 0 : jade, r.marrow ? jade : 0];
+  }
+  /* 讀 46 個扁平欄位的某一側；單件空字串＝跟隨整套，"0" 是手動設為 0 */
+  function readSide(state, side) {
+    var realm = toInt(state[side + "-realm"], REALMS.length - 1), maxStar = REALMS[realm].maxStar;
+    var star = toInt(state[side + "-star"], maxStar), items = [], i, raw, s, cap;
+    var out = {realm: realm, star: star, cap: levelCap(realm, star), relic: toInt(state[side + "-gubao"], RELICS.length - 1),
+      xianmo: toInt(state[side + "-xianmo"], MAX_XIANMO), items: items};
+    out.level = toInt(state[side + "-lv"], out.cap);
+    for (i = 0; i < SLOTS; i++) {
+      raw = state["s" + i + "-" + side + "-star"];
+      s = raw == null || raw === "" ? star : toInt(raw, maxStar);
+      cap = levelCap(realm, s);
+      raw = state["s" + i + "-" + side + "-lv"];
+      items.push({star: s, cap: cap, level: toInt(raw == null || raw === "" ? state[side + "-lv"] : raw, cap),
+        xianmo: i >= FIRST_RELIC_SLOT && i < FIRST_RELIC_SLOT + out.xianmo});
+    }
+    return out;
+  }
+  function sideTotal100(side) {
+    return side.items.reduce(function (sum, it) {
+      var c = itemCost100(side.realm, it.star, it.level, it.xianmo, RELICS[side.relic][1]);
+      return sum.map(function (v, j) { return v + c[j]; });
+    }, [0, 0, 0, 0]);
+  }
+  function compute(state) {
+    var cur = readSide(state, "cur"), tar = readSide(state, "tar");
+    var h = sideTotal100(cur), n = sideTotal100(tar);
+    var diff = n.map(function (v, j) { return Math.round((v - h[j]) / 100); });
+    /* 缺補天玉髓時用多的補天玉合成（4 合 1），髓不能變回玉 */
+    var made = Math.min(Math.floor(Math.max(-diff[2], 0) / 4), Math.max(diff[3], 0));
+    diff[2] += made * 4; diff[3] -= made;
+    var r = function (v) { return Math.round(v / 100); };
+    return {cur: cur, tar: tar, have: h.map(r), need: n.map(r), diff: diff, made: made};
+  }
+  /* 分享碼：只放數字設定，不含帳號、方案名稱或任何個人資料。
+     目前5項-目標5項（境界-精煉-祭煉-古寶-仙魔），後接個別修改 _格 c目前/t目標 s精煉/l祭煉 值。
+     例：4-4-179-7-1-5-4-200-0-2_0cl199_3ts1 */
+  var SHARE_KEYS = ["realm", "star", "lv", "gubao", "xianmo"];
+  function encodeShare(state) {
+    var head = [], tail = "";
+    [["cur", "c"], ["tar", "t"]].forEach(function (p) {
+      var d = readSide(state, p[0]);
+      head.push(d.realm, d.star, d.level, d.relic, d.xianmo);
+      d.items.forEach(function (it, i) {
+        if ((state["s" + i + "-" + p[0] + "-star"] || "") !== "") tail += "_" + i + p[1] + "s" + it.star;
+        if ((state["s" + i + "-" + p[0] + "-lv"] || "") !== "") tail += "_" + i + p[1] + "l" + it.level;
+      });
+    });
+    return head.join("-") + tail;
+  }
+  /* 格式不完整或有任何一個值超出範圍就回傳 null，不顯示猜出來的結果 */
+  function decodeShare(code) {
+    if (!/^\d{1,3}(-\d{1,3}){9}(_[0-8][ct][sl]\d{1,3}){0,36}$/.test(String(code || ""))) return null;
+    var parts = code.split("_"), head = parts.shift().split("-"), state = {}, i;
+    ["cur", "tar"].forEach(function (side, n) {
+      SHARE_KEYS.forEach(function (k, j) { state[side + "-" + k] = String(Number(head[n * 5 + j])); });
+      for (i = 0; i < SLOTS; i++) { state["s" + i + "-" + side + "-star"] = ""; state["s" + i + "-" + side + "-lv"] = ""; }
+    });
+    parts.forEach(function (x) {
+      state["s" + x[0] + "-" + (x[1] === "c" ? "cur" : "tar") + "-" + (x[2] === "s" ? "star" : "lv")] = String(Number(x.slice(3)));
+    });
+    return encodeShare(state).split("_").sort().join() === code.split("_").sort().join() ? state : null;
+  }
+  if (typeof window !== "undefined") {
+    window.__equipCalc = {encodeShare: encodeShare, decodeShare: decodeShare, REALMS: REALMS, RELICS: RELICS, LABELS: LABELS, levelCap: levelCap,
+      itemCost100: itemCost100, readSide: readSide, compute: compute};
+  }
+  /*__EQUIP_PURE_END__*/
+
+  var FIELDS = ["cur-realm", "cur-star", "cur-lv", "cur-gubao", "cur-xianmo", "tar-realm", "tar-star", "tar-lv", "tar-gubao", "tar-xianmo", "s0-cur-star", "s0-cur-lv", "s0-tar-star", "s0-tar-lv", "s1-cur-star", "s1-cur-lv", "s1-tar-star", "s1-tar-lv", "s2-cur-star", "s2-cur-lv", "s2-tar-star", "s2-tar-lv", "s3-cur-star", "s3-cur-lv", "s3-tar-star", "s3-tar-lv", "s4-cur-star", "s4-cur-lv", "s4-tar-star", "s4-tar-lv", "s5-cur-star", "s5-cur-lv", "s5-tar-star", "s5-tar-lv", "s6-cur-star", "s6-cur-lv", "s6-tar-star", "s6-tar-lv", "s7-cur-star", "s7-cur-lv", "s7-tar-star", "s7-tar-lv", "s8-cur-star", "s8-cur-lv", "s8-tar-star", "s8-tar-lv"];
+  var $ = function (id) { return document.getElementById(id); };
+  var SIDES = ["cur", "tar"];
+  var pendingReset = false;
+
+  function refreshSelects() {
+    try { if (window.CustomSelect && window.CustomSelect.refresh) window.CustomSelect.refresh(); } catch (e) {}
+  }
+  /* 程式化設值（同步／方案／帳號切換共用）：選單沒有的值一律退回預設，不留空白選單 */
+  function applyValue(id, value) {
+    var el = $(id); if (!el || value == null) return;
+    el.value = value;
+    if (el.tagName === "SELECT" && el.selectedIndex < 0) el.selectedIndex = 0;
+  }
+  window.__zbApplyValue = applyValue;
+  function getStateObj() { var s = {}; FIELDS.forEach(function (id) { s[id] = $(id).value; }); return s; }
+  function markOfflineEdited(ids) {
+    if (window.__offlineMode && window.__offlineEditedFields) {
+      ids.forEach(function (id) { window.__offlineEditedFields[id] = true; });
+    }
+  }
+  /* 一次完整操作：先寫入全部欄位，再只觸發一次 input（計算/保存/同步各一次） */
+  function commitFields(ids) {
+    markOfflineEdited(ids);
+    $(ids[0]).dispatchEvent(new Event("input", {bubbles: true}));
+    refreshSelects();
+  }
+  function fmt(n) { return n.toLocaleString("zh-TW"); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c];
+    });
+  }
+  function stats(id, items) {
+    $(id).innerHTML = items.map(function (x) {
+      return '<div class="stat' + (x[2] ? " gold" : "") + '"><div class="k">' + esc(x[0]) + '</div><div class="v">' + esc(x[1]) + "</div></div>";
+    }).join("");
+  }
+  /* 超過上限的值直接存成上限；之後境界或精煉調高，不會自己跳回原本的數字 */
+  function clampStored() {
+    var changed = [];
+    function put(id, max) {
+      var raw = $(id).value;
+      if (raw !== "" && Number(raw) > max) { $(id).value = String(max); changed.push(id); }
+    }
+    SIDES.forEach(function (side) {
+      var maxStar = REALMS[toInt($(side + "-realm").value, REALMS.length - 1)].maxStar;
+      put(side + "-star", maxStar);
+      for (var i = 0; i < SLOTS; i++) put("s" + i + "-" + side + "-star", maxStar);
+      var d = readSide(getStateObj(), side);
+      put(side + "-lv", d.cap);
+      d.items.forEach(function (it, k) { put("s" + k + "-" + side + "-lv", it.cap); });
+    });
+    markOfflineEdited(changed);
+  }
+  function setText(el, text) { if (el.textContent !== text) el.textContent = text; }
+  function limitStars(sel, maxStar) {
+    Array.prototype.forEach.call(sel.options, function (o) {
+      if (o.value === "") return;
+      var over = Number(o.value) > maxStar;
+      if (o.hidden !== over) { o.hidden = over; o.disabled = over; }
+    });
+  }
+  function renderResult(pre, r) {
+    stats(pre + "-summary", LABELS.map(function (l, j) {
+      var v = r.diff[j];
+      return [l, v > 0 ? "尚缺 " + fmt(v) : v < 0 ? "多 " + fmt(-v) : "足夠", v > 0];
+    }));
+    var notes = [];
+    if (r.made) notes.push("已自動用多的 " + fmt(r.made * 4) + " 補天玉合成 " + fmt(r.made) + " 補天玉髓。");
+    if (r.diff[3] > 0) notes.push("尚缺的補天玉髓等於 " + fmt(r.diff[3] * 4) + " 補天玉。");
+    $(pre + "-jade").textContent = notes.join("");
+    $(pre + "-jade").hidden = !notes.length;
+    stats(pre + "-have", LABELS.map(function (l, j) { return [l, fmt(r.have[j])]; }));
+    stats(pre + "-need", LABELS.map(function (l, j) { return [l, fmt(r.need[j])]; }));
+    stats(pre + "-diff", LABELS.map(function (l, j) {
+      var v = r.need[j] - r.have[j];
+      return [l, (v > 0 ? "缺 " : v < 0 ? "多 " : "") + fmt(Math.abs(v)), v > 0];
+    }));
+  }
+  function render() {
+    var r = compute(getStateObj()), edited = false;
+    SIDES.forEach(function (side) {
+      var d = r[side], maxStar = REALMS[d.realm].maxStar;
+      limitStars($(side + "-star"), maxStar);
+      $(side + "-lv").max = d.cap;
+      setText($(side + "-lv-max"), d.level >= d.cap ? "已達上限 " + d.cap : "上限 " + d.cap);
+      d.items.forEach(function (it, i) {
+        var star = $("s" + i + "-" + side + "-star"), lv = $("s" + i + "-" + side + "-lv");
+        limitStars(star, maxStar);
+        setText(star.options[0], d.star ? String(d.star) : "無"); /* 跟隨整套時顯示整套的值 */
+        lv.max = it.cap;
+        lv.placeholder = String(Math.min(d.level, it.cap));
+        setText($("s" + i + "-" + side + "-lv-max"), it.level >= it.cap ? "已達上限" : "");
+        star.classList.toggle("edited", star.value !== "");
+        lv.classList.toggle("edited", lv.value !== "");
+        $("s" + i + "-" + side + "-xianmo").hidden = !it.xianmo;
+      });
+    });
+    for (var i = 0; i < SLOTS; i++) {
+      var mod = SIDES.some(function (side) {
+        return $("s" + i + "-" + side + "-star").value !== "" || $("s" + i + "-" + side + "-lv").value !== "";
+      });
+      $("s" + i).classList.toggle("edited", mod);
+      $("s" + i).classList.toggle("xianmo", r.cur.items[i].xianmo || r.tar.items[i].xianmo);
+      edited = edited || mod;
+    }
+    $("btn-clear-items").disabled = !edited;
+
+    renderResult("out", r);
+    if (window.__applyingRemote || window.__authSwitching) refreshSelects();
+  }
+
+  var KEY = "zhuangbei.state.v1";
+  try {
+    var saved = JSON.parse(__store.getItem(KEY) || "null");
+    if (saved) FIELDS.forEach(function (id) { if (saved[id] != null) applyValue(id, saved[id]); });
+  } catch (e) {}
+  function save() {
+    try { __store.setItem(KEY, JSON.stringify(getStateObj())); } catch (e) {}
+  }
+
+  function resetNotice(t, kind) {
+    var n = $("reset-notice");
+    n.hidden = !t; n.textContent = t || "";
+    n.className = "notice" + (kind === "warning" ? " warn-text" : kind === "success" ? " ok-text" : "");
+  }
+  function cancelPendingReset() {
+    if (!pendingReset) return;
+    pendingReset = false;
+    $("btn-reset").textContent = "清空設定";
+    $("btn-reset").classList.remove("danger");
+    resetNotice("");
+  }
+  function onEdit() { cancelPendingReset(); clampStored(); save(); render(); }
+  FIELDS.forEach(function (id) {
+    $(id).addEventListener("input", onEdit);
+    $(id).addEventListener("change", onEdit);
+  });
+  document.addEventListener("click", function (e) {
+    if (pendingReset && e.target !== $("btn-reset") && e.target.closest && e.target.closest("button")) {
+      cancelPendingReset();
+    }
+  }, true);
+  document.addEventListener("test-auth-changed", cancelPendingReset);
+
+  /* 清空設定（同刷怪位置/文案，兩段式二次確認）：整套與單件全部回到空白，不動已儲存方案。 */
+  $("btn-reset").addEventListener("click", function () {
+    if (!pendingReset) {
+      pendingReset = true;
+      this.textContent = "確認清空";
+      this.classList.add("danger");
+      resetNotice("再按一次「確認清空」，目前裝備計算機輸入將回到空白，已儲存方案不受影響。", "warning");
+      return;
+    }
+    pendingReset = false;
+    this.textContent = "清空設定";
+    this.classList.remove("danger");
+    FIELDS.forEach(function (id) { if ($(id).tagName === "SELECT") $(id).selectedIndex = 0; else $(id).value = ""; });
+    commitFields(FIELDS);
+    if (window.__zbClearBaseline) window.__zbClearBaseline(getStateObj());
+    resetNotice("已清空目前輸入，方案未變更。", "success");
+  });
+
+  /* 分享連結（按鈕與提示照刷怪）：設定放在網址 #e= 後面，不寫雲端、不需登入。
+     打開連結只顯示唯讀對照，不碰自己的欄位、本機與雲端資料；按「套用」並確認才會寫入。 */
+  var shared = null, pendingApply = false;
+  function shareBanner(text) { $("share-banner-text").textContent = text; $("share-banner").hidden = !text; }
+  $("share-banner-close").addEventListener("click", function () { shareBanner(""); });
+  $("btn-share").addEventListener("click", function () {
+    var state = getStateObj();
+    if (FIELDS.every(function (id) { return state[id] === "" || state[id] === "0"; })) {
+      shareBanner("還沒有填任何設定，填好再分享。"); return;
+    }
+    var url = window.location.origin + window.location.pathname + "#e=" + encodeShare(state);
+    function manual() { window.prompt("複製這個分享連結：", url); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () {
+        shareBanner("分享連結已複製。對方打開就會看到你的目前、目標，還有缺多少或多多少。");
+      }, manual);
+    } else manual();
+  });
+  function change(a, b) {
+    return a === b ? '<b>' + esc(a) + "</b>" : '<b class="from">' + esc(a) + '</b> → <b class="to">' + esc(b) + "</b>";
+  }
+  function starName(n) { return n ? String(n) : "無"; }
+  function relicName(i) { return RELICS[i][0] + (RELICS[i][1] ? "（−" + RELICS[i][1] + "%）" : ""); }
+  function renderShare() {
+    var r = compute(shared), c = r.cur, t = r.tar;
+    $("share-main").innerHTML = [["境界", REALMS[c.realm].name, REALMS[t.realm].name], ["精煉", starName(c.star), starName(t.star)],
+      ["祭煉", c.level + " 級", t.level + " 級"], ["仙魔", c.xianmo + " 件", t.xianmo + " 件"], ["古寶", relicName(c.relic), relicName(t.relic)]]
+      .map(function (x) { return '<div class="stat"><div class="k">' + x[0] + '</div><div class="v">' + change(x[1], x[2]) + "</div></div>"; }).join("");
+    ["裝備", "法寶"].forEach(function (group, g) {
+      $("share-items" + g).innerHTML = c.items.map(function (a, i) {
+        var b = t.items[i];
+        if ((i >= FIRST_RELIC_SLOT) !== !!g) return "";
+        var tag = a.xianmo && b.xianmo ? "仙魔" : a.xianmo ? "仙魔 → 一般" : b.xianmo ? "一般 → 仙魔" : "";
+        return '<div class="eq-cell' + (tag ? " xianmo" : "") + '">' + (tag ? '<span class="eq-tag">' + tag + "</span>" : "")
+          + '<div class="share-line"><span>精煉</span>' + change(starName(a.star), starName(b.star))
+          + '</div><div class="share-line"><span>祭煉</span>' + change(String(a.level), String(b.level)) + "</div></div>";
+      }).join("");
+    });
+    renderResult("share", r);
+  }
+  function cancelApply() {
+    pendingApply = false;
+    $("btn-share-apply").textContent = "套用到我的設定";
+    $("btn-share-apply").classList.remove("danger");
+    $("share-msg").textContent = "";
+  }
+  function closeShare() {
+    shared = null; cancelApply();
+    document.body.classList.remove("share-view");
+    $("sec-share").hidden = true;
+    try { history.replaceState(null, "", window.location.pathname + window.location.search); } catch (e) {}
+    window.scrollTo(0, 0);
+  }
+  function openShare() {
+    var m = /[#&]e=([^&]*)/.exec(window.location.hash || "");
+    if (!m) return;
+    shared = decodeShare(m[1]);
+    if (!shared) { closeShare(); shareBanner("分享連結不完整或已損壞，請對方重新複製一次。"); return; }
+    shareBanner(""); cancelApply();
+    renderShare();
+    document.body.classList.add("share-view");
+    $("sec-share").hidden = false;
+  }
+  $("btn-share-close").addEventListener("click", closeShare);
+  $("btn-share-apply").addEventListener("click", function () {
+    if (!shared) return;
+    if (!pendingApply) {
+      pendingApply = true;
+      this.textContent = "確認套用";
+      this.classList.add("danger");
+      $("share-msg").textContent = "再按一次「確認套用」，你目前填的內容會被取代，已儲存方案不受影響。";
+      return;
+    }
+    var state = shared;
+    FIELDS.forEach(function (id) { applyValue(id, state[id]); });
+    commitFields(FIELDS);
+    closeShare();
+    shareBanner("已套用分享的設定，可以再自行修改或存成方案。");
+  });
+  window.addEventListener("hashchange", openShare);
+
+  $("btn-clear-items").addEventListener("click", function () {
+    var ids = FIELDS.filter(function (id) { return /^s\d-/.test(id); });
+    ids.forEach(function (id) { $(id).value = ""; });
+    commitFields(ids);
+    $("items-msg").textContent = "已清除個別修改，9 件都跟著一鍵設定。";
+  });
+  FIELDS.forEach(function (id) { $(id).addEventListener("input", function (e) { if (e.isTrusted) $("items-msg").textContent = ""; }); });
+
+  var themeBtn = $("btn-theme");
+  function currentTheme() {
+    var t = document.documentElement.getAttribute("data-theme");
+    return t ? t : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  }
+  function paintThemeBtn() { themeBtn.textContent = currentTheme() === "dark" ? "☀️" : "🌙"; }
+  paintThemeBtn();
+  themeBtn.addEventListener("click", function () {
+    var next = currentTheme() === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try { __store.setItem("shuaguai.theme.v1", next); } catch (e) {}
+    paintThemeBtn();
+  });
+  clampStored();
+  render();
+  refreshSelects();
+  openShare();
+})();
+</script>
+
+<script src="../shared/version.js?v=20261223d"></script><script src="../shared/sidebar.js?v=20261222a"></script>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+<script>
+(function () {
+  "use strict";
+  if (!window.firebase) return;
+  try { firebase.initializeApp({
+      apiKey: "AIzaSyBH_RFNgPqGr-r9KhO560aUnVIHevbd71M",
+      authDomain: "yinian-765f5.firebaseapp.com",
+      projectId: "yinian-765f5",
+      storageBucket: "yinian-765f5.firebasestorage.app",
+      messagingSenderId: "266394189917",
+      appId: "1:266394189917:web:0436170325e2030c7c4db4"
+    }); } catch (e) { return; }
+  var auth = firebase.auth(), db = firebase.firestore();
+  var ref = db.collection("public").doc("announcement");
+  var el = document.getElementById("announce");
+  var textEl = document.getElementById("announce-text");
+  var currentAt = 0, lastText = "";
+  try {
+    var cached = JSON.parse(__store.getItem("shuaguai.announceCache.v1") || "null");
+    var dismissed0 = Number(__store.getItem("shuaguai.announceDismissed.v1")) || 0;
+    if (cached && cached.text && cached.updatedAt > dismissed0) {
+      textEl.textContent = cached.text; el.hidden = false;
+      currentAt = cached.updatedAt; lastText = cached.text;
+    }
+  } catch (e) {}
+  ref.onSnapshot(function (snap) {
+    var d = snap.exists ? snap.data() : null;
+    var text = d && typeof d.text === "string" ? d.text.trim() : "";
+    lastText = text;
+    currentAt = d && typeof d.updatedAt === "number" ? d.updatedAt : 0;
+    var dismissed = 0;
+    try { dismissed = Number(__store.getItem("shuaguai.announceDismissed.v1")) || 0; } catch (e) {}
+    try { __store.setItem("shuaguai.announceCache.v1", JSON.stringify({ text: text, updatedAt: currentAt })); } catch (e) {}
+    if (text && currentAt > dismissed) { textEl.textContent = text; el.hidden = false; }
+    else { el.hidden = true; }
+    var input = document.getElementById("announce-input");
+    if (input && document.activeElement !== input) input.value = text;
+  }, function () {});
+  el.addEventListener("click", function (e) {
+    if (e.target.id !== "announce-close") el.classList.toggle("open");
+  });
+  document.getElementById("announce-close").addEventListener("click", function () {
+    el.hidden = true;
+    try { __store.setItem("shuaguai.announceDismissed.v1", String(currentAt)); } catch (e) {}
+  });
+
+})();
+</script>
+
+
+<script>
+(function () {
+  "use strict";
+  var FIELDS = ["cur-realm", "cur-star", "cur-lv", "cur-gubao", "cur-xianmo", "tar-realm", "tar-star", "tar-lv", "tar-gubao", "tar-xianmo", "s0-cur-star", "s0-cur-lv", "s0-tar-star", "s0-tar-lv", "s1-cur-star", "s1-cur-lv", "s1-tar-star", "s1-tar-lv", "s2-cur-star", "s2-cur-lv", "s2-tar-star", "s2-tar-lv", "s3-cur-star", "s3-cur-lv", "s3-tar-star", "s3-tar-lv", "s4-cur-star", "s4-cur-lv", "s4-tar-star", "s4-tar-lv", "s5-cur-star", "s5-cur-lv", "s5-tar-star", "s5-tar-lv", "s6-cur-star", "s6-cur-lv", "s6-tar-star", "s6-tar-lv", "s7-cur-star", "s7-cur-lv", "s7-tar-star", "s7-tar-lv", "s8-cur-star", "s8-cur-lv", "s8-tar-star", "s8-tar-lv"];
+  var $ = function (id) { return document.getElementById(id); };
+  function lsGet(k, d) { try { var v = __store.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function lsSet(k, v) { try { __store.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } /* v12 回傳寫入結果 */
+  function getState() { var s = {}; FIELDS.forEach(function (id) { s[id] = $(id).value; }); return s; }
+  function applyState(s) {
+    if (!s) return;
+    FIELDS.forEach(function (id) { if (s[id] != null) { if (window.__zbApplyValue) window.__zbApplyValue(id, s[id]); else $(id).value = s[id]; } });
+    lsSet("zhuangbei.state.v1", getState());
+    window.__applyingRemote=true;try{$(FIELDS[0]).dispatchEvent(new Event("input", { bubbles: true }));}finally{window.__applyingRemote=false;}
+    if (window.CustomSelect && window.CustomSelect.refresh) window.CustomSelect.refresh();
+  }
+  var localUpdatedAt = lsGet("zhuangbei.updatedAt.v1", 0);
+  var deviceId = lsGet("zhuangbei.deviceId.v1", null);
+  if (!deviceId) { deviceId = Math.random().toString(36).slice(2); lsSet("zhuangbei.deviceId.v1", deviceId); }
+  var auth = null, db = null, currentUser = null, unsubscribe = null;
+  var initialSnapshotSeen = false, writeQueued = false, writeTimer = null, offlineWritePending = false;
+  window.__clearWriteTimer=function(){if(writeTimer){clearTimeout(writeTimer);writeTimer=null;}if(window.__cancelRetry)window.__cancelRetry();};
+  window.__onAuthSwitch=function(newUid){var __oldSub=window.__syncUid!==newUid;window.__authSwitching=true;try{window.__clearWriteTimer();if(__oldSub&&unsubscribe){unsubscribe();unsubscribe=null;}if(__oldSub)initialSnapshotSeen=false;writeQueued=false;if(__oldSub)currentUser=null;
+    localUpdatedAt=lsGet("zhuangbei.updatedAt.v1",0);deviceId=lsGet("zhuangbei.deviceId.v1",null);if(!deviceId){deviceId=Math.random().toString(36).slice(2);lsSet("zhuangbei.deviceId.v1",deviceId);}
+    document.querySelectorAll("input,select,textarea").forEach(function(el){if(el.tagName==="SELECT"){var i=0;for(var j=0;j<el.options.length;j++)if(el.options[j].defaultSelected){i=j;break;}el.selectedIndex=i;}else el.value=el.defaultValue||"";});
+    var saved=lsGet("zhuangbei.state.v1",null);if(saved)FIELDS.forEach(function(id){if(saved[id]!=null&&$(id)){if(window.__zbApplyValue)window.__zbApplyValue(id,saved[id]);else $(id).value=saved[id];}});
+    if($(FIELDS[0]))$(FIELDS[0]).dispatchEvent(new Event("input",{bubbles:true}));
+    }finally{window.__authSwitching=false;}};
+  document.addEventListener('test-auth-changed',function(e){if(e.detail&&e.detail.session===window.__authSessionVersion)window.__onAuthSwitch(e.detail.uid);});
+  function setStatus(t) { if (currentUser) $("auth-status").textContent = currentUser.email; if(window.__syncStatus)window.__syncStatus(t); }
+  function markLocalChange() {
+    if (window.__authSwitching || window.__applyingRemote || window.__cloudLocked) return;
+    localUpdatedAt = Date.now();
+    lsSet("zhuangbei.updatedAt.v1", localUpdatedAt);
+    queueWrite();
+  }
+  FIELDS.forEach(function (id) { $(id).addEventListener("input", markLocalChange); });
+  
+  var __retryCount=0, __retryTimer2=null;
+  window.__cancelRetry=function(){if(__retryTimer2){clearTimeout(__retryTimer2);__retryTimer2=null;}__retryCount=0;};
+  function __scheduleRetry(e,uid,sess){
+    var code=(e&&e.code)||"";
+    if(/permission-denied|unauthenticated|invalid-argument|not-found|already-exists|failed-precondition|out-of-range|unimplemented|data-loss/.test(code)){setStatus("同步失敗（權限或資料錯誤），本機資料已保留，不再自動重試。");return;}
+    if(__retryCount>=5){setStatus("同步失敗，本機資料已保留，請檢查網路後再修改欄位重試。");return;}
+    var delay=Math.min(60000,5000*Math.pow(2,__retryCount));__retryCount++;
+    if(__retryTimer2)clearTimeout(__retryTimer2);
+    __retryTimer2=setTimeout(function(){__retryTimer2=null;if(sess===window.__authSessionVersion&&currentUser&&currentUser.uid===uid)queueWrite();},delay);
+  }
+  function queueWrite() {
+    if (!currentUser || !db) return;
+    if (!initialSnapshotSeen) { writeQueued = true; return; }
+    clearTimeout(writeTimer);
+    var __sess=window.__authSessionVersion; writeTimer = setTimeout(function(){if(__sess!==window.__authSessionVersion)return; writeCloud();}, 800);
+  }
+  function writeCloud() {
+    if (!currentUser || !db) return;
+    if (!initialSnapshotSeen) { writeQueued = true; return; }
+    if (!navigator.onLine) { offlineWritePending = true; writeQueued = true; setStatus("離線中，重新連線後先合併雲端再同步。"); return; }
+    var __wuid=currentUser.uid, __wsess=window.__authSessionVersion;
+    setStatus("同步中…");
+    var pdata = window.__zbPresets ? window.__zbPresets.get() : { presets: [], deleted: [] };
+    var data = {
+      zhuangbeiSettings: getState(),
+      zhuangbeiPresets: pdata.presets,
+      zhuangbeiDeletedPresets: pdata.deleted,
+      zhuangbeiUpdatedAt: localUpdatedAt,
+      zhuangbeiDeviceId: deviceId
+    };
+    if (pdata.presets.length) data.zhuangbeiPresetsBackup = pdata.presets;
+    db.collection("users").doc(currentUser.uid).set(data, { merge: true }).then(function () { if(__wsess!==window.__authSessionVersion||!currentUser||currentUser.uid!==__wuid)return;__retryCount=0;
+      setStatus("已同步（" + currentUser.email + "），設定會自動同步到其他裝置。");
+    }).catch(function (e) { var __perm=/permission-denied|unauthenticated|invalid-argument|not-found|already-exists|failed-precondition|out-of-range|unimplemented|data-loss/.test((e&&e.code)||"");window.__saveError&&window.__saveError(__perm?"同步失敗，請確認登入狀態或權限。":"網路連線異常，將自動重試。");setStatus(__perm?"同步失敗，請確認登入狀態或權限。":"網路連線異常，將自動重試。");__scheduleRetry(e,__wuid,__wsess); });
+  }
+  window.__zbQueueWrite = function () {
+    if (window.__authSwitching || window.__applyingRemote || window.__cloudLocked) return;
+    localUpdatedAt = Date.now();
+    lsSet("zhuangbei.updatedAt.v1", localUpdatedAt);
+    queueWrite();
+  };
+  function applyRemote(d, fromCache, hasPendingWrites) {
+    /* 首次快照來自本機快取時不算初始化完成：快取顯示不存在不代表
+       伺服器沒有資料，不得送出排隊寫入覆蓋雲端；等伺服器確認快照
+       （includeMetadataChanges 會在 metadata 變化時再觸發）。
+       期間手動修改保留在 writeQueued，確認後才送出。 */
+    if (!initialSnapshotSeen && fromCache) { setStatus("同步中…"); return; }
+    if (initialSnapshotSeen && (fromCache || hasPendingWrites)) { setStatus("同步中…"); return; }
+    initialSnapshotSeen = true; if(window.__cloudInitDone)window.__cloudInitDone();
+    if (d && window.__zbPresets) {
+      var merged = window.__zbPresets.merge(d.zhuangbeiPresets, d.zhuangbeiPresetsBackup, d.zhuangbeiDeletedPresets);
+      var __pdata = window.__zbPresets.get();
+      if (!window.__presetEqual(merged, d.zhuangbeiPresets || [])
+          || !window.__presetEqual(__pdata.deleted, d.zhuangbeiDeletedPresets || [])) writeQueued = true; /* v12 方案與刪除紀錄皆正規化比較；回寫未確認前不標已同步 */
+    }
+    var __offIds=window.__offlineEditedFields?Object.keys(window.__offlineEditedFields):[];
+    if (__offIds.length && d && d.zhuangbeiSettings) {
+      /* 離線期間手動修改：以雲端為底、只覆蓋使用者改過的欄位，
+         雲端原有資料與本機修改同時保留。 */
+      var __merged={}; Object.keys(d.zhuangbeiSettings).forEach(function(k){__merged[k]=d.zhuangbeiSettings[k];});
+      __offIds.forEach(function(id){if($(id))__merged[id]=$(id).value;});
+      applyState(__merged); localUpdatedAt=Date.now(); lsSet("zhuangbei.updatedAt.v1",localUpdatedAt);
+      window.__offlineEditedFields={}; window.__offlineMode=false; writeQueued=true;
+    } else if (d && d.zhuangbeiSettings && d.zhuangbeiDeviceId !== deviceId
+        && (d.zhuangbeiUpdatedAt || 0) > localUpdatedAt) {
+              applyState(d.zhuangbeiSettings);
+        localUpdatedAt = d.zhuangbeiUpdatedAt || 0;
+        lsSet("zhuangbei.updatedAt.v1", localUpdatedAt);
+    }
+    if (d && localUpdatedAt > (d.zhuangbeiUpdatedAt || 0)) writeQueued = true; /* 離線編輯後重載遺失待寫旗標：本機較新必須回寫 */
+    offlineWritePending = false;
+    if (writeQueued) { writeQueued = false; setStatus("同步中…"); queueWrite(); }
+    else setStatus("已同步（" + currentUser.email + "），設定會自動同步到其他裝置。");
+  }
+  if (!window.firebase) return;
+  try { firebase.app(); } catch (e) { try { firebase.initializeApp({
+      apiKey: "AIzaSyBH_RFNgPqGr-r9KhO560aUnVIHevbd71M",
+      authDomain: "yinian-765f5.firebaseapp.com",
+      projectId: "yinian-765f5",
+      storageBucket: "yinian-765f5.firebasestorage.app",
+      messagingSenderId: "266394189917",
+      appId: "1:266394189917:web:0436170325e2030c7c4db4"
+    }); } catch (e2) { return; } }
+  auth = firebase.auth(); db = firebase.firestore();
+  window.addEventListener("offline",function(){if(!window.__offlineMode){window.__offlineMode=true;window.__offlineEditedFields={};}});
+  window.addEventListener("online",function(){if(currentUser&&!offlineWritePending)queueWrite();else if(currentUser)setStatus("同步中…");});
+  auth.getRedirectResult().catch(function(){}); auth.onAuthStateChanged(function (user) {
+    if(window.__setAuthUid)window.__setAuthUid(user?user.uid:'guest');
+    try{if(user)__store.setItem("shuaguai.authEmail.v1",user.email);else __store.removeItem("shuaguai.authEmail.v1");}catch(e){}
+    currentUser = user; window.__syncUid = user ? user.uid : 'guest';
+    if (typeof writeTimer !== "undefined" && writeTimer) { clearTimeout(writeTimer); writeTimer = null; }
+    if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+    initialSnapshotSeen = false; writeQueued = false;
+    $("btn-head-login").hidden = !!user;
+    $("btn-head-logout").hidden = !user;
+    if (!user) { $("auth-status").textContent = "未登入"; setStatus("未登入，使用本機設定。"); return; }
+    setStatus("同步中…");
+    var __uid=user.uid, __sess=window.__authSessionVersion; unsubscribe = db.collection("users").doc(user.uid).onSnapshot({ includeMetadataChanges: true }, function (snap) { if(__sess!==window.__authSessionVersion||!currentUser||currentUser.uid!==__uid)return;
+      applyRemote(snap.exists ? snap.data() : null, !!(snap.metadata && snap.metadata.fromCache), !!(snap.metadata && snap.metadata.hasPendingWrites));
+    }, function () {
+      initialSnapshotSeen = true; if(window.__cloudLoadFailed)window.__cloudLoadFailed();
+      window.__saveError&&window.__saveError("雲端同步失敗，本機資料已保留");setStatus("同步失敗，離線使用本機設定。");
+    });
+  });
+  $("btn-head-login").addEventListener("click", function () {
+    var provider = new firebase.auth.GoogleAuthProvider();
+    auth.signInWithPopup(provider).catch(function () { auth.signInWithRedirect(provider); });
+  });
+  $("btn-head-logout").addEventListener("click", function () { auth.signOut(); });
+})();
+</script>
+
+<script>
+(function () {
+  "use strict";
+  var FIELDS = ["cur-realm", "cur-star", "cur-lv", "cur-gubao", "cur-xianmo", "tar-realm", "tar-star", "tar-lv", "tar-gubao", "tar-xianmo", "s0-cur-star", "s0-cur-lv", "s0-tar-star", "s0-tar-lv", "s1-cur-star", "s1-cur-lv", "s1-tar-star", "s1-tar-lv", "s2-cur-star", "s2-cur-lv", "s2-tar-star", "s2-tar-lv", "s3-cur-star", "s3-cur-lv", "s3-tar-star", "s3-tar-lv", "s4-cur-star", "s4-cur-lv", "s4-tar-star", "s4-tar-lv", "s5-cur-star", "s5-cur-lv", "s5-tar-star", "s5-tar-lv", "s6-cur-star", "s6-cur-lv", "s6-tar-star", "s6-tar-lv", "s7-cur-star", "s7-cur-lv", "s7-tar-star", "s7-tar-lv", "s8-cur-star", "s8-cur-lv", "s8-tar-star", "s8-tar-lv"];
+  var $ = function (id) { return document.getElementById(id); };
+  function lsGet(k, d) { try { var v = __store.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function lsSet(k, v) { try { __store.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } /* v12 回傳寫入結果 */
+  function getState() { var s = {}; FIELDS.forEach(function (id) { s[id] = $(id).value; }); return s; }
+  function applyState(s) {
+    if (!s) return;
+    FIELDS.forEach(function (id) { if (s[id] != null) { if (window.__zbApplyValue) window.__zbApplyValue(id, s[id]); else $(id).value = s[id]; } });
+    lsSet("zhuangbei.state.v1", getState());
+    window.__applyingRemote=true;try{$(FIELDS[0]).dispatchEvent(new Event("input", { bubbles: true }));}finally{window.__applyingRemote=false;}
+    if (window.CustomSelect && window.CustomSelect.refresh) window.CustomSelect.refresh();
+  }
+  function sameValue(a, b) { return (a == null ? "" : String(a)) === (b == null ? "" : String(b)); }
+  var presets = lsGet("zhuangbei.presets.v1", []);
+  var deleted = lsGet("zhuangbei.deletedPresets.v1", []);
+  var pendingConfirm = null;
+  document.addEventListener('test-auth-changed',function(e){if(!e.detail||e.detail.session!==window.__authSessionVersion)return;presets=lsGet("zhuangbei.presets.v1",[]);deleted=lsGet("zhuangbei.deletedPresets.v1",[]);activePresetId=lsGet("zhuangbei.activePresetId.v1",null);baseline=lsGet("zhuangbei.baselineState.v1",null)||getState();pendingConfirm=null;renameEdit=null;lastPresetSig=null;presetRenderDeferred=false;renderPresets();});
+  var activePresetId = lsGet("zhuangbei.activePresetId.v1", null);
+  var baseline = lsGet("zhuangbei.baselineState.v1", null);
+  if (!baseline) { baseline = getState(); lsSet("zhuangbei.baselineState.v1", baseline); }
+  /* v13：方案相關儲存鍵統一交易，任一寫入失敗還原全部原始鍵值 */
+  var presetTx = window.__makePresetTx(__store, ["zhuangbei.presets.v1", "zhuangbei.presetsBackup.v1",
+    "zhuangbei.deletedPresets.v1", "zhuangbei.activePresetId.v1", "zhuangbei.baselineState.v1", "zhuangbei.state.v1"]);
+  function setBaseline(state, presetId) {
+    var own = presetTx.begin();
+    var prevBase = baseline, prevActive = activePresetId;
+    baseline = state; activePresetId = presetId;
+    var ok = lsSet("zhuangbei.baselineState.v1", baseline);
+    if (ok) ok = lsSet("zhuangbei.activePresetId.v1", activePresetId);
+    if (!ok) { baseline = prevBase; activePresetId = prevActive; presetTx.rollback(); }
+    else if (own) presetTx.commit();
+    return ok;
+  }
+  function isDirty() {
+    var cur = getState();
+    return FIELDS.some(function (id) { return !sameValue(cur[id], baseline[id]); });
+  }
+  /* v39 清空設定：解除目前方案關聯、baseline 設為清空後狀態，不動方案列表。 */
+  window.__zbClearBaseline = function (state) { setBaseline(state, null); renderPresets(); };
+  function activePreset() { return presets.filter(function (x) { return x.id === activePresetId; })[0] || null; }
+  function persistPresets() {
+    /* v13：與 setBaseline 共用同一交易快照，失敗還原全部相關鍵（含備份/目前方案/基準） */
+    var own = presetTx.begin();
+    var ok = lsSet("zhuangbei.presets.v1", presets);
+    if (ok && presets.length) ok = lsSet("zhuangbei.presetsBackup.v1", presets);
+    if (ok) ok = lsSet("zhuangbei.deletedPresets.v1", deleted);
+    if (!ok) presetTx.rollback();
+    else if (own) presetTx.commit();
+    return ok;
+  }
+  var SAVE_FAIL_MSG = "本機儲存失敗，資料未保存，原有方案與草稿已保留。請保留目前頁面，不要清除本站資料；可先釋放其他網站或裝置的可用空間後再試。";
+  var RESTORE_FAIL_MSG = "本機儲存失敗，且無法完整還原原有資料。請保留目前頁面，不要清除本站資料；可先釋放其他可用空間，再重新整理確認方案內容。";
+  function presetFailMsg() { return presetTx.restoreFailed() ? RESTORE_FAIL_MSG : SAVE_FAIL_MSG; }
+  function notice(t, kind) { window.__applyPresetNotice($("preset-notice"), t || "", kind); }
+  function markChange() {
+    if (window.__authSwitching || window.__applyingRemote) return;
+    lsSet("zhuangbei.updatedAt.v1", Date.now());
+    if (window.__zbQueueWrite) window.__zbQueueWrite();
+  }
+  /* v03 改名編輯狀態：與雲端合併/畫面重渲染分離，同步不中斷編輯 */
+  var renameEdit = null, lastPresetSig = null, presetRenderDeferred = false;
+  function presetSig() {
+    return JSON.stringify([presets.slice().sort(function (a, b) { return b.updated_at - a.updated_at; })
+      .map(function (p) { return [p.id, p.name, p.updated_at]; }),
+      activePresetId, pendingConfirm, renameEdit ? renameEdit.id : null]);
+  }
+  function captureRename() {
+    var i = document.querySelector("#preset-list input.rename");
+    if (i && renameEdit && i.dataset.presetId === String(renameEdit.id)) {
+      renameEdit.draft = i.value;
+      try { renameEdit.selStart = i.selectionStart; renameEdit.selEnd = i.selectionEnd; } catch (e) {}
+    }
+  }
+  function cancelRename() { renameEdit = null; presetRenderDeferred = false; lastPresetSig = null; notice(""); renderPresets(); }
+  function doRename() {
+    if (!renameEdit) return;
+    var __ri = document.querySelector("#preset-list input.rename");
+    if (__ri && __ri.dataset.presetId !== String(renameEdit.id)) { notice("改名編輯狀態不一致，已取消改名，請重新操作。", "error"); cancelRename(); return; }
+    captureRename();
+    var n = renameEdit.draft.trim();
+    if (!n) { notice("方案名稱不能空白。", "error"); return; }
+    if (presets.some(function (x) { return x.id !== renameEdit.id && x.name === n; })) {
+      notice("已有同名方案「" + n + "」，請換一個名稱。", "error"); return;
+    }
+    if (renameEdit.conflict && !renameEdit.conflictAck) {
+      renameEdit.conflictAck = true;
+      notice(renameEdit.conflict === "deleted"
+        ? "此方案已在雲端被刪除。再按一次「確認改名」將以新名稱重新建立，或按取消放棄。"
+        : "此方案已在雲端被修改。再按一次「確認改名」將以你的名稱為準，或按取消保留雲端名稱。", "warning");
+      return;
+    }
+    var target = presets.filter(function (x) { return x.id === renameEdit.id; })[0];
+    if (!target) {
+      if (renameEdit.conflict === "deleted" && renameEdit.snapshot) {
+        target = JSON.parse(JSON.stringify(renameEdit.snapshot));
+        presets.push(target);
+      } else { notice("此方案已不存在，請取消改名後重新整理清單。", "error"); return; }
+    }
+    var __snapP = JSON.parse(JSON.stringify(presets));
+    target.name = n; target.updated_at = Date.now();
+    if (!persistPresets()) {
+      presets = __snapP; /* 還原原資料；renameEdit 與草稿保留，輸入框不消失 */
+      notice(presetFailMsg(), "error");
+      return;
+    }
+    renameEdit = null; presetRenderDeferred = false; lastPresetSig = null;
+    markChange(); renderPresets(); notice("已改名為「" + n + "」。", "success");
+  }
+  function wireRenameInput(input) {
+    input.addEventListener("input", captureRename);
+    input.addEventListener("keyup", captureRename);
+    input.addEventListener("click", captureRename);
+    input.addEventListener("select", captureRename);
+    input.addEventListener("compositionstart", function () { if (renameEdit) renameEdit.composing = true; });
+    input.addEventListener("compositionend", function () { if (renameEdit) renameEdit.composing = false; captureRename(); });
+    input.addEventListener("keydown", function (e) {
+      if (e.isComposing || (renameEdit && renameEdit.composing) || e.keyCode === 229) return;
+      if (e.key === "Enter") doRename();
+      if (e.key === "Escape") cancelRename();
+    });
+  }
+  function renderPresets() {
+    if (renameEdit && document.querySelector("#preset-list input.rename")) {
+      captureRename(); presetRenderDeferred = true; return;
+    }
+    if (!activePreset() && presets.length) {
+      var cur = getState();
+      var match = presets.filter(function (p) {
+        return p.state && FIELDS.filter(function(id){return id.indexOf("bag-")!==0||id==="bag-body"||id==="bag-di";}).every(function (id) {
+          return sameValue(cur[id], p.state[id]);
+        });
+      })[0];
+      if (match) setBaseline(cur, match.id);
+    }
+    var sig = presetSig();
+    if (sig === lastPresetSig && $("preset-list").children.length) return;
+    lastPresetSig = sig; presetRenderDeferred = false;
+    $("preset-name").disabled = !!renameEdit; $("btn-save-preset").disabled = !!renameEdit;
+    var list = $("preset-list");
+    list.innerHTML = "";
+    if (!presets.length) {
+      return;
+    }
+    presets.slice().sort(function (a, b) { return b.updated_at - a.updated_at; }).forEach(function (p) {
+      var row = document.createElement("div"); row.className = "preset-row"; row.classList.toggle("current", p.id === activePresetId);
+      var name = document.createElement("span"); name.className = "pname"; name.textContent = p.name + (p.id === activePresetId ? "（目前方案）" : "");
+      var time = document.createElement("span"); time.className = "ptime";
+      time.textContent = new Date(p.updated_at).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) + " 更新";
+      row.appendChild(name); row.appendChild(time);
+      [["載入", "load"], ["儲存", "save"], ["改名", "rename"], ["刪除", "delete"]].forEach(function (pair) {
+        var b = document.createElement("button");
+        var isConfirm = pendingConfirm && pendingConfirm.id === p.id && pendingConfirm.action === pair[1];
+        b.type = "button"; b.className = "btn-small" + ((pair[1] === "delete" || isConfirm) ? " danger" : "");
+        b.textContent = isConfirm ? "確認" + pair[0] : pair[0];
+        b.setAttribute("aria-label", (pair[1] === "load" ? (isConfirm ? "確認載入方案 " : "載入方案 ")
+          : pair[1] === "save" ? (isConfirm ? "確認以目前設定儲存方案 " : "以目前設定儲存方案 ")
+          : pair[1] === "rename" ? "改名方案 "
+          : (isConfirm ? "確認刪除方案 " : "刪除方案 ")) + p.name);
+        if (renameEdit) b.disabled = true;
+        b.addEventListener("click", function () { presetAction(p, pair[1], row, name); });
+        row.appendChild(b);
+      });
+      if (renameEdit && renameEdit.id === p.id) {
+        var rInput = document.createElement("input");
+        rInput.className = "rename"; rInput.value = renameEdit.draft; rInput.maxLength = 60; rInput.dataset.presetId = String(p.id);
+        rInput.setAttribute("aria-label", "新方案名稱");
+        var rOk = document.createElement("button"); rOk.type = "button"; rOk.className = "btn-small"; rOk.textContent = "確認改名";
+        var rCancel = document.createElement("button"); rCancel.type = "button"; rCancel.className = "btn-small"; rCancel.textContent = "取消";
+        name.replaceWith(rInput); row.appendChild(rOk); row.appendChild(rCancel);
+        rOk.addEventListener("click", doRename);
+        rCancel.addEventListener("click", cancelRename);
+        wireRenameInput(rInput);
+        setTimeout(function () {
+          rInput.focus();
+          try { rInput.setSelectionRange(renameEdit.selStart, renameEdit.selEnd); } catch (e) {}
+        }, 0);
+      }
+      list.appendChild(row);
+    });
+  }
+  function presetAction(p, action, row, nameEl) {
+    if (renameEdit) return;
+    if (action === "rename") {
+      if (renameEdit && renameEdit.id === p.id) return;
+      pendingConfirm = null; notice("");
+      renameEdit = { id: p.id, draft: p.name, selStart: 0, selEnd: p.name.length,
+        baseName: p.name, baseUpdatedAt: p.updated_at || 0, composing: false,
+        conflict: null, conflictAck: false, snapshot: JSON.parse(JSON.stringify(p)) };
+      renderPresets();
+      return;
+    }
+    if ((action === "load" || action === "save") && p.id !== activePresetId && isDirty()
+        && !(pendingConfirm && pendingConfirm.id === p.id && (pendingConfirm.action === action + "-dirty-ok" || pendingConfirm.action === action + "-dirty-save" || pendingConfirm.action === action))) {
+      var ap = activePreset();
+      if (ap) {
+        pendingConfirm = { id: p.id, action: action + "-dirty-save" };
+        renderPresets();
+        notice("目前設定已更動，還未儲存到方案「" + ap.name + "」。再按一次「" + (action === "load" ? "載入" : "儲存") + "」會先儲存到「" + ap.name + "」再繼續；按其他按鈕取消。", "warning");
+        return;
+      }
+      pendingConfirm = { id: p.id, action: action + "-dirty-ok" };
+      renderPresets();
+      notice("目前設定已更動，還未儲存成方案。再按一次「" + (action === "load" ? "載入" : "儲存") + "」直接繼續，或先在上方輸入名稱儲存。", "warning");
+      return;
+    }
+    if (pendingConfirm && pendingConfirm.id === p.id && pendingConfirm.action === action + "-dirty-save") {
+      var ap2 = activePreset();
+      if (ap2) {
+        var __oldState = ap2.state, __oldAt = ap2.updated_at;
+        ap2.state = getState(); ap2.updated_at = Date.now();
+        if (!persistPresets()) { ap2.state = __oldState; ap2.updated_at = __oldAt; notice(presetFailMsg(), "error"); return; }
+      }
+      pendingConfirm = { id: p.id, action: action };
+      renderPresets();
+      notice("已先儲存到目前方案。再按一次「確認" + (action === "load" ? "載入" : "儲存") + "」繼續。", "warning");
+      return;
+    }
+    if (pendingConfirm && pendingConfirm.id === p.id && pendingConfirm.action === action + "-dirty-ok") {
+      pendingConfirm = { id: p.id, action: action };
+      renderPresets();
+      notice("再按一次「確認" + (action === "load" ? "載入" : "儲存") + "」繼續。", "warning");
+      return;
+    }
+    if (!pendingConfirm || pendingConfirm.id !== p.id || pendingConfirm.action !== action) {
+      pendingConfirm = { id: p.id, action: action };
+      renderPresets();
+      if (action === "delete") notice("再按一次「確認刪除」，方案「" + p.name + "」將被刪除。", "warning");
+      else notice("再按一次「確認" + (action === "load" ? "載入" : "儲存") + "」，方案「" + p.name + "」" + (action === "load" ? "會取代目前欄位。" : "會被目前欄位取代。"), "warning");
+      return;
+    }
+    pendingConfirm = null;
+    if (action === "load") {
+      var __prevState = getState(), __prevBase = baseline, __prevActive = activePresetId;
+      presetTx.begin();
+      applyState(p.state);
+      if (!setBaseline(getState(), p.id)) {
+        baseline = __prevBase; activePresetId = __prevActive; applyState(__prevState);
+        notice(presetFailMsg(), "error"); renderPresets(); return;
+      }
+      presetTx.commit();
+      markChange(); notice("已載入方案「" + p.name + "」。", "success");
+    }
+    if (action === "save") {
+      var __oState = p.state, __oAt = p.updated_at, __oBase = baseline, __oActive = activePresetId;
+      p.state = getState(); p.updated_at = Date.now();
+      presetTx.begin();
+      if (!persistPresets() || !setBaseline(getState(), p.id)) {
+        p.state = __oState; p.updated_at = __oAt; baseline = __oBase; activePresetId = __oActive;
+        notice(presetFailMsg(), "error"); renderPresets(); return;
+      }
+      presetTx.commit();
+      markChange(); notice("已儲存方案「" + p.name + "」。", "success");
+    }
+    if (action === "delete") {
+      var __snapPresets = presets, __snapDeleted = deleted.slice(), __snapBase = baseline, __snapActive = activePresetId;
+      presets = presets.filter(function (x) { return x.id !== p.id; });
+      deleted.push({ id: p.id, at: Date.now() });
+      presetTx.begin();
+      var __okDel = persistPresets();
+      if (__okDel && activePresetId === p.id) __okDel = setBaseline(getState(), null);
+      if (!__okDel) {
+        presets = __snapPresets; deleted = __snapDeleted; baseline = __snapBase; activePresetId = __snapActive;
+        notice(presetFailMsg(), "error"); renderPresets(); return;
+      }
+      presetTx.commit();
+      markChange(); notice("已刪除方案「" + p.name + "」。", "success");
+    }
+    renderPresets();
+  }
+  $("btn-save-preset").addEventListener("click", function () {
+    if (renameEdit) return;
+    var name = $("preset-name").value.trim();
+    if (!name) { notice("請輸入方案名稱。", "error"); $("preset-name").focus(); return; }
+    var existing = presets.filter(function (x) { return x.name === name; })[0];
+    if (existing) {
+      if (!pendingConfirm || pendingConfirm.id !== existing.id || pendingConfirm.action !== "save") {
+        pendingConfirm = { id: existing.id, action: "save" };
+        renderPresets(); notice("已有同名方案，再按一次「儲存目前設定」確認取代。", "warning");
+        return;
+      }
+      pendingConfirm = null;
+    }
+    var __snapAll = JSON.parse(JSON.stringify(presets));
+    var __snapBase2 = baseline, __snapActive2 = activePresetId;
+    if (existing) {
+      var __ex = presets.filter(function (x) { return x.name === name; })[0];
+      __ex.state = getState(); __ex.updated_at = Date.now();
+    } else {
+      presets.push({ id: Date.now() * 1000 + Math.floor(Math.random() * 1000), name: name, state: getState(), updated_at: Date.now() }); /* 雙裝置同毫秒新增不得撞 id，否則合併會吞掉一方案 */
+    }
+    var savedP = presets.filter(function (x) { return x.name === name; })[0];
+    presetTx.begin();
+    if (!persistPresets() || (savedP && !setBaseline(getState(), savedP.id))) {
+      presets = __snapAll; baseline = __snapBase2; activePresetId = __snapActive2;
+      notice(presetFailMsg(), "error"); /* 名稱輸入保留，不顯示成功 */
+      renderPresets(); return;
+    }
+    presetTx.commit();
+    $("preset-name").value = "";
+    markChange(); renderPresets();
+    notice("已儲存方案「" + name + "」。", "success");
+  });
+  $("preset-name").addEventListener("keydown", function (e) {
+    if (e.isComposing || e.keyCode === 229) return;
+    if (e.key === "Enter") $("btn-save-preset").click();
+  });
+  var body = $("preset-body"), toggle = $("preset-toggle");
+  function setOpen(open) {
+    body.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));var _c=document.getElementById("preset-chev");if(_c)_c.textContent=open?"▲":"▼";
+    lsSet("zhuangbei.presetOpen.v1", open);
+  }
+  setOpen(!!lsGet("zhuangbei.presetOpen.v1", false));
+  toggle.addEventListener("click", function () { setOpen(body.hidden); });
+  /* 供同步程式合併雲端方案 */
+  window.__zbPresets = {
+    get: function () { return { presets: presets, deleted: deleted }; },
+    merge: function (remotePresets, remoteBackup, remoteDeleted) {
+      var __before = window.__presetCanon([presets, deleted]);
+      var __remoteEdit = null, __remoteDelAt = null;
+      if (renameEdit) {
+        [remotePresets, remoteBackup].forEach(function (list) {
+          (list || []).forEach(function (p) {
+            if (p && p.id === renameEdit.id && (!__remoteEdit || (p.updated_at || 0) > (__remoteEdit.updated_at || 0))) __remoteEdit = p;
+          });
+        });
+        (remoteDeleted || []).forEach(function (t) {
+          if (t && t.id === renameEdit.id) __remoteDelAt = Math.max(__remoteDelAt || 0, t.at || 0);
+        });
+      }
+      var byId = {};
+      [presets, remotePresets, remoteBackup, lsGet("zhuangbei.presetsBackup.v1", [])].forEach(function (list) {
+        (list || []).forEach(function (p) {
+          if (!p || p.id == null) return;
+          /* v09 同時間戳不同內容：以正規化內容大小作確定性決勝，各裝置結果一致不互翻 */
+          if (!byId[p.id] || (p.updated_at || 0) > (byId[p.id].updated_at || 0)
+              || ((p.updated_at || 0) === (byId[p.id].updated_at || 0)
+                  && window.__presetCanon(p) > window.__presetCanon(byId[p.id]))) byId[p.id] = p;
+        });
+      });
+      deleted = deleted.concat(remoteDeleted || []);
+      var __deadMap = {};
+      deleted.forEach(function (t) { if (t && t.id != null) __deadMap[t.id] = Math.max(__deadMap[t.id] || 0, t.at || 0); });
+      deleted = Object.keys(__deadMap).map(function (k) { return { id: isNaN(+k) ? k : +k, at: __deadMap[k] }; });
+      var dead = {};
+      deleted.forEach(function (t) { if (t && t.id != null) dead[t.id] = Math.max(dead[t.id] || 0, t.at || 0); });
+      presets = window.__presetSortById(Object.keys(byId).map(function (k) { return byId[k]; })
+        .filter(function (p) { return !(dead[p.id] >= (p.updated_at || 0)); }));
+      deleted = window.__presetSortById(deleted);
+      if (renameEdit) {
+        if (__remoteDelAt != null && __remoteDelAt >= (renameEdit.baseUpdatedAt || 0)
+            && !presets.some(function (x) { return x.id === renameEdit.id; })) {
+          if (renameEdit.conflict !== "deleted") {
+            renameEdit.conflict = "deleted"; renameEdit.conflictAck = false;
+            notice("此方案已在雲端被刪除，你的改名草稿已保留。確認改名時會再提醒你。", "warning");
+          }
+        } else if (__remoteEdit && (__remoteEdit.updated_at || 0) > (renameEdit.baseUpdatedAt || 0)
+            && __remoteEdit.name !== renameEdit.baseName) {
+          if (renameEdit.conflict !== "renamed") {
+            renameEdit.conflict = "renamed"; renameEdit.conflictAck = false;
+            notice("此方案名稱已在雲端改為「" + __remoteEdit.name + "」，你的改名草稿已保留。確認改名時會再提醒你。", "warning");
+          }
+        }
+      }
+      if (pendingConfirm && !presets.some(function (x) { return x.id === pendingConfirm.id; })) pendingConfirm = null;
+      if (window.__presetCanon([presets, deleted]) !== __before) { if (!persistPresets()) notice(presetFailMsg(), "error"); renderPresets(); }
+      return presets;
+    }
+  };
+  renderPresets();
+})();
+</script>
+
+
+
+<script src="../shared/problem-report.js?v=20261220j"></script></body>
+</html>

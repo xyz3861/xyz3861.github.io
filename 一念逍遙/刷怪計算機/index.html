@@ -332,7 +332,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('currentUid')||'guest';}catch(e){}
   window.__authUid=uid; window.__authSessionVersion=0;
-  var PRIV=/^(shuaguai\.(autosave|presets|deviceId|updatedAt|activePresetId|baselineState|deletedPresets|presetsBackup|presetOpen|authEmail|menuOrder)|wanyaoguo\.|xinghen\.|chongwu\.)/;
+  var PRIV=/^(shuaguai\.(autosave|presets|deviceId|updatedAt|activePresetId|baselineState|deletedPresets|presetsBackup|presetOpen|authEmail|menuOrder)|wanyaoguo\.|xinghen\.|chongwu\.|zhuangbei\.)/;
   function key(k){return PRIV.test(k)?''+uid+':'+k:''+k;}
   window.__saveError=function(msg){try{console.error(msg);}catch(e){}
     try{var d=document.getElementById('save-error-tip');if(!d){d=document.createElement('div');d.id='save-error-tip';d.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9999;background:#5a1f1f;color:#fff;padding:8px 12px;border-radius:8px;font-size:.85rem;max-width:80vw';document.body.appendChild(d);}
@@ -346,6 +346,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
     if(p.indexOf('萬妖果計算機')>=0)return 'wanyaoguo';
     if(p.indexOf('星痕計算機')>=0)return 'xinghen';
     if(p.indexOf('寵物計算機')>=0)return 'chongwu';
+    if(p.indexOf('裝備計算機')>=0)return 'zhuangbei';
     return 'home';}
   function __syncKey(uid){return 'shuaguai.lastSyncAt.'+__syncCalcId()+'.'+(uid||'guest');}
   function __syncLabel(){return {syncing:'同步中',synced:'已同步',failed:'同步失敗',offline:'離線使用',unknown:'尚無同步紀錄'}[__syncState]||'同步狀態';}
@@ -518,8 +519,8 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
 <body>
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
-<nav class="sidebar" id="sidebar" aria-label="主要導覽"><div class="brand">一念逍遙 <span class="test-badge">正式版</span></div><a href="../">目錄</a><a href="../刷怪計算機/" class="sub active">刷怪計算機</a><a href="../萬妖果計算機/" class="sub">萬妖果計算機</a><a href="../星痕計算機/" class="sub">星痕計算機</a><a href="../寵物計算機/" class="sub">寵物計算機</a><a href="../管理員/" class="admin-only" hidden>管理員</a><a href="../管理員/公告設定/" class="sub admin-only" hidden>公告設定</a><a href="../管理員/接收的回饋/" class="sub admin-only" hidden>問題回報管理</a><a href="../測試版/" class="sub admin-only" target="_blank" rel="noopener" hidden>前往測試版 ↗</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
-<script src="../shared/menu-order.js?v=20261219l" defer></script>
+<nav class="sidebar" id="sidebar" aria-label="主要導覽"><div class="brand">一念逍遙 <span class="test-badge">正式版</span></div><a href="../">目錄</a><a href="../刷怪計算機/" class="sub active">刷怪計算機</a><a href="../萬妖果計算機/" class="sub">萬妖果計算機</a><a href="../星痕計算機/" class="sub">星痕計算機</a><a href="../寵物計算機/" class="sub">寵物計算機</a><a href="../裝備計算機/" class="sub">裝備計算機</a><a href="../管理員/" class="admin-only" hidden>管理員</a><a href="../管理員/公告設定/" class="sub admin-only" hidden>公告設定</a><a href="../管理員/接收的回饋/" class="sub admin-only" hidden>問題回報管理</a><a href="../測試版/" class="sub admin-only" target="_blank" rel="noopener" hidden>前往測試版 ↗</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
+<script src="../shared/menu-order.js?v=20261223d" defer></script>
 
 <main class="wrap">
   <header class="page-head">
@@ -2421,7 +2422,7 @@ html[data-theme="light"] .tabs.stuck{background:rgba(244,247,252,.6)!important}
 })();
 </script>
 
-<script src="../shared/version.js?v=20261223a"></script><script src="../shared/sidebar.js?v=20261222a"></script>
+<script src="../shared/version.js?v=20261223d"></script><script src="../shared/sidebar.js?v=20261222a"></script>
 
 
 

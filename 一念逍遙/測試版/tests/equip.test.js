@@ -88,5 +88,25 @@ for (const p of pages) {
   t(rel + " 同步時間分開", s.includes("if(p.indexOf('裝備計算機')>=0)return 'zhuangbei';"));
   t(rel + " 側欄有裝備", (s.match(/data-order-id="zhuangbei">裝備計算機<\/a>/g) || []).length === 1);
 }
+/* 正式版：由測試版換環境設定而來，計算與操作程式必須逐字相同，且不得碰測試版資料 */
+const FORMAL = path.join(BASE, "..");
+const fh = fs.readFileSync(path.join(FORMAL, "裝備計算機/index.html"), "utf8");
+const block = (h) => h.slice(h.indexOf("/*__EQUIP_PURE_START__*/"), h.indexOf("</script>", h.indexOf("/*__EQUIP_PURE_START__*/")));
+t("正式版計算與操作程式與測試版逐字相同", block(html).length > 10000 && block(fh) === block(html));
+for (const bad of ["testZhuangbei", "users-test", "'test:", '"test:', "announcement-test", "data-import", "changelog.js", "裝備計算機（測試版）", "@import"]) t("正式版無測試命名 " + bad, !fh.includes(bad));
+t("正式版 head 無測試版字樣", !fh.slice(0, fh.indexOf("</head>")).includes("測試版"));
+t("正式版雲端欄位", ["Settings", "Presets", "DeletedPresets", "PresetsBackup", "UpdatedAt", "DeviceId"].every((k) => fh.includes("zhuangbei" + k)) && fh.split('db.collection("users")').length === 3);
+t("正式版標題與外殼", fh.includes("<title>裝備計算機｜一念逍遙</title>") && fh.includes('<main class="wrap">') && fh.includes('aria-label="主要導覽"'));
+const fpages = fs.readdirSync(FORMAL, { withFileTypes: true }).filter((e) => e.isDirectory() && !/^(測試版|shared)$/.test(e.name)).flatMap((e) => walk(path.join(FORMAL, e.name))).concat(path.join(FORMAL, "index.html"));
+t("正式版 9 頁", fpages.length === 9);
+for (const p of fpages) {
+  const s = fs.readFileSync(p, "utf8"), rel = "正式版 " + path.relative(FORMAL, p), re = s.match(/var PRIV=(\/\^.*\/);/);
+  t(rel + " 裝備資料依帳號隔離", !!re && new RegExp(re[1].slice(1, -1)).test("zhuangbei.state.v1"));
+  t(rel + " 同步時間分開", s.includes("if(p.indexOf('裝備計算機')>=0)return 'zhuangbei';"));
+  t(rel + " 側欄有裝備", (s.match(/裝備計算機\/" class="sub(?: active)?">裝備計算機<\/a>/g) || []).length === 1);
+  t(rel + " 快取已更新", s.includes("shared/menu-order.js?v=20261223d") && s.includes("shared/version.js?v=20261223d"));
+}
+const fmo = fs.readFileSync(path.join(FORMAL, "shared/menu-order.js"), "utf8");
+t("正式版目錄排序含裝備", fmo.includes('"chongwu", "zhuangbei"];') && fmo.includes('["裝備計算機", "zhuangbei"]'));
 console.log(`裝備計算機：${pass} passed, ${failures.length} failed`);
 if (failures.length) { console.log(failures.map((f) => "  ✗ " + f).join("\n")); process.exit(1); }

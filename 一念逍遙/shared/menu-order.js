@@ -13,12 +13,13 @@
    不影響既有設定、方案與分享連結）。管理員入口位置不變；未知/新增計算機排尾端。 */
 (function () {
   "use strict";
-  var DEFAULT_ORDER = ["shuaguai", "wanyaoguo", "xinghen", "chongwu"];
+  var DEFAULT_ORDER = ["shuaguai", "wanyaoguo", "xinghen", "chongwu", "zhuangbei"];
   var HREF_ID = [
     ["刷怪計算機", "shuaguai"],
     ["萬妖果計算機", "wanyaoguo"],
     ["星痕計算機", "xinghen"],
-    ["寵物計算機", "chongwu"]
+    ["寵物計算機", "chongwu"],
+    ["裝備計算機", "zhuangbei"]
   ];
   var KEY = "shuaguai.menuOrder.v1";
   var MAX_SYNC_RETRIES = 5;
@@ -150,7 +151,7 @@
       return path.indexOf("計算機") < 0 && path.indexOf("管理員") < 0;
     } catch (e) { return false; }
   }
-  /* 只在首頁驅動右上角雲端圖示（home 時間與四計算機分開）；
+  /* 只在首頁驅動右上角雲端圖示（home 時間與五計算機分開）；
      傳入 captured 時核對 UID/session/generation 與 pendingAuth，
      並把 uid 交給 __syncStatus 再核對 window.__authUid，雙重防舊帳號污染。 */
   function reportSync(state, text, captured) {

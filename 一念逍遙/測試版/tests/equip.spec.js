@@ -5,7 +5,10 @@ const { test, expect } = require("@playwright/test");
 const { isolateOnline } = require("./isolate-online");
 isolateOnline(test);
 const BASE = (process.env.BASE_URL || "http://127.0.0.1:4173/" + encodeURIComponent("一念逍遙") + "/" + encodeURIComponent("測試版") + "/").replace(/\/?$/, "/");
-const URL_EQ = BASE + encodeURIComponent("裝備計算機") + "/";
+const FORMAL_BASE = /\/(測試版|%E6%B8%AC%E8%A9%A6%E7%89%88)\/$/i.test(BASE) ? new URL("../", BASE).href : BASE;
+for (const SITE of [{ name: "測試版", base: BASE, ns: "test:", users: "users-test/", f: "testZhuangbei" }, { name: "正式版", base: FORMAL_BASE, ns: "", users: "users/", f: "zhuangbei" }]) {
+test.describe(SITE.name, () => {
+const URL_EQ = SITE.base + encodeURIComponent("裝備計算機") + "/";
 
 async function open(page) {
   const errors = [];
@@ -18,7 +21,7 @@ async function pick(page, id, text) {
   await page.click("#" + id);
   await page.locator(`#${id}-cs-list .cs-option`).filter({ hasText: new RegExp("^" + text) }).first().click();
 }
-const state = (page, uid = "guest") => page.evaluate((u) => JSON.parse(localStorage.getItem("test:" + u + ":zhuangbei.state.v1")), uid);
+const state = (page, uid = "guest") => page.evaluate((u) => JSON.parse(localStorage.getItem(u + ":zhuangbei.state.v1")), SITE.ns + uid);
 
 test("預設全空、結果全部足夠", async ({ page }) => {
   const errors = await open(page);
@@ -162,7 +165,7 @@ const SDK = `(() => {
 async function fakeCloud(page) {
   await page.route(/gstatic\.com\/firebasejs\/.*\.js/, (r) => r.fulfill({ contentType: "application/javascript", body: r.request().url().includes("firebase-app-compat") ? SDK : "" }));
 }
-const cloud = (page, uid) => page.evaluate((u) => (JSON.parse(localStorage.getItem("__fakeCloud") || "{}"))["users-test/" + u], uid);
+const cloud = (page, uid) => page.evaluate((u) => (JSON.parse(localStorage.getItem("__fakeCloud") || "{}"))[u], SITE.users + uid);
 const ready = (page, uid) => expect.poll(() => page.evaluate(() => [window.__authUid, window.__cloudLocked].join())).toBe(uid + ",false");
 
 test("切換帳號：A 的裝備資料不會出現在 B，切回 A 仍在", async ({ page }) => {
@@ -170,10 +173,10 @@ test("切換帳號：A 的裝備資料不會出現在 B，切回 A 仍在", asyn
   const errors = await open(page);
   await page.evaluate(() => window.__login("uA")); await ready(page, "uA");
   await page.fill("#cur-lv", "66"); await page.fill("#s2-cur-lv", "55");
-  await expect.poll(async () => ((await cloud(page, "uA")) || {}).testZhuangbeiSettings?.["s2-cur-lv"]).toBe("55");
+  await expect.poll(async () => ((await cloud(page, "uA")) || {})[SITE.f + "Settings"]?.["s2-cur-lv"]).toBe("55");
   await page.evaluate(() => window.__login("uB")); await ready(page, "uB");
   await expect(page.locator("#cur-lv")).toHaveValue(""); await expect(page.locator("#s2-cur-lv")).toHaveValue("");
-  expect(((await cloud(page, "uB")) || {}).testZhuangbeiSettings?.["cur-lv"] || "").toBe("");
+  expect(((await cloud(page, "uB")) || {})[SITE.f + "Settings"]?.["cur-lv"] || "").toBe("");
   await page.evaluate(() => window.__login("uA")); await ready(page, "uA");
   await expect(page.locator("#cur-lv")).toHaveValue("66"); await expect(page.locator("#s2-cur-lv")).toHaveValue("55");
   expect(errors).toEqual([]);
@@ -182,15 +185,15 @@ test("切換帳號：A 的裝備資料不會出現在 B，切回 A 仍在", asyn
 test("雲端：清除的個別修改寫成空字串，另一台裝置不會復活；只寫自己的欄位", async ({ page }) => {
   await fakeCloud(page);
   await open(page);
-  await page.evaluate(() => { localStorage.setItem("__fakeCloud", JSON.stringify({ "users-test/uA": { testChongwuSettings: { "bag-di": "7" }, other: 1 } })); window.__login("uA"); });
+  await page.evaluate((u) => { localStorage.setItem("__fakeCloud", JSON.stringify({ [u]: { otherCalcSettings: { "bag-di": "7" }, other: 1 } })); window.__login("uA"); }, SITE.users + "uA");
   await ready(page, "uA");
   await page.fill("#cur-lv", "100"); await page.fill("#s0-cur-lv", "90");
-  await expect.poll(async () => ((await cloud(page, "uA")) || {}).testZhuangbeiSettings?.["s0-cur-lv"]).toBe("90");
+  await expect.poll(async () => ((await cloud(page, "uA")) || {})[SITE.f + "Settings"]?.["s0-cur-lv"]).toBe("90");
   await page.click("#btn-clear-items");
-  await expect.poll(async () => (await cloud(page, "uA")).testZhuangbeiSettings["s0-cur-lv"]).toBe("");
+  await expect.poll(async () => (await cloud(page, "uA"))[SITE.f + "Settings"]["s0-cur-lv"]).toBe("");
   const doc = await cloud(page, "uA");
-  expect(Object.keys(doc.testZhuangbeiSettings)).toHaveLength(46);
-  expect(doc.testChongwuSettings).toEqual({ "bag-di": "7" }); expect(doc.other).toBe(1);
+  expect(Object.keys(doc[SITE.f + "Settings"])).toHaveLength(46);
+  expect(doc.otherCalcSettings).toEqual({ "bag-di": "7" }); expect(doc.other).toBe(1);
   // 模擬另一台裝置：清掉本機，只留雲端
   await page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes("zhuangbei")).forEach((k) => localStorage.removeItem(k)));
   await page.reload(); await ready(page, "uA");
@@ -202,13 +205,13 @@ test("空白裝置登入不會蓋掉雲端既有設定與方案", async ({ page 
   await fakeCloud(page);
   await open(page);
   const preset = { id: 1, name: "雲端方案", state: { "cur-lv": "50" }, updated_at: 1700000000000 };
-  await page.evaluate((p) => { localStorage.setItem("__fakeCloud", JSON.stringify({ "users-test/uA": { testZhuangbeiSettings: { "cur-realm": "4", "cur-star": "3", "cur-lv": "180" }, testZhuangbeiPresets: [p], testZhuangbeiUpdatedAt: 1700000000000, testZhuangbeiDeviceId: "other" } })); window.__login("uA"); }, preset);
+  await page.evaluate(([p, u, f]) => { localStorage.setItem("__fakeCloud", JSON.stringify({ [u]: { [f + "Settings"]: { "cur-realm": "4", "cur-star": "3", "cur-lv": "180" }, [f + "Presets"]: [p], [f + "UpdatedAt"]: 1700000000000, [f + "DeviceId"]: "other" } })); window.__login("uA"); }, [preset, SITE.users + "uA", SITE.f]);
   await ready(page, "uA");
   await expect(page.locator("#cur-lv")).toHaveValue("180");
   await page.waitForTimeout(1200);
   const doc = await cloud(page, "uA");
-  expect([doc.testZhuangbeiSettings["cur-realm"], doc.testZhuangbeiSettings["cur-lv"]]).toEqual(["4", "180"]);
-  expect(doc.testZhuangbeiPresets.map((p) => p.name)).toEqual(["雲端方案"]);
+  expect([doc[SITE.f + "Settings"]["cur-realm"], doc[SITE.f + "Settings"]["cur-lv"]]).toEqual(["4", "180"]);
+  expect(doc[SITE.f + "Presets"].map((p) => p.name)).toEqual(["雲端方案"]);
 });
 
 /* ---- 分享連結 ---- */
@@ -272,11 +275,11 @@ test("分享：登入中打開不寫雲端", async ({ page }) => {
   await open(page);
   await page.evaluate(() => window.__login("uA")); await ready(page, "uA");
   await page.fill("#cur-lv", "66");
-  await expect.poll(async () => ((await cloud(page, "uA")) || {}).testZhuangbeiSettings?.["cur-lv"]).toBe("66");
+  await expect.poll(async () => ((await cloud(page, "uA")) || {})[SITE.f + "Settings"]?.["cur-lv"]).toBe("66");
   await page.goto("about:blank"); await page.goto(URL_EQ + "#e=" + SHARE); await ready(page, "uA");
   await expect(page.locator("#sec-share")).toBeVisible();
   await page.waitForTimeout(1200);
-  expect((await cloud(page, "uA")).testZhuangbeiSettings["cur-lv"]).toBe("66");
+  expect((await cloud(page, "uA"))[SITE.f + "Settings"]["cur-lv"]).toBe("66");
   await page.click("#btn-share-close");
   await expect(page.locator("#cur-lv")).toHaveValue("66");
 });
@@ -287,3 +290,5 @@ test("分享頁 320px 不橫向捲動", async ({ page }) => {
   await expect(page.locator("#sec-share")).toBeVisible();
   expect(await page.evaluate(() => [document.documentElement.scrollWidth, ...[...document.querySelectorAll("#sec-share .eq-cell,#sec-share .stat")].map((e) => e.scrollWidth - e.clientWidth)].map((v, i) => (i ? v <= 1 : v <= 320)).every(Boolean))).toBe(true);
 });
+});
+}
