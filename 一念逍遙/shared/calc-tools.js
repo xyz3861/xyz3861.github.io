@@ -154,8 +154,30 @@ function viewer(cfg) {
 }
 /* ---------- 分享畫面存成 PNG：照畫面上的框與文字重畫到 canvas，不用外部程式、不上傳 ---------- */
 var WATERMARK = "一念逍遙計算機";
+/* 圖片版面：固定寬度、排緊、只留有填的內容，手機和電腦存出來一樣（樣式在 common.css 的 .png-mode）。
+   回傳還原函式；和畫圖在同一輪完成，畫面不會閃 */
+function compact(sec) {
+  var marked = [], y = window.scrollY;
+  function mark(el, cls) { el.classList.add(cls); marked.push([el, cls]); }
+  function each(sel, fn) { Array.prototype.forEach.call(sec.querySelectorAll(sel), fn); }
+  sec.classList.add("png-mode");
+  each(".stat", function (el) { if (/^(—|未填|不開|不開香|關閉)$/.test(el.querySelector(".v").textContent.trim())) mark(el, "png-skip"); });
+  each(".stats", function (el) {
+    var on = Array.prototype.filter.call(el.children, function (x) { return !x.classList.contains("png-skip"); });
+    if (on.length && on.length % 3 === 0 && on.every(function (x) { return x.textContent.trim().length <= (on.length === 3 ? 11 : 6); })) mark(el, "png-thirds"); /* 都很短、剛好排滿才一排三格 */
+  });
+  each("h3", function (el) {
+    for (var x = el.nextElementSibling; x && x.tagName !== "H3"; x = x.nextElementSibling) if (x.offsetHeight) return;
+    mark(el, "png-skip"); /* 底下全沒填，標題也不留 */
+  });
+  return function () {
+    sec.classList.remove("png-mode");
+    marked.forEach(function (m) { m[0].classList.remove(m[1]); if (!m[0].className) m[0].removeAttribute("class"); });
+    if (window.scrollY !== y) window.scrollTo({top: y, behavior: "instant"});
+  };
+}
 function drawSection(sec, title) {
-  var PAD = 18, box, cs = getComputedStyle, d = document;
+  var PAD = 12, box, cs = getComputedStyle, d = document;
   var ctx = d.createElement("canvas").getContext("2d");
   var head = d.querySelector("h1"), hs = cs(head), root = cs(d.documentElement);
   function px(v) { return parseFloat(v) || 0; }
@@ -206,25 +228,25 @@ function drawSection(sec, title) {
   }
   /* 浮水印：淡色斜排鋪滿整張，蓋在內容上才裁不掉；濃度以不影響讀數字為準 */
   function watermark(w, h) {
-    var light = d.documentElement.getAttribute("data-theme") === "light", stepX = 250, stepY = 120, reach = Math.sqrt(w * w + h * h) / 2;
+    var light = d.documentElement.getAttribute("data-theme") === "light", stepX = 230, stepY = 110, reach = Math.sqrt(w * w + h * h) / 2;
     ctx.save();
     ctx.globalAlpha = light ? 0.11 : 0.13; ctx.fillStyle = root.getPropertyValue("--gold").trim() || "#d9b45b";
-    ctx.font = "900 22px " + hs.fontFamily; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "900 20px " + hs.fontFamily; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.translate(w / 2, h / 2); ctx.rotate(-Math.PI / 7);
     for (var row = -Math.ceil(reach / stepY); row * stepY <= reach; row++) {
       for (var col = -Math.ceil(reach / stepX) - 1; col * stepX <= reach + stepX; col++) ctx.fillText(WATERMARK, (col + (row % 2 ? 0.5 : 0)) * stepX, row * stepY);
     }
     ctx.restore();
   }
-  sec.classList.add("png-mode"); /* 按鈕、說明與沒打開的明細不進圖；同一輪畫完就還原，畫面不會閃 */
+  var restore = compact(sec);
   try {
     box = sec.getBoundingClientRect();
-    var top = PAD + px(hs.fontSize) * 1.5 + 8, foot = 30, w = box.width + PAD * 2, h = top + box.height + foot + PAD / 2;
-    var scale = Math.min(3, Math.max(2, window.devicePixelRatio || 1), Math.sqrt(16e6 / (w * h))); /* 手機瀏覽器畫布上限約一千六百萬點 */
+    var top = PAD + 30, foot = 24, w = box.width + PAD * 2, h = top + box.height + foot + 4;
+    var scale = Math.min(2, Math.sqrt(16e6 / (w * h))); /* 固定兩倍：放大仍清楚，檔案不會太大；手機瀏覽器畫布上限約一千六百萬點 */
     ctx.canvas.width = Math.round(w * scale); ctx.canvas.height = Math.round(h * scale);
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.fillStyle = root.getPropertyValue("--bg").trim() || "#0a1024"; ctx.fillRect(0, 0, w, h);
-    pen(hs)(title, PAD, PAD - 4, 0, px(hs.fontSize) * 1.5);
+    pen({fontStyle: "normal", fontWeight: "900", fontSize: "21px", fontFamily: hs.fontFamily, color: hs.color})(title, PAD + 2, PAD - 5, 0, 30);
     var ox = box.left - PAD, oy = box.top - top;
     (function walk(el, alpha) {
       var s = cs(el);
@@ -239,8 +261,8 @@ function drawSection(sec, title) {
     })(sec, 1);
     watermark(w, h);
     ctx.globalAlpha = 1;
-    pen({fontStyle: "normal", fontWeight: "700", fontSize: "13px", fontFamily: cs(d.body).fontFamily, color: root.getPropertyValue("--muted").trim()})("一念逍遙計算機・計算結果僅供參考", PAD, h - foot - 4, 0, 24);
-  } finally { sec.classList.remove("png-mode"); }
+    pen({fontStyle: "normal", fontWeight: "700", fontSize: "11px", fontFamily: cs(d.body).fontFamily, color: root.getPropertyValue("--muted").trim()})("一念逍遙計算機・計算結果僅供參考", PAD + 2, h - foot, 0, 18);
+  } finally { restore(); }
   return ctx.canvas;
 }
 /* 「存成圖片」按鈕共用流程：draw() 回傳畫好的畫布；下載被擋的瀏覽器（例如聊天軟體內建的）可長按下方的圖存檔 */
@@ -291,16 +313,14 @@ function ownImage(cfg) {
   share.insertAdjacentElement("afterend", btn); $("share-banner").insertAdjacentElement("afterend", out);
   var reset = imageButton(btn, out, "我的設定", function () {
     if (cfg.empty()) { cfg.banner("還沒有填任何設定，填好再存圖。"); return null; }
-    var y = window.scrollY;
     cfg.banner("");
     try {
       cfg.paint();
-      document.body.classList.add("share-view"); sec.hidden = false;
+      sec.hidden = false;
       return drawSection(sec, pageName());
     } finally {
-      document.body.classList.remove("share-view"); sec.hidden = true;
+      sec.hidden = true;
       cfg.clear();
-      window.scrollTo({top: y, behavior: "instant"});
     }
   });
   /* 改了欄位、載入方案或換帳號，舊圖就不是目前的設定，收起來 */

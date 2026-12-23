@@ -443,6 +443,19 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
       } }
   });
 
+  test("圖片版面：沒填的不列、整段沒填連標題也不留、字不超出框；存完畫面還原", async ({ page }) => {
+    await open(page, SITE.base, "寵物計算機");
+    const spy = () => page.evaluate(() => { const p = window.CanvasRenderingContext2D.prototype, go = p.fillRect; p.fillRect = function () { if (!window.__shot) { const sec = document.getElementById("sec-share"), seen = (x) => x.offsetHeight > 0;
+      window.__shot = { width: sec.offsetWidth, heads: [...sec.querySelectorAll("h3")].filter(seen).map((x) => x.textContent), stats: [...sec.querySelectorAll(".stat")].filter(seen).map((x) => x.textContent),
+        over: [...sec.querySelectorAll(".stat,.share-item,.share-item p,.skill,.skill .title,.eq-cell,.share-line,.thr")].filter((x) => seen(x) && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent) }; } return go.apply(this, arguments); }; });
+    const shot = async () => { await spy(); await page.click("#btn-own-png"); await expect(page.locator("#own-png img")).toBeVisible(); return page.evaluate(() => window.__shot); };
+    await fill(page, { "pet1-cur-grade": "紫+1", "pet1-tgt-grade": await page.locator("#pet1-tgt-grade option").last().getAttribute("value"), "pet2-cur-grade": "白" }); await page.setViewportSize({ width: 360, height: 700 });
+    let s = await shot(); expect(s.width).toBe(480); expect(s.over).toEqual([]); expect(s.stats.length).toBe(6); expect(s.stats.join()).not.toContain("—"); /* 靈獸三沒用，不列 */
+    await open(page, SITE.base, "刷怪計算機"); await fillSg(page); await page.evaluate(() => window.scrollTo(0, 0)); s = await shot();
+    expect(s.width).toBe(480); expect(s.over).toEqual([]); expect(s.stats.join()).not.toMatch(/未填|不開|關閉|—/); expect(s.heads).toContain("刷怪神通排行"); expect(s.heads).not.toContain("研習倍率");
+    expect(await page.evaluate(() => [document.querySelectorAll(".png-mode,.png-skip,.png-thirds").length, document.documentElement.scrollWidth <= window.innerWidth])).toEqual([0, true]);
+  });
+
   test("自己的方案存成圖片：五台存出來和分享畫面同一張，不動資料、不留在分享畫面", async ({ page }) => {
     const img = (id) => page.locator("#" + id + " img").getAttribute("src");
     for (const [i, dir] of Object.keys(JUMP).entries()) {
@@ -480,13 +493,13 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
       await page.emulateMedia({ colorScheme: i % 2 ? "dark" : "light" }); await page.setViewportSize({ width: i % 2 ? 390 : 1280, height: 800 });
       await page.goto("about:blank"); const errors = await open(page, SITE.base, dir, codes[dir]); await expect(page.locator("#sec-share")).toBeVisible();
       const all = () => page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort())), before = await all();
-      const html = await page.locator("#share-body, #share-main").first().innerHTML(), box = await page.locator("#sec-share").boundingBox();
+      const html = await page.locator("#share-body, #share-main").first().innerHTML();
       /* 直接記下程式給的檔名：沒設中文語系的測試機，瀏覽器會把中文檔名改成 download */
       await page.evaluate(() => { const go = window.HTMLAnchorElement.prototype.click; window.HTMLAnchorElement.prototype.click = function () { window.__saved = this.download; return go.call(this); }; });
       const [file] = await Promise.all([page.waitForEvent("download"), page.click("#btn-share-png")]);
       expect(await page.evaluate(() => window.__saved)).toMatch(new RegExp("^" + dir + "_分享設定_\\d{8}-\\d{4}\\.png$"));
       const buf = require("fs").readFileSync(await file.path());
-      expect(buf.subarray(1, 4).toString()).toBe("PNG"); expect(buf.readUInt32BE(16)).toBeGreaterThanOrEqual(Math.round(box.width * 1.5)); expect(buf.readUInt32BE(16) * buf.readUInt32BE(20)).toBeLessThan(16.8e6);
+      expect(buf.subarray(1, 4).toString()).toBe("PNG"); expect(buf.readUInt32BE(16)).toBe(1008); expect(buf.readUInt32BE(20)).toBeLessThan(1008 * 2.4); /* 手機、電腦同寬；最長的刷怪也不超過寬的 2.4 倍 */
       await expect(page.locator("#share-png p")).toContainText("已存到"); await expect(page.locator("#share-png img")).toBeVisible();
       /* 圖裡真的有字：數文字色與底色的明暗轉換 */
       expect(await page.evaluate(async () => { const im = document.querySelector("#share-png img"); await im.decode(); const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext("2d"); x.drawImage(im, 0, 0);

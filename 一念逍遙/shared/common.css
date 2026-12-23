@@ -290,7 +290,29 @@ h3,h4,.eq-title,.xh-card h3,#share-body h3,.result-details h3,.cl-card-title{fon
 .png-head{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:480px}.png-head .hint{margin:0;min-width:0}
 .png-close{flex:none;width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-size:1.1rem;font-weight:800;cursor:pointer}
 .png-out img{display:block;width:100%;max-width:480px;height:auto;border:1px solid var(--line);border-radius:12px;margin-top:8px}
-.png-mode .share-actions,.png-mode .pet-actions,.png-mode #share-png,.png-mode>.hint,.png-mode details:not([open]),.png-mode .chev{display:none!important}
+/* 圖片專用版面：固定 480 寬、單位用 px，手機和電腦存出來一樣；一格一行，標籤在左、數值在右 */
+.png-mode{position:fixed!important;left:0;top:0;width:480px;max-width:none;box-sizing:border-box;margin:0!important;padding:10px 12px 12px!important;border-radius:12px!important;font-size:14px;line-height:1.4}
+.png-mode h2,.png-mode .hint,.png-mode .empty,.png-mode small,.png-mode details,.png-mode .share-actions,.png-mode .pet-actions,.png-mode #share-png,.png-mode .chev,.png-mode .bar,.png-mode .skill .detail,.png-mode .png-skip{display:none!important}
+.png-mode h3{margin:10px 0 5px!important;font-size:13.5px!important;line-height:1.3!important}
+.png-mode h3:first-child,.png-mode #share-body>h3:first-child{margin-top:0!important}
+.png-mode .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px 6px!important;margin:0!important}
+.png-mode .stats+.stats{margin-top:4px!important}
+.png-mode .stats.png-thirds{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.png-mode .stat{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 9px!important;border-radius:7px!important;min-height:0}
+.png-mode .stat .k{font-size:12px!important;white-space:nowrap}.png-mode .stat .v{font-size:14.5px!important;margin:0!important;text-align:right;line-height:1.4}
+.png-mode .stat .v small{display:inline!important;font-size:12px}
+.png-mode .thr{margin:4px 0 0;border-radius:7px;font-size:13px}.png-mode .thr th,.png-mode .thr td{padding:3px 9px}.png-mode .thr thead th{font-size:11.5px}.png-mode .thr .sub{display:inline;margin-left:8px;font-size:12px}
+.png-mode .skill{gap:9px;align-items:center;padding:3px 9px;margin-top:4px;border-radius:7px}.png-mode .skill .rank{width:20px;height:20px;font-size:12px;line-height:18px}
+.png-mode .skill .title{flex-wrap:nowrap;gap:7px;align-items:center}.png-mode .skill .sname{font-size:14.5px;white-space:nowrap}.png-mode .skill .tag{font-size:11px;padding:0 7px;white-space:nowrap}
+.png-mode .skill .mult-line{order:0;flex:none;margin-left:auto;font-size:11.5px;white-space:nowrap}.png-mode .skill .eff{margin:0;display:flex;flex-direction:row-reverse;align-items:center;gap:4px}.png-mode .skill .eff .lbl{font-size:11px;white-space:nowrap}.png-mode .skill .eff .num{min-width:42px}.png-mode .skill .eff .num{font-size:15px}
+.png-mode .verdict-row{margin-top:6px}.png-mode .verdict{font-size:16px;padding:1px 14px}
+.png-mode .yx-row{padding:3px 9px;margin-top:4px;border-radius:7px}.png-mode .yx-row .need{font-size:15px}
+.png-mode .share-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px}
+.png-mode .share-item{padding:5px 8px;border-radius:7px;font-size:13px;line-height:1.5}.png-mode .share-item h4{font-size:13.5px;margin:0}.png-mode .share-item p{gap:4px}.png-mode .share-item p>span{font-size:12px}.png-mode .share-item p>span+span{white-space:normal;text-align:right;font-size:13px}.png-mode .share-item p b{display:inline-block}
+.png-mode .eq-legend{font-size:12px}.png-mode .eq-legend i{width:12px;height:12px;border-radius:4px}
+.png-mode .eq-grid{gap:5px}.png-mode .eq-cell{padding:4px 6px;border-radius:7px}.png-mode .eq-tag{font-size:11px;padding:0;margin-bottom:2px;border-radius:5px}
+.png-mode .share-line{display:flex;justify-content:center;gap:5px;font-size:13px;line-height:1.45}.png-mode .share-line+.share-line{margin-top:0}.png-mode .share-line span{display:inline;font-size:12px;line-height:inherit}
+.png-mode .notice{margin:5px 0 0;padding:3px 9px;font-size:12px}
 
 /* ===== 電腦側欄：收合、浮出、拖曳調寬（v3.5.0，只在 900px 以上；手機維持滑動抽屜） ===== */
 :root{--side-w:220px}
