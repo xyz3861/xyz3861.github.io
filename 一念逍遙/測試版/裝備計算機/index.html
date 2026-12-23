@@ -237,9 +237,19 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 .result-details{margin-top:14px}
 .result-details summary{cursor:pointer;font-weight:700;color:var(--accent);min-height:2.5rem;display:flex;align-items:center}
 .result-details h3{margin:14px 0 8px;font-size:.95rem}
-:root{--xianmo:#c39bd8}
-:root[data-theme="light"]{--xianmo:#7b4a9e}
-@media (prefers-color-scheme:light){:root:not([data-theme]){--xianmo:#7b4a9e}}
+:root{--xianmo:#c39bd8;--cur:#74c0f5;--cur-soft:rgba(74,158,222,.20);--tar:#ffab66;--tar-soft:rgba(240,140,60,.18)}
+:root[data-theme="light"]{--xianmo:#7b4a9e;--cur:#1a64a0;--cur-soft:#dcedfb;--tar:#a84a00;--tar-soft:#ffe8d3}
+@media (prefers-color-scheme:light){:root:not([data-theme]){--xianmo:#7b4a9e;--cur:#1a64a0;--cur-soft:#dcedfb;--tar:#a84a00;--tar-soft:#ffe8d3}}
+/* 目前＝藍、目標＝橘（整頁一致） */
+.field.cur label{color:var(--cur)}
+.field.tgt label{color:var(--tar)}
+.field.cur select,.field.cur input{border-color:var(--cur);box-shadow:none}
+.field.tgt select,.field.tgt input{border-color:var(--tar);box-shadow:none}
+.eq-legend{display:flex;gap:14px;font-size:.85rem;font-weight:700;margin:0}
+.eq-legend span{display:inline-flex;align-items:center;gap:6px}
+.eq-legend i{width:1.1rem;height:1.1rem;border-radius:5px;border:1px solid currentColor}
+.eq-legend .cur{color:var(--cur)}.eq-legend .cur i{background:var(--cur-soft)}
+.eq-legend .tar{color:var(--tar)}.eq-legend .tar i{background:var(--tar-soft)}
 @media (min-width:720px){.set-grid{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,auto);grid-auto-flow:column}}
 /* 個別微調：每格上排目前、下排目標；左精煉、右等級 */
 .lv-max{font-size:.75rem;font-weight:700;color:var(--muted);min-height:1.1em;line-height:1.1}
@@ -257,8 +267,8 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 .eq-tag.tar{border-style:dashed}
 .eq-row input,.eq-row select[data-custom-select]{width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--input-bg);color:var(--muted);padding:7px 2px;font-size:1rem;font-weight:500;text-align:center;text-align-last:center;min-height:2.75rem;appearance:none;-webkit-appearance:none}
 .eq-row input::placeholder{color:var(--muted);opacity:1}
-.eq-row.cur input,.eq-row.cur select[data-custom-select]{border-color:rgba(127,180,216,.55)}
-.eq-row.tar input,.eq-row.tar select[data-custom-select]{border-color:var(--accent)}
+.eq-row.cur input,.eq-row.cur select[data-custom-select]{border-color:var(--cur);background:var(--cur-soft)}
+.eq-row.tar input,.eq-row.tar select[data-custom-select]{border-color:var(--tar);background:var(--tar-soft)}
 .eq-row .edited,.eq-row select[data-custom-select].edited{color:var(--ink);font-weight:900}
 .eq-row .cs-listbox{right:auto;min-width:4.5rem}
 .eq-row input[type=number]{-moz-appearance:textfield}
@@ -517,7 +527,8 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
   <section class="card" id="sec-items">
     <h2>個別微調</h2>
-    <p class="hint">每格上排是目前、下排是目標；左邊精煉、右邊祭煉等級。沒改的會跟著一鍵設定，等級清空就恢復跟隨。</p>
+    <p class="hint">每格左邊精煉、右邊祭煉等級。沒改的會跟著一鍵設定，等級清空就恢復跟隨。</p>
+    <p class="eq-legend"><span class="cur"><i></i>目前（上排）</span><span class="tar"><i></i>目標（下排）</span></p>
     <h3 class="eq-title">裝備</h3>
     <div class="eq-grid">
       <div class="eq-cell" id="s0" role="group" aria-label="裝備1">
