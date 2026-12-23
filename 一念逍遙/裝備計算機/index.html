@@ -994,8 +994,8 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   function relicName(i) { return RELICS[i][0] + (RELICS[i][1] ? "（−" + RELICS[i][1] + "%）" : ""); }
   function renderShare() {
     var r = compute(shared), c = r.cur, t = r.tar;
-    $("share-main").innerHTML = [["境界", REALMS[c.realm].name, REALMS[t.realm].name], ["精煉", starName(c.star), starName(t.star)],
-      ["祭煉", c.level + " 級", t.level + " 級"], ["仙魔", c.xianmo + " 件", t.xianmo + " 件"]]
+    /* 只留境界、仙魔、古寶（宇澤 2026-12-23）：精煉、祭煉下面每件都看得到；兩邊都沒有仙魔時不顯示古寶 */
+    $("share-main").innerHTML = [["境界", REALMS[c.realm].name, REALMS[t.realm].name], ["仙魔", c.xianmo + " 件", t.xianmo + " 件"]]
       .concat(c.xianmo || t.xianmo ? [["古寶", relicName(c.xianmo ? c.relic : 0), relicName(t.xianmo ? t.relic : 0)]] : [])
       .map(function (x) { return '<div class="stat"><div class="k">' + x[0] + '</div><div class="v">' + change(x[1], x[2]) + "</div></div>"; }).join("");
     ["裝備", "法寶"].forEach(function (group, g) {

@@ -246,10 +246,20 @@ test("分享：按鈕複製的連結打開後，看得到原本、改成多少�
   expect(link).toMatch(/#e=[0-9a-z_-]+$/);
   await page.goto("about:blank"); await page.goto(link);
   await expect(page.locator("#sec-share")).toBeVisible();
+  await expect(page.locator("#share-main .k")).toHaveText(["境界", "仙魔"]); /* 沒有仙魔就不列古寶 */
   await expect(page.locator("#share-main .v").first()).toHaveText("真仙 → 金仙");
   await expect(page.locator("#share-items0 .eq-cell").first()).toContainText("199 → 200");
   await expect(page.locator("#share-items1 .eq-cell")).toHaveCount(6);
   await expect(page.locator("#share-summary .v")).toHaveText(want);
+});
+
+test("分享：一鍵設定只留境界、仙魔、古寶；精煉祭煉在每件上看", async ({ page }) => {
+  await open(page);
+  await page.evaluate((c) => { location.hash = "e=" + c; }, SHARE);
+  await expect(page.locator("#share-main .k")).toHaveText(["境界", "仙魔", "古寶"]);
+  await expect(page.locator("#share-main .v")).toHaveText(["真仙 → 金仙", "1 件 → 2 件", "覺醒（−35%） → 無"]);
+  await expect(page.locator("#share-items0 .eq-cell").first()).toContainText("精煉");
+  await expect(page.locator("#share-items0 .eq-cell").first()).toContainText("祭煉");
 });
 
 test("分享：打開不動到自己的資料，回到我的計算機後照舊", async ({ page }) => {

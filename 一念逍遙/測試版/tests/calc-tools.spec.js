@@ -275,7 +275,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
       expect(decodeURIComponent(link)).toContain(dir + "/分享.html#" + key + "=");
       for (const u of [link, link.replace(encodeURIComponent("分享.html"), "")]) {
         await page.goto("about:blank"); await page.goto(u); await page.waitForURL((x) => !/\.html/.test(x.href) && x.pathname.endsWith("/"));
-        if (key === "e") await expect(page.locator("#share-main")).toContainText("66 級"); else await expect(page.locator("#share-body")).toContainText("引魔珠引怪機率11 %");
+        if (key === "e") await expect(page.locator("#share-items0 .eq-cell").first()).toContainText("66 → 0"); else await expect(page.locator("#share-body")).toContainText("引魔珠引怪機率11 %");
       }
     }
   });
