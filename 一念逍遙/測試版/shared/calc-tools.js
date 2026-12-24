@@ -273,6 +273,7 @@ function imageButton(btn, out, kind, draw) {
     var text = blob ? "確認儲存" : "存成圖片"; ready = blob;
     if (btn.textContent !== text) btn.textContent = text; /* 沒變就不重寫：按下的瞬間換掉文字，Safari 會吃掉那次點擊 */
     btn.classList.toggle("ready", !!blob);
+    window.CalcUI.cancelKey(btn, !!blob, function () { out.querySelector(".png-close").click(); });
   }
   out.className = "png-out"; out.hidden = true;
   out.innerHTML = '<div class="png-head"><p class="hint" role="status"></p><button type="button" class="png-close" aria-label="關閉圖片">✕</button></div><img alt="' + kind + '的圖片">';

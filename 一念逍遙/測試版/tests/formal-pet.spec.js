@@ -130,6 +130,7 @@ test("清除個別修改（案例A）＋新版存檔值域", async ({ page }) =>
   await page.click("#result-details summary");
   await expect(page.locator("#out-summary")).toContainText("尚缺");
   await page.click("#pet1-clear-tgt");
+  await page.click("#pet1-clear-tgt");
   await expect(page.locator("#pet1-tgt-grade")).toHaveValue("維持原狀");
   expect(await page.$eval("#pet1-tgt-grade", (s) => s.options[s.selectedIndex].textContent)).toBe("靈品+5");
   await expect(page.locator("#pet1-clear-tgt")).toBeDisabled();

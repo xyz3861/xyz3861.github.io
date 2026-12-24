@@ -747,6 +747,7 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
   if (window.__petV39) { window.__petV39.renderCount = function () { return renderCount; };
     window.__petV39.getState = function () { return getStateObj(); }; }
   var pendingFix = {};
+  function cancelFix(i, group) { return function () { pendingFix[i + "-" + group] = false; $("pet" + i + "-msg").textContent = ""; render(); }; }
   var lastRestrictionSig = "";
 
   function refreshSelects() {
@@ -846,6 +847,7 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
       if (!anomaly) pendingFix[key] = false;
       fix.textContent = pendingFix[key] ? "確認將天地人設為 0" : "將天地人設為 0";
       fix.classList.toggle("danger", !!pendingFix[key]);
+      window.CalcUI.cancelKey(fix, !!pendingFix[key], cancelFix(i, group));
     }
     /* 快捷列：依血脈顯示，未達靈品整排隱藏；集合不變時不重建，避免焦點遺失。 */
     var row = $("pet" + i + "-" + group + "-shortcuts");
@@ -1051,6 +1053,7 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
           pendingFix[key] = true;
           this.textContent = "確認將天地人設為 0";
           this.classList.add("danger");
+          window.CalcUI.cancelKey(this, true, cancelFix(i, group));
           $("pet" + i + "-msg").textContent = "再按一次確認：僅將目前輸入的天地人設為 0，不修改已儲存方案原始資料。";
           return;
         }
@@ -1070,7 +1073,9 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
       commitFields(ids);
       $("pet" + i + "-msg").textContent = "已清除" + PET_NAMES[i - 1] + "的目前。";
     });
-    $("pet" + i + "-clear-tgt").addEventListener("click", function () {
+    window.CalcUI.confirmButton($("pet" + i + "-clear-tgt"), "清除目標", "確認清除目標", function (on) {
+      $("pet" + i + "-msg").textContent = on ? "再按一次「確認清除目標」，" + PET_NAMES[i - 1] + "填過的目標會清掉，改成跟著目前。" : "";
+    }, function () {
       var ids = petIds(i, "tgt");
       ids.forEach(function (id) { applyValue(id, "維持原狀"); });
       commitFields(ids);

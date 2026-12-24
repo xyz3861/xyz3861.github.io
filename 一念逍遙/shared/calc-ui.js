@@ -37,6 +37,17 @@ function clearPair(pre) {
 }
 
 /* ---------- 兩段式按鈕 ---------- */
+/* 等待第二下時在按鈕那一區最下面放「取消」；on 為 false 就收掉。所有二次確認都用這個。 */
+function cancelKey(btn, on, onCancel) {
+  var k = btn.cancelKey;
+  if (!on) { if (k) { k.remove(); btn.cancelKey = null; } return; }
+  if (!k) {
+    k = btn.cancelKey = document.createElement("button");
+    k.type = "button"; k.className = "btn-small cancel-key"; k.textContent = "取消";
+    if (onCancel) k.addEventListener("click", onCancel);
+  }
+  btn.parentNode.appendChild(k);
+}
 /* 第一下變「確認…」，按其他按鈕、改欄位、按 Esc 或換帳號就取消；回傳取消函式 */
 function confirmButton(btn, label, confirmLabel, ask, run) {
   var pending = false;
@@ -46,6 +57,7 @@ function confirmButton(btn, label, confirmLabel, ask, run) {
     btn.textContent = on ? confirmLabel : label;
     btn.classList.toggle("danger", on);
     ask(on);
+    cancelKey(btn, on); /* 按取消＝按了別的按鈕，下面的監聽會收回 */
   }
   function off() { set(false); }
   btn.addEventListener("click", function () { if (!pending) set(true); else { set(false); run(); } });
@@ -159,6 +171,9 @@ function presetPanel(store) {
         row.appendChild(button(word, (action === "save" ? (sure ? "確認" : "") + "以目前設定儲存" : word) + "方案 " + p.name,
           action === "delete" || sure ? "danger" : "", function () { act(p, action); }, renameEdit));
       });
+      if (pendingConfirm && pendingConfirm.id === p.id && !renameEdit) {
+        row.appendChild(button("取消", "取消" + WORD[pendingConfirm.action.split("-")[0]], "cancel-key", function () { pendingConfirm = null; notice(""); render(); }));
+      }
       if (renameEdit && renameEdit.id === p.id) {
         var input = document.createElement("input");
         input.type = "text"; input.className = "rename"; input.value = renameEdit.draft; input.maxLength = 60; input.dataset.presetId = String(p.id);
@@ -386,6 +401,6 @@ function fieldPresets(cfg) {
     }
   };
 }
-window.CalcUI = {topBar: topBar, presetCard: presetCard, clearPair: clearPair, confirmButton: confirmButton, reset: reset,
+window.CalcUI = {topBar: topBar, presetCard: presetCard, clearPair: clearPair, cancelKey: cancelKey, confirmButton: confirmButton, reset: reset,
   presetPanel: presetPanel, fieldPresets: fieldPresets, newId: newId, byNewest: byNewest};
 })();

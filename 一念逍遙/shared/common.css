@@ -371,3 +371,10 @@ h3,h4,.eq-title,.xh-card h3,#share-body h3,.result-details h3,.cl-card-title{fon
 h1 .test-badge{vertical-align:middle;font-size:.8rem;line-height:1.4}
 @media (max-width:719px){h1 .test-badge{display:table;margin-top:4px}}
 @media (max-width:379px){h1 .test-badge{margin-top:18px}} /* 很窄時整個移到登入按鈕下面，各瀏覽器字寬不同也不會碰到 */
+
+/* 固定列的按鈕要和左上角 ☰ 齊平、同高（☰ 在 top:12px、高 44px）；上方總距離不變 */
+@media (max-width:899px){.top-bar{margin-top:2px;padding-top:12px}.top-bar .reset-row>.reset,.top-bar .reset-row>.tablist>button,.top-bar .reset-row>button{min-height:44px}}
+
+/* 二次確認的「取消」：自己一整排、放在該區最下面 */
+.cancel-key.cancel-key{flex:0 0 100%;grid-column:1/-1;width:100%;min-height:44px}
+.pet-actions{flex-wrap:wrap}

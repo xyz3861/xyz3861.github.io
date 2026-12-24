@@ -443,7 +443,8 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
           var body=document.createElement('div');body.textContent=d.text||'';
           var del=document.createElement('button');del.type='button';del.textContent='刪除';
           del.style.cssText='margin-top:6px;color:var(--bad);border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:4px 10px;cursor:pointer';
-          del.addEventListener('click',function(){if(del.textContent!=='確認刪除'){del.textContent='確認刪除';return;}doc.ref.delete().catch(function(){window.__saveError&&window.__saveError('刪除回饋失敗');});});
+          var no=document.createElement('button');no.type='button';no.textContent='取消';no.hidden=true;no.style.cssText=del.style.cssText+';color:var(--ink);margin-left:8px';no.addEventListener('click',function(){del.textContent='刪除';no.hidden=true;});
+          del.addEventListener('click',function(){if(del.textContent!=='確認刪除'){del.textContent='確認刪除';no.hidden=false;return;}doc.ref.delete().catch(function(){window.__saveError&&window.__saveError('刪除回饋失敗');});});
           row.appendChild(meta);row.appendChild(body);
           if(d.reply){var rp=document.createElement('div');rp.style.cssText='margin-top:6px;padding:8px;border-left:3px solid var(--accent);background:var(--surface-2)';rp.textContent='你的回覆：'+d.reply;row.appendChild(rp);}
           var ta=document.createElement('textarea');ta.rows=2;ta.maxLength=1000;ta.placeholder='回覆這則回饋…';ta.value=d.reply||'';
@@ -451,7 +452,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
           var send=document.createElement('button');send.type='button';send.textContent='送出回覆';
           send.style.cssText='margin-top:6px;margin-right:8px;color:var(--accent);border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:700';
           send.addEventListener('click',function(){doc.ref.update({reply:ta.value.trim(),replyAt:Date.now()}).catch(function(){window.__saveError&&window.__saveError('回覆送出失敗');});});
-          row.appendChild(ta);row.appendChild(send);row.appendChild(del);list.appendChild(row);
+          row.appendChild(ta);row.appendChild(send);row.appendChild(del);row.appendChild(no);list.appendChild(row);
         });
       },function(){list.textContent='讀取回饋失敗。';});
     });

@@ -703,7 +703,9 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     $(id).addEventListener("input", function () { save(); render(); });
     $(id).addEventListener("change", function () { save(); render(); });
   });
-  $("btn-clear-items").addEventListener("click", function () {
+  window.CalcUI.confirmButton($("btn-clear-items"), "清除個別修改", "確認清除個別修改", function (on) {
+    $("items-msg").textContent = on ? "再按一次「確認清除個別修改」，自己選的計算境界會改回跟著主修境界。" : "";
+  }, function () {
     var sel = $("in-calc-realm");
     sel.value = ""; sel.dispatchEvent(new Event("input", { bubbles: true }));
     try { if (window.CustomSelect) window.CustomSelect.refresh(sel); } catch (e) {}

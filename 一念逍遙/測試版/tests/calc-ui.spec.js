@@ -103,8 +103,8 @@ for (const SITE of [{ name: "測試版", base: BASE, pre: "test:guest:" }, { nam
     await page.fill("#s0-cur-lv", "30"); await expect(cur).toBeEnabled(); await expect(tgt).toBeDisabled(); await page.fill("#s4-tar-lv", "60"); await expect(tgt).toBeEnabled();
     const color = (s) => page.locator(s).first().evaluate((e) => getComputedStyle(e).color);
     expect(await color("#items-clear-cur")).toBe(await color(".field.cur label")); expect(await color("#items-clear-tgt")).toBe(await color(".field.tgt label")); expect(await color("#items-clear-cur")).not.toBe(await color("#items-clear-tgt"));
-    await cur.click(); await expect(page.locator("#s0-cur-lv")).toHaveValue(""); await expect(page.locator("#s4-tar-lv")).toHaveValue("60"); await expect(cur).toBeDisabled(); await expect(tgt).toBeEnabled(); await expect(page.locator("#items-msg")).toContainText("已清除目前");
-    await page.fill("#s0-cur-lv", "30"); await tgt.click(); await expect(page.locator("#s4-tar-lv")).toHaveValue(""); await expect(page.locator("#s0-cur-lv")).toHaveValue("30"); await expect(tgt).toBeDisabled(); await expect(page.locator("#items-msg")).toContainText("已清除目標");
+    await cur.click(); await cur.click(); await expect(page.locator("#s0-cur-lv")).toHaveValue(""); await expect(page.locator("#s4-tar-lv")).toHaveValue("60"); await expect(cur).toBeDisabled(); await expect(tgt).toBeEnabled(); await expect(page.locator("#items-msg")).toContainText("已清除目前");
+    await page.fill("#s0-cur-lv", "30"); await tgt.click(); await tgt.click(); await expect(page.locator("#s4-tar-lv")).toHaveValue(""); await expect(page.locator("#s0-cur-lv")).toHaveValue("30"); await expect(tgt).toBeDisabled(); await expect(page.locator("#items-msg")).toContainText("已清除目標");
     await page.reload(); await expect(page.locator("#s0-cur-lv")).toHaveValue("30"); await expect(page.locator("#s4-tar-lv")).toHaveValue(""); await expect(page.locator("#cur-lv")).toHaveValue("50");
   });
 
@@ -113,7 +113,7 @@ for (const SITE of [{ name: "測試版", base: BASE, pre: "test:guest:" }, { nam
     const set = (id, x) => page.evaluate(([i, y]) => { const e = document.getElementById(i); e.value = y; ["input", "change"].forEach((t) => e.dispatchEvent(new Event(t, { bubbles: true }))); }, [id, x]);
     const cur = page.locator("#pet1-clear-cur"), tgt = page.locator("#pet1-clear-tgt"); await page.click("#pet1-toggle"); await expect(cur).toBeDisabled(); await expect(tgt).toBeDisabled();
     await set("pet1-cur-grade", "仙品"); await set("pet1-tgt-grade", "仙品+1"); await set("pet2-cur-grade", "紫"); await expect(cur).toBeEnabled(); await expect(tgt).toBeEnabled();
-    await cur.click(); await expect(cur).toHaveText("確認清除目前"); expect(await v("pet1-cur-grade")).toBe("仙品"); await tgt.click(); await expect(cur).toHaveText("清除目前");
+    await cur.click(); await expect(cur).toHaveText("確認清除目前"); expect(await v("pet1-cur-grade")).toBe("仙品"); await tgt.click(); await expect(cur).toHaveText("清除目前"); await expect(tgt).toHaveText("確認清除目標"); await tgt.click();
     expect(await v("pet1-tgt-grade")).toBe("維持原狀"); expect(await v("pet1-cur-grade")).toBe("仙品"); await expect(page.locator("#pet1-msg")).toContainText("目標跟著目前");
     await set("pet1-tgt-grade", "仙品+1"); await cur.click(); await cur.click();
     expect(await v("pet1-cur-grade")).toBe("無寵物"); expect(await v("pet1-cur-lv0")).toBe("未啟動"); expect(await v("pet1-tgt-grade")).toBe("仙品+1"); expect(await v("pet2-cur-grade")).toBe("紫");
@@ -142,6 +142,42 @@ for (const SITE of [{ name: "測試版", base: BASE, pre: "test:guest:" }, { nam
       const cards = await page.locator(".cl-card").evaluateAll((l) => l.map((e) => { const c = getComputedStyle(e); return { border: parseFloat(c.borderTopWidth), left: parseFloat(c.borderLeftWidth), cursor: c.cursor, go: e.querySelector(".cl-card-go").textContent, fit: e.getBoundingClientRect().right <= window.innerWidth }; }));
       expect(cards.length).toBeGreaterThanOrEqual(3); for (const c of cards) { expect(c.border).toBeGreaterThanOrEqual(1); expect(c.left).toBeGreaterThanOrEqual(1); expect(c.cursor).toBe("pointer"); expect(c.go).toBe("查看完整內容 →"); expect(c.fit).toBe(true); }
       const b = await page.locator(".cl-card").last().boundingBox(); await page.locator(".cl-card").last().click({ position: { x: b.width - 6, y: b.height - 6 } }); await expect(page.locator(".cl-back")).toBeVisible(); }
+  });
+
+  test("手機往下滑時，固定列按鈕和左上角 ☰ 齊平同高", async ({ page }) => {
+    for (const width of [320, 360, 430]) for (const dir of ["刷怪計算機", "萬妖果計算機", "星痕計算機", "寵物計算機", "裝備計算機"]) {
+      await page.setViewportSize({ width, height: 760 }); await page.goto(SITE.base + encodeURI(dir + "/")); await page.locator("#btn-share").waitFor();
+      await page.evaluate(() => window.scrollTo(0, 600)); await expect(page.locator("#top-bar")).toHaveClass(/stuck/);
+      const m = await page.locator("#btn-menu").boundingBox(), b = await page.locator("#btn-reset").boundingBox();
+      const first = await page.locator("#top-bar .reset-row button").evaluateAll((l) => Math.min(...l.filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect().top)));
+      expect(Math.abs(first - m.y), dir + width).toBeLessThanOrEqual(1);
+      if (dir !== "刷怪計算機") expect(Math.abs(b.height - m.height), dir + width + " 高度").toBeLessThanOrEqual(1);
+    }
+  });
+
+  test("二次確認都有「取消」，按了什麼都不動", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    for (const dir of ["刷怪計算機", "萬妖果計算機", "星痕計算機", "寵物計算機", "裝備計算機"]) {
+      await page.goto(SITE.base + encodeURI(dir + "/")); await page.locator("#btn-reset").waitFor();
+      const key = page.locator(".cancel-key");
+      await expect(key, dir).toHaveCount(0); await page.click("#btn-reset"); await expect(page.locator("#btn-reset")).toHaveText("確認清空"); await expect(key).toBeVisible();
+      expect((await key.boundingBox()).y, dir).toBeGreaterThan((await page.locator("#reset-notice").boundingBox()).y);
+      await key.click(); await expect(page.locator("#btn-reset")).toHaveText("清空設定"); await expect(key).toHaveCount(0); await expect(page.locator("#reset-notice")).toBeHidden();
+      await page.click("#preset-toggle"); await page.fill("#preset-name", "甲"); await page.click("#btn-save-preset");
+      const row = page.locator(".preset-row"); await row.getByRole("button", { name: "刪除方案 甲" }).click(); await expect(row.getByRole("button", { name: "取消刪除" })).toBeVisible();
+      await row.getByRole("button", { name: "取消刪除" }).click(); await expect(row).toHaveCount(1); await expect(key).toHaveCount(0);
+      await expect(row.getByRole("button", { name: "刪除方案 甲" })).toHaveText("刪除");
+      await page.evaluate(() => localStorage.clear());
+    }
+  });
+  test("清除目前、清除目標都要按兩次，取消不會清掉", async ({ page }) => {
+    await open(page, "裝備計算機"); await page.selectOption("#s0-cur-star", "1"); await page.selectOption("#s0-tar-star", "2").catch(() => {});
+    await page.fill("#s0-cur-lv", "5"); await page.fill("#s0-tar-lv", "6");
+    for (const [side, id] of [["cur", "#items-clear-cur"], ["tar", "#items-clear-tgt"]]) {
+      const v = await page.inputValue("#s0-" + side + "-lv"); await page.click(id); await expect(page.locator(id)).toContainText("確認清除");
+      await expect(page.locator("#s0-" + side + "-lv")).toHaveValue(v); await page.locator(".cancel-key").click(); await expect(page.locator(id)).not.toContainText("確認"); await expect(page.locator("#s0-" + side + "-lv")).toHaveValue(v);
+      await page.click(id); await page.click(id); await expect(page.locator("#s0-" + side + "-lv")).toHaveValue(""); await expect(page.locator(".cancel-key")).toHaveCount(0);
+    }
   });
 
   test("目錄標題有版本號，和側欄一樣；手機、電腦都不被登入按鈕蓋到、不超出畫面", async ({ page }) => {

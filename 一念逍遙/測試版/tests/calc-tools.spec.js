@@ -179,7 +179,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     await fill(page, { "in-calc-realm": "化神" }); await expect(page.locator("#in-calc-realm")).toHaveClass(/is-edited/); expect(await out()).not.toBe(follow);
     await fill(page, { "in-main-realm": "化神" }); await fill(page, { "in-main-realm": "大羅" }); await expect(page.locator("#in-calc-realm")).toHaveValue("化神");
     await page.reload(); await expect(page.locator("#in-calc-realm")).toHaveValue("化神");
-    await page.click("#btn-clear-items"); expect(await text()).toBe("大羅"); expect(await out()).toBe(follow);
+    await page.click("#btn-clear-items"); await page.click("#btn-clear-items"); expect(await text()).toBe("大羅"); expect(await out()).toBe(follow);
     await page.reload(); expect(await text()).toBe("大羅"); expect(await out()).toBe(follow);
   });
 
@@ -243,7 +243,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     const look = (id) => page.evaluate((x) => { const c = getComputedStyle(document.getElementById(x)); return [c.color, c.fontWeight]; }, id);
     expect(await look("pet1-tgt-lv0")).not.toEqual(await look("pet1-tgt-lv1")); expect((await look("pet1-tgt-lv1"))[1]).toBe("900");
     await expect(page.locator("#pet2-clear-tgt")).toBeDisabled();
-    await page.click("#pet1-clear-tgt"); await expect(page.locator("#pet1-clear-tgt")).toBeDisabled(); await expect(page.locator("#pet1-msg")).toContainText("跟著目前");
+    await page.click("#pet1-clear-tgt"); await page.click("#pet1-clear-tgt"); await expect(page.locator("#pet1-clear-tgt")).toBeDisabled(); await expect(page.locator("#pet1-msg")).toContainText("跟著目前");
     expect(await shown("tgt")).toBe("18,12,10"); expect(await page.locator("#out-summary").innerText()).not.toContain("尚缺");
     await page.click("#pet1-tgt-grade"); await expect(page.locator("#pet1-tgt-grade-cs-list")).not.toContainText("維持原狀"); await page.keyboard.press("Escape");
     await fill(page, { "pet1-cur-grade": "仙品", "pet1-tgt-grade": "靈品+5" });

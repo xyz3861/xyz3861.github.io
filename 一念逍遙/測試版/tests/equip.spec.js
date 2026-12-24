@@ -85,6 +85,7 @@ test("個別修改：與整套同值也保留、清空等級恢復跟隨、清�
   await expect(page.locator("#s0")).not.toHaveClass(/edited/);
   await expect(page.locator("#items-clear-cur")).toBeDisabled(); /* 目前已經都跟隨，沒有可清的 */
   await page.click("#items-clear-tgt");
+  await page.click("#items-clear-tgt");
   await expect(page.locator(".eq-cell.edited")).toHaveCount(0);
   const s = await state(page);
   expect(Object.keys(s)).toHaveLength(46);
@@ -206,6 +207,7 @@ test("雲端：清除的個別修改寫成空字串，另一台裝置不會復�
   await ready(page, "uA");
   await page.fill("#cur-lv", "100"); await page.fill("#s0-cur-lv", "90");
   await expect.poll(async () => ((await cloud(page, "uA")) || {})[SITE.f + "Settings"]?.["s0-cur-lv"]).toBe("90");
+  await page.click("#items-clear-cur");
   await page.click("#items-clear-cur");
   await expect.poll(async () => (await cloud(page, "uA"))[SITE.f + "Settings"]["s0-cur-lv"]).toBe("");
   const doc = await cloud(page, "uA");

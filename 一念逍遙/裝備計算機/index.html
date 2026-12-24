@@ -976,6 +976,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     pendingApply = false;
     $("btn-share-apply").textContent = "套用到我的設定";
     $("btn-share-apply").classList.remove("danger");
+    window.CalcUI.cancelKey($("btn-share-apply"), false);
     $("share-msg").textContent = "";
   }
   function closeShare() {
@@ -1002,6 +1003,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       pendingApply = true;
       this.textContent = "確認套用";
       this.classList.add("danger");
+      window.CalcUI.cancelKey(this, true, cancelApply);
       $("share-msg").textContent = "再按一次「確認套用」，你目前填的內容會被取代，已儲存方案不受影響。";
       return;
     }
@@ -1014,7 +1016,9 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   window.addEventListener("hashchange", openShare);
 
   CLEAR.forEach(function (x) {
-    $(x.btn).addEventListener("click", function () {
+    window.CalcUI.confirmButton($(x.btn), "清除" + x.name, "確認清除" + x.name, function (on) {
+      $("items-msg").textContent = on ? "再按一次「確認清除" + x.name + "」，9 件自己改過的" + x.name + "會清掉，改回跟著一鍵設定。" : "";
+    }, function () {
       var ids = itemIds(x.side);
       ids.forEach(function (id) { $(id).value = ""; });
       commitFields(ids);
