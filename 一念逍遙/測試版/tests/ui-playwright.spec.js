@@ -1646,7 +1646,7 @@ test('v35修正 管理員：messageSeq=0未讀歸零、草稿隔離/非當前送
 });
 
 /* 管理員私人備註偶爾沒存到：模擬真正 Firestore 的行為——送出當下本機快照先重畫，之後伺服器才確認 */
-async function openNoteAdmin(page) {
+async function openNoteAdmin(page, site) {
   await page.addInitScript(() => {
     const item = { id: 'n1', text: '回報', createdAt: 2000, email: 'a@example.test', status: '待處理', messageSeq: 0, userUnreadCount: 0, adminUnreadCount: 0, statusSeq: 0, userStatusUnread: false };
     const S = window.__S = { item, priv: '原本備註', subs: [], commits: [], hold: false, release: null, fail: false };
@@ -1672,15 +1672,15 @@ async function openNoteAdmin(page) {
     const mock = { apps: [{}], initializeApp: () => ({}), auth: () => ({ currentUser: user, getRedirectResult: () => Promise.resolve({}), onAuthStateChanged: cb => { cb(user); return () => {}; }, signOut: () => Promise.resolve() }), firestore };
     Object.defineProperty(window, 'firebase', { value: mock, writable: false, configurable: true });
   });
-  await page.goto(BASE + encodeURIComponent('管理員') + '/' + encodeURIComponent('接收的回饋') + '/');
+  await page.goto((site === '正式版' ? new URL('../', BASE).href : BASE) + encodeURIComponent('管理員') + '/' + encodeURIComponent('接收的回饋') + '/');
   const row = page.locator('.pr-row[data-report-id="n1"]');
   const note = row.locator('input[aria-label="管理員私人備註"]'), save = row.getByRole('button', { name: '儲存處理狀態' });
   await expect(note).toHaveValue('原本備註');
   return { row, note, save, msg: row.locator('.pr-save-note') };
 }
 
-test('私人備註：儲存途中繼續打的字不會被清掉，再存一次就完整', async ({ page }) => {
-  const { row, note, save, msg } = await openNoteAdmin(page);
+for (const site of ['測試版', '正式版']) test(site + ' 私人備註：儲存途中繼續打的字不會被清掉，再存一次就完整', async ({ page }) => {
+  const { row, note, save, msg } = await openNoteAdmin(page, site);
   await page.evaluate(() => { window.__S.hold = true; });
   await note.fill('第一段'); await expect(msg).toContainText('還沒儲存');
   await save.click();
@@ -1698,8 +1698,8 @@ test('私人備註：儲存途中繼續打的字不會被清掉，再存一次�
   expect(await page.evaluate(() => [window.__S.priv, window.__S.item.fixVersion])).toEqual(['第一段加第二段', 'v9']);
 });
 
-test('私人備註：打字時畫面更新不會打斷輸入，選字中不重畫', async ({ page }) => {
-  const { note } = await openNoteAdmin(page);
+for (const site of ['測試版', '正式版']) test(site + ' 私人備註：打字時畫面更新不會打斷輸入，選字中不重畫', async ({ page }) => {
+  const { note } = await openNoteAdmin(page, site);
   await note.fill(''); await note.focus();
   await page.keyboard.type('ab'); await page.keyboard.press('ArrowLeft');
   await page.evaluate(() => window.__S.emit());
@@ -1720,8 +1720,8 @@ test('私人備註：打字時畫面更新不會打斷輸入，選字中不重�
   await expect(page.locator('.pr-row[data-report-id="n1"]')).toContainText('狀態：處理中');
 });
 
-test('私人備註：另一台裝置改過時，只改狀態不蓋掉；兩邊都改就合併並要求再按一次', async ({ page }) => {
-  const { row, note, save, msg } = await openNoteAdmin(page);
+for (const site of ['測試版', '正式版']) test(site + ' 私人備註：另一台裝置改過時，只改狀態不蓋掉；兩邊都改就合併並要求再按一次', async ({ page }) => {
+  const { row, note, save, msg } = await openNoteAdmin(page, site);
   await page.evaluate(() => { window.__S.priv = '電腦寫的'; });
   await row.locator('input[aria-label="修復版本"]').fill('v1');
   await save.click();
@@ -1739,8 +1739,8 @@ test('私人備註：另一台裝置改過時，只改狀態不蓋掉；兩邊�
   expect(await page.evaluate(() => window.__S.priv)).toMatch(/電腦又改了[\s\S]*手機寫的/);
 });
 
-test('私人備註：存失敗後重試、或存的途中才打字，都不會蓋掉另一台剛寫的', async ({ page }) => {
-  const { row, note, save, msg } = await openNoteAdmin(page);
+for (const site of ['測試版', '正式版']) test(site + ' 私人備註：存失敗後重試、或存的途中才打字，都不會蓋掉另一台剛寫的', async ({ page }) => {
+  const { row, note, save, msg } = await openNoteAdmin(page, site);
   await page.evaluate(() => { window.__S.priv = '電腦寫的'; window.__S.fail = true; });
   await row.locator('input[aria-label="修復版本"]').fill('v1');
   await save.click(); await expect(msg).toContainText('沒有存到');
@@ -1759,8 +1759,8 @@ test('私人備註：存失敗後重試、或存的途中才打字，都不會�
   await expect(note).toHaveValue(/電腦第二次.*手機途中寫的/);
 });
 
-test('私人備註：沒存到會明講、字還在；提醒在按鈕下面', async ({ page }) => {
-  const { row, note, save, msg } = await openNoteAdmin(page);
+for (const site of ['測試版', '正式版']) test(site + ' 私人備註：沒存到會明講、字還在；提醒在按鈕下面', async ({ page }) => {
+  const { row, note, save, msg } = await openNoteAdmin(page, site);
   await page.evaluate(() => { window.__S.fail = true; });
   await note.fill('重要備註'); await save.click();
   await expect(msg).toContainText('沒有存到');

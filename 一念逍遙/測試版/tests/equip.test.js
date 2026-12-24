@@ -105,7 +105,7 @@ for (const p of fpages) {
   t(rel + " 裝備資料依帳號隔離", !!re && new RegExp(re[1].slice(1, -1)).test("zhuangbei.state.v1"));
   t(rel + " 同步時間分開", s.includes("if(p.indexOf('裝備計算機')>=0)return 'zhuangbei';"));
   t(rel + " 側欄有裝備", (s.match(/裝備計算機\/" class="sub(?: active)?">裝備計算機<\/a>/g) || []).length === 1);
-  const mark = rel.startsWith("正式版") ? "20261224h" : "20261225a"; // v5.11.0 只發測試版
+  const mark = "20261225b";
   t(rel + " 快取已更新", s.includes("shared/menu-order.js?v=" + mark) && s.includes("shared/version.js?v=" + mark));
 }
 const fmo = fs.readFileSync(path.join(FORMAL, "shared/menu-order.js"), "utf8");

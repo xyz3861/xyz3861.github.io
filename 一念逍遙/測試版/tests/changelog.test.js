@@ -193,14 +193,14 @@ class FakeDb {
     api.mainVersionOf({ env: "test", version: "v7" }) === "v1" &&
     api.mainVersionOf({ env: "formal", version: "初版" }) === "v1" &&
     groups[0].entries.some((e) => e.version === "v39.1"));
-  t("五主版本玩家文案與公開筆數21/3/30/14/8", (() => {
+  t("五主版本玩家文案與公開筆數21/3/31/14/8", (() => {
     const all = api.groupMainVersions(hist);
     const want = { v5: ["寵物養成與跨版本匯入", 21], v4: ["問題回報可以接著聊", 3],
-      v3: ["追蹤我的回報", 30], v2: ["常用工具排前面", 14], v1: ["從刷怪到四大計算機", 8] };
+      v3: ["追蹤我的回報", 31], v2: ["常用工具排前面", 14], v1: ["從刷怪到四大計算機", 8] };
     return all.length === 5 && all.every((g) => want[g.id] && g.name === want[g.id][0] &&
       g.entries.length === want[g.id][1] && g.summary.length > 0);
   })());
-  t("86筆定案新編號映射與錨點", histData.length === 86 &&
+  t("87筆定案新編號映射與錨點", histData.length === 87 &&
     histData.every((e) => e.newVersion === api.mappedVersion(e.env, e.version)) &&
     api.mappedVersion("formal", "v38") === "v3.0.0" &&
     api.mappedVersion("formal", "v16") === "v2.1.0" &&
@@ -218,17 +218,17 @@ class FakeDb {
     return fv2.badge === "正式版 v2.0.0–v2.1.1" && fv2.entries.length === 3 &&
       fv2.entries.every((e) => e.env === "formal") &&
       tv2.badge === "測試版 v2.1.0–v2.7.1" && tv2.entries.length === 11 &&
-      tv3.badge.startsWith("測試版 ") && fv3.badge === "正式版 v3.0.0–v3.10.0" &&
+      tv3.badge.startsWith("測試版 ") && fv3.badge === "正式版 v3.0.0–v3.10.1" &&
       fv3.name === "裝備、寵物與問題回報" && tv3.name === "追蹤我的回報";
   })());
   t("初版保留日期未知", (() => {
     const e = histData.find((x) => x.env === "formal" && x.version === "初版");
     return e && e.date === "" && e.title === "計算機小站建立" && js.includes('"日期未知"');
   })());
-  t("86筆玩家視角76公開10隱藏無管理員工程詞", (() => {
+  t("87筆玩家視角77公開10隱藏無管理員工程詞", (() => {
     const vis = histData.filter((e) => !e.publicHidden);
     const banned = ["管理員", "原 v", "Rules", "Emulator", "私人備註", "commit", "menuOrder", "users-test", "feedback-test", "shared/", "tests/"];
-    return histData.length === 86 && vis.length === 76 && api.searchHistory(hist, "").length === 76 &&
+    return histData.length === 87 && vis.length === 77 && api.searchHistory(hist, "").length === 77 &&
       vis.every((e) => banned.every((b) => !(e.title + e.items.map((i) => i.text).join(" ")).includes(b))) &&
       !js.includes("（原 ");
   })());
@@ -251,7 +251,7 @@ class FakeDb {
     });
   }
   t("測試版頻道頁實體目錄齊全", channelPages(root, ["", "正式版"]
-    .concat(groups.map((g) => g.id), api.groupMainVersions(hist, "formal").map((g) => "正式版/" + g.id)), "20261225a"));
+    .concat(groups.map((g) => g.id), api.groupMainVersions(hist, "formal").map((g) => "正式版/" + g.id)), "20261225b"));
 
   /* ---------- 正式版：程式除環境設定外逐字相同、日誌只含正式版且與測試版的正式版條目一致 ---------- */
   const FORMAL = path.join(root, "..");
@@ -265,16 +265,16 @@ class FakeDb {
   t("正式版日誌只含正式版條目且與測試版一致", eq(fData, histData.filter((e) => e.env === "formal")));
   const fv = (fs.readFileSync(path.join(FORMAL, "shared", "version.js"), "utf8").match(/var V='(v[\d.]+)'/) || [])[1];
   t("正式版版號等於最新日誌", fapi.latestMeta(fData, "formal").latestVersion === fv);
-  t("正式版既有 seq 不得改動", eq(fData.filter((e) => e.seq <= 27).map((e) => [e.newVersion, e.seq]).sort((a, b) => a[1] - b[1]).map((x) => x[0]),
-    ["v1.0.0", "v1.1.0", "v1.1.1", "v2.0.0", "v2.1.0", "v2.1.1", "v3.0.0", "v3.1.0", "v3.1.1", "v3.1.2", "v3.2.0", "v3.3.0", "v3.3.1", "v3.3.2", "v3.3.3", "v3.3.4", "v3.4.0", "v3.5.0", "v3.5.1", "v3.6.0", "v3.7.0", "v3.8.0", "v3.8.1", "v3.8.2", "v3.9.0", "v3.9.1", "v3.10.0"]));
-  t("正式版頻道頁實體目錄齊全", channelPages(FORMAL, [""].concat(fapi.groupMainVersions(fData, "formal").map((g) => g.id)), "20261224h")); // 正式版仍為 v3.10.0 的快取標記（v5.11.0 只發測試版）
+  t("正式版既有 seq 不得改動", eq(fData.filter((e) => e.seq <= 28).map((e) => [e.newVersion, e.seq]).sort((a, b) => a[1] - b[1]).map((x) => x[0]),
+    ["v1.0.0", "v1.1.0", "v1.1.1", "v2.0.0", "v2.1.0", "v2.1.1", "v3.0.0", "v3.1.0", "v3.1.1", "v3.1.2", "v3.2.0", "v3.3.0", "v3.3.1", "v3.3.2", "v3.3.3", "v3.3.4", "v3.4.0", "v3.5.0", "v3.5.1", "v3.6.0", "v3.7.0", "v3.8.0", "v3.8.1", "v3.8.2", "v3.9.0", "v3.9.1", "v3.10.0", "v3.10.1"]));
+  t("正式版頻道頁實體目錄齊全", channelPages(FORMAL, [""].concat(fapi.groupMainVersions(fData, "formal").map((g) => g.id)), "20261225b"));
   const formalPages = ["", "刷怪計算機", "萬妖果計算機", "星痕計算機", "寵物計算機", "裝備計算機", "管理員", "管理員/公告設定", "管理員/接收的回饋",
     "更新日誌", "更新日誌/v1", "更新日誌/v2", "更新日誌/v3"];
   for (const rel of formalPages) {
     const h = fs.readFileSync(path.join(FORMAL, rel, "index.html"), "utf8");
     const tags = h.match(/<script src="[^"]*"/g) || [];
     t("正式版 " + (rel || "首頁") + " 最後載入日誌一次", (h.match(/shared\/changelog\.js\?v=/g) || []).length === 1 &&
-      tags[tags.length - 1].includes("shared/changelog.js?v=20261224h") && !h.includes("data-import.js"));
+      tags[tags.length - 1].includes("shared/changelog.js?v=20261225b") && !h.includes("data-import.js"));
     if (rel.startsWith("更新日誌")) t("正式版 " + rel + " 不碰測試資料", !/test:|users-test|announcement-test|feedback/.test(h) &&
       h.includes('.doc("announcement")') && h.includes("zhuangbei\\.)/") && h.includes(">正式版</span>") &&
       decodeURIComponent((h.match(/rel="canonical" href="([^"]*)"/) || [])[1]) === "https://xyz3861.github.io/一念逍遙/" + rel + "/");

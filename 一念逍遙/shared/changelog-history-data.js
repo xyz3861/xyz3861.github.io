@@ -606,6 +606,22 @@
   ],
   "source": "v3.10.0發布紀錄"
  },
+ {
+  "env": "formal",
+  "version": "v3.10.1",
+  "seq": 28,
+  "popup": false,
+  "newVersion": "v3.10.1",
+  "date": "2026-12-25",
+  "title": "問題回報修正",
+  "items": [
+   {
+    "category": "修正",
+    "text": "處理問題回報時，備註偶爾沒有存到"
+   }
+  ],
+  "source": "v3.10.1發布紀錄"
+ },
 
 
 
