@@ -443,6 +443,18 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
       } }
   });
 
+  test("萬妖果化靈台一鍵升滿：品質紅、三項等級 30、其他欄位不動、結果和手動選一樣、重新整理還在", async ({ page }) => {
+    const errors = await open(page, SITE.base, "萬妖果計算機"), L = ["in-quality", "in-lv-exp", "in-lv-qual", "in-lv-surge"], OUT = CASES["萬妖果計算機"].outs, btn = page.locator("#btn-altar-max"), msg = page.locator("#altar-msg");
+    const rest = ["in-main-realm", "in-calc-realm", "in-stage", "in-progress", "in-top", "in-count"], out = () => page.evaluate((l) => l.map((id) => document.getElementById(id).textContent), OUT);
+    await fill(page, { ...CASES["萬妖果計算機"].fill, "in-quality": "金" }); const before = await values(page, rest), low = await out();
+    await expect(btn).toBeEnabled(); await btn.click(); expect(Object.values(await values(page, L))).toEqual(["紅", "30", "30", "30"]); expect(await values(page, rest)).toEqual(before);
+    await expect(msg).toHaveText("已升滿：品質紅，三項等級都是 30。"); await expect(btn).toBeDisabled(); const max = await out(); expect(max).not.toEqual(low); expect(max.join()).not.toContain("—");
+    await page.click("#in-lv-surge"); await expect(page.locator("#sec-altar .cs-option[aria-selected=true]:visible")).toHaveText("30"); await page.keyboard.press("Escape"); /* 打開選單也停在 30 */
+    await page.reload(); expect(Object.values(await values(page, L))).toEqual(["紅", "30", "30", "30"]); expect(await out()).toEqual(max); await expect(btn).toBeDisabled();
+    await fill(page, { "in-lv-qual": "29" }); await expect(btn).toBeEnabled(); await expect(msg).toHaveText(""); expect(await out()).not.toEqual(max);
+    await fill(page, { "in-lv-qual": "30" }); await expect(btn).toBeDisabled(); await fill(page, { "in-quality": "金" }); await expect(btn).toBeEnabled(); expect(await out()).not.toEqual(max); await fill(page, { "in-quality": "紅" }); expect(await out()).toEqual(max); expect(errors).toEqual([]); /* 和手動選到 30 相同 */
+  });
+
   test("存成圖片：瀏覽器一直沒回報字型載好，也不會卡住", async ({ page }) => {
     await page.addInitScript(() => Object.defineProperty(document, "fonts", { configurable: true, value: { ready: new Promise(() => {}) } }));
     await open(page, SITE.base, "萬妖果計算機"); await fill(page, CASES["萬妖果計算機"].fill);
