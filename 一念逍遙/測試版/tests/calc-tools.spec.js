@@ -513,9 +513,11 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     await open(page, SITE.base, "萬妖果計算機"); await fill(page, CASES["萬妖果計算機"].fill);
     const btn = page.locator("#btn-own-png"), out = page.locator("#own-png"), src = () => page.locator("#own-png img").getAttribute("src");
     const preview = async () => { await btn.click(); await expect(btn).toHaveText("確認儲存"); await expect(out).toBeVisible(); return src(); };
-    const first = await preview(); await page.fill("#in-count", "99"); await expect(out).toBeHidden(); await expect(btn).toHaveText("存成圖片");
+    const first = await preview(); await page.fill("#in-count", "99");
+    /* 按下瞬間來的 change 不能換掉按鈕文字，否則 Safari 會吃掉點擊 */
+    expect(await page.evaluate(() => { const b = document.getElementById("btn-own-png"), node = b.firstChild; document.getElementById("in-count").dispatchEvent(new Event("change", { bubbles: true })); return b.firstChild === node; })).toBe(true); await expect(out).toBeHidden(); await expect(btn).toHaveText("存成圖片");
     expect(await preview()).not.toBe(first);
-    await page.evaluate(() => { for (const t of ["input", "change"]) document.getElementById("in-count").dispatchEvent(new Event(t, { bubbles: true })); }); await expect(out).toBeVisible(); await expect(btn).toHaveText("確認儲存"); /* 值沒變的補送事件不收預覽（Safari） */
+    await page.evaluate(() => { for (const t of ["input", "change"]) document.getElementById("in-count").dispatchEvent(new Event(t, { bubbles: true })); }); await expect(out).toBeVisible(); await expect(btn).toHaveText("確認儲存"); /* 值沒變的事件不收預覽 */
     await page.click("#own-png .png-close"); await expect(btn).toHaveText("存成圖片");
     await preview(); await page.click("#btn-reset"); await expect(out).toBeHidden(); await expect(btn).toHaveText("存成圖片"); expect(files).toBe(0);
     await page.setViewportSize({ width: 360, height: 520 }); const code = (await share(page)).split("#")[1]; await page.goto("about:blank"); await open(page, SITE.base, "萬妖果計算機", "#" + code);

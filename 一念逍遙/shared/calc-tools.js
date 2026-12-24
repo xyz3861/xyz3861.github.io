@@ -286,7 +286,11 @@ function toBlob(data) {
 function imageButton(btn, out, kind, draw) {
   btn.type = "button"; btn.textContent = "存成圖片";
   var ready = null; /* 預覽中、等著存的圖檔 */
-  function arm(blob) { ready = blob; btn.textContent = blob ? "確認儲存" : "存成圖片"; btn.classList.toggle("ready", !!blob); }
+  function arm(blob) {
+    var text = blob ? "確認儲存" : "存成圖片"; ready = blob;
+    if (btn.textContent !== text) btn.textContent = text; /* 沒變就不重寫：按下的瞬間換掉文字，Safari 會吃掉那次點擊 */
+    btn.classList.toggle("ready", !!blob);
+  }
   out.className = "png-out"; out.hidden = true;
   out.innerHTML = '<div class="png-head"><p class="hint" role="status"></p><button type="button" class="png-close" aria-label="關閉圖片">✕</button></div><img alt="' + kind + '的圖片">';
   var back = null; /* 按鈕固定在頂端，圖卻在頁面上方：帶過去看，關掉再回原位 */
@@ -358,7 +362,7 @@ function ownImage(cfg) {
     }
   });
   /* 改了欄位、載入方案或換帳號，舊圖就不是目前的設定，收起來。
-     Safari 會在按鈕按下後才補送上一個欄位的 change，所以要比對值真的不同才收 */
+     打完字直接按按鈕，欄位的 change 會在按下的瞬間才來，所以要比對值真的不同才收 */
   function values() { return JSON.stringify(Array.prototype.map.call(document.querySelectorAll("input,select,textarea"), function (e) { return e.type === "checkbox" ? e.checked : e.value; })); }
   ["input", "change"].forEach(function (ev) { document.addEventListener(ev, function () { if (!out.hidden && values() !== drawn) reset(); }); });
   document.addEventListener("test-auth-changed", reset);
