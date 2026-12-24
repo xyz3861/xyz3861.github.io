@@ -129,7 +129,7 @@ for (const SITE of [{ name: "測試版", base: BASE, pre: "test:guest:" }, { nam
   });
 
   test("目錄標題有版本號，和側欄一樣；手機、電腦都不被登入按鈕蓋到、不超出畫面", async ({ page }) => {
-    for (const width of [320, 390, 760, 1200]) { await page.setViewportSize({ width, height: 800 }); await page.goto(SITE.base);
+    for (const width of [320, 360, 390, 760, 1200]) { await page.setViewportSize({ width, height: 800 }); await page.goto(SITE.base);
       const badge = page.locator("h1 .test-badge"); await expect(badge).toHaveText(new RegExp("^" + SITE.name + " v\\d+\\.\\d+\\.\\d+$")); await expect(page.locator("h1")).toContainText("一念逍遙");
       expect(await badge.textContent()).toBe(await page.locator("#sidebar .test-badge").textContent());
       const r = await page.evaluate(() => { const b = (s) => document.querySelector(s).getBoundingClientRect(), x = b("h1 .test-badge"), y = b(".head-auth"); return { hit: x.right > y.left && x.left < y.right && x.bottom > y.top && x.top < y.bottom, over: document.documentElement.scrollWidth > window.innerWidth }; });

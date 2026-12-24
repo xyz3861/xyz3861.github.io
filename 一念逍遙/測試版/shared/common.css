@@ -370,3 +370,4 @@ h3,h4,.eq-title,.xh-card h3,#share-body h3,.result-details h3,.cl-card-title{fon
 /* 目錄標題的版本號：和側欄同一個標籤；手機放標題下一行，才不會被右上角的登入按鈕蓋到 */
 h1 .test-badge{vertical-align:middle;font-size:.8rem;line-height:1.4}
 @media (max-width:719px){h1 .test-badge{display:table;margin-top:4px}}
+@media (max-width:379px){h1 .test-badge{margin-top:18px}} /* 很窄時整個移到登入按鈕下面，各瀏覽器字寬不同也不會碰到 */
