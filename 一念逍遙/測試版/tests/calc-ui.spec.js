@@ -207,6 +207,13 @@ for (const SITE of [{ name: "測試版", base: BASE, pre: "test:guest:" }, { nam
     await tgt.click(); await tgt.click(); await expect(tgt).toBeHidden(); await expect(page.locator("#items-msg")).toContainText("已清除目標");
   });
 
+  test("手機標題和版本標籤不會碰到 ☰ 與登入鈕", async ({ page }) => {
+    for (const width of [320, 360, 390, 411, 430]) { await page.setViewportSize({ width, height: 760 });
+      for (const dir of ["", "刷怪計算機/", "萬妖果計算機/", "星痕計算機/", "寵物計算機/", "裝備計算機/", "更新日誌/"]) { await page.goto(SITE.base + encodeURI(dir)); await page.locator(".page-head h1, header h1").first().waitFor();
+        expect(await page.evaluate(() => { const h = document.querySelector(".page-head h1, header h1"), hit = [], w = document.createTreeWalker(h, 4); let n; while ((n = w.nextNode())) { if (!n.textContent.trim()) continue; const r = document.createRange(); r.selectNodeContents(n);
+          for (const a of r.getClientRects()) for (const e of document.querySelectorAll(".head-auth button, .btn-menu")) { const q = e.getBoundingClientRect(); if (q.width && Math.min(a.right, q.right) - Math.max(a.left, q.left) > 0 && Math.min(a.bottom, q.bottom) - Math.max(a.top, q.top) > 2) hit.push(n.textContent); } } return hit; }), dir + width).toEqual([]); } }
+  });
+
   test("目錄標題有版本號，和側欄一樣；手機、電腦都不被登入按鈕蓋到、不超出畫面", async ({ page }) => {
     for (const width of [320, 360, 390, 760, 1200]) { await page.setViewportSize({ width, height: 800 }); await page.goto(SITE.base);
       const badge = page.locator("h1 .test-badge"); await expect(badge).toHaveText(new RegExp("^" + SITE.name + " v\\d+\\.\\d+\\.\\d+$")); await expect(page.locator("h1")).toContainText("一念逍遙");

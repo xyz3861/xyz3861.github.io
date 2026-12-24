@@ -1,6 +1,6 @@
 /* 一念逍遙測試版共用元件樣式
    公告欄 / 側邊導覽 / 登入與同步圖示 / 儲存方案
-   修改共用介面只需改本檔；各頁引用 shared/common.css?v=20261224f */
+   修改共用介面只需改本檔；各頁引用 shared/common.css?v=20261224g */
 
 /* ===== 公告欄 ===== */
 /* 公告專用變數（亮/暗，不受各頁主題變數影響） */
@@ -430,3 +430,8 @@ body .jump-menu,body #pr-panel{overscroll-behavior:contain}
 /* 當下按不了的清除／升滿按鈕直接收起（宇澤 2026-12-24） */
 body .clear-pair .btn-small:disabled,body #btn-clear-items:disabled,body #btn-altar-max:disabled{display:none}
 .clear-pair:not(:has(button:not(:disabled))):has(.notice:empty),.share-actions:has(>#btn-clear-items:disabled):has(.notice:empty){display:none}
+/* 手機標題：字級跟著寬度縮，六個字也不會碰到右邊的登入鈕；版本標籤固定在標題下面 */
+@media (max-width:719px){
+  html body .page-head h1{display:grid;grid-template-rows:minmax(44px,auto);align-items:center;justify-items:start;max-width:none;white-space:nowrap;font-size:clamp(15px,calc((100vw - 220px)/6.4),27px)}
+  html body .page-head h1 .test-badge{margin:2px 0 0;font-size:.7rem}
+}
