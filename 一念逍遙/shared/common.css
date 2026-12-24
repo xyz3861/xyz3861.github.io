@@ -1,6 +1,6 @@
 /* 一念逍遙正式版共用元件樣式
    公告欄 / 側邊導覽 / 登入與同步圖示 / 儲存方案
-   修改共用介面只需改本檔；各頁引用 shared/common.css?v=20261224d */
+   修改共用介面只需改本檔；各頁引用 shared/common.css?v=20261224e */
 
 /* ===== 公告欄 ===== */
 /* 公告專用變數（亮/暗，不受各頁主題變數影響） */
@@ -350,4 +350,9 @@ h3,h4,.eq-title,.xh-card h3,#share-body h3,.result-details h3,.cl-card-title{fon
 @media (max-width:719px){.preset-row input.rename-input{grid-column:1/-1}.preset-row .btn-small.rename-act{grid-column:span 2}}
 /* 手機上方按鈕列（五台相同）：等寬排滿 */
 @media (max-width:719px){.top-bar .reset-row,.top-bar .tabs{gap:8px}.top-bar .reset-row>.reset,.top-bar .tabs>.reset{flex:1 1 0;min-width:0;font-size:.85rem;padding-left:4px;padding-right:4px}}
-.preset-save .btn-primary{padding-left:12px;padding-right:12px}
+/* 儲存方案區的按鈕與間距（五台相同） */
+.preset-save .btn-primary{padding:8px 12px}
+.preset-row .btn-small{background:var(--surface);border-radius:10px;padding-top:8px;padding-bottom:8px}
+.preset-row .btn-small.danger{border-color:currentColor}
+#preset-body>.hint:first-child{margin-top:8px}
+.top-bar .reset-row{gap:8px}

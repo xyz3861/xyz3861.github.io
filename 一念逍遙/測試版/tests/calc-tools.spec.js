@@ -483,6 +483,29 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     }
   });
 
+  /* 宇澤 2026-12-24：改名畫面與上方按鈕列「沒有統一」 */
+  test("改名畫面與上方按鈕列：五台排法、寬度相同；改名時只留名稱、確認改名、取消，改完按鈕回來", async ({ page }) => {
+    for (const w of [360, 411, 1280]) { const seen = [];
+      for (const dir of Object.keys(JUMP)) {
+        await page.setViewportSize({ width: w, height: 800 }); await page.goto("about:blank"); await open(page, SITE.base, dir);
+        if (!(await page.locator("#preset-name").isVisible())) await page.click("#preset-toggle");
+        const row = page.locator(".preset-row").first(), shown = () => row.locator("button:visible").allTextContents();
+        if (!(await row.count())) { await page.fill("#preset-name", "甲"); await page.click("#btn-save-preset"); }
+        expect(await shown(), dir + w).toEqual(["載入", "儲存", "改名", "刪除"]); await page.mouse.move(0, 0);
+        const normal = () => row.locator("button").evaluateAll((l) => l.map((e) => { const c = getComputedStyle(e); return [c.color, c.backgroundColor, c.borderTopColor, c.borderRadius, c.paddingTop, e.offsetHeight].join("|"); }));
+        seen.normal = seen.normal || (await normal()); await expect.poll(normal, dir + w).toEqual(seen.normal);
+        await row.getByRole("button", { name: /^改名/ }).click(); await expect(row.locator("input")).toBeFocused();
+        expect(await shown(), dir + w).toEqual(["確認改名", "取消"]); await expect(row.locator(".pname, .pmeta, .ptime").filter({ visible: true })).toHaveCount(0);
+        await page.mouse.move(0, 0); await page.waitForTimeout(300); seen.push([dir, await page.evaluate((phone) => { const r = (e) => { const b = e.getBoundingClientRect(); const c = getComputedStyle(e); return [b.x, b.width, b.height].map(Math.round).join("/") + "/" + [c.color, c.backgroundColor, c.borderTopColor, c.borderRadius].join("|"); };
+          const q = (s) => [...document.querySelectorAll(s)].filter((e) => e.offsetWidth).map(r); return { row: q(".preset-row input, .preset-row button"), top: phone ? q("#top-bar .reset") : [], over: document.documentElement.scrollWidth > window.innerWidth }; }, w < 720)]);
+        await row.locator("input").fill("乙"); await row.getByRole("button", { name: /^確認改名/ }).click();
+        await expect(row.locator(".pname")).toContainText("乙"); expect(await shown(), dir + w).toEqual(["載入", "儲存", "改名", "刪除"]);
+        await row.getByRole("button", { name: /^改名/ }).click(); await row.getByRole("button", { name: /^取消/ }).click(); expect(await shown(), dir + w).toEqual(["載入", "儲存", "改名", "刪除"]);
+      }
+      expect(seen[0][1].over).toBe(false); if (w < 720) expect(new Set(seen[0][1].top.map((x) => x.split("/")[1])).size).toBeLessThanOrEqual(2);
+      for (const [dir, v] of seen) expect(v, dir + w).toEqual(seen[0][1]);
+    }
+  });
   test("按鈕提示：五台與首頁的字型、大小、粗細、顏色全部相同；失敗訊息是紅色；亮暗都夠清楚", async ({ page }) => {
     const L = [".reset-confirm-note", ".reset-row .notice", ".share-actions .notice", ".pet-actions .notice", "#share-banner-text", ".png-head .hint", ".preset-notice", "#preset-notice", "#notice", "#preset-error", ".menu-order-status", ".pr-conv-note", "#pr-note"];
     const lum = (c) => { const v = c.match(/\d+/g).slice(0, 3).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
