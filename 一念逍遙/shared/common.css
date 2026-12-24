@@ -427,3 +427,6 @@ html[data-theme="light"] body .jump-scrim,html[data-theme="light"] body #pr-over
 @media (prefers-color-scheme:light){html:not([data-theme]) body .top-bar.stuck{background:rgba(240,244,250,.66)}html:not([data-theme]) body .jump-scrim,html:not([data-theme]) body #pr-overlay{background:rgba(40,52,90,.16)}}
 .jump-scrim{touch-action:none}
 body .jump-menu,body #pr-panel{overscroll-behavior:contain}
+/* 當下按不了的清除／升滿按鈕直接收起（宇澤 2026-12-24） */
+body .clear-pair .btn-small:disabled,body #btn-clear-items:disabled,body #btn-altar-max:disabled{display:none}
+.clear-pair:not(:has(button:not(:disabled))):has(.notice:empty),.share-actions:has(>#btn-clear-items:disabled):has(.notice:empty){display:none}

@@ -200,6 +200,13 @@ for (const SITE of [{ name: "測試版", base: BASE, pre: "test:guest:" }, { nam
     await expect(v("靈塵")).toContainText("尚缺"); await expect(v("補天玉髓")).toHaveText("—"); await expect(v("補天玉")).toHaveText("—"); await expect(v("補天玉髓")).not.toHaveClass(/ok/);
   });
 
+  test("沒東西可清時，清除按鈕不顯示；有改過那一邊才出現", async ({ page }) => {
+    await open(page, "裝備計算機"); const cur = page.locator("#items-clear-cur"), tgt = page.locator("#items-clear-tgt");
+    await expect(cur).toBeHidden(); await expect(tgt).toBeHidden();
+    await page.fill("#s0-tar-lv", "20"); await expect(tgt).toBeVisible(); await expect(cur).toBeHidden();
+    await tgt.click(); await tgt.click(); await expect(tgt).toBeHidden(); await expect(page.locator("#items-msg")).toContainText("已清除目標");
+  });
+
   test("目錄標題有版本號，和側欄一樣；手機、電腦都不被登入按鈕蓋到、不超出畫面", async ({ page }) => {
     for (const width of [320, 360, 390, 760, 1200]) { await page.setViewportSize({ width, height: 800 }); await page.goto(SITE.base);
       const badge = page.locator("h1 .test-badge"); await expect(badge).toHaveText(new RegExp("^" + SITE.name + " v\\d+\\.\\d+\\.\\d+$")); await expect(page.locator("h1")).toContainText("一念逍遙");
