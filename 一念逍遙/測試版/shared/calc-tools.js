@@ -342,11 +342,12 @@ function saveImage() {
 function ownImage(cfg) {
   var share = $("btn-share"), sec = $("sec-share");
   var btn = document.createElement("button"), out = document.createElement("div");
+  var drawn = ""; /* 畫圖當下的欄位值 */
   btn.className = share.className; btn.id = "btn-own-png"; out.id = "own-png";
   share.insertAdjacentElement("afterend", btn); $("top-bar").insertAdjacentElement("afterend", out);
   var reset = imageButton(btn, out, "我的設定", function () {
     if (cfg.empty()) { cfg.banner("還沒有填任何設定，填好再存圖。"); return null; }
-    cfg.banner("");
+    cfg.banner(""); drawn = values();
     try {
       cfg.paint();
       sec.hidden = false;
@@ -356,8 +357,11 @@ function ownImage(cfg) {
       cfg.clear();
     }
   });
-  /* 改了欄位、載入方案或換帳號，舊圖就不是目前的設定，收起來 */
-  ["input", "change", "test-auth-changed"].forEach(function (ev) { document.addEventListener(ev, reset); });
+  /* 改了欄位、載入方案或換帳號，舊圖就不是目前的設定，收起來。
+     Safari 會在按鈕按下後才補送上一個欄位的 change，所以要比對值真的不同才收 */
+  function values() { return JSON.stringify(Array.prototype.map.call(document.querySelectorAll("input,select,textarea"), function (e) { return e.type === "checkbox" ? e.checked : e.value; })); }
+  ["input", "change"].forEach(function (ev) { document.addEventListener(ev, function () { if (!out.hidden && values() !== drawn) reset(); }); });
+  document.addEventListener("test-auth-changed", reset);
   document.addEventListener("click", function (e) { if (e.target !== btn && e.target.closest && e.target.closest("button")) reset(); });
 }
 function copyLink(url, banner, text) {
