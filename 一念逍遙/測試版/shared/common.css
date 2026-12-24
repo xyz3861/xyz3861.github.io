@@ -544,3 +544,7 @@ html body .png-mode .skill.top1{border-color:var(--tick-line);box-shadow:inset 2
 html body .png-mode .skill .rank,html body .png-mode .skill .tag,html body .png-mode .verdict,html body .png-mode .eq-tag,html body .png-mode .eq-legend i{border-radius:2px}
 html body .png-mode .thr th,html body .png-mode .thr td{border-color:var(--hair)}
 html body .png-mode .stat .v,html body .png-mode .skill .num,html body .png-mode .skill .mult-line,html body .png-mode .skill .rank,html body .png-mode .thr td,html body .png-mode .yx-row .need,html body .png-mode .share-item p,html body .png-mode .share-line{font-family:"YN Num",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;font-variant-numeric:tabular-nums}
+/* 補齊直角：星痕、問題回報、管理員 */
+html body .xh-card input,html body .xh-card .prev>div,html body #pr-panel button,html body #pr-panel textarea,html body #pr-panel .pr-select,html body #pr-panel select,html body .pr-field,html body .pr-filters select,html body .pr-filters input,html body .pr-controls select,html body .pr-my-item,html body .pr-conv-msg,html body .announce-edit textarea,html body .announce-edit button,html body .pr-reply-box{border-radius:3px}
+html body #pr-panel .pr-tabs [role="tab"][aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+html body .xh-card .prev>div{border-color:var(--hair-2)}

@@ -28,6 +28,8 @@ async function seed(page, entries) {
   }, entries);
 }
 async function dragHandle(page, itemIndex, dy) {
+  /* 其他卡片換位有 0.17 秒滑動，等它停好再量座標 */
+  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('.list .menu-order-item')].reduce((n, e) => n + e.getAnimations().length, 0))).toBe(0);
   const handle = page.locator('.list .menu-order-item').nth(itemIndex).locator('.menu-order-handle');
   const box = await handle.boundingBox();
   const x = box.x + box.width / 2, y = box.y + box.height / 2;
@@ -81,6 +83,46 @@ test('目錄觸控拖曳（pointer 序列）＋取消還原', async ({ page }) =
   await page.click('#menu-order-cancel');
   expect(await cardIds(page)).toEqual(['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei']);
   expect(await sidebarIds(page, 'calc')).toEqual(['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei']);
+});
+
+/* 宇澤 2026-12-24 錄影：電腦一排兩張時，往右拖會跳到第二排、拖過一格就卡住、放開後還黏著 */
+test('電腦兩排：抓卡片任何地方都能拖，卡片跟著滑鼠，連續拖過每一格都落在對的位置', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(BASE); await page.click('#menu-order-start');
+  const items = page.locator('.list .menu-order-item'), ids = () => cardIds(page);
+  const slots = await items.evaluateAll(l => l.map(e => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }));
+  expect(Math.abs(slots[0].y - slots[1].y)).toBeLessThan(2); // 確定是一排兩張
+  const grab = { x: slots[0].x - 60, y: slots[0].y - 10 }; // 不是把手的位置
+  const to = async i => { await page.mouse.move(grab.x + slots[i].x - slots[0].x, grab.y + slots[i].y - slots[0].y, { steps: 10 }); };
+  await page.mouse.move(grab.x, grab.y); await page.mouse.down();
+  for (const i of [1, 3, 2, 4, 0, 1]) {
+    await to(i);
+    expect((await ids()).indexOf('shuaguai'), '拖到第 ' + (i + 1) + ' 格').toBe(i);
+    const g = await page.locator('.menu-order-ghost').boundingBox();
+    expect(Math.abs(g.x + g.width / 2 - slots[i].x)).toBeLessThan(3);
+    expect(Math.abs(g.y + g.height / 2 - slots[i].y)).toBeLessThan(3);
+  }
+  await page.mouse.up();
+  await expect(page.locator('.menu-order-ghost')).toHaveCount(0);
+  await expect(page.locator('.menu-dragging')).toHaveCount(0);
+  expect(await ids()).toEqual(['wanyaoguo', 'shuaguai', 'xinghen', 'chongwu', 'zhuangbei']);
+  await page.mouse.move(slots[4].x, slots[4].y, { steps: 5 }); // 放開後再移動，不能還黏著
+  expect(await ids()).toEqual(['wanyaoguo', 'shuaguai', 'xinghen', 'chongwu', 'zhuangbei']);
+  await page.click('#menu-order-done');
+  expect(await sidebarIds(page, 'calc')).toEqual(['wanyaoguo', 'shuaguai', 'xinghen', 'chongwu', 'zhuangbei']);
+  expect(decodeURIComponent(page.url())).toBe(decodeURIComponent(BASE));
+});
+
+test('排序按鈕不蓋到卡片標題和說明；上下鈕照常能用', async ({ page }) => {
+  for (const width of [390, 820, 1280]) {
+    await page.setViewportSize({ width, height: 900 }); await page.goto(BASE); await page.click('#menu-order-start');
+    const hit = await page.locator('.list .menu-order-item').evaluateAll(l => l.flatMap(e => {
+      const text = [...e.querySelectorAll('h2, p')].flatMap(n => { const r = document.createRange(); r.selectNodeContents(n); return [...r.getClientRects()]; });
+      return [...e.querySelectorAll('.menu-order-move')].filter(b => { const c = b.getBoundingClientRect(); return c.width < 36 || text.some(h => Math.min(c.right, h.right) > Math.max(c.left, h.left) + 1 && Math.min(c.bottom, h.bottom) > Math.max(c.top, h.top) + 1); }).map(b => b.getAttribute('aria-label')); }).length);
+    expect(hit, 'width ' + width).toBe(0);
+  }
+  await page.locator('.list .menu-order-item').first().getByRole('button', { name: /下移/ }).click();
+  expect((await cardIds(page)).slice(0, 2)).toEqual(['wanyaoguo', 'shuaguai']);
 });
 
 test('拖曳中斷（pointercancel）還原本次前且保留排序模式', async ({ page }) => {

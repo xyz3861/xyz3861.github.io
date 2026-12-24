@@ -2,7 +2,7 @@
    本機鍵 shuaguai.menuOrder.v1 {order,updatedAt}（依 UID 隔離）；雲端欄位見 ENV。
    管理員選單固定「公告設定 → 問題回報管理」，不提供排序（宇澤 2026-12-23）；
    以前存過的管理員排序不讀、不寫、不刪。
-   拖曳：把手（touch-action 僅把手）＋Pointer Events，滑鼠與手機觸控都能拖、邊緣捲動、
+   拖曳：滑鼠抓整張卡片、手指抓把手（touch-action 僅把手）＋Pointer Events，卡片跟著指標走、邊緣捲動、
      中斷（pointercancel/失焦/切分頁/Esc）還原本次拖曳前並保留排序模式；
      ↑↓ 按鈕為鍵盤/無障礙替代，控制元件為卡片兄弟元素（不巢狀於 <a>）。
    同步：帳號切換取消編輯、伺服器快照確認後才回寫、編輯衝突保留草稿
@@ -327,7 +327,13 @@
       if (items.indexOf(el) >= 0) { seen = true; return; }
       if (seen && !anchor) anchor = el;
     });
-    order.forEach(function (id) { if (byId[id]) list.insertBefore(byId[id], anchor); });
+    /* 拖曳中的那張不重新插入：元素一離開文件，瀏覽器就會中斷拖曳；改成把其他卡片搬到它前後 */
+    var held = drag && drag.active && items.indexOf(drag.item) >= 0 ? drag.item : null, passed = false;
+    order.forEach(function (id) {
+      if (!byId[id]) return;
+      if (byId[id] === held) { passed = true; return; }
+      list.insertBefore(byId[id], held && !passed ? held : anchor);
+    });
   }
   function applyAll(group, order) { applySidebar(group, order); applyCards(group, order); }
   function applyBoth() {
@@ -335,26 +341,60 @@
   }
 
   /* ---------- 拖曳（Pointer Events） ---------- */
-  var drag = null; /* {group,id,item,pointerId,startX,startY,active,before,handle} */
+  var drag = null; /* {group,id,item,pointerId,startX,startY,active,before,handle,ghost,left,top,w,h,dx,dy,dir} */
   var suppressClickUntil = 0;
   var edgeTimer = null;
+  function calm() { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }
+  /* 卡片在版面上的位置（不受移動動畫影響），以視窗座標表示 */
+  function slotOf(el) {
+    var base = (el.offsetParent || document.body).getBoundingClientRect();
+    return { left: base.left + el.offsetLeft, top: base.top + el.offsetTop, width: el.offsetWidth, height: el.offsetHeight };
+  }
   function clearDragUi() {
-    document.querySelectorAll(".menu-dragging,.menu-drop-target").forEach(function (el) {
-      el.classList.remove("menu-dragging", "menu-drop-target");
-    });
+    document.querySelectorAll(".menu-dragging").forEach(function (el) { el.classList.remove("menu-dragging"); });
     if (edgeTimer) { clearInterval(edgeTimer); edgeTimer = null; }
+  }
+  /* 跟著指標走的卡片；原位留虛線空格，就是放開後會落下的位置 */
+  function liftGhost() {
+    var r = slotOf(drag.item), g = drag.item.cloneNode(true);
+    g.className = "menu-order-ghost"; g.removeAttribute("data-order-id"); g.setAttribute("aria-hidden", "true");
+    g.style.width = r.width + "px"; g.style.height = r.height + "px";
+    drag.left = r.left; drag.top = r.top; drag.w = r.width; drag.h = r.height; drag.ghost = g;
+    document.body.appendChild(g);
+  }
+  function dropGhost(d) {
+    var g = d.ghost;
+    if (!g) return;
+    function gone() { if (g.parentNode) g.parentNode.removeChild(g); }
+    if (!g.animate || calm()) { gone(); return; }
+    var r = slotOf(d.item), a = g.animate([{ transform: g.style.transform }, { transform: "translate(" + r.left + "px," + r.top + "px)" }], { duration: 130, easing: "ease-out" });
+    a.onfinish = a.oncancel = gone;
+    setTimeout(gone, 300);
   }
   function endDrag(restore) {
     if (!drag) return;
     var d = drag;
     drag = null;
+    unlisten();
     clearDragUi();
     document.body.classList.remove("menu-dragging-active");
     if (restore && d.active && d.group.sorting) {
       d.group.draft = d.before.slice();
       applyCards(d.group, d.group.draft);
     }
+    dropGhost(d);
     if (d.active) suppressClickUntil = Date.now() + 350;
+  }
+  /* 監聽放在 document：卡片換位置後照樣收得到移動與放開 */
+  function listen() {
+    document.addEventListener("pointermove", onHandlePointerMove, { passive: false });
+    document.addEventListener("pointerup", onHandlePointerUp);
+    document.addEventListener("pointercancel", onHandlePointerCancel);
+  }
+  function unlisten() {
+    document.removeEventListener("pointermove", onHandlePointerMove, { passive: false });
+    document.removeEventListener("pointerup", onHandlePointerUp);
+    document.removeEventListener("pointercancel", onHandlePointerCancel);
   }
   function cancelDrag() { endDrag(true); }
   esc.register("menu-order-drag", 40,
@@ -369,6 +409,7 @@
     if (!group.sorting || !group.draft) return;
     if (e.pointerType === "mouse" && e.button !== 0) return;
     e.preventDefault();
+    if (drag) endDrag(true);
     drag = {
       group: group,
       id: idOfCard(card.getAttribute("data-order-id"), card.getAttribute("href"), group.name),
@@ -376,7 +417,8 @@
       startX: e.clientX, startY: e.clientY, active: false,
       before: group.draft.slice()
     };
-    try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+    listen();
+    try { handle.setPointerCapture(e.pointerId); } catch (err) {} /* 拖出視窗也不中斷；拖曳中的卡片不會被重新插入，鎖定不會掉 */
   }
   function onHandlePointerMove(e) {
     if (!drag || e.pointerId !== drag.pointerId) return;
@@ -384,32 +426,41 @@
     if (!drag.active) {
       if (Math.hypot(dx, dy) < 6) return;
       drag.active = true;
+      liftGhost();
       drag.item.classList.add("menu-dragging");
       document.body.classList.add("menu-dragging-active");
     }
     e.preventDefault();
-    /* 邊緣捲動 */
+    drag.dx = dx; drag.dy = dy;
+    /* 邊緣捲動：捲的時候落點也要跟著重算 */
     var edge = 64, dir = e.clientY < edge ? -1 : (e.clientY > window.innerHeight - edge ? 1 : 0);
+    if (dir !== drag.dir && edgeTimer) { clearInterval(edgeTimer); edgeTimer = null; }
+    drag.dir = dir;
     if (dir && !edgeTimer) {
-      edgeTimer = setInterval(function () { window.scrollBy(0, dir * 14); }, 16);
-    } else if (!dir && edgeTimer) { clearInterval(edgeTimer); edgeTimer = null; }
-    /* 落點：以同組項目中點判定插入位置 */
-    var group = drag.group;
-    var items = cardEls(group).map(itemOf);
-    var targetIdx = items.length - 1;
-    for (var i = 0; i < items.length; i++) {
-      var r = items[i].getBoundingClientRect();
-      if (e.clientY < r.top + r.height / 2) { targetIdx = i; break; }
+      edgeTimer = setInterval(function () { window.scrollBy(0, dir * 14); if (drag && drag.active) placeDrag(); }, 16);
     }
-    items.forEach(function (it, i) {
-      it.classList.toggle("menu-drop-target", i === targetIdx && it !== drag.item);
-    });
-    var from = group.draft.indexOf(drag.id);
-    if (from < 0 || from === targetIdx) return;
-    group.draft.splice(from, 1);
-    group.draft.splice(targetIdx, 0, drag.id);
+    placeDrag();
+  }
+  /* 落點：看拖著的卡片中心離哪一格的中心最近，一排一張或兩張都適用；要明顯更近才換，避免在交界來回跳 */
+  function placeDrag() {
+    var x = drag.left + drag.dx, y = drag.top + drag.dy, cx = x + drag.w / 2, cy = y + drag.h / 2;
+    drag.ghost.style.transform = "translate(" + x + "px," + y + "px)";
+    var group = drag.group, items = cardEls(group).map(itemOf), from = items.indexOf(drag.item);
+    if (from < 0) return;
+    var far = items.map(function (it) { var r = slotOf(it); return Math.hypot(r.left + r.width / 2 - cx, r.top + r.height / 2 - cy); });
+    var to = from;
+    far.forEach(function (d, i) { if (d < far[to]) to = i; });
+    if (to === from || far[to] > far[from] - 12) return;
+    var was = items.map(slotOf);
+    group.draft.splice(group.draft.indexOf(drag.id), 1);
+    group.draft.splice(to, 0, drag.id);
     applyCards(group, group.draft);
-    drag.item.classList.add("menu-dragging");
+    if (calm()) return;
+    items.forEach(function (it, i) { /* 其他卡片滑到新位置，不是瞬間跳過去 */
+      if (it === drag.item || !it.animate) return;
+      var now = slotOf(it), mx = was[i].left - now.left, my = was[i].top - now.top;
+      if (mx || my) it.animate([{ transform: "translate(" + mx + "px," + my + "px)" }, { transform: "none" }], { duration: 170, easing: "ease-out" });
+    });
   }
   function onHandlePointerUp(e) {
     if (!drag || e.pointerId !== drag.pointerId) return;
@@ -745,8 +796,17 @@
       ".menu-order-item{position:relative;display:flex;min-width:0}" +
       ".menu-order-item>a.tool{flex:1;min-width:0}" +
       "body.menu-sorting .menu-order-item{cursor:default}" +
-      ".menu-order-item.menu-dragging{opacity:.55;outline:2px dashed var(--accent);outline-offset:2px;border-radius:14px}" +
-      ".menu-order-item.menu-drop-target{outline:2px solid var(--accent);outline-offset:2px;border-radius:14px}" +
+      ".menu-order-item.menu-dragging{outline:2px dashed var(--accent);outline-offset:-2px;border-radius:4px}" +
+      ".menu-order-item.menu-dragging>*{opacity:.16}" +
+      ".menu-order-ghost{position:fixed;left:0;top:0;z-index:95;display:flex;pointer-events:none;will-change:transform;filter:drop-shadow(0 14px 26px rgba(0,0,0,.45))}" +
+      ".menu-order-ghost>a.tool{flex:1;min-width:0;border-color:var(--accent)!important}" +
+      "body.menu-sorting,body.menu-dragging-active{-webkit-user-select:none;user-select:none}" +
+      "body.menu-sorting .tool .go,.menu-order-ghost .go{visibility:hidden}" +
+      /* 排序時：把手取代左上角圖示，上下鈕在右下角，都不蓋到標題 */
+      "body.menu-sorting .menu-order-ctl{position:static}body.menu-sorting .tool::before{visibility:hidden}" +
+      "body.menu-sorting .menu-order-move{position:absolute;z-index:2;bottom:10px;right:10px;border-radius:4px;width:40px;height:36px}" +
+      "body.menu-sorting .menu-order-handle+.menu-order-move{right:56px}" +
+      "body.menu-sorting .menu-order-handle{left:18px;top:18px;right:auto;bottom:auto;width:46px;height:46px;font-size:1.4rem;border-color:var(--accent)}" +
       ".menu-order-handle{touch-action:none;cursor:grab}" +
       "body.menu-dragging-active,body.menu-dragging-active *{cursor:grabbing!important}" +
       ".menu-order-ctl{z-index:2}";
@@ -778,9 +838,6 @@
         var down = el("button", "menu-order-move", "↓");
         down.type = "button"; down.setAttribute("aria-label", "下移：" + cardTitle(card));
         handle.addEventListener("pointerdown", function (e) { onHandlePointerDown(group, card, handle, e); });
-        handle.addEventListener("pointermove", onHandlePointerMove);
-        handle.addEventListener("pointerup", onHandlePointerUp);
-        handle.addEventListener("pointercancel", onHandlePointerCancel);
         handle.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); });
         up.addEventListener("click", function (e) {
           e.preventDefault(); e.stopPropagation();
@@ -796,6 +853,11 @@
         });
         ctl.appendChild(handle); ctl.appendChild(up); ctl.appendChild(down);
         item.appendChild(ctl);
+        /* 滑鼠可以直接抓整張卡片；手指仍只用把手，才不會妨礙捲動 */
+        item.addEventListener("pointerdown", function (e) {
+          if (e.pointerType === "mouse" && !e.target.closest(".menu-order-move")) onHandlePointerDown(group, card, item, e);
+        });
+        item.addEventListener("dragstart", function (e) { if (group.sorting) e.preventDefault(); });
       }
     });
   }
