@@ -443,6 +443,36 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
       } }
   });
 
+  test("清空的提示：五台都在按鈕上面自己一排，按鈕不換排、不變窄", async ({ page }) => {
+    for (const w of [360, 1280]) for (const dir of Object.keys(JUMP)) {
+      await page.setViewportSize({ width: w, height: 800 }); await page.goto("about:blank"); await open(page, SITE.base, dir);
+      const note = page.locator(dir === "刷怪計算機" ? "#reset-confirm-note" : "#reset-notice"), ids = ["btn-share", "btn-own-png", "btn-reset"];
+      const box = () => page.evaluate((l) => l.map((id) => { const r = document.getElementById(id).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width), Math.round(r.top + window.scrollY)]; }), ids);
+      const before = await box(), same = async () => { const now = await box(), n = await note.boundingBox(); expect(now.map((x) => x.slice(0, 2)), dir + w).toEqual(before.map((x) => x.slice(0, 2)));
+        expect(new Set(now.map((x) => x[2])).size, dir + w + " 按鈕同一排").toBe(new Set(before.map((x) => x[2])).size); expect(n.y + n.height, dir + w + " 提示在上面").toBeLessThanOrEqual(now[0][2] + 1); };
+      await page.click("#btn-reset"); await expect(note).toContainText("再按一次「確認清空」"); await same();
+      await page.click("#btn-reset"); await expect(note).toHaveText("已清空目前輸入，方案未變更。"); await same();
+    }
+  });
+
+  test("按鈕列往下滑固定在最上面：五台相同，提示跟著看得到，跳轉不被蓋住，存圖帶過去看、關掉回原位", async ({ page }) => {
+    for (const [w, h] of [[360, 640], [412, 700], [1280, 600]]) for (const dir of Object.keys(JUMP)) {
+      const at = dir + w; await page.setViewportSize({ width: w, height: h }); await page.goto("about:blank"); await open(page, SITE.base, dir); if (dir !== "刷怪計算機" && CASES[dir]) await fill(page, CASES[dir].fill); else if (dir === "刷怪計算機") await fillSg(page);
+      const bar = page.locator("#top-bar"), tall = (await bar.boundingBox()).height; await expect(bar).not.toHaveClass(/stuck/);
+      await page.evaluate(() => window.scrollTo({ top: 700, behavior: "instant" })); await expect(bar, at).toHaveClass(/stuck/); const y = await page.evaluate(() => window.scrollY); expect(y, at).toBeGreaterThan(150);
+      const b = await bar.boundingBox(); expect(Math.abs(b.y), at).toBeLessThan(1); expect(Math.abs(b.height - tall), at + " 固定時高度不跳").toBeLessThan(2); expect(b.height, at).toBeLessThan(125);
+      const hit = await page.evaluate(() => ["btn-share", "btn-own-png", "btn-reset"].map((id) => { const e = document.getElementById(id), r = e.getBoundingClientRect(); return document.elementFromPoint(r.left + 3, r.top + r.height / 2) === e && r.left >= 0 && r.right <= window.innerWidth; }));
+      expect(hit, at + " 按鈕沒被目錄鈕或卡片蓋住").toEqual([true, true, true]); expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), at).toBe(true);
+      await page.click("#btn-reset"); const note = page.locator(dir === "刷怪計算機" ? "#reset-confirm-note" : "#reset-notice"); await expect(note).toBeInViewport(); expect((await note.boundingBox()).x, at).toBeGreaterThanOrEqual(w < 900 ? 56 : 0);
+      if (dir === "裝備計算機") await page.click("#btn-share"); else await share(page); /* 裝備這裡沒填，會提示先填 */
+      await expect(page.locator("#share-banner")).toBeInViewport(); await expect(note).toBeHidden(); /* 改按別的就取消清空 */
+      if (dir !== "裝備計算機") { await page.click("#share-banner-close"); await page.waitForTimeout(150); const from = await page.evaluate(() => window.scrollY);
+        const r = await page.locator("#btn-own-png").boundingBox(); await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2); /* 用座標點：page.click 會先自己捲動固定列 */
+        await expect(page.locator("#own-png .png-close")).toBeInViewport(); await page.click("#own-png .png-close"); await expect(page.locator("#own-png")).toBeHidden(); await page.waitForTimeout(150); expect(Math.abs((await page.evaluate(() => window.scrollY)) - from), at + " 關掉回原位").toBeLessThan(3); }
+      if (w < 720) { await page.click("#jump-btn"); await page.locator("#jump-menu button").nth(1).click(); await page.waitForTimeout(700); const gap = await page.evaluate(() => { const id = document.querySelectorAll("#jump-menu button")[1].getAttribute("data-jump"), t = document.getElementById(id).getBoundingClientRect().top; return t - document.getElementById("top-bar").getBoundingClientRect().bottom; }); expect(gap, at + " 跳轉不被蓋住").toBeGreaterThanOrEqual(0); }
+    }
+  });
+
   test("萬妖果化靈台一鍵升滿：品質紅、三項等級 30、其他欄位不動、結果和手動選一樣、重新整理還在", async ({ page }) => {
     const errors = await open(page, SITE.base, "萬妖果計算機"), L = ["in-quality", "in-lv-exp", "in-lv-qual", "in-lv-surge"], OUT = CASES["萬妖果計算機"].outs, btn = page.locator("#btn-altar-max"), msg = page.locator("#altar-msg");
     const rest = ["in-main-realm", "in-calc-realm", "in-stage", "in-progress", "in-top", "in-count"], out = () => page.evaluate((l) => l.map((id) => document.getElementById(id).textContent), OUT);

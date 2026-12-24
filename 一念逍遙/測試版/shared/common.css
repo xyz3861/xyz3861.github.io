@@ -237,7 +237,19 @@ html[data-theme="dark"] .pr-filters input[type="date"]{color-scheme:dark}
 .reset{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--muted);font-size:.85rem;font-weight:500;cursor:pointer;padding:10px 12px;white-space:nowrap}
 .reset.danger{color:var(--bad);border-color:var(--bad)}
 .reset-row{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
-.reset-row .notice{margin:0}
+/* 按鈕列（清空、分享、存圖與它們的提示）往下滑時固定在最上面，五個計算機相同；stuck 由 calc-tools.js 切換 */
+.top-bar{position:sticky;top:0;z-index:20;margin:6px -8px 14px;padding:8px;border-radius:0 0 14px 14px}
+.top-bar .reset-row{margin-top:0}
+.top-bar .tabs{position:static;padding:0}
+.top-bar .share-banner{margin:8px 0 0}
+.top-bar.stuck{background:rgba(10,16,36,.93);box-shadow:0 6px 18px rgba(0,0,0,.28);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+html[data-theme="light"] .top-bar.stuck{background:rgba(240,244,250,.95);box-shadow:0 6px 18px rgba(20,30,60,.16)}
+.share-view .top-bar{position:static}
+@media (max-width:899px){.top-bar.stuck{padding-left:58px}} /* 讓開左上角的目錄鈕 */
+@media (max-width:560px){.top-bar .tabs{flex-wrap:wrap;gap:6px}.top-bar .tablist{flex:1 1 100%}.top-bar .tabs button{flex:1 1 auto}}
+@media (max-width:360px){.top-bar .reset-row{gap:6px}.top-bar .reset-row .reset{padding-left:8px;padding-right:8px}}
+/* 清空的提示自己一排、放在按鈕上面，不和按鈕擠 */
+.reset-row .notice{margin:0;flex:0 0 100%;text-align:left}
 .reset-row .warn-text{color:var(--warn,#574000);font-weight:700}
 .reset-row .ok-text{color:var(--accent);font-weight:700}
 .share-banner{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--accent);background:var(--surface-2);border-radius:12px;padding:10px 14px;margin:14px 0 0;font-size:.9rem;line-height:1.6}

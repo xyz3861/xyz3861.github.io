@@ -67,6 +67,20 @@ function refreshSelects() {
 }
 
 /* ---------- 手機跳轉（樣式沿用 common.css 的 .jump-btn／.jump-menu） ---------- */
+function barHeight() { var b = $("top-bar"); return b ? b.offsetHeight : 0; }
+/* 按鈕列滑到頂端時加底色 */
+function topBar() {
+  var bar = $("top-bar"), mark = document.createElement("div");
+  if (!bar || !window.IntersectionObserver) return;
+  mark.style.height = "1px"; mark.style.marginBottom = "-1px"; bar.parentNode.insertBefore(mark, bar);
+  new IntersectionObserver(function (e) { var x = e[e.length - 1]; bar.classList.toggle("stuck", !x.isIntersecting && x.boundingClientRect.top < 0); }).observe(mark);
+}
+/* 跳到某張卡片，停在固定的按鈕列下方 */
+function jumpTo(id) {
+  var el = $(id); if (!el) return;
+  el.style.scrollMarginTop = (barHeight() + 8) + "px";
+  el.scrollIntoView({behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"});
+}
 function jump(items) {
   var btn = document.createElement("button"), menu = document.createElement("nav");
   btn.type = "button"; btn.className = "jump-btn"; btn.id = "jump-btn"; btn.textContent = "☰ 跳轉";
@@ -80,11 +94,9 @@ function jump(items) {
   function open(on) { menu.hidden = !on; btn.setAttribute("aria-expanded", String(on)); }
   btn.addEventListener("click", function () { open(menu.hidden); });
   menu.addEventListener("click", function (e) {
-    var t = e.target.closest("[data-jump]"), el = t && $(t.getAttribute("data-jump"));
+    var t = e.target.closest("[data-jump]");
     if (!t) return;
-    open(false);
-    var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (el) el.scrollIntoView({behavior: calm ? "auto" : "smooth", block: "start"});
+    open(false); jumpTo(t.getAttribute("data-jump"));
   });
   document.addEventListener("click", function (e) {
     if (!menu.hidden && !menu.contains(e.target) && e.target !== btn) open(false);
@@ -117,7 +129,7 @@ function viewer(cfg) {
   sec.innerHTML = '<h2>分享的設定</h2><p class="hint">這是別人分享的設定，只供查看，不會動到你自己的資料。</p><div id="share-body"></div>'
     + '<div class="share-actions"><button type="button" class="btn-primary" id="btn-share-close">回到我的計算機</button>'
     + '<button type="button" class="btn-small" id="btn-share-apply">套用到我的設定</button><span class="notice" id="share-msg" role="status"></span></div>';
-  $("share-banner").insertAdjacentElement("afterend", sec);
+  $("top-bar").insertAdjacentElement("afterend", sec);
   function banner(text) { $("share-banner-text").textContent = text; $("share-banner").hidden = !text; }
   $("share-banner-close").addEventListener("click", function () { banner(""); });
   var cancelApply = confirmButton($("btn-share-apply"), "套用到我的設定", "確認套用", function (on) {
@@ -270,24 +282,36 @@ function imageButton(btn, out, kind, draw) {
   btn.type = "button"; btn.textContent = "存成圖片";
   out.className = "png-out"; out.hidden = true;
   out.innerHTML = '<div class="png-head"><p class="hint" role="status"></p><button type="button" class="png-close" aria-label="關閉圖片">✕</button></div><img alt="' + kind + '的圖片">';
-  function reset() { out.hidden = true; out.querySelector("img").removeAttribute("src"); }
-  out.querySelector(".png-close").addEventListener("click", function () { reset(); btn.focus({preventScroll: true}); });
+  var back = null; /* 按鈕固定在頂端，圖卻在頁面上方：帶過去看，關掉再回原位 */
+  function show(y) {
+    out.hidden = false;
+    var top = out.getBoundingClientRect().top;
+    if (top >= $("top-bar").getBoundingClientRect().bottom && top < window.innerHeight - 120) return; /* 沒被固定列蓋住、也沒在畫面外就不動 */
+    back = y; out.style.scrollMarginTop = (barHeight() + 8) + "px"; out.scrollIntoView({block: "start", behavior: "instant"});
+  }
+  function reset() { back = null; out.hidden = true; out.querySelector("img").removeAttribute("src"); }
+  out.querySelector(".png-close").addEventListener("click", function () { var y = back; reset(); btn.focus({preventScroll: true}); if (y === null) return;
+    var go = function () { window.scrollTo({top: y, behavior: "instant"}); }; go(); window.requestAnimationFrame(go); /* 圖收起後瀏覽器會自己微調捲動，下一格再對一次 */
+  });
   btn.addEventListener("click", function () {
     var name = pageName(), t = new Date(), two = function (n) { return (n < 10 ? "0" : "") + n; };
+    var y = window.scrollY; /* 按下當時的位置；畫圖時版面會短暫變動，以這個為準 */
     btn.disabled = true;
     /* 不等 document.fonts.ready：全站只用系統字型，而它偶爾不會回報，按鈕會卡住（2026-12-24） */
     Promise.resolve().then(function () {
-      var canvas = draw(), file = name + "_" + kind + "_" + t.getFullYear() + two(t.getMonth() + 1) + two(t.getDate()) + "-" + two(t.getHours()) + two(t.getMinutes()) + ".png";
+      var canvas = draw();
+      if (window.scrollY !== y) window.scrollTo({top: y, behavior: "instant"});
+      var file = name + "_" + kind + "_" + t.getFullYear() + two(t.getMonth() + 1) + two(t.getDate()) + "-" + two(t.getHours()) + two(t.getMinutes()) + ".png";
       if (!canvas) { reset(); return null; }
       return new Promise(function (ok, fail) { canvas.toBlob(function (b) { if (b) ok(b); else fail(new Error("empty")); }, "image/png"); }).then(function (blob) {
         var url = window.URL.createObjectURL(blob), a = document.createElement("a");
         a.href = url; a.download = file; document.body.appendChild(a); a.click(); a.remove();
         setTimeout(function () { window.URL.revokeObjectURL(url); }, 60000);
         out.querySelector("img").src = canvas.toDataURL("image/png"); /* 長按存檔用，不受上面網址回收影響 */
-        out.querySelector("p").textContent = "圖片已存到「下載」。沒看到的話，長按下面這張圖也能存。"; out.hidden = false;
+        out.querySelector("p").textContent = "圖片已存到「下載」。沒看到的話，長按下面這張圖也能存。"; show(y);
       });
     }).catch(function () {
-      reset(); out.hidden = false; out.querySelector("p").textContent = "這個瀏覽器存不了圖片，請改用截圖，或換 Chrome、Safari 打開。";
+      reset(); out.querySelector("p").textContent = "這個瀏覽器存不了圖片，請改用截圖，或換 Chrome、Safari 打開。"; show(y);
     }).then(function () { btn.disabled = false; });
   });
   window.addEventListener("hashchange", reset);
@@ -311,7 +335,7 @@ function ownImage(cfg) {
   var share = $("btn-share"), sec = $("sec-share");
   var btn = document.createElement("button"), out = document.createElement("div");
   btn.className = share.className; btn.id = "btn-own-png"; out.id = "own-png";
-  share.insertAdjacentElement("afterend", btn); $("share-banner").insertAdjacentElement("afterend", out);
+  share.insertAdjacentElement("afterend", btn); $("top-bar").insertAdjacentElement("afterend", out);
   var reset = imageButton(btn, out, "我的設定", function () {
     if (cfg.empty()) { cfg.banner("還沒有填任何設定，填好再存圖。"); return null; }
     cfg.banner("");
@@ -409,6 +433,7 @@ function setup(cfg) {
   api.specs = specs;
   openShare();
 }
-api.jump = jump; api.setup = setup; api.viewer = viewer; api.saveImage = saveImage; api.ownImage = ownImage; api.confirmButton = confirmButton; api.copyLink = copyLink; api.shareUrl = shareUrl; api.stats = stats;
+api.jump = jump; api.jumpTo = jumpTo; api.setup = setup; api.viewer = viewer; api.saveImage = saveImage; api.ownImage = ownImage; api.confirmButton = confirmButton; api.copyLink = copyLink; api.shareUrl = shareUrl; api.stats = stats;
 window.CalcTools = api;
+topBar();
 })();
