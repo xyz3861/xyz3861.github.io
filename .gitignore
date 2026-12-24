@@ -1,0 +1,4 @@
+# 資料庫備份含玩家信箱與私人備註，不得進入公開 repo
+yinian-backup-*
+*.json.gz
+*.json.gz.part
