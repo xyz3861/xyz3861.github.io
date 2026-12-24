@@ -528,3 +528,4 @@ html body .card:not(.png-mode) .stat.c-green{border-color:rgba(143,209,138,.45);
 html body .cl-channel{border:1px solid var(--hair);border-radius:4px;background:var(--panel)}
 html body .cl-search,html body .cl-channel button,html body .cl-channel a.cl-back,html body .changelog-dialog,html body .changelog-dialog button{border-radius:4px}
 html body .eq-cell .cs-trigger,html body .eq-cell [role="combobox"],html body .field [role="combobox"],html body .flow [role="combobox"],html body .cs-listbox{border-radius:3px}
+html body .eq-row select[data-custom-select],html body .eq-row input{border-radius:3px}
