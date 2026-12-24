@@ -128,6 +128,14 @@ for (const SITE of [{ name: "測試版", base: BASE, pre: "test:guest:" }, { nam
     expect(new Set(at.map((x) => x.y)).size).toBe(1); expect(Math.max(...at.map((x) => x.w)) - Math.min(...at.map((x) => x.w))).toBeLessThanOrEqual(1); expect(at.every((x) => x.fit && x.h < 60)).toBe(true);
   });
 
+  test("目錄標題有版本號，和側欄一樣；手機、電腦都不被登入按鈕蓋到、不超出畫面", async ({ page }) => {
+    for (const width of [320, 390, 760, 1200]) { await page.setViewportSize({ width, height: 800 }); await page.goto(SITE.base);
+      const badge = page.locator("h1 .test-badge"); await expect(badge).toHaveText(new RegExp("^" + SITE.name + " v\\d+\\.\\d+\\.\\d+$")); await expect(page.locator("h1")).toContainText("一念逍遙");
+      expect(await badge.textContent()).toBe(await page.locator("#sidebar .test-badge").textContent());
+      const r = await page.evaluate(() => { const b = (s) => document.querySelector(s).getBoundingClientRect(), x = b("h1 .test-badge"), y = b(".head-auth"); return { hit: x.right > y.left && x.left < y.right && x.bottom > y.top && x.top < y.bottom, over: document.documentElement.scrollWidth > window.innerWidth }; });
+      expect(r, "寬 " + width).toEqual({ hit: false, over: false }); }
+  });
+
   test("側欄：每一項都有外框，目前這一頁的框顏色不同；亮暗、手機都不透出後面的字", async ({ page }) => {
     for (const scheme of ["light", "dark"]) for (const width of [390, 1200]) {
       await page.emulateMedia({ colorScheme: scheme }); await page.setViewportSize({ width, height: 844 }); await open(page, "星痕計算機"); if (width < 900) await page.click("#btn-menu");
