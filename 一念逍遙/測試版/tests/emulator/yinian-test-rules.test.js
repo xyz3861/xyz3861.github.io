@@ -13,8 +13,8 @@ async function no(name, p) { try { await assertFails(p); pass++; } catch (e) { f
   const as = (uid, email, v) => env.authenticatedContext(uid, { email, email_verified: v !== false }).firestore();
   const alice = as('alice', 'alice@example.test'), bob = as('bob', 'bob@example.test'), admin = as('admin', 'jerry10655156@gmail.com');
   const fake = as('fake', 'jerry10655156@gmail.com', false), guest = env.unauthenticatedContext().firestore();
-  await env.withSecurityRulesDisabled(async (c) => { for (const p of ['users/alice', 'public/announcement', 'shares/s1', 'feedback/f1', 'users-test/bob', 'public/announcement-test', 'anything/x'])
-    await setDoc(doc(c.firestore(), p), { text: 'x', email: 'alice@example.test', ownerUid: 'alice' }); });
+  await env.withSecurityRulesDisabled(async (c) => { const all = c.firestore(); for (const p of ['users/alice', 'public/announcement', 'shares/s1', 'feedback/f1', 'users-test/bob', 'public/announcement-test', 'anything/x'])
+    await setDoc(doc(all, p), { text: 'x', email: 'alice@example.test', ownerUid: 'alice' }); });
   await ok('本人寫自己的方案', setDoc(doc(alice, 'users-test/alice'), { testPresets: [] }, { merge: true })); await ok('本人讀自己的方案', getDoc(doc(alice, 'users-test/alice')));
   await no('讀別人的方案', getDoc(doc(alice, 'users-test/bob'))); await no('寫別人的方案', setDoc(doc(alice, 'users-test/bob'), { a: 1 })); await no('刪別人的方案', deleteDoc(doc(alice, 'users-test/bob')));
   await no('管理員讀玩家方案', getDoc(doc(admin, 'users-test/bob'))); await no('列出全部玩家', getDocs(collection(alice, 'users-test'))); await no('訪客讀方案', getDoc(doc(guest, 'users-test/bob'))); await no('訪客寫方案', setDoc(doc(guest, 'users-test/guest'), { a: 1 }));
