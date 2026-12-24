@@ -435,3 +435,4 @@ body .clear-pair .btn-small:disabled,body #btn-clear-items:disabled,body #btn-al
   html body .page-head h1{display:grid;grid-template-rows:minmax(44px,auto);align-items:center;justify-items:start;max-width:none;white-space:nowrap;font-size:clamp(15px,calc((100vw - 220px)/6.4),27px)}
   html body .page-head h1 .test-badge{margin:2px 0 0;font-size:.7rem}
 }
+html.admin-hint .sidebar a.admin-only[hidden]{display:block!important}

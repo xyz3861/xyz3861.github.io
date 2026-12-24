@@ -214,6 +214,13 @@ for (const SITE of [{ name: "測試版", base: BASE, pre: "test:guest:" }, { nam
           for (const a of r.getClientRects()) for (const e of document.querySelectorAll(".head-auth button, .btn-menu")) { const q = e.getBoundingClientRect(); if (q.width && Math.min(a.right, q.right) - Math.max(a.left, q.left) > 0 && Math.min(a.bottom, q.bottom) - Math.max(a.top, q.top) > 2) hit.push(n.textContent); } } return hit; }), dir + width).toEqual([]); } }
   });
 
+  test("刷怪流派：電腦左法鬼儒、右體劍血；手機由上到下法鬼儒體劍血", async ({ page }) => {
+    const order = () => page.locator("#flows .flow").evaluateAll((l) => l.map((e) => { const b = e.getBoundingClientRect(); return { n: e.querySelector(".name").textContent, x: Math.round(b.x), y: Math.round(b.y) }; }));
+    await page.setViewportSize({ width: 1280, height: 900 }); await open(page, "刷怪計算機"); let l = await order(); const xs = [...new Set(l.map((e) => e.x))].sort((a, b) => a - b); expect(xs.length).toBe(2);
+    const col = (x) => l.filter((e) => e.x === x).sort((a, b) => a.y - b.y).map((e) => e.n).join(""); expect([col(xs[0]), col(xs[1])]).toEqual(["法鬼儒", "體劍血"]);
+    await page.setViewportSize({ width: 411, height: 900 }); l = await order(); expect(new Set(l.map((e) => e.x)).size).toBe(1); expect(l.sort((a, b) => a.y - b.y).map((e) => e.n).join("")).toBe("法鬼儒體劍血");
+  });
+
   test("目錄標題有版本號，和側欄一樣；手機、電腦都不被登入按鈕蓋到、不超出畫面", async ({ page }) => {
     for (const width of [320, 360, 390, 760, 1200]) { await page.setViewportSize({ width, height: 800 }); await page.goto(SITE.base);
       const badge = page.locator("h1 .test-badge"); await expect(badge).toHaveText(new RegExp("^" + SITE.name + " v\\d+\\.\\d+\\.\\d+$")); await expect(page.locator("h1")).toContainText("一念逍遙");

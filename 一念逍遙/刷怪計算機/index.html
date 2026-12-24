@@ -123,8 +123,8 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .thr thead th{border-top:none;color:var(--muted);font-size:.8rem}
 .thr td{font-weight:700}
 .thr .sub{display:block;font-size:.75rem;font-weight:500;color:var(--muted)}
-.flows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px} /* minmax(0,..) 防 200% 縮放時 grid 項目 min-content 撐破版面 */
-@media (max-width:430px){.flows{grid-template-columns:1fr}}
+.flows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,auto);grid-auto-flow:column;gap:10px} /* minmax(0,..) 防 200% 縮放時 grid 項目 min-content 撐破版面 */
+@media (max-width:430px){.flows{grid-template-columns:1fr;grid-template-rows:none;grid-auto-flow:row}}
 .flow{display:flex;align-items:center;gap:10px;min-width:0;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--surface-2)}
 .flow .name{font-family:"Songti TC","PMingLiU","Noto Serif TC",serif;font-weight:900;font-size:1.15rem;width:1.4em;text-align:center;flex:none}
 .flow select{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;background-color:var(--input-bg);padding:8px 28px 8px 10px;font-size:.98rem;font-weight:500;appearance:none;-webkit-appearance:none}
@@ -1272,8 +1272,9 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   crateDiv.innerHTML = '<label>對怪會心率</label><div class="stat gold" style="padding:8px 12px"><div class="v" id="out-crate" style="margin:0">—</div></div>';
   panelWrap.appendChild(crateDiv);
 
+  var FLOW_SHOW = ["法", "鬼", "儒", "體", "劍", "血"]; /* 畫面順序：左法鬼儒、右體劍血（宇澤 2026-12-24）；計算與存檔仍用 FLOWS */
   var flowsWrap = $("flows");
-  FLOWS.forEach(function (f) {
+  FLOW_SHOW.forEach(function (f) {
     var div = document.createElement("div");
     div.className = "flow";
     div.id = "flow-" + f;
@@ -1710,7 +1711,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     try {
       state = clone(st); openSkills = new Set();
       syncInputs(); render();
-      var flows = FLOWS.filter(function (f) { return st.flows[f].on; }).map(function (f) { return [f, st.flows[f].realm]; });
+      var flows = FLOW_SHOW.filter(function (f) { return st.flows[f].on; }).map(function (f) { return [f, st.flows[f].realm]; });
       var filled = PANEL_FIELDS.filter(function (f) { return st[f[0]] != null; }).map(function (f) { return [f[1], n(st[f[0]], f[2])]; });
       var yx = st.yanxi;
       return "<h3>地圖與怪物</h3>" + T.stats([["境界", st.realm], ["地圖", st.map], ["怪點", st.monster], ["引魔香", st.incense], ["妖燭", st.candle],

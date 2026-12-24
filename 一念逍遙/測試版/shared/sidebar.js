@@ -259,7 +259,12 @@ upd();if(st&&window.MutationObserver)new MutationObserver(upd).observe(st,{child
 (function(){
   /* AUTH-001：管理員 UI 只能在 Firebase Auth 回呼確認身分後揭示。
      authResolved 區分「尚未解析」（一律隱藏）與「已解析為登出」（同樣隱藏），
-     本機快取 shuaguai.authEmail.v1 只供預填 Email 文字，不得用於判斷管理員。 */
+     本機快取 shuaguai.authEmail.v1 只供預填 Email 文字，不得用於判斷管理員。
+     側欄連結例外（宇澤 2026-12-24）：Auth 確認過是管理員就記在 adminMenu.v1，下次換頁先顯示連結（theme-init.js 加 admin-hint），
+     結果回來不是管理員就立刻收起並清掉記號；管理員頁內容 #admin-main 仍只看 Auth。 */
+  var MENU="test:shuaguai.adminMenu.v1";
+  function remember(on){document.documentElement.classList.remove("admin-hint");
+    try{if(on)localStorage.setItem(MENU,"1");else localStorage.removeItem(MENU);}catch(e){}}
   var authResolved=false;
   function apply(user){
     var isOwner=!!(authResolved&&user&&user.email==='jerry10655156@gmail.com');
@@ -271,7 +276,7 @@ upd();if(st&&window.MutationObserver)new MutationObserver(upd).observe(st,{child
   }
   function init(){
     if(!window.firebase||!firebase.apps.length){setTimeout(init,400);return;}
-    firebase.auth().onAuthStateChanged(function(user){authResolved=true;apply(user);});
+    firebase.auth().onAuthStateChanged(function(user){authResolved=true;apply(user);remember(!!user&&user.email==='jerry10655156@gmail.com');});
   }
   apply(null);init();
 })();

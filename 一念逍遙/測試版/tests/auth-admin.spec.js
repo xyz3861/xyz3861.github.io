@@ -82,3 +82,17 @@ test("管理員登入（Auth 確認）：側欄管理員入口正常顯示", asy
   await page.goto(BASE);
   await expect(page.locator("#sidebar a.admin-only:not([hidden])")).toHaveCount(3);
 });
+
+/* 換頁時管理員選單要和目錄一起出現（宇澤 2026-12-24）：Firebase 還沒回來前先用上次確認過的結果 */
+const MENU = "test:shuaguai.adminMenu.v1";
+test("管理員確認過一次後，換頁時 Firebase 還沒回來也直接顯示；登出後清掉", async ({ page }) => {
+  await setup(page, { uid: "u-owner", email: OWNER }, {});
+  await page.goto(BASE); await expect(page.locator("#sidebar a.admin-only:not([hidden])")).toHaveCount(3);
+  expect(await page.evaluate((k) => localStorage.getItem(k), MENU)).toBe("1");
+  const slow = await page.context().newPage(); /* 沒有 Firebase：等於一直在載入 */
+  await slow.route("**www.gstatic.com/**", (r) => r.abort()); await slow.setViewportSize({ width: 1280, height: 900 });
+  await slow.goto(BASE + encodeURI("管理員/")); await expect(slow.locator("#sidebar").getByText("公告設定", { exact: true })).toBeVisible();
+  await expect(slow.locator("#admin-main")).toBeHidden(); /* 只有連結先出現，管理內容仍等登入結果 */
+  const out = await page.context().newPage(); await setup(out, null, {}); await out.setViewportSize({ width: 1280, height: 900 }); await out.goto(BASE);
+  await expect(out.locator("#sidebar").getByText("公告設定", { exact: true })).toBeHidden(); await expect.poll(() => out.evaluate((k) => localStorage.getItem(k), MENU)).toBeNull();
+});
