@@ -416,12 +416,13 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 
 
+<script src="../../shared/problem-report.js?v=20261225b"></script>
 <script>
 (function(){
   // v34 管理員雙向對話：展開才訂閱 messages（同時一筆）；私人備註維持 admin/private 完全隔離
   // 線上舊 Rules 降級：狀態新欄位/刪除墓碑被拒時 fallback 舊流程；對話送訊息被拒顯示尚未啟用、保留草稿
   var items=[],conv={id:null,unsub:null,msgs:[],older:[],hasMore:false,error:'',readsSeq:null,marking:false};
-  var convDrafts={},convNotes={},convSending={},editState={},noteState={},adminUid=null;
+  var convDrafts={},convNotes={},convSending={},editState={},noteState={},delState={},adminUid=null;
   function dkey(id){return (adminUid||'')+':'+id;}
   var preservedTa=null,preservedFocus=false,preservedSel=null,pendingFocusTa=null;
   function clampUnread(v,d){var n=Math.floor(Number(v)||0);if(n<0)n=0;var seq=Math.floor(Number(d&&d.messageSeq)||0);if(seq>0&&n>seq)n=seq;return n;}
@@ -600,14 +601,15 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     wrap.appendChild(ta);wrap.appendChild(send);wrap.appendChild(note);
     row.appendChild(wrap);
   }
-  // 選字（注音／拼音）途中不重畫，選完再補畫，避免字被吃掉
-  var composingEl=null,deferredRender=null;
-  function watchTyping(list){
-    if(list.dataset.typingWatch)return;list.dataset.typingWatch='1';
-    list.addEventListener('compositionstart',function(e){composingEl=e.target;});
-    list.addEventListener('compositionend',function(){composingEl=null;setTimeout(function(){
-      if(composingEl||!deferredRender)return;var again=deferredRender;deferredRender=null;again();
-    },0);});
+  // 按著按鈕、選單開著、選字途中不重畫，放開再補畫（shared/problem-report.js 的 holdRender）
+  var hold=null;
+  // 等待確認刪除時，按別的按鈕就取消（和其他頁一致）；重畫不會把確認狀態弄丟
+  function watchDelete(list){
+    if(list.dataset.deleteWatch)return;list.dataset.deleteWatch='1';
+    list.addEventListener('click',function(e){
+      var b=e.target.closest&&e.target.closest('button');if(!b)return;
+      Object.keys(delState).forEach(function(id){var x=delState[id];if(x.ask&&!x.busy&&b.dataset.delId!==id){x.ask=false;x.paint();}});
+    },true);
   }
   // 重畫前記住正在打字的備註／修復版本欄位與游標，畫完還原
   function rememberField(list){
@@ -625,8 +627,8 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     });
   }
   function renderList(list,again){
-    if(composingEl&&list.contains(composingEl)){deferredRender=again||deferredRender||function(){renderList(list);};return false;}
-    composingEl=null;deferredRender=null;
+    if(!hold&&window.__problemReport)hold=window.__problemReport.holdRender(list);
+    if(hold&&hold.wait(again||function(){renderList(list);},!again))return false;
     var field=rememberField(list);
     // 快照重繪保留同一對話輸入節點與焦點，避免輸入遺失（v35 #58 競態）
     preservedTa=conv.id?list.querySelector('.pr-conv-text'):null;
@@ -651,10 +653,16 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       var body=document.createElement('div');body.className='pr-body';body.textContent=parsed.body||'';
       var del=document.createElement('button');del.type='button';del.textContent='刪除';
       del.className='pr-btn danger';
+      var ds=delState[item.id]||(delState[item.id]={ask:false,busy:false});
+      var delCancel=document.createElement('button');delCancel.type='button';delCancel.className='pr-btn';delCancel.textContent='取消';
+      del.dataset.delId=item.id;
+      ds.paint=function(){del.disabled=ds.busy;del.textContent=ds.busy?'刪除中…':(ds.ask?'確認刪除':'刪除');delCancel.hidden=!ds.ask||ds.busy;};
+      ds.paint();
       del.addEventListener('click',function(){
-        if(del.textContent!=='確認刪除'){del.textContent='確認刪除';return;}
-        del.disabled=true;del.textContent='刪除中…';
-        deleteReport(item).catch(function(){del.disabled=false;del.textContent='確認刪除';if(window.__saveError)window.__saveError('刪除回饋失敗');});
+        if(ds.busy)return;
+        if(!ds.ask){ds.ask=true;ds.paint();return;}
+        ds.busy=true;ds.paint();
+        deleteReport(item).catch(function(){ds.busy=false;ds.paint();if(window.__saveError)window.__saveError('刪除回饋失敗');});
       });
       row.appendChild(meta);row.appendChild(body);
       if(d.reply&&conv.id!==item.id){var rp=document.createElement('div');rp.className='pr-reply-box';rp.textContent='你的回覆：'+d.reply;row.appendChild(rp);}
@@ -710,8 +718,9 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       paintNote();loadNote();
       save.addEventListener('click',function(){
         if(!ns.loaded||ns.failed){if(window.__saveError)window.__saveError('私人備註尚未讀取完成，禁止儲存');return;}
-        var newStatus=st.value,changed=newStatus!==(d.status||'待處理');
-        var oldUpd={status:newStatus,fixVersion:fv.value,handledAt:Date.now()};
+        var latestItem=findItem(item.id);if(latestItem)d=latestItem.d; // 等重畫期間資料可能已更新
+        var newStatus=edit.statusDirty?st.value:(d.status||'待處理'),fixVersion=edit.fvDirty?fv.value:(d.fixVersion||''),changed=newStatus!==(d.status||'待處理');
+        var oldUpd={status:newStatus,fixVersion:fixVersion,handledAt:Date.now()};
         var upd=Object.assign({},oldUpd);
         if(changed){
           upd.statusSeq=(d.statusSeq||0)+1;
@@ -722,7 +731,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
         }
         if(ns.saving)return;
         // 記下按儲存當下的內容；之後又打的字不算已存好
-        var typed=ns.value,noteDirty=ns.dirty,savedFv=fv.value,finalNote=typed;
+        var typed=ns.value,noteDirty=ns.dirty,savedFv=fixVersion,finalNote=typed;
         var privRef=doc.ref.collection('admin').doc('private');
         function makeBatch(u){
           var b=firebase.firestore().batch();
@@ -768,7 +777,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       });
       var controls=document.createElement('div');controls.className='pr-controls';controls.appendChild(st);controls.appendChild(note);controls.appendChild(fv);row.appendChild(controls);
       row.appendChild(noteStatus);
-      var actions=document.createElement('div');actions.className='pr-actions';actions.appendChild(save);actions.appendChild(noteRetry);actions.appendChild(del);row.appendChild(actions);row.appendChild(saveNote);list.appendChild(row);
+      var actions=document.createElement('div');actions.className='pr-actions';actions.appendChild(save);actions.appendChild(noteRetry);actions.appendChild(del);actions.appendChild(delCancel);row.appendChild(actions);row.appendChild(saveNote);list.appendChild(row);
     });
     if(pendingFocusTa&&document.contains(pendingFocusTa)){pendingFocusTa.focus();try{pendingFocusTa.setSelectionRange(preservedSel[0],preservedSel[1]);}catch(e){}}
     pendingFocusTa=null;preservedTa=null;preservedFocus=false;
@@ -779,11 +788,11 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     var box=document.getElementById('feedback-inbox'),list=document.getElementById('feedback-list');
     var __fbUnsub=null;firebase.auth().onAuthStateChanged(function(user){
       if(__fbUnsub){__fbUnsub();__fbUnsub=null;}
-      closeConv();items=[];convDrafts={};convNotes={};convSending={};editState={};noteState={};
+      closeConv();items=[];convDrafts={};convNotes={};convSending={};editState={};noteState={};delState={};
       adminUid=user?user.uid:null;
       var isOwner=!!(user&&user.email==='jerry10655156@gmail.com');
       if(box)box.hidden=!isOwner; if(!box||!list)return;
-      watchTyping(list);composingEl=null;deferredRender=null;
+      if(hold)hold.clear();watchDelete(list);
       if(!isOwner||!user){list.innerHTML='';var pp=document.getElementById('pr-pending');if(pp)pp.textContent='';return;}
       // 兩路合併：最新建立 50 + 最近活動(sortAt) 50，去重並以活動時間排序，舊回報新訊息不被擠掉
       var byCreated={},bySort={},sortFailed=false;
@@ -813,7 +822,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 })();
 </script>
 
-<script src="../../shared/problem-report.js?v=20261225b"></script><script>(function(){function f(){var t=document.getElementById('pr-f-type'),st=document.getElementById('pr-f-status'),pg=document.getElementById('pr-f-page'),dt=document.getElementById('pr-f-date'),rows=document.querySelectorAll('#feedback-list > div'),pending=0;rows.forEach(function(r){if(r.dataset.status==='待處理')pending++;var ok=(!t.value||r.dataset.type===t.value)&&(!st.value||r.dataset.status===st.value)&&(!pg.value||(r.dataset.page||'').includes(pg.value))&&(!dt.value||r.dataset.date===dt.value);r.style.display=ok?'':'none';});var p=document.getElementById('pr-pending');if(p)p.textContent='最近50筆中待處理：'+pending+' 件';}
+<script>(function(){function f(){var t=document.getElementById('pr-f-type'),st=document.getElementById('pr-f-status'),pg=document.getElementById('pr-f-page'),dt=document.getElementById('pr-f-date'),rows=document.querySelectorAll('#feedback-list > div'),pending=0;rows.forEach(function(r){if(r.dataset.status==='待處理')pending++;var ok=(!t.value||r.dataset.type===t.value)&&(!st.value||r.dataset.status===st.value)&&(!pg.value||(r.dataset.page||'').includes(pg.value))&&(!dt.value||r.dataset.date===dt.value);r.style.display=ok?'':'none';});var p=document.getElementById('pr-pending');if(p)p.textContent='最近50筆中待處理：'+pending+' 件';}
 ['pr-f-type','pr-f-status','pr-f-page','pr-f-date'].forEach(function(id){var e=document.getElementById(id);if(e)e.addEventListener('input',f);});
 var sel=document.getElementById('pr-f-type');if(sel&&window.__problemReport)window.__problemReport.types.forEach(function(t){var o=document.createElement('option');o.value=t;o.textContent=t;sel.appendChild(o);});
 new MutationObserver(f).observe(document.getElementById('feedback-list'),{childList:true});})();</script><script src="../../shared/custom-select.js?v=20261225b"></script>

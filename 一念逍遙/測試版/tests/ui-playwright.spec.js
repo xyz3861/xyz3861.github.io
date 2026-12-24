@@ -1654,7 +1654,8 @@ async function openNoteAdmin(page, site) {
     S.emit = () => S.subs.forEach(cb => cb(snap()));
     const privRef = { path: 'admin/private', get: () => Promise.resolve({ exists: true, data: () => ({ adminNote: S.priv, updatedAt: 1 }) }) };
     const docRef = () => ({ path: 'main', get: () => Promise.resolve({ exists: true, data: () => ({ ...S.item }) }),
-      collection: sub => ({ doc: name => sub === 'admin' ? privRef : { path: sub + '/' + name, get: () => Promise.resolve({ exists: false }) } }) });
+      update: () => { S.deleting = true; S.emit(); return new Promise((_, no) => { S.failDelete = () => no(Object.assign(new Error('net'), { code: 'unavailable' })); }); },
+      collection: sub => ({ orderBy: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: () => {} }); return () => {}; } }) }), doc: name => sub === 'admin' ? privRef : { path: sub + '/' + name, get: () => Promise.resolve({ exists: false }) } }) });
     const firestore = () => ({ collection: name => name === 'public' ? { doc: () => ({ onSnapshot: cb => { cb({ exists: false, data: () => ({}) }); return () => {}; } }) }
         : { orderBy: () => ({ limit: () => ({ onSnapshot: cb => { S.subs.push(cb); cb(snap()); return () => {}; } }) }),
             where: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: () => {} }); return () => {}; } }) }), doc: docRef },
@@ -1771,6 +1772,111 @@ for (const site of ['測試版', '正式版']) test(site + ' 私人備註：沒�
   await save.click();
   await expect(msg).toHaveText('已儲存。');
   expect(await page.evaluate(() => window.__S.priv)).toBe('重要備註');
+});
+
+/* 回報列表點了沒反應：按下去的瞬間剛好重畫，按鈕被換掉，那一下就沒了 */
+async function pressWhile(page, btn, during) {
+  await btn.scrollIntoViewIfNeeded();
+  const r = await btn.boundingBox();
+  await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+  await page.mouse.down();
+  await during();
+  await page.mouse.up();
+}
+const redraw = page => page.evaluate(() => { window.__S.item.fixVersion = 'v' + (window.__n = (window.__n || 0) + 1); window.__S.emit(); return window.__S.item.fixVersion; });
+
+test('回報管理：按下時剛好重畫，儲存、對話、刪除都不會漏掉，放開後列表是最新的', async ({ page }) => {
+  const { row, note, save, msg } = await openNoteAdmin(page, '測試版');
+  let v;
+  await note.fill('按著時重畫');
+  await pressWhile(page, save, async () => { v = await redraw(page); });
+  await expect(msg).toHaveText('已儲存。');
+  expect(await page.evaluate(() => window.__S.priv)).toBe('按著時重畫');
+  await expect(row).toContainText(v);
+  await pressWhile(page, row.locator('.pr-conv-toggle'), async () => { v = await redraw(page); });
+  await expect(row.locator('.pr-conv-toggle')).toHaveText('收合對話');
+  await expect(row).toContainText(v);
+  await pressWhile(page, row.getByRole('button', { name: '刪除', exact: true }), async () => { v = await redraw(page); });
+  await expect(row.getByRole('button', { name: '確認刪除' })).toBeVisible();
+  await expect(row).toContainText(v);
+  /* 按了又滑開：不觸發，但畫面照樣補上 */
+  await row.getByRole('button', { name: '取消' }).click();
+  await pressWhile(page, row.locator('.pr-conv-toggle'), async () => { v = await redraw(page); await page.mouse.move(2, 2); });
+  await expect(row).toContainText(v);
+  await expect(row.locator('.pr-conv-toggle')).toHaveText('收合對話');
+  /* 鍵盤空白鍵同樣算按著 */
+  await row.locator('.pr-conv-toggle').focus();
+  await page.keyboard.down(' '); v = await redraw(page); await page.keyboard.up(' ');
+  await expect(row.locator('.pr-conv-toggle')).toHaveText('對話');
+  await expect(row).toContainText(v);
+});
+
+test('回報管理：狀態選單開著時不重畫；別台改過狀態，沒動過的狀態不會被存回舊的', async ({ page }) => {
+  const { row, note, save, msg } = await openNoteAdmin(page, '測試版');
+  const st = row.locator('select[aria-label="處理狀態"]');
+  /* 這頁用系統原生選單：點開後節點不能被換掉，否則選單會自己關上 */
+  const same = await st.evaluateHandle(el => el);
+  await st.dispatchEvent('pointerdown', { bubbles: true }); await st.dispatchEvent('pointerup', { bubbles: true }); await st.dispatchEvent('click', { bubbles: true });
+  const v = await redraw(page);
+  await page.waitForTimeout(400);
+  expect(await same.evaluate(el => document.contains(el))).toBe(true);
+  await expect(row).not.toContainText(v);
+  await st.selectOption('處理中');
+  await expect(st).toHaveValue('處理中');
+  await expect(row).toContainText(v);
+  await save.click(); await expect(msg).toHaveText('已儲存。');
+  expect(await page.evaluate(() => window.__S.item.status)).toBe('處理中');
+  /* 點開又點別處：不選也會補畫 */
+  await st.dispatchEvent('pointerdown', { bubbles: true }); await st.dispatchEvent('pointerup', { bubbles: true }); await st.dispatchEvent('click', { bubbles: true });
+  const v2 = await redraw(page);
+  await page.mouse.click(2, 2);
+  await expect(row).toContainText(v2);
+  await note.fill('只改備註');
+  await pressWhile(page, save, () => page.evaluate(() => { window.__S.item.status = '已修復'; window.__S.item.fixVersion = 'v99'; window.__S.emit(); }));
+  await expect(msg).toHaveText('已儲存。');
+  expect(await page.evaluate(() => [window.__S.item.status, window.__S.item.fixVersion, window.__S.priv])).toEqual(['已修復', 'v99', '只改備註']);
+});
+
+test('回報管理：確認刪除重畫後還在、有取消鍵、按別的按鈕就取消；刪除中不能重複按', async ({ page }) => {
+  const { row } = await openNoteAdmin(page, '測試版');
+  const del = row.getByRole('button', { name: '刪除', exact: true }), sure = row.getByRole('button', { name: '確認刪除' }), cancel = row.getByRole('button', { name: '取消' });
+  await expect(cancel).toHaveCount(0);
+  await del.click(); await redraw(page);
+  await expect(sure).toBeVisible(); await expect(cancel).toBeVisible();
+  await cancel.click(); await expect(del).toBeVisible(); await expect(cancel).toHaveCount(0);
+  await del.click(); await row.locator('.pr-conv-toggle').click();
+  await expect(del).toBeVisible();
+  await del.click(); await sure.click();
+  const doing = row.getByRole('button', { name: '刪除中…' });
+  await expect(doing).toBeDisabled(); await redraw(page); await expect(doing).toBeDisabled();
+  await page.evaluate(() => window.__S.failDelete());
+  await expect(sure).toBeEnabled(); await expect(cancel).toBeVisible();
+});
+
+test('我的問題回報：按下「對話」時剛好重畫，不會漏掉', async ({ page }) => {
+  await page.addInitScript(() => {
+    const item = { id: 'p1', text: '我的回報', createdAt: 1000, email: 'a@example.test', status: '待處理' };
+    const subs = [];
+    const snap = () => ({ forEach: f => f({ id: item.id, data: () => ({ ...item }) }) });
+    window.__P = { item, emit: () => subs.forEach(cb => cb(snap())) };
+    const on = () => ({ onSnapshot: cb => { subs.push(cb); cb(snap()); return () => {}; } });
+    const docRef = () => ({ get: () => Promise.resolve({ exists: true, data: () => ({ ...item }) }), update: () => Promise.resolve(),
+      collection: () => ({ orderBy: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: () => {} }); return () => {}; } }) }), doc: () => ({ get: () => Promise.resolve({ exists: false }) }) }) });
+    const firestore = () => ({ collection: () => ({ where: () => ({ limit: on, orderBy: () => ({ limit: on }) }), doc: docRef }),
+      batch: () => ({ set: () => {}, update: () => {}, commit: () => Promise.resolve() }) });
+    firestore.FieldValue = { serverTimestamp: () => ({}) };
+    const user = { email: 'a@example.test', uid: 'p1u' };
+    Object.defineProperty(window, 'firebase', { value: { apps: [{}], auth: () => ({ currentUser: user, onAuthStateChanged: cb => { cb(user); return () => {}; } }), firestore }, writable: false, configurable: true });
+  });
+  await page.goto(BASE);
+  await page.click('#pr-btn'); await page.click('#pr-tab-my');
+  const toggle = page.locator('#pr-my-list .pr-conv-toggle');
+  await pressWhile(page, toggle, () => page.evaluate(() => { window.__P.item.status = '處理中'; window.__P.emit(); }));
+  await expect(toggle).toHaveText('收合對話');
+  await expect(page.locator('#pr-my-list')).toContainText('狀態：處理中');
+  await page.fill('.pr-conv-text', '草稿');
+  await pressWhile(page, toggle, () => page.evaluate(() => window.__P.emit()));
+  await expect(toggle).toHaveText('對話');
 });
 
 /* UI-001（P2）：寵物目標血脈下拉展開後不得被下一張卡片遮擋。
