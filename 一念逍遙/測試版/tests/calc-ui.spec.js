@@ -226,6 +226,11 @@ for (const SITE of [{ name: "測試版", base: BASE, pre: "test:guest:" }, { nam
     expect(await r("#pr-type")).toBe(await r("#in-realm")); expect(await r("#pr-text")).toBe(await r("#in-realm"));
   });
 
+  test("沒有停不下來的動畫：頁面放著不動時不重畫，手機不耗電", async ({ page }) => {
+    for (const dir of ["", "刷怪計算機/", "裝備計算機/", "更新日誌/"]) { await page.goto(SITE.base + encodeURI(dir)); await page.locator(".page-head, header").first().waitFor();
+      expect(await page.evaluate(() => document.getAnimations().filter((a) => a.effect.getTiming().iterations === Infinity).map((a) => a.animationName || "?")), dir).toEqual([]); }
+  });
+
   test("目錄標題有版本號，和側欄一樣；手機、電腦都不被登入按鈕蓋到、不超出畫面", async ({ page }) => {
     for (const width of [320, 360, 390, 760, 1200]) { await page.setViewportSize({ width, height: 800 }); await page.goto(SITE.base);
       const badge = page.locator("h1 .test-badge"); await expect(badge).toHaveText(new RegExp("^" + SITE.name + " v\\d+\\.\\d+\\.\\d+$")); await expect(page.locator("h1")).toContainText("一念逍遙");

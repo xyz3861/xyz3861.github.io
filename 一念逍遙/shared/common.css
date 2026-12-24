@@ -455,8 +455,8 @@ html body .tool:active,html body .cl-card:active{border-color:var(--tick)}
 html body .card h2,html body .tool h2{font-family:system-ui,-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;font-weight:800;letter-spacing:.09em}
 html body .card h2::before{content:"";display:inline-block;width:3px;height:.92em;margin-right:10px;vertical-align:-.1em;background:var(--tick);box-shadow:0 0 10px var(--glow)}
 html body .page-head h1{text-shadow:0 0 22px var(--glow)}
-html body .page-head::after{content:"";display:block;height:1px;margin-top:12px;background:linear-gradient(90deg,transparent,var(--tick),transparent) -40% 0/40% 100% no-repeat,linear-gradient(90deg,var(--hair-2),var(--hair) 60%,transparent);animation:yn-scan 7s linear infinite}
-@keyframes yn-scan{0%{background-position:-70% 0,0 0}45%,100%{background-position:170% 0,0 0}}
+html body .page-head::after{content:"";display:block;height:1px;margin-top:12px;background:linear-gradient(90deg,transparent,var(--tick),transparent) 170% 0/40% 100% no-repeat,linear-gradient(90deg,var(--hair-2),var(--hair) 60%,transparent);animation:yn-scan 1.8s ease-out .3s 1 both} /* 只在進頁面時掃一次：一直跑會讓手機不停重畫、耗電 */
+@keyframes yn-scan{from{background-position:-70% 0,0 0}to{background-position:170% 0,0 0}}
 /* 數字：科技感字型 */
 html body .card:not(.png-mode) .stat .v,html body .card:not(.png-mode) .skill .num,html body .card:not(.png-mode) .thr td,html body .card:not(.png-mode) .yx-row .need,html body .card input[type="number"],html body .bottombar .v,html body .test-badge,html body .cl-card-ver,html body .xh-card .prev div{font-family:"YN Num",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;font-variant-numeric:tabular-nums}
 /* 內層格子 */

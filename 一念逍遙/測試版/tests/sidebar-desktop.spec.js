@@ -68,8 +68,8 @@ test("壞掉的存檔與超出範圍的寬度不影響畫面", async ({ page }) 
   }
 });
 
-test("各寬度收合／最寬都不橫向捲動、圖示不蓋到標題", async ({ page }) => {
-  for (const w of [900, 1024, 1440]) for (const layout of [{ closed: true, w: 220 }, { closed: false, w: 360 }]) for (const dir of ["", "刷怪計算機", "萬妖果計算機", "星痕計算機", "寵物計算機", "裝備計算機", "更新日誌"]) {
+for (const w of [900, 1024, 1440]) test("寬度 " + w + " 收合／最寬都不橫向捲動、圖示不蓋到標題", async ({ page }) => { /* 一種寬度一個測試：合在一起要開 84 次頁面，慢的機器會超過 30 秒 */
+  for (const layout of [{ closed: true, w: 220 }, { closed: false, w: 360 }]) for (const dir of ["", "刷怪計算機", "萬妖果計算機", "星痕計算機", "寵物計算機", "裝備計算機", "更新日誌"]) {
     await page.setViewportSize({ width: w, height: 800 });
     await page.goto(url("")); await page.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [KEY, layout]); await page.goto(url(dir));
     const x = await page.evaluate(() => { const t = document.getElementById("side-toggle").getBoundingClientRect(), h = document.querySelector(".wrap h1, header h1, h1").getBoundingClientRect(); return { over: document.documentElement.scrollWidth - document.documentElement.clientWidth, hit: h.left < t.right && h.right > t.left && h.top < t.bottom && h.bottom > t.top }; });
