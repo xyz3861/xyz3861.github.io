@@ -189,7 +189,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     const tiles = () => page.locator("#out-summary .stat").evaluateAll((l) => l.map((e) => [e.querySelector(".k").textContent, e.querySelector(".v").textContent]));
     const a = await tiles();
     expect(a.map((x) => x[0])).toEqual(["靈獸一本體", "靈獸二本體", "靈獸三本體", "滌靈精魄", "紫色精魄", "藍色精魄", "綠色精魄"]);
-    expect(a[0][1]).toMatch(/^尚缺 \d+ 隻$/); expect(a.slice(1).map((x) => x[1])).toEqual(["足夠", "—", "足夠", "足夠", "足夠", "足夠"]); /* 靈獸三沒用到 */
+    expect(a[0][1]).toMatch(/^尚缺 \d+ 隻$/); expect(a.slice(1).map((x) => x[1])).toEqual(["足夠", "—", "足夠", "—", "足夠", "足夠"]); /* 靈獸三沒用到；紫色精魄目前和目標都用不到 */
     await expect(page.locator("body")).not.toContainText("平替"); await expect(page.locator("body")).not.toContainText("背包"); await expect(page.locator("[id^=bag-]")).toHaveCount(0);
     /* 舊存檔、舊方案仍帶背包：結果一樣、方案能載入 */
     await page.evaluate(([ns]) => { const k = ns + "guest:chongwu.", st = Object.assign(JSON.parse(localStorage.getItem(k + "state.v1")), { "bag-body": "99", "bag-purple-jin": "9999" });
@@ -413,7 +413,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
   test("寵物：還沒填顯示「—」，填了才顯示足夠或尚缺", async ({ page }) => {
     await open(page, SITE.base, "寵物計算機"); const v = () => page.locator("#out-summary .v").allInnerTexts();
     expect(await v()).toEqual(Array(7).fill("—"));
-    await fill(page, { "pet2-cur-grade": "白" }); expect(await v()).toEqual(["—", "足夠", "—", "足夠", "足夠", "足夠", "足夠"]);
+    await fill(page, { "pet2-cur-grade": "白" }); expect(await v()).toEqual(["—", "足夠", "—", "—", "—", "—", "—"]); /* 白色血脈用不到任何精魄 */
   });
 
   test("刷怪、萬妖果、星痕：下拉用網站樣式，選了會重新計算並存下來；分頁可用方向鍵", async ({ page }) => {

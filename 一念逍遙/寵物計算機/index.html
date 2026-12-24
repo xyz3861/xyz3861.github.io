@@ -962,8 +962,8 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
       var empty = pets.every(function (p) { return p.unused; }); /* 還沒填就不顯示「足夠」，同其他計算機 */
       var gap = function (v, u) { return (v > 0 ? "缺 " : v < 0 ? "多 " : "") + fmt(Math.abs(v)) + u; };
       summary.innerHTML = '<div class="stats pet-body" id="out-summary-body"></div><div class="stats" id="out-summary-stats"></div>';
-      stats("out-summary-body", r.body.map(function (b, i) { return [PET_NAMES[i] + "本體", pets[i].unused ? "—" : lack(b.diff, " 隻"), b.diff > 0]; }));
-      stats("out-summary-stats", MAT.map(function (i) { return [LABELS[i], empty ? "—" : lack(r.diff[i], " 個"), r.diff[i] > 0]; }));
+      stats("out-summary-body", r.body.map(function (b, i) { return [PET_NAMES[i] + "本體", pets[i].unused || (!b.have && !b.need) ? "—" : lack(b.diff, " 隻"), b.diff > 0]; }));
+      stats("out-summary-stats", MAT.map(function (i) { return [LABELS[i], empty || (!r.have[i] && !r.need[i]) ? "—" /* 這種材料完全用不到 */ : lack(r.diff[i], " 個"), r.diff[i] > 0]; }));
       stats("out-body", r.body.map(function (b, i) {
         return [PET_NAMES[i], "目前 " + fmt(b.have) + " → 需要 " + fmt(b.need) + "，" + (b.diff ? gap(b.diff, " 隻") : "剛好"), b.diff > 0];
       }));
