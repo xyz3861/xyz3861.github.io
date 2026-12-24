@@ -461,7 +461,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
         expect(new Set(now.map((x) => x[2])).size, dir + w + " 按鈕同一排").toBe(new Set(before.map((x) => x[2])).size); expect(n.y, dir + w + " 提示在下面").toBeGreaterThanOrEqual((await page.locator("#btn-reset").boundingBox()).y + 30); };
       await page.click("#btn-reset"); await expect(note).toContainText("再按一次「確認清空」"); await same();
       await page.click("#btn-reset"); await expect(note).toHaveText("已清空目前輸入，方案未變更。"); await same();
-      if (dir === "萬妖果計算機") { const b = await page.locator("#btn-altar-max").boundingBox(); await page.click("#btn-altar-max"); await expect(page.locator("#btn-altar-max")).toBeHidden(); /* 已升滿按不了，收起 */ const m = await page.locator("#altar-msg").boundingBox(); expect(m.y, "一鍵升滿的提示在原按鈕的位置或下面").toBeGreaterThanOrEqual(b.y - 1); }
+      if (dir === "萬妖果計算機") { const top = (id) => page.evaluate((x) => document.getElementById(x).getBoundingClientRect().top + window.scrollY, id); const y0 = await top("btn-altar-max"); await page.click("#btn-altar-max"); await expect(page.locator("#btn-altar-max")).toBeHidden(); /* 已升滿按不了，收起 */ await expect(page.locator("#altar-msg")).toBeVisible(); expect(await top("altar-msg"), "一鍵升滿的提示在原按鈕的位置或下面").toBeGreaterThanOrEqual(y0 - 1); }
     }
   });
 
