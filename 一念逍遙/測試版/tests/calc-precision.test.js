@@ -113,7 +113,7 @@ const HP = 0.6007; // 返虛一圖普通怪血量（預設 realm/map/monster）
   const sb = { console, __store: { getItem: () => null, setItem: () => {} },
     document: { getElementById: get, createElement: () => get("opt" + Math.random()),
       documentElement: get("html") },
-    window: { matchMedia: () => ({ matches: false }) } };
+    window: { matchMedia: () => ({ matches: false }), CalcUI: { confirmButton() {} } } };
   vm.runInNewContext(code, sb);
   const set = (id, v) => { get(id).value = String(v); };
   const fire = () => (get("in-progress").listeners.input || []).forEach(f => f());
