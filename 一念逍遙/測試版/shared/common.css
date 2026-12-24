@@ -438,7 +438,7 @@ body .clear-pair .btn-small:disabled,body #btn-clear-items:disabled,body #btn-al
 html.admin-hint .sidebar a.admin-only[hidden]{display:block!important}
 
 /* ===== 科技風（試用） =====
-   細線＋四角刻度＋等寬科技數字；金色只用在目前頁、主要按鈕與結果。圖片（.png-mode）維持原樣。
+   細線＋四角刻度＋等寬科技數字；金色只用在目前頁、主要按鈕與結果。
    數字字型：Chakra Petch（SIL OFL 1.1），只留 0-9 與符號，1.4 KB */
 @font-face{font-family:"YN Num";font-weight:400 900;font-display:swap;src:url(data:font/woff2;base64,d09GMgABAAAAAAV4AA4AAAAAC1QAAAUlAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGhQbg1IcMAZgAGYRCAqIfIZCATYCJANQCyoABCAFg2wHIBv7CDOjdnNQekzxPxPM029KQmco0hxSpEs1pZi/hntuoDzhj/UdAwIWsGNoDo079Aji1x6d3XufKERcYFKALBywJxUSvoCydVEtuyb303fpC/yXVNhOdWBk7uUdZ6f0FLIDwCTbmoBPsnhL0UDRnhQtsntB5d///3tV3822BT4tJ0LRAAcsNMZ8+dk01ip18xIo2FiL/vGeWrmxGhdAa2FeYeWNptDBn8fdINAHRPQ8utbYozrz7NRcaHJPFTNDkz9EHYImCvw4SL/7LmoGVyRCakaR2ip9X/0gLFDQtcGlArmKW6PLQrGByS+mYSCkfv3GoP5I4Vvlt0qzvmyD1dbVXupH3JETMlW9VcMOTXOLmNu9TKd+pMtNPa5F4SPson+Db/ANnsO36Le8OO4TWl2c1JeF0BHGIrbOwLhXawNV4S4i+nhTkSCkttR1OXvzFCyxouShof5ILF1LaojI3G+5acANI27D+OAiLVKwzh6bdplx0RuKvoHRgah9iMWqxyq/zgZqO2a7sebykvvyuAb5VhYCF5DKuJl3rMHZbbKVb37GmSnCR8v9XD04dYbya/ojIP7O41ikQqLCNJXANMXlwFBbalpuo932eML1usZya22yzl3/Tn2p/qF+sw55jb8aJgbG+kZC1P+NwDSwCguIHcQHgAII+Wh0PStDPaYLyG5N63Tao6k2J6PU1EvVAjHRaJgpU0eQFKpIrzS5xuR1D6kWzct6wayWn6O4NuhvSTEoSBoPBKQ/FkXeK2VG0Xn2tMUS0e4mb60pCHqdG4xRBYtYPcCgTrTbecEZUmtN2BjJbyLyu8Uk4IMu69XClj2CMvt1xCDCC1ah5lpCc5XqLTVH1lUWNBq5t9s3JPStH2VbgP0TlBapCPSdYoUcpfBe/FgevuGBucwoUyavk3a3hrqbprcSU3f+2fJlqjhxt6mbv+34Bf7SFUlKtbriq7S77+5t0T8J69dMS+u3scq0h0OXGQ3xCbBIArcitkGcUR3i3kC/IGjmcbCF7f8JduK/aZ04bkaUIe7rQA4iaqBkUPZI/w2Lj+WxvMHc6aN3Obe0ByqkPAk2mSdLfMPqB7oYje8RVeCPTxA1iLU8iGwgS1fcRnyI6P1JIqPJuMTkGgLV4W7l7M3AWSETQI/73sVumpTYFPtun6iM/vEuqScbhNjOrsRKjpwGIVjENWQVWcjvIj5VyBs9ubXsFI2MtJEtZDyB3pGrkmaHz06ChmarDE9Imd0YOCwdutaG84Reob0SZJ5REgYd4+KioqzcfSutBI+vv/jwlQ+/eCBV1iWtl1++7LIhL0tD13cvXHLJuksu2fPw/W88d+yN3Z/nPZMXHK2LrgjwP3yH67MBIBBc0n3js1tG+/5rt6oT8PNzt17Fz4e3dE5efPJU2VnuCy0Jgl+B6TeEder6BkJz12l5keIca+Q7dsZzWuYBS/OG9I9wBve8mTrvE5BdjXyOdz7M2+9W+d0KJ6zKLvGFVbnNqvjfqupuMoFpzuDioAb+tEqi5XoOonRwmIUfZjnMT23f8Cs7/MIvlsSQ33B6bCKnaVHMozEWay9qaBCZ4K3TBwq5dqgzx5BMFdLoICGzjtWIspJaGuuswHBUN1IpWqjEuTIRM2uEg7Ut0WDA9u5WramxmLQl9qWSq68b31RWbdcssTz5sQ6Othhr9RpdO09ITGyKEDJ1PHKo+UIv1oAR+XWXt7PBYhY2swqXS9RX3QhsETlhZqW1O749f/lBvA6NonqrNwA=) format("woff2");unicode-range:U+25,U+2B-2F,U+30-39,U+3A,U+78,U+D7}
 :root,:root[data-theme="dark"]{--hair:rgba(132,164,240,.2);--hair-2:rgba(132,164,240,.4);--well:rgba(4,8,22,.66);--panel:linear-gradient(158deg,rgba(26,36,78,.72),rgba(10,15,36,.84) 62%);--tick:#d9b45b;--glow:rgba(217,180,91,.32);--grid:rgba(132,164,240,.055);--side:linear-gradient(180deg,#0c1330,#080d22)}
@@ -529,3 +529,18 @@ html body .cl-channel{border:1px solid var(--hair);border-radius:4px;background:
 html body .cl-search,html body .cl-channel button,html body .cl-channel a.cl-back,html body .changelog-dialog,html body .changelog-dialog button{border-radius:4px}
 html body .eq-cell .cs-trigger,html body .eq-cell [role="combobox"],html body .field [role="combobox"],html body .flow [role="combobox"],html body .cs-listbox{border-radius:3px}
 html body .eq-row select[data-custom-select],html body .eq-row input{border-radius:3px}
+/* 存成圖片：同一套科技風。漸層、刻度、左側亮條由 calc-tools.js 的 drawSection 照這裡的顏色畫 */
+:root,:root[data-theme="dark"]{--tick-line:rgba(217,180,91,.62)}:root[data-theme="light"]{--tick-line:rgba(138,100,16,.62)}
+html body .card.png-mode{border:1px solid var(--hair-2);border-radius:3px!important;background:var(--surface)}
+html body .png-mode h3{padding-left:11px!important;letter-spacing:.08em}
+html body .png-mode .stat,html body .png-mode .share-item,html body .png-mode .skill,html body .png-mode .yx-row,html body .png-mode .eq-cell,html body .png-mode .thr{border:1px solid var(--hair);border-radius:3px!important;background:var(--well);box-shadow:none}
+html body .png-mode .stat{box-shadow:inset 2px 0 0 var(--hair-2)}
+html body .png-mode .stat.gold,html body .png-mode .stat.high{border-color:var(--tick-line);box-shadow:inset 2px 0 0 var(--tick)}
+html body .png-mode .stat.c-purple{border-color:rgba(195,155,216,.6);box-shadow:inset 2px 0 0 rgb(195,155,216)}
+html body .png-mode .stat.c-blue{border-color:rgba(127,180,216,.6);box-shadow:inset 2px 0 0 rgb(127,180,216)}
+html body .png-mode .stat.c-green{border-color:rgba(143,209,138,.6);box-shadow:inset 2px 0 0 rgb(120,190,115)}
+html body .png-mode .eq-cell.xianmo{border-color:var(--xianmo)}
+html body .png-mode .skill.top1{border-color:var(--tick-line);box-shadow:inset 2px 0 0 var(--tick)}
+html body .png-mode .skill .rank,html body .png-mode .skill .tag,html body .png-mode .verdict,html body .png-mode .eq-tag,html body .png-mode .eq-legend i{border-radius:2px}
+html body .png-mode .thr th,html body .png-mode .thr td{border-color:var(--hair)}
+html body .png-mode .stat .v,html body .png-mode .skill .num,html body .png-mode .skill .mult-line,html body .png-mode .skill .rank,html body .png-mode .thr td,html body .png-mode .yx-row .need,html body .png-mode .share-item p,html body .png-mode .share-line{font-family:"YN Num",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;font-variant-numeric:tabular-nums}

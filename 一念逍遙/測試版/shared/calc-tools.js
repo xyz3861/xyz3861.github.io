@@ -227,6 +227,14 @@ function drawSection(sec, title) {
     var r = el.getBoundingClientRect(), x = r.left - ox, y = r.top - oy;
     if (r.width < 1 || r.height < 1) return;
     if (!clear(s.backgroundColor)) { path(x, y, r.width, r.height, px(s.borderTopLeftRadius)); ctx.fillStyle = s.backgroundColor; ctx.fill(); }
+    /* 左側亮條：畫面上是 box-shadow 的 inset，往右淡出同色 */
+    var bar = /^(rgba?\([^)]*\)) ([\d.]+)px 0px 0px 0px inset$/.exec(s.boxShadow);
+    if (bar) {
+      var c = bar[1].match(/[\d.]+/g), fade = ctx.createLinearGradient(x, 0, x + r.width * 0.75, 0), rgb = c.slice(0, 3).join(",");
+      fade.addColorStop(0, "rgba(" + rgb + "," + 0.2 * (c[3] === undefined ? 1 : c[3]) + ")"); fade.addColorStop(1, "rgba(" + rgb + ",0)");
+      ctx.fillStyle = fade; ctx.fillRect(x, y, r.width, r.height);
+      ctx.fillStyle = bar[1]; ctx.fillRect(x, y, px(bar[2]), r.height);
+    }
     var w = ["Top", "Right", "Bottom", "Left"].map(function (k) { return s["border" + k + "Style"] === "none" || clear(s["border" + k + "Color"]) ? 0 : px(s["border" + k + "Width"]); });
     if (w[0] && w[1] && w[2] && w[3]) {
       path(x + w[0] / 2, y + w[0] / 2, r.width - w[0], r.height - w[0], px(s.borderTopLeftRadius) - w[0] / 2);
@@ -235,6 +243,26 @@ function drawSection(sec, title) {
       if (w[0]) { ctx.fillStyle = s.borderTopColor; ctx.fillRect(x, y, r.width, w[0]); }
       if (w[2]) { ctx.fillStyle = s.borderBottomColor; ctx.fillRect(x, y + r.height - w[2], r.width, w[2]); }
     }
+  }
+  /* 科技風的底、刻度與標題線，顏色和網站同一組（common.css 的 --grid、--hair、--tick） */
+  function tone(name) { return root.getPropertyValue(name).trim(); }
+  function backdrop(w, h) {
+    ctx.fillStyle = tone("--bg") || "#0a1024"; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = tone("--grid");
+    for (var gx = 24; gx < w; gx += 24) ctx.fillRect(gx, 0, 1, h);
+    for (var gy = 24; gy < h; gy += 24) ctx.fillRect(0, gy, w, 1);
+  }
+  function corners(x, y, w, h) {
+    var L = 16, B = 2; ctx.fillStyle = tone("--tick");
+    ctx.fillRect(x, y, L, B); ctx.fillRect(x, y, B, L); ctx.fillRect(x + w - L, y + h - B, L, B); ctx.fillRect(x + w - B, y + h - L, B, L);
+  }
+  /* 段落標題：左邊金色刻度，右邊細線拉到底 */
+  function heading(el, ox, oy) {
+    var r = el.getBoundingClientRect(), range = d.createRange(); range.selectNodeContents(el);
+    var end = range.getBoundingClientRect().right - ox + 8, x = r.left - ox, y = r.top - oy;
+    if (r.height < 1) return;
+    ctx.fillStyle = tone("--tick"); ctx.fillRect(x, y + 3, 3, r.height - 6);
+    ctx.fillStyle = tone("--hair"); if (x + r.width > end) ctx.fillRect(end, y + Math.round(r.height / 2), x + r.width - end, 1);
   }
   /* 浮水印：淡色斜排鋪滿整張，蓋在內容上才裁不掉；濃度以不影響讀數字為準 */
   function watermark(w, h) {
@@ -255,7 +283,7 @@ function drawSection(sec, title) {
     var scale = Math.min(2, Math.sqrt(16e6 / (w * h))); /* 固定兩倍：放大仍清楚，檔案不會太大；手機瀏覽器畫布上限約一千六百萬點 */
     ctx.canvas.width = Math.round(w * scale); ctx.canvas.height = Math.round(h * scale);
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    ctx.fillStyle = root.getPropertyValue("--bg").trim() || "#0a1024"; ctx.fillRect(0, 0, w, h);
+    backdrop(w, h);
     pen({fontStyle: "normal", fontWeight: "900", fontSize: "21px", fontFamily: hs.fontFamily, color: hs.color})(title, PAD + 2, PAD - 5, 0, 30);
     var ox = box.left - PAD, oy = box.top - top;
     (function walk(el, alpha) {
@@ -263,6 +291,7 @@ function drawSection(sec, title) {
       if (s.display === "none" || s.visibility === "hidden") return;
       alpha *= Number(s.opacity); ctx.globalAlpha = alpha;
       drawBox(el, s, ox, oy);
+      if (el === sec) corners(PAD, top, box.width, box.height); else if (el.tagName === "H3") heading(el, ox, oy);
       Array.prototype.forEach.call(el.childNodes, function (c) {
         ctx.globalAlpha = alpha;
         if (c.nodeType === 3) { if (c.nodeValue.trim()) drawText(c, s, ox, oy); }

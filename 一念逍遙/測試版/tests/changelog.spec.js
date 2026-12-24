@@ -454,7 +454,7 @@ test("入口在版本標籤下，三種身分都看得到，且沒有日誌管�
     if (user !== undefined) await page.evaluate((u) => window.__fake.setUser(u), user);
     await expect(page.locator("#changelog-entry")).toHaveCount(1);
     await expect(page.locator("#changelog-entry")).toBeVisible();
-    await expect(page.locator("#changelog-entry")).toContainText("📖 更新日誌");
+    await expect(page.locator("#changelog-entry")).toContainText("更新日誌");
   }
   expect(await page.evaluate(() => document.querySelector("#sidebar .brand").nextElementSibling.id)).toBe("changelog-entry");
   await page.keyboard.press("Escape");
