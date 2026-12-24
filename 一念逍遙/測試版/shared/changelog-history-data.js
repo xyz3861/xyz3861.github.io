@@ -1249,6 +1249,23 @@
   ],
   "source": "v5.11.0發布紀錄"
  },
+ {
+  "env": "test",
+  "version": "v5.11.1",
+  "seq": 22,
+  "popup": false,
+  "newVersion": "v5.11.1",
+  "date": "2026-12-25",
+  "title": "管理頁面修正",
+  "items": [
+   {
+    "category": "修正",
+    "text": "管理頁面的備註偶爾沒有存到"
+   }
+  ],
+  "source": "v5.11.1發布紀錄",
+  "publicHidden": true
+ },
 
 
 
