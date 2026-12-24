@@ -342,7 +342,7 @@ h3,h4,.eq-title,.xh-card h3,#share-body h3,.result-details h3,.cl-card-title{fon
 :root[data-theme="dark"]{--msg:#e3c878;--msg-err:#ff9a8f}
 @media (prefers-color-scheme:dark){:root:not([data-theme]){--msg:#e3c878;--msg-err:#ff9a8f}}
 .reset-row .notice,.share-actions .notice,.pet-actions .notice,#share-banner-text,.png-head .hint,.preset-notice,#preset-notice,.menu-order-status,.pr-conv-note,.pr-save-note,#pr-note{font-family:inherit!important;font-size:.9rem!important;font-weight:700!important;line-height:1.5!important;color:var(--msg)!important}
-.kind-error:is(.preset-notice,#preset-notice,.menu-order-status,.pr-save-note){color:var(--msg-err)!important}
+.kind-error:is(.pr-save-note,.preset-notice,#preset-notice,.menu-order-status){color:var(--msg-err)!important}
 
 /* 改名中（五台相同）：只留名稱欄、「確認改名」、「取消」 */
 .preset-row:has(input.rename) .ptime,.preset-row:has(input.rename) .btn-small:not(.rename-act){display:none}
