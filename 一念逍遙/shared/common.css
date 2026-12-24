@@ -40,11 +40,11 @@
   .side-email{display:block;margin-top:auto;text-align:center;color:var(--muted);font-size:.82rem;padding:10px 4px 2px;overflow-wrap:anywhere}
   .sidebar .btn-theme{margin-top:8px}
 }
-.sidebar a.sub{margin-left:18px;padding-left:14px;border-left:2px solid var(--line);border-radius:0 10px 10px 0;font-size:.9rem}
-.sidebar a.sub.active{border-left-color:var(--accent)}
+.sidebar a.sub{font-size:.9rem}
 header h1,.sidebar .brand{font-family:"Ma Shan Zheng","Songti TC","PMingLiU",serif;letter-spacing:.06em;color:var(--gold)}
 html[data-theme="light"] .sidebar{background:#f4f7fc}
 html[data-theme="dark"] .sidebar{background:#101736}
+@media (prefers-color-scheme:dark){html:not([data-theme]) .sidebar{background:#101736}}
 
 /* ===== 登入帳號與雲端同步圖示 ===== */
 .head-auth{position:absolute;top:16px;right:2px;display:flex;align-items:center;gap:8px;font-size:.82rem;color:var(--muted)}
@@ -85,24 +85,20 @@ html[data-theme="dark"] .sidebar{background:#101736}
 .preset-row{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);margin-top:8px;flex-wrap:wrap}
 .preset-row:first-child{margin-top:0}
 .preset-row .pname{font-weight:900;flex:1;min-width:120px;overflow-wrap:anywhere}
-.preset-row .pmeta{font-size:.78rem;color:var(--muted)}
-.preset-row .spacer{flex:1}
 @media (max-width:719px){
   .preset-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
   .preset-row .pname{grid-column:span 2;min-width:0}
-  .preset-row .pmeta,.preset-row .ptime{grid-column:span 2;text-align:right;align-self:center}
-  .preset-row .spacer{display:none}
+  .preset-row .ptime{grid-column:span 2;text-align:right;align-self:center}
   .preset-row .btn-small{width:100%;padding:8px 2px}
   .preset-row input.rename{grid-column:span 4}
 }
-.preset-row .pmeta,.preset-row .ptime{margin-left:auto;text-align:right;white-space:nowrap}
-.preset-row .spacer{display:none}
+.preset-row .ptime{margin-left:auto;text-align:right;white-space:nowrap}
 
 /* v05 preset spacing */
 .preset-save{margin-top:14px;margin-bottom:16px}
 .preset-row{padding:12px 16px;margin-top:12px;gap:8px}
 .preset-row:first-child{margin-top:0}
-.preset-row .pmeta,.preset-row .ptime{margin-right:16px}
+.preset-row .ptime{margin-right:16px}
 
 /* v06 */
 .preset-notice,#preset-notice{margin-top:12px}
@@ -245,7 +241,7 @@ html[data-theme="light"] .top-bar.stuck{background:rgba(240,244,250,.95);box-sha
 .share-banner{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--accent);background:var(--surface-2);border-radius:12px;padding:10px 14px;margin:14px 0 0;font-size:.9rem;line-height:1.6}
 .share-banner[hidden]{display:none}
 .share-banner button{border:none;background:none;color:var(--muted);font-size:1rem;cursor:pointer;padding:2px 6px;margin-left:auto;min-height:0}
-.share-view .wrap>.card:not(#sec-share),.share-view .tabs,.share-view .reset-confirm-note,.share-view #main-panel,.share-view #main-yanxi,.share-view .reset-row,.share-view .jump-btn,.share-view .jump-menu{display:none}
+.share-view .wrap>.card:not(#sec-share),.share-view .tabs,.share-view #main-panel,.share-view #main-yanxi,.share-view .reset-row,.share-view .jump-btn,.share-view .jump-menu{display:none}
 .share-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
 #share-body .hint{margin:8px 0 0}
 #share-body h3{margin:16px 0 8px;font-size:.95rem}
@@ -276,7 +272,7 @@ input::placeholder,textarea::placeholder{color:#c6cee6;opacity:.8}
 h1,h2,.sidebar .brand,.tool h2,.card h2,.skill .sname,.flow .name,.verdict{font-weight:900}
 h3,h4,.eq-title,.xh-card h3,#share-body h3,.result-details h3,.cl-card-title{font-weight:900}
 .field label,.field>label,.stat .k,.xh-card label,.reset,.tab,.cl-tabs button,.cl-entry .cl-title,.tool .open,.tool .go,.shortcut-label,.eq-legend,.xm-label,.result-details summary,#pr-panel label,.thr th,.xh-table th{font-weight:800}
-.xh-card .prev div,.share-item p,.yx-row,.reset-confirm-note,.notice.warn-text,.notice.ok-text,.preset-notice,#preset-notice{font-weight:700}
+.xh-card .prev div,.share-item p,.yx-row,.notice.warn-text,.notice.ok-text,.preset-notice,#preset-notice{font-weight:700}
 #pr-panel label select,#pr-panel label textarea{font-weight:500}
 .stat .v,.xh-card .prev div.cur{font-weight:900}
 
@@ -296,6 +292,9 @@ h3,h4,.eq-title,.xh-card h3,#share-body h3,.result-details h3,.cl-card-title{fon
 .png-mode .stats.png-thirds{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 .png-mode .stat{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 9px!important;border-radius:7px!important;min-height:0}
 .png-mode .stat .k{font-size:12px!important;white-space:nowrap}.png-mode .stat .v{font-size:14.5px!important;margin:0!important;text-align:right;line-height:1.4}
+/* 靈獸本體：三隻固定同一排，名稱在上、數量在下（數字再大也放得下） */
+.png-mode .stats.pet-body{grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.png-mode .pet-body .stat{flex-direction:column;justify-content:center;gap:0;padding:3px 4px!important}.png-mode .pet-body .stat .v{text-align:center}
 .png-mode .stat .v small{display:inline!important;font-size:12px}
 .png-mode .thr{margin:4px 0 0;border-radius:7px;font-size:13px}.png-mode .thr th,.png-mode .thr td{padding:3px 9px}.png-mode .thr thead th{font-size:11.5px}.png-mode .thr .sub{display:inline;margin-left:8px;font-size:12px}
 .png-mode .skill{gap:9px;align-items:center;padding:3px 9px;margin-top:4px;border-radius:7px}.png-mode .skill .rank{width:20px;height:20px;font-size:12px;line-height:18px}
@@ -342,12 +341,12 @@ h3,h4,.eq-title,.xh-card h3,#share-body h3,.result-details h3,.cl-card-title{fon
 :root{--msg:#574000;--msg-err:#8a1810}
 :root[data-theme="dark"]{--msg:#e3c878;--msg-err:#ff9a8f}
 @media (prefers-color-scheme:dark){:root:not([data-theme]){--msg:#e3c878;--msg-err:#ff9a8f}}
-.reset-confirm-note,.reset-row .notice,.share-actions .notice,.pet-actions .notice,#share-banner-text,.png-head .hint,.preset-notice,#preset-notice,#notice,#preset-error,.menu-order-status,.pr-conv-note,#pr-note{font-family:inherit!important;font-size:.9rem!important;font-weight:700!important;line-height:1.5!important;color:var(--msg)!important}
-.kind-error:is(.preset-notice,#preset-notice,#notice,#preset-error,.menu-order-status){color:var(--msg-err)!important}
+.reset-row .notice,.share-actions .notice,.pet-actions .notice,#share-banner-text,.png-head .hint,.preset-notice,#preset-notice,.menu-order-status,.pr-conv-note,#pr-note{font-family:inherit!important;font-size:.9rem!important;font-weight:700!important;line-height:1.5!important;color:var(--msg)!important}
+.kind-error:is(.preset-notice,#preset-notice,.menu-order-status){color:var(--msg-err)!important}
 
 /* 改名中（五台相同）：只留名稱欄、「確認改名」、「取消」 */
-.preset-row:has(input.rename,input.rename-input) .pname,.preset-row:has(input.rename,input.rename-input) .pmeta,.preset-row:has(input.rename,input.rename-input) .ptime,.preset-row:has(input.rename,input.rename-input) .btn-small:not(.rename-act){display:none}
-@media (max-width:719px){.preset-row input.rename-input{grid-column:1/-1}.preset-row .btn-small.rename-act{grid-column:span 2}}
+.preset-row:has(input.rename) .ptime,.preset-row:has(input.rename) .btn-small:not(.rename-act){display:none}
+@media (max-width:719px){.preset-row .btn-small.rename-act{grid-column:span 2}}
 /* 手機上方按鈕列（五台相同）：等寬排滿 */
 @media (max-width:719px){.top-bar .reset-row,.top-bar .tabs{gap:8px}.top-bar .reset-row>.reset,.top-bar .tabs>.reset{flex:1 1 0;min-width:0;font-size:.85rem;padding-left:4px;padding-right:4px}}
 /* 儲存方案區的按鈕與間距（五台相同） */
@@ -356,3 +355,15 @@ h3,h4,.eq-title,.xh-card h3,#share-body h3,.result-details h3,.cl-card-title{fon
 .preset-row .btn-small.danger{border-color:currentColor}
 #preset-body>.hint:first-child{margin-top:8px}
 .top-bar .reset-row{gap:8px}
+/* 清除目前＝藍、清除目標＝橘（和欄位同色）；變成「確認…」時用紅色 */
+.clear-pair .btn-small{border-width:1.5px}
+.clear-pair .clear-cur:not(.danger){color:var(--cur);border-color:var(--cur);background:color-mix(in srgb,var(--cur) 14%,transparent)}
+.clear-pair .clear-tgt:not(.danger){color:var(--tar);border-color:var(--tar);background:color-mix(in srgb,var(--tar) 14%,transparent)}
+.clear-pair .danger{border-color:currentColor}
+@media (max-width:719px){.clear-pair .btn-small{flex:1 1 0;min-width:0}}
+/* 側欄（全站相同）：每一項都有外框；大項實底、小項往內縮，目前這一頁用金框 */
+.sidebar{gap:8px}
+.sidebar a,.sidebar a.sub,.sidebar a.return-formal{border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--surface-2)}
+.sidebar a.sub,.sidebar a.return-formal{margin-left:14px;background:transparent}
+.sidebar a:hover,.sidebar a.sub:hover,.sidebar a.return-formal:hover{border-color:var(--accent);background:var(--surface-2)}
+.sidebar a.active,.sidebar a.sub.active{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent);background:var(--surface-2)}

@@ -2,8 +2,9 @@
 // 以 vm 抽取寵物頁內純邏輯區塊（__PET_V39_PURE）真跑驗證矩陣，
 // 並靜態檢查清空/自訂下拉/改名/簡化結構。離線、不連 Firebase。
 "use strict";
-const fs = require("fs"), path = require("path"), vm = require("vm");
-const html = fs.readFileSync(path.join(__dirname, "..", "寵物計算機", "index.html"), "utf8");
+const path = require("path"), vm = require("vm");
+const { readPage } = require("./page-source"); /* 含 shared/calc-ui.js 展開後的版面與程式 */
+const html = readPage(path.join(__dirname, "..", "寵物計算機", "index.html"));
 let pass = 0, fail = 0; const failures = [];
 function t(name, cond) { if (cond) pass++; else { fail++; failures.push(name); } }
 function eq(name, a, b) { t(name + " " + JSON.stringify(a) + "===" + JSON.stringify(b), JSON.stringify(a) === JSON.stringify(b)); }
@@ -184,7 +185,7 @@ t("查看計算明細收納", html.includes("<summary>查看計算明細</summar
 t("尚缺/足夠簡化", html.includes("尚缺") && html.includes('"足夠"'));
 t("解鎖提示文案", html.includes("血脈達靈品後解鎖天地人靈脈（上限 10）"));
 t("設0修正入口", html.includes("將天地人設為 0") && html.includes("確認將天地人設為 0"));
-t("清除個別修改 ×3（取代複製）", [...html.matchAll(/清除個別修改<\/button>/g)].length === 3 && !html.includes("複製目前至目標"));
+t("清除目前／清除目標 ×3（取代清除個別修改）", [1, 2, 3].every((i) => ["cur", "tgt"].every((g) => html.split('id="pet' + i + "-clear-" + g + '"').length === 2)) && !html.includes("清除個別修改") && !html.includes("複製目前至目標"));
 t("目標跟隨選項 12 個、不進清單", [...html.matchAll(/<option value="維持原狀" selected hidden>/g)].length === 12);
 t("卡片收合 toggle ×3", [...html.matchAll(/id="pet\d-toggle"/g)].length === 3);
 t("快捷列 ×6", [...html.matchAll(/id="pet\d-(?:cur|tgt)-shortcuts"/g)].length === 6);

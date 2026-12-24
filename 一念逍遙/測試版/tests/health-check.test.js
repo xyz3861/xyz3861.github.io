@@ -2,13 +2,14 @@
 // 執行：node tests/health-check.test.js（在測試版目錄下）或 npm test
 // 只讀測試版原始碼，不連 Firebase、不改任何資料。
 const fs = require('fs'), path = require('path'), vm = require('vm'), { spawnSync } = require('child_process');
+const { readPage } = require('./page-source'); /* 含 shared/calc-ui.js 展開後的版面與程式 */
 const BASE = path.join(__dirname, '..');
 let pass = 0, fail = 0; const failures = [];
 function t(name, cond) { if (cond) pass++; else { fail++; failures.push(name); } }
 function walk(d) { return fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? ((e.name==='node_modules'||e.name.startsWith('test-results')||e.name.startsWith('playwright-report'))?[]:walk(path.join(d, e.name))) : [path.join(d, e.name)]); }
 const pages = walk(BASE).filter(f => f.endsWith('index.html')).sort();
 t('十九頁存在（十頁＋九實體別名目錄）', pages.length === 19);
-const src = {}; pages.forEach(p => src[path.relative(BASE, p)] = fs.readFileSync(p, 'utf8'));
+const src = {}; pages.forEach(p => src[path.relative(BASE, p)] = readPage(p));
 
 for (const [rel, s] of Object.entries(src)) {
   // inline script 語法（僅編譯不執行）

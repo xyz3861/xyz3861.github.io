@@ -3,6 +3,7 @@
 "use strict";
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const di = require("../shared/data-import.js");
+const { readPage } = require("./page-source"); /* 含 shared/calc-ui.js 展開後的版面與程式 */
 let pass = 0, fail = 0;
 function t(name, cond) { if (cond) pass++; else { fail++; console.log("FAIL -", name); } }
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -22,13 +23,13 @@ vm.runInContext(fs.readFileSync(path.join(TEST, "shared/preset-compare.js"), "ut
 function cut(src, from, to) { const i = src.indexOf(from), j = src.indexOf(to, i); if (i < 0 || j < 0) throw new Error("找不到 " + from); return src.slice(i, j); }
 function pageMerge(base, id) {
   const dir = { shuaguai: "刷怪", wanyaoguo: "萬妖果", xinghen: "星痕", chongwu: "寵物", zhuangbei: "裝備" }[id] + "計算機";
-  const src = fs.readFileSync(path.join(base, dir, "index.html"), "utf8");
+  const src = readPage(path.join(base, dir, "index.html"));
   if (id === "shuaguai") {
     const code = cut(src, "  function sanitizeDeletedPresets(", "  function loadDeletedPresets(") + cut(src, "  function mergePresets(", "  var state = loadInitialState");
     const fn = vm.runInContext("(function(){" + code + ";return mergePresets;})()", ctx);
     return (local, doc, f, backup) => fn(local.presets, (doc[f.presets] || []).concat(backup || []), local.deleted, doc[f.deleted] || []);
   }
-  const body = cut(src, "      var byId = {};\n      [presets, remotePresets", "      if (renameEdit) {\n        if (__remoteDelAt").replace(/lsGet\([^)]*\)/, "[]");
+  const body = "var byId = {}, dead = {};\n" + cut(src, '        [presets, remotePresets, remoteBackup, get("presetsBackup", [])]', "        panel.afterMerge(").replace('get("presetsBackup", [])', "[]");
   const fn = vm.runInContext("(function(presets,deleted,remotePresets,remoteBackup,remoteDeleted){" + body + ";return{presets:presets,deletedPresets:deleted};})", ctx);
   return (local, doc, f, backup) => fn(local.presets, local.deleted, doc[f.presets] || [], backup || [], doc[f.deleted] || []);
 }

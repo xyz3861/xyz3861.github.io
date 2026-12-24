@@ -306,7 +306,7 @@ for (const calc of CALCS) {
 
     // A 改名乙 → B 同步，內容不變
     await rowByName(a.page, '乙方案').getByRole('button', { name: /^改名/ }).click();
-    await a.page.fill(calc.name === '刷怪計算機' ? 'input.rename-input' : 'input.rename', '乙改名');
+    await a.page.fill('input.rename', '乙改名');
     await a.page.getByRole('button', { name: '確認改名' }).click();
     const renamed = [{ name: '甲方案', probe: calc.probe.v3 }, { name: '乙改名', probe: calc.probe.v2 }];
     await expectThreeWay(b.page, user.uid, calc, renamed);

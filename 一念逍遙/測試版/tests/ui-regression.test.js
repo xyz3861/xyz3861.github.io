@@ -4,6 +4,7 @@
 // current 類別切換邏輯與 common.css 顏色定義。真實瀏覽器驗收仍須另行執行。
 // 執行：node tests/ui-regression.test.js（在測試版目錄下）或 npm test
 const fs = require('fs'), path = require('path'), vm = require('vm');
+const { readPage } = require('./page-source'); /* 含 shared/calc-ui.js 展開後的版面與程式 */
 const BASE = path.join(__dirname, '..');
 let pass = 0, fail = 0; const failures = [];
 function t(name, cond) { if (cond) pass++; else { fail++; failures.push(name); } }
@@ -98,8 +99,8 @@ rows = renderRows(two, 999); // active 已被刪除
 t('失效 active 零張 current', rows.every(r => !r.classList.contains('current')));
 
 for (const c of ['刷怪計算機', '萬妖果計算機', '星痕計算機', '寵物計算機', '裝備計算機']) {
-  const s = fs.readFileSync(path.join(BASE, c, 'index.html'), 'utf8');
-  t(c + ' current toggle', s.includes('row.classList.toggle("current", p.id === activePresetId)'));
+  const s = readPage(path.join(BASE, c, 'index.html'));
+  t(c + ' current toggle', s.includes('row.classList.toggle("current", p.id === active)'));
   t(c + ' 載入 preset-notice', s.includes('shared/preset-notice.js?v=20261224e'));
   t(c + ' 刪除警告提示', s.includes('將被刪除'));
   t(c + ' 成功提示明確 success', /已儲存方案「" \+ (p\.name|name) \+ "」。", "success"\)/.test(s));
@@ -111,7 +112,7 @@ for (const c of ['刷怪計算機', '萬妖果計算機', '星痕計算機', '�
 const css = fs.readFileSync(path.join(BASE, 'shared/common.css'), 'utf8');
 // 2026-12-24 宇澤：按鈕提示全站同字型大小顏色（金），只有失敗用紅色；實際算出的樣式由 calc-tools.spec.js 驗
 const msgRule = (css.match(/\n([^\n{]*#preset-notice[^\n{]*)\{font-family:inherit!important;font-size:\.9rem!important;font-weight:700!important;line-height:1\.5!important;color:var\(--msg\)!important\}/) || [])[1] || '';
-t('CSS 提示統一規則涵蓋各種提示', ['.reset-row .notice', '.share-actions .notice', '.pet-actions .notice', '.reset-confirm-note', '#share-banner-text', '#notice', '.menu-order-status', '#pr-note'].every((x) => msgRule.split(',').includes(x)));
+t('CSS 提示統一規則涵蓋各種提示', ['.reset-row .notice', '.share-actions .notice', '.pet-actions .notice', '#preset-notice', '#share-banner-text', '.menu-order-status', '#pr-note'].every((x) => msgRule.split(',').includes(x)));
 t('CSS 提示色 亮/暗/系統暗色', /:root\{--msg:#574000;--msg-err:#8a1810\}/.test(css) && /:root\[data-theme="dark"\]\{--msg:#e3c878;--msg-err:#ff9a8f\}/.test(css) && /prefers-color-scheme:dark\)\{:root:not\(\[data-theme\]\)\{--msg:#e3c878;--msg-err:#ff9a8f\}/.test(css));
 t('CSS 失敗訊息用紅色', /\.kind-error:is\([^)]*#preset-notice[^)]*\)\{color:var\(--msg-err\)!important\}/.test(css));
 t('CSS 沒有殘留舊的成功綠／警告橘', !/kind-success|kind-warning|kind-info/.test(css));

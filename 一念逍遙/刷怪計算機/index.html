@@ -185,22 +185,13 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .bottombar .effs b{color:var(--ink)}
 .bottombar .verdict{font-size:1.15rem;padding:3px 16px}
 .foot{color:var(--muted);font-size:.8rem;text-align:center;margin-top:18px;line-height:1.6}
-.save-status{font-size:.8rem;color:var(--muted);margin-top:10px}
-.save-status.err{color:var(--bad)}
 .btn-sync{border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:9px;font-weight:700;font-size:.85rem;cursor:pointer;padding:7px 12px;min-height:2.5rem}
 .btn-sync:disabled{opacity:.72;cursor:default}
 .btn-primary{border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);border-radius:10px;font-weight:700;cursor:pointer;padding:9px 16px}
 .btn-small{border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:9px;font-weight:700;font-size:.85rem;cursor:pointer;padding:7px 12px;min-height:2.5rem}
 .btn-small.danger{color:var(--bad)}
-.unsaved-reminder{border:1px solid var(--warn);background:var(--warn-soft);border-radius:12px;padding:12px;margin-top:10px}
-.unsaved-reminder p{margin:0 0 10px;font-size:.92rem;line-height:1.55;color:var(--ink)}
-.unsaved-reminder .actions{display:flex;flex-wrap:wrap;gap:8px}
-.rename-input{flex:1;min-width:140px;border:1px solid var(--line);border-radius:10px;background:var(--input-bg);padding:9px 10px;font-size:1rem}
-.field-error{color:var(--bad);font-size:.85rem;margin-top:8px}
 .notice{color:var(--good);font-size:.85rem;margin-top:8px}
 
-.reset-confirm-note{color:var(--warn);font-size:.85rem;margin:8px 0 0}
-.reset-confirm-note.ok-text{color:var(--accent)}
 .tabs .reset.danger{color:var(--bad)}
 .share-banner{border:1px solid var(--accent);background:var(--surface-2);border-radius:12px;padding:10px 14px;margin:0 0 14px;display:flex;gap:10px;align-items:flex-start;font-size:.9rem;line-height:1.5}
 .share-banner button{border:none;background:none;color:var(--muted);font-size:1rem;cursor:pointer;padding:2px 6px;margin-left:auto}
@@ -326,7 +317,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 <link rel="stylesheet" href="../shared/common.css?v=20261224e">
 <script src="../shared/theme-init.js?v=20261224e"></script>
 <script src="../shared/preset-compare.js?v=20261224e"></script>
-<script src="../shared/preset-notice.js?v=20261224e"></script><script src="../shared/preset-tx.js?v=20261224e"></script>
+<script src="../shared/preset-notice.js?v=20261224e"></script><script src="../shared/preset-tx.js?v=20261224e"></script><script src="../shared/calc-ui.js?v=20261224e"></script>
 <link rel="stylesheet" href="../bg.css?v=20261224e"><script>/* formal namespace storage module:, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('currentUid')||'guest';}catch(e){}
@@ -533,35 +524,9 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
   </div><script src="../shared/announcement.js?v=20261224e"></script>
 
-  <div class="top-bar" id="top-bar">
-  <div class="tabs">
-    <div class="tablist" role="tablist" aria-label="計算機分頁">
-      <button type="button" class="tab" id="tab-panel" role="tab" aria-selected="true" aria-controls="main-panel" tabindex="0">整合面板</button>
-      <button type="button" class="tab" id="tab-yanxi" role="tab" aria-selected="false" aria-controls="main-yanxi" tabindex="-1">研習倍率</button>
-    </div>
-    <button type="button" class="reset" id="btn-share">分享連結</button>
-    <button type="button" class="reset" id="btn-reset">清空設定</button>
-  </div>
+  <script>CalcUI.topBar([["tab-panel", "整合面板", "main-panel"], ["tab-yanxi", "研習倍率", "main-yanxi"]])</script>
 
-  <p class="reset-confirm-note" id="reset-confirm-note" role="alert" hidden>再按一次「確認清空」，目前刷怪計算機輸入將回到空白，已儲存方案不受影響。</p>
-  <div class="share-banner" id="share-banner" hidden><span id="share-banner-text"></span><button type="button" id="share-banner-close" aria-label="關閉">✕</button></div>
-  </div>
-
-  <section class="card" id="sec-presets" aria-label="儲存方案">
-    <button type="button" class="collapse-head" id="preset-toggle" aria-expanded="false"><h2>儲存方案</h2><span id="preset-chev">▼</span></button>
-    <div id="preset-body" hidden>
-    <p class="hint">欄位變更會自動儲存；登入後同步到其他裝置，也可以存成方案切換。</p>
-    <div class="preset-save">
-      <input type="text" id="preset-name" aria-label="方案名稱" placeholder="方案名稱" maxlength="60">
-      <button type="button" class="btn-primary" id="btn-save-preset">儲存目前設定</button>
-    </div>
-    <p class="field-error" id="preset-error" role="alert" hidden></p>
-    <p class="notice" id="notice" role="status" hidden></p>
-    <div class="unsaved-reminder" id="unsaved-reminder" role="alertdialog" aria-label="未儲存提醒" hidden></div>
-    <div id="preset-list"></div>
-    <p class="save-status" id="save-status" role="status">變更欄位後會自動儲存。</p>
-    </div>
-  </section>
+  <script>CalcUI.presetCard()</script>
 
   <div id="main-panel" role="tabpanel" aria-labelledby="tab-panel">
     <section class="card" id="sec-map">
@@ -1069,6 +1034,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   var BASELINE_KEY = "shuaguai.baselineState.v1";
   var DELETED_PRESETS_KEY = "shuaguai.deletedPresets.v1";
   var PRESETS_BACKUP_KEY = "shuaguai.presetsBackup.v1";
+  var PRESET_OPEN_KEY = "shuaguai.presetOpen.v1";
   var storageOk = (function () {
     try {
       var k = "__shuaguai_test__";
@@ -1200,11 +1166,8 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     storeSet(UPDATED_KEY, String(localUpdatedAt));
     if (cloudQueueHandler) { try { cloudQueueHandler(); } catch (e) { /* sync errors stay in sync bar */ } }
   }
-  var confirmDeleteId = null;
-  var renameEdit = null, lastPresetSig = null, presetRenderDeferred = false;
-  var confirmAction = null; /* { id, type: "load" | "overwrite" } */
-  var pendingUnsaved = null; /* { id, type } 等待未儲存提醒選擇的目標動作 */
   var saveTimer = null;
+  var presetPanel = null; /* 方案區畫面，見下方 CalcUI.presetPanel */
 
   /* ---- 目前方案與未儲存判斷 ----
      activePresetId：最後一次載入／儲存／儲存的方案。
@@ -1251,9 +1214,6 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     else if (own) presetTx.commit();
     return ok;
   }
-  var SAVE_FAIL_MSG = "本機儲存失敗，資料未保存，原有方案與草稿已保留。請保留目前頁面，不要清除本站資料；可先釋放其他網站或裝置的可用空間後再試。";
-  var RESTORE_FAIL_MSG = "本機儲存失敗，且無法完整還原原有資料。請保留目前頁面，不要清除本站資料；可先釋放其他可用空間，再重新整理確認方案內容。";
-  function presetFailMsg() { return presetTx.restoreFailed() ? RESTORE_FAIL_MSG : SAVE_FAIL_MSG; }
   function hasUnsavedChanges() {
     var active = activePresetId !== null ? findPreset(activePresetId) : null;
     var base = active ? active.state : baselineState;
@@ -1261,30 +1221,20 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     return normalizedStateJSON(state) !== normalizedStateJSON(base);
   }
 
-  /* ---- save status / notices ---- */
-  function setSaveStatus(text, isErr) {
-    var el = $("save-status");
-    el.textContent = text;
-    el.className = "save-status" + (isErr ? " err" : "");
-  }
-  function showNotice(text, kind) { window.__applyPresetNotice($("notice"), text || "", kind); }
-  function showPresetError(text, kind) { window.__applyPresetNotice($("preset-error"), text || "", kind || "error"); }
+  /* ---- 自動儲存：成功不出聲，失敗才在方案區提醒（宇澤 2026-12-24） ---- */
+  var autosaveBroken = false;
+  function autosaveFailed(text) { autosaveBroken = true; presetPanel.notice(text, "error"); }
   function storageUnavailableNote() {
-    setSaveStatus("此瀏覽環境無法使用 localStorage，設定不會被記住；計算功能不受影響。", true);
+    autosaveFailed("此瀏覽環境無法使用 localStorage，設定不會被記住；計算功能不受影響。");
   }
-
   function autosaveNow() {
     if (!storageOk) { storageUnavailableNote(); return; }
-    if (storeSet(AUTOSAVE_KEY, JSON.stringify(state))) {
-      var t = new Date().toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" });
-      setSaveStatus("已自動儲存（" + t + "），下次開啟會載入目前設定。", false);
-    } else {
-      setSaveStatus("自動儲存失敗（瀏覽器儲存空間可能已滿），目前設定只在這次開啟有效。", true);
-    }
+    if (!storeSet(AUTOSAVE_KEY, JSON.stringify(state))) {
+      autosaveFailed("自動儲存失敗（瀏覽器儲存空間可能已滿），目前設定只在這次開啟有效。");
+    } else if (autosaveBroken) { autosaveBroken = false; presetPanel.notice(""); }
   }
   function scheduleAutosave() {
     if (!storageOk) { storageUnavailableNote(); return; }
-    setSaveStatus("自動儲存中…", false);
     if (saveTimer) clearTimeout(saveTimer);
     saveTimer = setTimeout(autosaveNow, 300);
   }
@@ -1481,22 +1431,6 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     row.classList.toggle("open");
   });
   (function () {
-    var body = $("preset-body"), toggle = $("preset-toggle"), chev = $("preset-chev");
-    var saved = null;
-    try { saved = __store.getItem("shuaguai.presetOpen.v1"); } catch (e) {}
-    function apply(open) {
-      body.hidden = !open;
-      toggle.setAttribute("aria-expanded", String(open));
-      chev.textContent = open ? "▲" : "▼";
-    }
-    apply(saved === "1");
-    toggle.addEventListener("click", function () {
-      var open = body.hidden;
-      apply(open);
-      try { __store.setItem("shuaguai.presetOpen.v1", open ? "1" : "0"); } catch (e) {}
-    });
-  })();
-  (function () {
     var btn = $("jump-btn"), menu = $("jump-menu");
     btn.addEventListener("click", function () { menu.hidden = !menu.hidden; });
     menu.addEventListener("click", function (e) {
@@ -1588,331 +1522,72 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     $(panel ? "tab-panel" : "tab-yanxi").focus();
   });
 
-  /* 清空設定二次確認（v39 22.2）：第一次只進入待確認、不清除；再按「確認清空」才清。
-     待確認期間按其他操作／改欄位／在按鈕上按 Esc 即取消待命，不清除。
-     清除範圍僅目前輸入（原邏輯不動已儲存方案 presets）。 */
-  var resetConfirmPending = false;
-  var RESET_ASK = $("reset-confirm-note").textContent;
-  function resetDone(on) { /* 方案區收合時也看得到清空完成 */
-    $("reset-confirm-note").textContent = "已清空目前輸入，方案未變更。";
-    $("reset-confirm-note").classList.toggle("ok-text", on);
-    $("reset-confirm-note").hidden = !on;
-  }
-  function setResetConfirm(on) {
-    resetConfirmPending = on;
-    $("btn-reset").textContent = on ? "確認清空" : "清空設定";
-    $("btn-reset").classList.toggle("danger", on);
-    $("reset-confirm-note").textContent = RESET_ASK;
-    $("reset-confirm-note").classList.remove("ok-text");
-    $("reset-confirm-note").hidden = !on;
-  }
-  document.addEventListener("click", function (e) {
-    if (resetConfirmPending && e.target !== $("btn-reset")) setResetConfirm(false);
-  }, true);
-  document.addEventListener("input", function () { if (resetConfirmPending) setResetConfirm(false); }, true);
-  ["input", "change", "test-auth-changed"].forEach(function (ev) { document.addEventListener(ev, function () { if (!resetConfirmPending) resetDone(false); }); });
-  document.addEventListener("change", function () { if (resetConfirmPending) setResetConfirm(false); }, true);
-  document.addEventListener("test-auth-changed", function () { if (resetConfirmPending) setResetConfirm(false); });
-  $("btn-reset").addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && resetConfirmPending) { e.stopPropagation(); setResetConfirm(false); }
-  });
-  $("btn-reset").addEventListener("click", function () {
-    if (!resetConfirmPending) { setResetConfirm(true); return; }
-    setResetConfirm(false);
+  /* 清空設定：只清目前輸入，已儲存方案不動 */
+  window.CalcUI.reset("刷怪計算機", function () {
     state = clone(DEFAULT_STATE);
-    pendingUnsaved = null;
     setBaseline(state, null);
     syncInputs();
     render();
     autosaveNow();
     markLocalChange();
-    showNotice("已清空設定，所有欄位回到空白。", "success");
-    renderPresets();
-    showPresetError("");
-    resetDone(true);
+    presetPanel.cancelPending(); presetPanel.render();
   });
 
-  /* ---- presets ---- */
-  function renderUnsavedReminder() {
-    var box = $("unsaved-reminder");
-    box.hidden = true; box.innerHTML = "";
-  }
-
-  /* 按下載入／儲存：有未儲存更動先提醒，否則直接進二次確認。
-     按目前方案自己的儲存本身就是儲存，不跳提醒。 */
-  function startPresetAction(p, type) {
-    if (renameEdit) return;
-    showPresetError("");
-    confirmDeleteId = null;
-    var actionWord = type === "load" ? "載入" : "儲存";
-    var dirty = !(type === "overwrite" && activePresetId === p.id) && hasUnsavedChanges();
-    if (dirty && pendingUnsaved && pendingUnsaved.id === p.id && pendingUnsaved.type === type) {
-      var active = activePresetId !== null ? findPreset(activePresetId) : null;
-      pendingUnsaved = null;
-      if (active) {
-        var __snap = clone(presets), __snapBase = baselineState, __snapActive = activePresetId;
-        active.state = clone(state);
-        active.updated_at = Date.now();
-        presets.sort(function (a, b) { return (b.updated_at - a.updated_at) || (String(a.id) < String(b.id) ? -1 : (String(a.id) > String(b.id) ? 1 : 0)); });
-        presetTx.begin();
-        if (persistPresets() && setBaseline(state, active.id)) { presetTx.commit(); markLocalChange();
-          showNotice("已先儲存到目前方案。再按一次「確認" + actionWord + "」繼續。", "warning");
-        } else {
-          presets = __snap; baselineState = __snapBase; activePresetId = __snapActive;
-          showNotice(""); showPresetError(presetFailMsg()); renderPresets(); return;
-        }
-      } else {
-        showNotice("再按一次「確認" + actionWord + "」繼續。", "warning");
-      }
-      confirmAction = { id: p.id, type: type };
-    } else if (dirty) {
-      pendingUnsaved = { id: p.id, type: type };
-      confirmAction = null;
-      var active2 = activePresetId !== null ? findPreset(activePresetId) : null;
-      showNotice(active2
-        ? "目前設定已更動，還未儲存到方案「" + active2.name + "」。再按一次「" + actionWord + "」會先儲存到「" + active2.name + "」再繼續；按其他按鈕取消。"
-        : "目前設定已更動，還未儲存成方案。再按一次「" + actionWord + "」直接繼續，或先在上方輸入名稱儲存。", "warning");
-    } else {
-      pendingUnsaved = null;
-      confirmAction = { id: p.id, type: type };
-      showNotice("再按一次「確認" + actionWord + "」，方案「" + p.name + "」" +
-        (type === "load" ? "會取代目前欄位。" : "會被目前欄位取代。"), "warning");
-    }
-    renderPresets();
-  }
-
-  /* v03 改名編輯狀態：與雲端合併/畫面重渲染分離，同步不中斷編輯 */
-  function presetSig() {
-    return JSON.stringify([presets.map(function (p) { return [p.id, p.name, p.updated_at]; }),
-      activePresetId, confirmAction, confirmDeleteId, pendingUnsaved,
-      renameEdit ? renameEdit.id : null]);
-  }
-  function captureRename() {
-    var i = document.querySelector("#preset-list input.rename-input");
-    if (i && renameEdit && i.dataset.presetId === String(renameEdit.id)) {
-      renameEdit.draft = i.value;
-      try { renameEdit.selStart = i.selectionStart; renameEdit.selEnd = i.selectionEnd; } catch (e) {}
-    }
-  }
-  function cancelRename() { renameEdit = null; presetRenderDeferred = false; lastPresetSig = null; showNotice(""); showPresetError(""); renderPresets(); }
-  function doRename(p) {
-    if (!renameEdit) return;
-    if (p && p.id !== renameEdit.id) { showPresetError("改名編輯狀態不一致，已取消改名，請重新操作。"); cancelRename(); return; }
-    var __ri = document.querySelector("#preset-list input.rename-input");
-    if (__ri && __ri.dataset.presetId !== String(renameEdit.id)) { showPresetError("改名編輯狀態不一致，已取消改名，請重新操作。"); cancelRename(); return; }
-    captureRename();
-    var newName = renameEdit.draft.trim();
-    if (!newName) { showPresetError("方案名稱不能空白。"); return; }
-    if (presets.some(function (x) { return x.id !== renameEdit.id && x.name === newName; })) {
-      showPresetError("已有同名方案「" + newName + "」，請換一個名稱。"); return;
-    }
-    if (renameEdit.conflict && !renameEdit.conflictAck) {
-      renameEdit.conflictAck = true;
-      showPresetError(renameEdit.conflict === "deleted"
-        ? "此方案已在雲端被刪除。再按一次「確認改名」將以新名稱重新建立，或按取消放棄。"
-        : "此方案已在雲端被修改。再按一次「確認改名」將以你的名稱為準，或按取消保留雲端名稱。", "warning");
-      return;
-    }
-    var target = findPreset(renameEdit.id);
-    if (!target) {
-      if (renameEdit.conflict === "deleted" && renameEdit.snapshot) {
-        target = clone(renameEdit.snapshot); presets.push(target);
-      } else { showPresetError("此方案已不存在，請取消改名後重新整理清單。"); return; }
-    }
-    var __snapR = clone(presets);
-    target.name = newName; target.updated_at = Date.now();
-    presets.sort(function (a, b) { return (b.updated_at - a.updated_at) || (String(a.id) < String(b.id) ? -1 : (String(a.id) > String(b.id) ? 1 : 0)); });
-    if (persistPresets()) {
-      renameEdit = null; presetRenderDeferred = false; lastPresetSig = null;
-      showNotice("已改名為「" + newName + "」。", "success"); showPresetError(""); markLocalChange(); renderPresets();
-    } else {
-      presets = __snapR; /* 草稿與輸入框保留，不顯示成功 */
-      showNotice(""); showPresetError(presetFailMsg());
-    }
-  }
-  function renderPresets() {
-    if (renameEdit && document.querySelector("#preset-list input.rename-input")) {
-      captureRename(); presetRenderDeferred = true; return;
-    }
-    var sig = presetSig();
-    if (sig === lastPresetSig && $("preset-list").children.length) return;
-    lastPresetSig = sig; presetRenderDeferred = false;
-    $("preset-name").disabled = !!renameEdit; $("btn-save-preset").disabled = !!renameEdit;
-    var wrap = $("preset-list");
-    wrap.innerHTML = "";
-    presets.forEach(function (p) {
-      var row = document.createElement("div");
-      row.className = "preset-row";
-      row.classList.toggle("current", p.id === activePresetId);
-      var name = document.createElement("span");
-      name.className = "pname"; name.textContent = p.name + (activePresetId === p.id ? "（目前方案）" : "");
-      var meta = document.createElement("span");
-      meta.className = "pmeta";
-      meta.textContent = p.updated_at
-        ? new Date(p.updated_at).toLocaleString("zh-TW", {
-            month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit"
-          }) + " 更新"
-        : "";
-      var spacer = document.createElement("span");
-      spacer.className = "spacer";
-      row.appendChild(name); row.appendChild(meta); row.appendChild(spacer);
-
-      function addBtn(label, aria, danger, fn) {
-        var b = document.createElement("button");
-        b.type = "button";
-        b.className = "btn-small" + (danger ? " danger" : "") + (label === "確認改名" || aria === "取消改名" ? " rename-act" : "");
-        b.textContent = label;
-        b.setAttribute("aria-label", aria);
-        if (renameEdit && label !== "確認改名" && label !== "取消") b.disabled = true;
-        b.addEventListener("click", fn);
-        row.appendChild(b);
-        return b;
-      }
-      if (confirmAction && confirmAction.id === p.id && confirmAction.type === "load") {
-        addBtn("確認載入", "確認載入方案 " + p.name, true, function () {
-          confirmAction = null;
-          var __prev = state, __prevBase = baselineState, __prevActive = activePresetId;
-          presetTx.begin();
-          state = sanitizeState(clone(p.state));
-          if (!setBaseline(state, p.id)) {
-            state = __prev; baselineState = __prevBase; activePresetId = __prevActive;
-            syncInputs(); render(); showNotice(""); showPresetError(presetFailMsg()); renderPresets(); return;
-          }
-          presetTx.commit();
-          syncInputs();
-          render();
-          autosaveNow();
-          markLocalChange();
-          showNotice("已載入方案「" + p.name + "」。", "success");
-          showPresetError("");
-          renderPresets();
-        });
-      } else {
-        addBtn("載入", "載入方案 " + p.name, false, function () {
-          startPresetAction(p, "load");
-        });
-      }
-      if (confirmAction && confirmAction.id === p.id && confirmAction.type === "overwrite") {
-        addBtn("確認儲存", "確認以目前設定儲存方案 " + p.name, true, function () {
-          confirmAction = null;
-          var __snapO = clone(presets), __snapBaseO = baselineState, __snapActiveO = activePresetId;
-          p.state = clone(state);
-          p.updated_at = Date.now();
-          presets.sort(function (a, b) { return (b.updated_at - a.updated_at) || (String(a.id) < String(b.id) ? -1 : (String(a.id) > String(b.id) ? 1 : 0)); });
-          presetTx.begin();
-          if (persistPresets() && setBaseline(state, p.id)) { presetTx.commit(); showNotice("已儲存方案「" + p.name + "」。", "success"); showPresetError(""); markLocalChange(); }
-          else { presets = __snapO; baselineState = __snapBaseO; activePresetId = __snapActiveO; showNotice(""); showPresetError(presetFailMsg()); }
-          renderPresets();
-        });
-      } else {
-        addBtn("儲存", "以目前設定儲存方案 " + p.name, false, function () {
-          startPresetAction(p, "overwrite");
-        });
-      }
-      if (renameEdit && renameEdit.id === p.id) {
-        var input = document.createElement("input");
-        input.type = "text"; input.className = "rename-input";
-        input.value = renameEdit.draft; input.maxLength = 60; input.dataset.presetId = String(p.id);
-        input.setAttribute("aria-label", "新方案名稱");
-        row.insertBefore(input, spacer);
-        setTimeout(function () {
-          input.focus();
-          try { input.setSelectionRange(renameEdit.selStart, renameEdit.selEnd); } catch (e) {}
-        }, 0);
-        input.addEventListener("input", captureRename);
-        input.addEventListener("keyup", captureRename);
-        input.addEventListener("click", captureRename);
-        input.addEventListener("select", captureRename);
-        input.addEventListener("compositionstart", function () { if (renameEdit) renameEdit.composing = true; });
-        input.addEventListener("compositionend", function () { if (renameEdit) renameEdit.composing = false; captureRename(); });
-        input.addEventListener("keydown", function (e) {
-          if (e.isComposing || (renameEdit && renameEdit.composing) || e.keyCode === 229) return;
-          if (e.key === "Enter") doRename(p);
-          if (e.key === "Escape") { e.stopPropagation(); cancelRename(); }
-        });
-        addBtn("確認改名", "確認改名方案 " + p.name, false, function () { doRename(p); });
-        addBtn("取消", "取消改名", false, cancelRename);
-      } else {
-        addBtn("改名", "改名方案 " + p.name, false, function () {
-          if (renameEdit) return;
-          renameEdit = { id: p.id, draft: p.name, selStart: 0, selEnd: p.name.length,
-            baseName: p.name, baseUpdatedAt: p.updated_at || 0, composing: false,
-            conflict: null, conflictAck: false, snapshot: clone(p) };
-          confirmAction = null; confirmDeleteId = null; pendingUnsaved = null;
-          showNotice(""); showPresetError("");
-          renderPresets();
-        });
-      }
-      if (confirmDeleteId === p.id) {
-        addBtn("確認刪除", "確認刪除方案 " + p.name, true, function () {
-          var __snapD = presets, __snapDel = deletedPresets, __snapBaseD = baselineState, __snapActiveD = activePresetId;
-          presets = presets.filter(function (x) { return x.id !== p.id; });
-          deletedPresets = sanitizeDeletedPresets(deletedPresets.concat([{ id: p.id, at: Date.now() }]));
-          confirmDeleteId = null;
-          if (pendingUnsaved && pendingUnsaved.id === p.id) pendingUnsaved = null;
-          presetTx.begin();
-          var __okD = persistPresets();
-          if (__okD && activePresetId === p.id) __okD = setBaseline(baselineState || state, null);
-          if (__okD) { presetTx.commit(); showNotice("已刪除方案「" + p.name + "」。", "success"); showPresetError(""); markLocalChange(); }
-          else { presets = __snapD; deletedPresets = __snapDel; baselineState = __snapBaseD; activePresetId = __snapActiveD; showNotice(""); showPresetError(presetFailMsg()); }
-          renderPresets();
-        });
-      } else {
-        addBtn("刪除", "刪除方案 " + p.name, true, function () {
-          if (renameEdit) return;
-          confirmDeleteId = p.id;
-          confirmAction = null;
-          pendingUnsaved = null;
-          showPresetError("");
-          showNotice("再按一次「確認刪除」，方案「" + p.name + "」將被刪除。", "warning");
-          renderPresets();
-        });
-      }
-      wrap.appendChild(row);
-    });
-    renderUnsavedReminder();
-  }
-
-  function submitPreset() {
-    if (renameEdit) return;
-    var name = $("preset-name").value.trim();
-    if (!name) { showNotice(""); showPresetError("請輸入方案名稱。", "error"); return; }
-    var existing = null;
-    presets.forEach(function (p) { if (p.name === name) existing = p; });
-    var saved;
-    var __snapS = clone(presets), __snapBaseS = baselineState, __snapActiveS = activePresetId;
-    if (existing) {
-      existing.state = clone(state);
-      existing.updated_at = Date.now();
-      saved = existing;
-    } else {
-      saved = {
-        id: Date.now() * 1000 + Math.floor(Math.random() * 1000), /* 雙裝置同毫秒新增不得撞 id，否則合併會吞掉一方案 */
-        name: name,
-        state: clone(state),
-        updated_at: Date.now()
-      };
-      presets.push(saved);
-    }
-    presets.sort(function (a, b) { return (b.updated_at - a.updated_at) || (String(a.id) < String(b.id) ? -1 : (String(a.id) > String(b.id) ? 1 : 0)); });
+  /* ---- 儲存方案：畫面與流程在 shared/calc-ui.js，這裡只管刷怪自己的資料 ---- */
+  /* 一次方案操作：全部寫成功才算數，否則記憶體裡的資料也回到操作前 */
+  function attempt(work) {
+    var keep = [clone(presets), clone(deletedPresets), baselineState, activePresetId, state];
     presetTx.begin();
-    if (persistPresets() && setBaseline(state, saved.id)) {
-      presetTx.commit();
-      pendingUnsaved = null;
-      showNotice(existing ? "已儲存方案「" + name + "」。" : "已儲存方案「" + name + "」。", "success");
-      showPresetError("");
-      $("preset-name").value = "";
-      markLocalChange();
-    } else {
-      presets = __snapS; baselineState = __snapBaseS; activePresetId = __snapActiveS;
-      showNotice(""); showPresetError(presetFailMsg()); /* 名稱輸入保留 */
-    }
-    renderPresets();
+    if (work()) { presetTx.commit(); return true; }
+    presets = keep[0]; deletedPresets = keep[1]; baselineState = keep[2]; activePresetId = keep[3]; state = keep[4];
+    return false;
   }
-  $("btn-save-preset").addEventListener("click", submitPreset);
-  $("preset-name").addEventListener("keydown", function (e) {
-    if (e.isComposing || e.keyCode === 229) return;
-    if (e.key === "Enter") submitPreset();
+  function saveInto(p) {
+    return attempt(function () {
+      p.state = clone(state); p.updated_at = Date.now();
+      presets.sort(window.CalcUI.byNewest);
+      return persistPresets() && setBaseline(state, p.id);
+    }) && (markLocalChange(), true);
+  }
+  presetPanel = window.CalcUI.presetPanel({
+    tx: presetTx,
+    list: function () { return presets; },
+    active: function () { return activePresetId; },
+    dirty: hasUnsavedChanges,
+    create: function (name) {
+      var p = {id: window.CalcUI.newId(), name: name};
+      return attempt(function () {
+        p.state = clone(state); p.updated_at = Date.now();
+        presets.push(p); presets.sort(window.CalcUI.byNewest);
+        return persistPresets() && setBaseline(state, p.id);
+      }) && (markLocalChange(), true);
+    },
+    overwrite: saveInto,
+    saveActive: function () { return saveInto(findPreset(activePresetId)); },
+    load: function (p) {
+      var ok = attempt(function () { state = sanitizeState(clone(p.state)); return setBaseline(state, p.id); });
+      syncInputs();
+      render();
+      if (ok) { autosaveNow(); markLocalChange(); }
+      return ok;
+    },
+    remove: function (p) {
+      return attempt(function () {
+        presets = presets.filter(function (x) { return x.id !== p.id; });
+        deletedPresets = sanitizeDeletedPresets(deletedPresets.concat([{ id: p.id, at: Date.now() }]));
+        return persistPresets() && (activePresetId !== p.id || setBaseline(baselineState || state, null));
+      }) && (markLocalChange(), true);
+    },
+    revive: function (p) { presets.push(p); return p; },
+    rename: function (p, name) {
+      return attempt(function () {
+        p.name = name; p.updated_at = Date.now();
+        presets.sort(window.CalcUI.byNewest);
+        return persistPresets();
+      }) && (markLocalChange(), true);
+    },
+    isOpen: function () { return storeGet(PRESET_OPEN_KEY) === "1"; },
+    setOpen: function (on) { storeSet(PRESET_OPEN_KEY, on ? "1" : "0"); }
   });
 
   /* flush pending autosave when the page is hidden/closed */
@@ -1950,9 +1625,8 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
         activePresetId = parseInt(storeGet(ACTIVE_PRESET_KEY) || "", 10); if (!Number.isFinite(activePresetId) || !findPreset(activePresetId)) activePresetId = null;
         baselineState = null; try { var rb = storeGet(BASELINE_KEY); if (rb) baselineState = sanitizeState(JSON.parse(rb)); } catch (e) {}
         if (!baselineState) baselineState = sanitizeState(clone(state));
-        confirmDeleteId = null; renameEdit = null; lastPresetSig = null; presetRenderDeferred = false; confirmAction = null; pendingUnsaved = null;
         var sb = $("share-banner"); if (sb) sb.hidden = true;
-        syncInputs(); render(); renderPresets();
+        syncInputs(); render(); presetPanel.restart();
       } finally { window.__authSwitching = false; }
     },
     getState: function () { return clone(state); },
@@ -1976,16 +1650,6 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
         var remotePresets = data && data.presets ? sanitizePresets(clone(data.presets)) : [];
         var remoteBackup = data && data.presetsBackup ? sanitizePresets(clone(data.presetsBackup)) : [];
         var remoteDeleted = data && data.deletedPresets ? sanitizeDeletedPresets(clone(data.deletedPresets)) : [];
-        if (renameEdit) {
-          var __remoteEdit = null, __remoteDelAt = null;
-          remotePresets.concat(remoteBackup).forEach(function (p) {
-            if (p.id === renameEdit.id && (!__remoteEdit || p.updated_at > __remoteEdit.updated_at)) __remoteEdit = p;
-          });
-          remoteDeleted.forEach(function (t) {
-            if (t.id === renameEdit.id) __remoteDelAt = Math.max(__remoteDelAt || 0, t.at || 0);
-          });
-          renameEdit.__remoteEdit = __remoteEdit; renameEdit.__remoteDelAt = __remoteDelAt;
-        }
         if (presets.length > 0) storeSet(PRESETS_BACKUP_KEY, JSON.stringify(presets));
         var merged = mergePresets(
           presets.concat(loadPresetsBackup()),
@@ -1999,26 +1663,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
           !window.__presetEqual(deletedPresets, remoteDeleted))); /* v09 順序正規化比較 */
         /* 遠端設定是已同步的狀態，不算未儲存：以它為基準，
            若與某方案完全相同就認那個方案為目前方案。 */
-        /* v03：雲端快照不重置載入/儲存/刪除確認狀態，目標已消失才清除 */
-        if (pendingUnsaved && !findPreset(pendingUnsaved.id)) pendingUnsaved = null;
-        if (confirmAction && !findPreset(confirmAction.id)) confirmAction = null;
-        if (confirmDeleteId !== null && !findPreset(confirmDeleteId)) confirmDeleteId = null;
-        if (renameEdit) {
-          if (renameEdit.__remoteDelAt != null && renameEdit.__remoteDelAt >= (renameEdit.baseUpdatedAt || 0)
-              && !findPreset(renameEdit.id)) {
-            if (renameEdit.conflict !== "deleted") {
-              renameEdit.conflict = "deleted"; renameEdit.conflictAck = false;
-              showPresetError("此方案已在雲端被刪除，你的改名草稿已保留。確認改名時會再提醒你。", "warning");
-            }
-          } else if (renameEdit.__remoteEdit && renameEdit.__remoteEdit.updated_at > (renameEdit.baseUpdatedAt || 0)
-              && renameEdit.__remoteEdit.name !== renameEdit.baseName) {
-            if (renameEdit.conflict !== "renamed") {
-              renameEdit.conflict = "renamed"; renameEdit.conflictAck = false;
-              showPresetError("此方案名稱已在雲端改為「" + renameEdit.__remoteEdit.name + "」，你的改名草稿已保留。確認改名時會再提醒你。", "warning");
-            }
-          }
-          delete renameEdit.__remoteEdit; delete renameEdit.__remoteDelAt;
-        }
+        presetPanel.afterMerge([remotePresets, remoteBackup], remoteDeleted);
         var matched = null;
         presets.forEach(function (x) {
           if (normalizedStateJSON(x.state) === normalizedStateJSON(state)) {
@@ -2032,7 +1677,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
         storeSet(PRESETS_KEY, JSON.stringify(presets));
         syncInputs();
         render();
-        renderPresets();
+        presetPanel.render();
       } finally { applyingRemote = false; }
       if (needPushBack) {
         /* 合併結果與雲端不同（多半是把本機方案救回來），推回雲端讓其他裝置也拿到。 */
@@ -2049,11 +1694,10 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     html: shareHtml,
     apply: function (st) {
       state = clone(st);
-      pendingUnsaved = null; confirmAction = null; confirmDeleteId = null;
       syncInputs();
       try { if (window.CustomSelect && window.CustomSelect.refresh) window.CustomSelect.refresh(); } catch (e) {}
       changed();
-      renderPresets();
+      presetPanel.cancelPending(); presetPanel.render();
     }
   });
   /* 結果直接用本頁原本的 render 算：短暫換上分享的設定、讀出畫面後立刻換回，不觸發事件、不儲存 */
@@ -2114,9 +1758,8 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   /* ---- init ---- */
   syncInputs();
   render();
-  renderPresets();
+  presetPanel.render();
   if (!storageOk) storageUnavailableNote();
-  else if (storeGet(AUTOSAVE_KEY)) setSaveStatus("已載入上次自動儲存的設定。", false);
   openShareHash();
 })();
 </script>

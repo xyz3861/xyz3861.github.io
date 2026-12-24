@@ -22,10 +22,7 @@ const COLOR = {
 };
 
 function noticeLocator(page, calc) {
-  // 刷怪成功/警告在 #notice、錯誤在 #preset-error；其餘三頁共用 #preset-notice
-  return calc === '刷怪計算機'
-    ? page.locator('#notice:not([hidden]), #preset-error:not([hidden])').first()
-    : page.locator('#preset-notice');
+  return page.locator('#preset-notice'); /* 五台同一個位置（shared/calc-ui.js） */
 }
 
 async function openCalc(page, calc, theme) {
@@ -115,13 +112,13 @@ for (const calc of CALCS) {
       await createPreset(page, '原名');
       const row = rowByName(page, '原名');
       await row.getByRole('button', { name: /^改名/ }).click();
-      await expect(page.locator(calc === '刷怪計算機' ? 'input.rename-input' : 'input.rename')).toBeVisible();
-      await page.getByRole('button', { name: calc === '刷怪計算機' ? '取消改名' : '取消', exact: true }).click();
-      await expect(page.locator(calc === '刷怪計算機' ? 'input.rename-input' : 'input.rename')).toHaveCount(0);
+      await expect(page.locator('input.rename')).toBeVisible();
+      await page.getByRole('button', { name: '取消改名', exact: true }).click();
+      await expect(page.locator('input.rename')).toHaveCount(0);
       await expect(rowByName(page, '原名')).toBeVisible();
 
       await rowByName(page, '原名').getByRole('button', { name: /^改名/ }).click();
-      await page.fill(calc === '刷怪計算機' ? 'input.rename-input' : 'input.rename', '失敗');
+      await page.fill('input.rename', '失敗');
       await page.getByRole('button', { name: '確認改名' }).click();
       await expectNotice(page, calc, 'success', COLOR.light.success);
       await expect(rowByName(page, '失敗')).toHaveClass(/current/);

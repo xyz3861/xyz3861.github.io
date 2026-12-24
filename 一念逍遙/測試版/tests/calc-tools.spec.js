@@ -242,8 +242,8 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     await choose("pet1-tgt-lv1", "15"); await choose("pet1-cur-lv1", "12"); expect(await shown("tgt")).toBe("18,15,10");
     const look = (id) => page.evaluate((x) => { const c = getComputedStyle(document.getElementById(x)); return [c.color, c.fontWeight]; }, id);
     expect(await look("pet1-tgt-lv0")).not.toEqual(await look("pet1-tgt-lv1")); expect((await look("pet1-tgt-lv1"))[1]).toBe("900");
-    await expect(page.locator("#pet2-clear")).toBeDisabled();
-    await page.click("#pet1-clear"); await expect(page.locator("#pet1-clear")).toBeDisabled(); await expect(page.locator("#pet1-msg")).toContainText("跟著目前");
+    await expect(page.locator("#pet2-clear-tgt")).toBeDisabled();
+    await page.click("#pet1-clear-tgt"); await expect(page.locator("#pet1-clear-tgt")).toBeDisabled(); await expect(page.locator("#pet1-msg")).toContainText("跟著目前");
     expect(await shown("tgt")).toBe("18,12,10"); expect(await page.locator("#out-summary").innerText()).not.toContain("尚缺");
     await page.click("#pet1-tgt-grade"); await expect(page.locator("#pet1-tgt-grade-cs-list")).not.toContainText("維持原狀"); await page.keyboard.press("Escape");
     await fill(page, { "pet1-cur-grade": "仙品", "pet1-tgt-grade": "靈品+5" });
@@ -321,7 +321,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     const errors = await open(page, SITE.base, "刷怪計算機"), blank = await values(page, sgIds);
     await fillSg(page); const filled = await values(page, sgIds), saved = await autosave(page);
     await page.click("#preset-toggle"); await page.fill("#preset-name", "我的方案"); await page.click("#btn-save-preset"); await page.click("#preset-toggle");
-    const note = page.locator("#reset-confirm-note");
+    const note = page.locator("#reset-notice");
     await page.click("#btn-reset"); await expect(page.locator("#btn-reset")).toHaveText("確認清空"); await expect(note).toContainText("再按一次");
     expect(await values(page, sgIds)).toEqual(filled); expect(await autosave(page)).toBe(saved);
     await page.click("#preset-toggle"); await expect(page.locator("#btn-reset")).toHaveText("清空設定"); await expect(note).toBeHidden(); await page.click("#preset-toggle");
@@ -455,7 +455,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
   test("按鈕旁的提示：五台都在按鈕下面自己一排，按鈕不換排、不變窄", async ({ page }) => {
     for (const w of [360, 1280]) for (const dir of Object.keys(JUMP)) {
       await page.setViewportSize({ width: w, height: 800 }); await page.goto("about:blank"); await open(page, SITE.base, dir);
-      const note = page.locator(dir === "刷怪計算機" ? "#reset-confirm-note" : "#reset-notice"), ids = ["btn-share", "btn-own-png", "btn-reset"];
+      const note = page.locator("#reset-notice"), ids = ["btn-share", "btn-own-png", "btn-reset"];
       const box = () => page.evaluate((l) => l.map((id) => { const r = document.getElementById(id).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width), Math.round(r.top + window.scrollY)]; }), ids);
       const before = await box(), same = async () => { const now = await box(), n = await note.boundingBox(); expect(now.map((x) => x.slice(0, 2)), dir + w).toEqual(before.map((x) => x.slice(0, 2)));
         expect(new Set(now.map((x) => x[2])).size, dir + w + " 按鈕同一排").toBe(new Set(before.map((x) => x[2])).size); expect(n.y, dir + w + " 提示在下面").toBeGreaterThanOrEqual((await page.locator("#btn-reset").boundingBox()).y + 30); };
@@ -473,7 +473,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
       const b = await bar.boundingBox(); expect(Math.abs(b.y), at).toBeLessThan(1); expect(Math.abs(b.height - tall), at + " 固定時高度不跳").toBeLessThan(2); expect(b.height, at).toBeLessThan(125);
       const hit = await page.evaluate(() => ["btn-share", "btn-own-png", "btn-reset"].map((id) => { const e = document.getElementById(id), r = e.getBoundingClientRect(); return document.elementFromPoint(r.left + 3, r.top + r.height / 2) === e && r.left >= 0 && r.right <= window.innerWidth; }));
       expect(hit, at + " 按鈕沒被目錄鈕或卡片蓋住").toEqual([true, true, true]); expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), at).toBe(true);
-      await page.click("#btn-reset"); const note = page.locator(dir === "刷怪計算機" ? "#reset-confirm-note" : "#reset-notice"); await expect(note).toBeInViewport(); expect((await note.boundingBox()).x, at).toBeGreaterThanOrEqual(w < 900 ? 56 : 0);
+      await page.click("#btn-reset"); const note = page.locator("#reset-notice"); await expect(note).toBeInViewport(); expect((await note.boundingBox()).x, at).toBeGreaterThanOrEqual(w < 900 ? 56 : 0);
       if (dir === "裝備計算機") await page.click("#btn-share"); else await share(page); /* 裝備這裡沒填，會提示先填 */
       await expect(page.locator("#share-banner")).toBeInViewport(); await expect(note).toBeHidden(); /* 改按別的就取消清空 */
       if (dir !== "裝備計算機") { await page.click("#share-banner-close"); await page.waitForTimeout(150); const from = await page.evaluate(() => window.scrollY);
@@ -506,13 +506,13 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
       for (const [dir, v] of seen) expect(v, dir + w).toEqual(seen[0][1]);
   });
   test("按鈕提示：五台與首頁的字型、大小、粗細、顏色全部相同；失敗訊息是紅色；亮暗都夠清楚", async ({ page }) => {
-    const L = [".reset-confirm-note", ".reset-row .notice", ".share-actions .notice", ".pet-actions .notice", "#share-banner-text", ".png-head .hint", ".preset-notice", "#preset-notice", "#notice", "#preset-error", ".menu-order-status", ".pr-conv-note", "#pr-note"];
+    const L = [".reset-row .notice", ".share-actions .notice", ".pet-actions .notice", "#share-banner-text", ".png-head .hint", ".preset-notice", "#preset-notice", "#notice", "#preset-error", ".menu-order-status", ".pr-conv-note", "#pr-note"];
     const lum = (c) => { const v = c.match(/\d+/g).slice(0, 3).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
     for (const scheme of ["light", "dark"]) { const seen = new Set(); let total = 0, err = "";
       await page.emulateMedia({ colorScheme: scheme });
       for (const dir of [...Object.keys(JUMP), ""]) { await page.goto("about:blank"); if (dir) await open(page, SITE.base, dir); else await page.goto(SITE.base);
         const got = await page.evaluate((l) => { const f = (e) => { const g = getComputedStyle(e); return [g.fontSize, g.fontWeight, g.fontStyle, g.color, g.fontFamily].join("|"); }, all = [...document.querySelectorAll(l.join(","))].filter((e) => !e.classList.contains("kind-error"));
-          const n = document.querySelector("#preset-notice,#notice"); let bad = ""; if (n) { const keep = n.className; n.className = "kind-error"; bad = getComputedStyle(n).color; n.className = keep; for (const k of ["success", "warning", "info"]) { n.className = "kind-" + k; all.push(n); } } const r = all.map(f); if (n) { for (const k of ["success", "warning", "info"]) { n.className = "kind-" + k; r.push(f(n)); } n.className = ""; } return [r, bad]; }, L);
+          const n = document.querySelector("#preset-notice"); let bad = ""; if (n) { const keep = n.className; n.className = "kind-error"; bad = getComputedStyle(n).color; n.className = keep; for (const k of ["success", "warning", "info"]) { n.className = "kind-" + k; all.push(n); } } const r = all.map(f); if (n) { for (const k of ["success", "warning", "info"]) { n.className = "kind-" + k; r.push(f(n)); } n.className = ""; } return [r, bad]; }, L);
         got[0].forEach((x) => seen.add(x)); total += got[0].length; if (got[1]) err = got[1]; }
       expect([...seen], scheme).toHaveLength(1); expect(total).toBeGreaterThan(25); const color = [...seen][0].split("|")[3]; expect(err).not.toBe(color);
       const bg = scheme === "light" ? "rgb(228, 233, 245)" : "rgb(27, 33, 66)"; for (const c of [color, err]) { const a = lum(c), b = lum(bg); expect((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), scheme + c).toBeGreaterThan(6); } }

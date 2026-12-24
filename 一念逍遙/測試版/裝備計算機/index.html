@@ -307,7 +307,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 <link rel="stylesheet" href="../shared/common.css?v=20261224e">
 <script src="../shared/theme-init.js?v=20261224e"></script>
 <script src="../shared/preset-compare.js?v=20261224e"></script>
-<script src="../shared/preset-notice.js?v=20261224e"></script><script src="../shared/preset-tx.js?v=20261224e"></script>
+<script src="../shared/preset-notice.js?v=20261224e"></script><script src="../shared/preset-tx.js?v=20261224e"></script><script src="../shared/calc-ui.js?v=20261224e"></script>
 <link rel="stylesheet" href="../bg.css?v=20261224e"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('test:currentUid')||'guest';}catch(e){}
@@ -515,10 +515,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
 
 
-  <div class="top-bar" id="top-bar">
-  <div class="reset-row"><button type="button" class="reset" id="btn-share">分享連結</button><button type="button" class="reset" id="btn-reset">清空設定</button><p class="notice" id="reset-notice" role="status" hidden></p></div>
-  <div class="share-banner" id="share-banner" role="status" hidden><span id="share-banner-text"></span><button type="button" id="share-banner-close" aria-label="關閉">✕</button></div>
-  </div>
+  <script>CalcUI.topBar()</script>
 
   <section class="card" id="sec-share" aria-label="分享的裝備方案" hidden>
     <h2>分享的裝備方案</h2>
@@ -545,20 +542,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     <div class="pet-actions"><button type="button" class="btn-primary" id="btn-share-close">回到我的計算機</button><button type="button" class="btn-small" id="btn-share-apply">套用到我的設定</button><span class="notice" id="share-msg" role="status"></span></div>
   </section>
 
-  <section class="card" id="sec-presets" aria-label="儲存方案">
-    <button type="button" class="collapse-head" id="preset-toggle" aria-expanded="false">
-      <h2>儲存方案</h2><span id="preset-chev">▼</span>
-    </button>
-    <div id="preset-body" hidden>
-      <p class="hint" style="margin-top:8px">欄位變更會自動儲存；登入後同步到其他裝置，也可以存成方案切換。</p>
-      <div class="preset-save">
-        <input type="text" id="preset-name" aria-label="方案名稱" placeholder="方案名稱" maxlength="60">
-        <button type="button" class="btn-primary" id="btn-save-preset">儲存目前設定</button>
-      </div>
-      <p class="notice" id="preset-notice" role="status" hidden></p>
-      <div id="preset-list"></div>
-    </div>
-  </section>
+  <script>CalcUI.presetCard()</script>
   <section class="card" id="sec-set">
     <h2>一鍵設定</h2>
     <p class="hint">一次套用到 9 件（3 裝備、6 法寶）；全身同一境界。仙魔法寶最多 3 件，古寶只降低仙魔法寶的祭煉消耗。</p>
@@ -662,7 +646,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
         <span class="eq-tag tar" id="s8-tar-xianmo" hidden>目標仙魔</span>
       </div>
     </div>
-    <div class="pet-actions"><button type="button" class="btn-small" id="btn-clear-items">清除個別修改</button><span class="notice" id="items-msg" role="status"></span></div>
+    <script>CalcUI.clearPair("items")</script>
   </section>
 
   <section class="card" id="sec-result">
@@ -794,7 +778,6 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   var FIELDS = ["cur-realm", "cur-star", "cur-lv", "cur-gubao", "cur-xianmo", "tar-realm", "tar-star", "tar-lv", "tar-gubao", "tar-xianmo", "s0-cur-star", "s0-cur-lv", "s0-tar-star", "s0-tar-lv", "s1-cur-star", "s1-cur-lv", "s1-tar-star", "s1-tar-lv", "s2-cur-star", "s2-cur-lv", "s2-tar-star", "s2-tar-lv", "s3-cur-star", "s3-cur-lv", "s3-tar-star", "s3-tar-lv", "s4-cur-star", "s4-cur-lv", "s4-tar-star", "s4-tar-lv", "s5-cur-star", "s5-cur-lv", "s5-tar-star", "s5-tar-lv", "s6-cur-star", "s6-cur-lv", "s6-tar-star", "s6-tar-lv", "s7-cur-star", "s7-cur-lv", "s7-tar-star", "s7-tar-lv", "s8-cur-star", "s8-cur-lv", "s8-tar-star", "s8-tar-lv"];
   var $ = function (id) { return document.getElementById(id); };
   var SIDES = ["cur", "tar"];
-  var pendingReset = false;
 
   function refreshSelects() {
     try { if (window.CustomSelect && window.CustomSelect.refresh) window.CustomSelect.refresh(); } catch (e) {}
@@ -872,8 +855,11 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       return [l, (v > 0 ? "缺 " : v < 0 ? "多 " : "") + fmt(Math.abs(v)), v > 0];
     }));
   }
+  /* 清除目前、清除目標：各自只動那一邊的個別微調 */
+  var CLEAR = [{btn: "items-clear-cur", side: "cur", name: "目前"}, {btn: "items-clear-tgt", side: "tar", name: "目標"}];
+  function itemIds(side) { return FIELDS.filter(function (id) { return /^s\d-/.test(id) && id.split("-")[1] === side; }); }
   function render() {
-    var r = compute(getStateObj()), edited = false;
+    var r = compute(getStateObj());
     SIDES.forEach(function (side) {
       var d = r[side], maxStar = REALMS[d.realm].maxStar;
       limitStars($(side + "-star"), maxStar);
@@ -903,9 +889,8 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       });
       $("s" + i).classList.toggle("edited", mod);
       $("s" + i).classList.toggle("xianmo", r.cur.items[i].xianmo || r.tar.items[i].xianmo);
-      edited = edited || mod;
     }
-    $("btn-clear-items").disabled = !edited;
+    CLEAR.forEach(function (x) { $(x.btn).disabled = itemIds(x.side).every(function (id) { return $(id).value === ""; }); });
 
     renderResult("out", r);
     if (window.__applyingRemote || window.__authSwitching) refreshSelects();
@@ -920,19 +905,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     try { __store.setItem(KEY, JSON.stringify(getStateObj())); } catch (e) {}
   }
 
-  function resetNotice(t, kind) {
-    var n = $("reset-notice");
-    n.hidden = !t; n.textContent = t || "";
-    n.className = "notice" + (kind === "warning" ? " warn-text" : kind === "success" ? " ok-text" : "");
-  }
-  function cancelPendingReset() {
-    if (!pendingReset) return;
-    pendingReset = false;
-    $("btn-reset").textContent = "清空設定";
-    $("btn-reset").classList.remove("danger");
-    resetNotice("");
-  }
-  function onEdit() { cancelPendingReset(); clampStored(); save(); render(); }
+  function onEdit() { clampStored(); save(); render(); }
   FIELDS.forEach(function (id) {
     $(id).addEventListener("input", onEdit);
     $(id).addEventListener("change", onEdit);
@@ -946,29 +919,11 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       sel.dispatchEvent(new Event("change", {bubbles: true}));
     });
   });
-  document.addEventListener("click", function (e) {
-    if (pendingReset && e.target !== $("btn-reset") && e.target.closest && e.target.closest("button")) {
-      cancelPendingReset();
-    }
-  }, true);
-  document.addEventListener("test-auth-changed", cancelPendingReset);
-
   /* 清空設定（同刷怪位置/文案，兩段式二次確認）：整套與單件全部回到空白，不動已儲存方案。 */
-  $("btn-reset").addEventListener("click", function () {
-    if (!pendingReset) {
-      pendingReset = true;
-      this.textContent = "確認清空";
-      this.classList.add("danger");
-      resetNotice("再按一次「確認清空」，目前裝備計算機輸入將回到空白，已儲存方案不受影響。", "warning");
-      return;
-    }
-    pendingReset = false;
-    this.textContent = "清空設定";
-    this.classList.remove("danger");
+  window.CalcUI.reset("裝備計算機", function () {
     FIELDS.forEach(function (id) { if ($(id).tagName === "SELECT") $(id).selectedIndex = 0; else $(id).value = ""; });
     commitFields(FIELDS);
     if (window.__zbClearBaseline) window.__zbClearBaseline(getStateObj());
-    resetNotice("已清空目前輸入，方案未變更。", "success");
   });
 
   /* 分享連結（按鈕與提示照刷怪）：設定放在網址 #e= 後面，不寫雲端、不需登入。
@@ -1058,11 +1013,13 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   });
   window.addEventListener("hashchange", openShare);
 
-  $("btn-clear-items").addEventListener("click", function () {
-    var ids = FIELDS.filter(function (id) { return /^s\d-/.test(id); });
-    ids.forEach(function (id) { $(id).value = ""; });
-    commitFields(ids);
-    $("items-msg").textContent = "已清除個別修改，9 件都跟著一鍵設定。";
+  CLEAR.forEach(function (x) {
+    $(x.btn).addEventListener("click", function () {
+      var ids = itemIds(x.side);
+      ids.forEach(function (id) { $(id).value = ""; });
+      commitFields(ids);
+      $("items-msg").textContent = "已清除" + x.name + "的個別修改，9 件的" + x.name + "都跟著一鍵設定。";
+    });
   });
   FIELDS.forEach(function (id) { $(id).addEventListener("input", function (e) { if (e.isTrusted) $("items-msg").textContent = ""; }); });
 
@@ -1295,378 +1252,16 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 </script>
 
 <script>
+/* 儲存方案：畫面與流程在 shared/calc-ui.js */
 (function () {
   "use strict";
   var FIELDS = ["cur-realm", "cur-star", "cur-lv", "cur-gubao", "cur-xianmo", "tar-realm", "tar-star", "tar-lv", "tar-gubao", "tar-xianmo", "s0-cur-star", "s0-cur-lv", "s0-tar-star", "s0-tar-lv", "s1-cur-star", "s1-cur-lv", "s1-tar-star", "s1-tar-lv", "s2-cur-star", "s2-cur-lv", "s2-tar-star", "s2-tar-lv", "s3-cur-star", "s3-cur-lv", "s3-tar-star", "s3-tar-lv", "s4-cur-star", "s4-cur-lv", "s4-tar-star", "s4-tar-lv", "s5-cur-star", "s5-cur-lv", "s5-tar-star", "s5-tar-lv", "s6-cur-star", "s6-cur-lv", "s6-tar-star", "s6-tar-lv", "s7-cur-star", "s7-cur-lv", "s7-tar-star", "s7-tar-lv", "s8-cur-star", "s8-cur-lv", "s8-tar-star", "s8-tar-lv"];
-  var $ = function (id) { return document.getElementById(id); };
-  function lsGet(k, d) { try { var v = __store.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
-  function lsSet(k, v) { try { __store.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } /* v12 回傳寫入結果 */
-  function getState() { var s = {}; FIELDS.forEach(function (id) { s[id] = $(id).value; }); return s; }
-  function applyState(s) {
-    if (!s) return;
-    FIELDS.forEach(function (id) { if (s[id] != null) { if (window.__zbApplyValue) window.__zbApplyValue(id, s[id]); else $(id).value = s[id]; } });
-    lsSet("zhuangbei.state.v1", getState());
-    window.__applyingRemote=true;try{$(FIELDS[0]).dispatchEvent(new Event("input", { bubbles: true }));}finally{window.__applyingRemote=false;}
-    if (window.CustomSelect && window.CustomSelect.refresh) window.CustomSelect.refresh();
-  }
-  function sameValue(a, b) { return (a == null ? "" : String(a)) === (b == null ? "" : String(b)); }
-  var presets = lsGet("zhuangbei.presets.v1", []);
-  var deleted = lsGet("zhuangbei.deletedPresets.v1", []);
-  var pendingConfirm = null;
-  document.addEventListener('test-auth-changed',function(e){if(!e.detail||e.detail.session!==window.__authSessionVersion)return;presets=lsGet("zhuangbei.presets.v1",[]);deleted=lsGet("zhuangbei.deletedPresets.v1",[]);activePresetId=lsGet("zhuangbei.activePresetId.v1",null);baseline=lsGet("zhuangbei.baselineState.v1",null)||getState();pendingConfirm=null;renameEdit=null;lastPresetSig=null;presetRenderDeferred=false;renderPresets();});
-  var activePresetId = lsGet("zhuangbei.activePresetId.v1", null);
-  var baseline = lsGet("zhuangbei.baselineState.v1", null);
-  if (!baseline) { baseline = getState(); lsSet("zhuangbei.baselineState.v1", baseline); }
-  /* v13：方案相關儲存鍵統一交易，任一寫入失敗還原全部原始鍵值 */
-  var presetTx = window.__makePresetTx(__store, ["zhuangbei.presets.v1", "zhuangbei.presetsBackup.v1",
-    "zhuangbei.deletedPresets.v1", "zhuangbei.activePresetId.v1", "zhuangbei.baselineState.v1", "zhuangbei.state.v1"]);
-  function setBaseline(state, presetId) {
-    var own = presetTx.begin();
-    var prevBase = baseline, prevActive = activePresetId;
-    baseline = state; activePresetId = presetId;
-    var ok = lsSet("zhuangbei.baselineState.v1", baseline);
-    if (ok) ok = lsSet("zhuangbei.activePresetId.v1", activePresetId);
-    if (!ok) { baseline = prevBase; activePresetId = prevActive; presetTx.rollback(); }
-    else if (own) presetTx.commit();
-    return ok;
-  }
-  function isDirty() {
-    var cur = getState();
-    return FIELDS.some(function (id) { return !sameValue(cur[id], baseline[id]); });
-  }
-  /* v39 清空設定：解除目前方案關聯、baseline 設為清空後狀態，不動方案列表。 */
-  window.__zbClearBaseline = function (state) { setBaseline(state, null); renderPresets(); };
-  function activePreset() { return presets.filter(function (x) { return x.id === activePresetId; })[0] || null; }
-  function persistPresets() {
-    /* v13：與 setBaseline 共用同一交易快照，失敗還原全部相關鍵（含備份/目前方案/基準） */
-    var own = presetTx.begin();
-    var ok = lsSet("zhuangbei.presets.v1", presets);
-    if (ok && presets.length) ok = lsSet("zhuangbei.presetsBackup.v1", presets);
-    if (ok) ok = lsSet("zhuangbei.deletedPresets.v1", deleted);
-    if (!ok) presetTx.rollback();
-    else if (own) presetTx.commit();
-    return ok;
-  }
-  var SAVE_FAIL_MSG = "本機儲存失敗，資料未保存，原有方案與草稿已保留。請保留目前頁面，不要清除本站資料；可先釋放其他網站或裝置的可用空間後再試。";
-  var RESTORE_FAIL_MSG = "本機儲存失敗，且無法完整還原原有資料。請保留目前頁面，不要清除本站資料；可先釋放其他可用空間，再重新整理確認方案內容。";
-  function presetFailMsg() { return presetTx.restoreFailed() ? RESTORE_FAIL_MSG : SAVE_FAIL_MSG; }
-  function notice(t, kind) { window.__applyPresetNotice($("preset-notice"), t || "", kind); }
-  function markChange() {
-    if (window.__authSwitching || window.__applyingRemote) return;
-    lsSet("zhuangbei.updatedAt.v1", Date.now());
-    if (window.__zbQueueWrite) window.__zbQueueWrite();
-  }
-  /* v03 改名編輯狀態：與雲端合併/畫面重渲染分離，同步不中斷編輯 */
-  var renameEdit = null, lastPresetSig = null, presetRenderDeferred = false;
-  function presetSig() {
-    return JSON.stringify([presets.slice().sort(function (a, b) { return b.updated_at - a.updated_at; })
-      .map(function (p) { return [p.id, p.name, p.updated_at]; }),
-      activePresetId, pendingConfirm, renameEdit ? renameEdit.id : null]);
-  }
-  function captureRename() {
-    var i = document.querySelector("#preset-list input.rename");
-    if (i && renameEdit && i.dataset.presetId === String(renameEdit.id)) {
-      renameEdit.draft = i.value;
-      try { renameEdit.selStart = i.selectionStart; renameEdit.selEnd = i.selectionEnd; } catch (e) {}
-    }
-  }
-  function cancelRename() { renameEdit = null; presetRenderDeferred = false; lastPresetSig = null; notice(""); renderPresets(); }
-  function doRename() {
-    if (!renameEdit) return;
-    var __ri = document.querySelector("#preset-list input.rename");
-    if (__ri && __ri.dataset.presetId !== String(renameEdit.id)) { notice("改名編輯狀態不一致，已取消改名，請重新操作。", "error"); cancelRename(); return; }
-    captureRename();
-    var n = renameEdit.draft.trim();
-    if (!n) { notice("方案名稱不能空白。", "error"); return; }
-    if (presets.some(function (x) { return x.id !== renameEdit.id && x.name === n; })) {
-      notice("已有同名方案「" + n + "」，請換一個名稱。", "error"); return;
-    }
-    if (renameEdit.conflict && !renameEdit.conflictAck) {
-      renameEdit.conflictAck = true;
-      notice(renameEdit.conflict === "deleted"
-        ? "此方案已在雲端被刪除。再按一次「確認改名」將以新名稱重新建立，或按取消放棄。"
-        : "此方案已在雲端被修改。再按一次「確認改名」將以你的名稱為準，或按取消保留雲端名稱。", "warning");
-      return;
-    }
-    var target = presets.filter(function (x) { return x.id === renameEdit.id; })[0];
-    if (!target) {
-      if (renameEdit.conflict === "deleted" && renameEdit.snapshot) {
-        target = JSON.parse(JSON.stringify(renameEdit.snapshot));
-        presets.push(target);
-      } else { notice("此方案已不存在，請取消改名後重新整理清單。", "error"); return; }
-    }
-    var __snapP = JSON.parse(JSON.stringify(presets));
-    target.name = n; target.updated_at = Date.now();
-    if (!persistPresets()) {
-      presets = __snapP; /* 還原原資料；renameEdit 與草稿保留，輸入框不消失 */
-      notice(presetFailMsg(), "error");
-      return;
-    }
-    renameEdit = null; presetRenderDeferred = false; lastPresetSig = null;
-    markChange(); renderPresets(); notice("已改名為「" + n + "」。", "success");
-  }
-  function wireRenameInput(input) {
-    input.addEventListener("input", captureRename);
-    input.addEventListener("keyup", captureRename);
-    input.addEventListener("click", captureRename);
-    input.addEventListener("select", captureRename);
-    input.addEventListener("compositionstart", function () { if (renameEdit) renameEdit.composing = true; });
-    input.addEventListener("compositionend", function () { if (renameEdit) renameEdit.composing = false; captureRename(); });
-    input.addEventListener("keydown", function (e) {
-      if (e.isComposing || (renameEdit && renameEdit.composing) || e.keyCode === 229) return;
-      if (e.key === "Enter") doRename();
-      if (e.key === "Escape") cancelRename();
-    });
-  }
-  function renderPresets() {
-    if (renameEdit && document.querySelector("#preset-list input.rename")) {
-      captureRename(); presetRenderDeferred = true; return;
-    }
-    if (!activePreset() && presets.length) {
-      var cur = getState();
-      var match = presets.filter(function (p) {
-        return p.state && FIELDS.every(function (id) {
-          return sameValue(cur[id], p.state[id]);
-        });
-      })[0];
-      if (match) setBaseline(cur, match.id);
-    }
-    var sig = presetSig();
-    if (sig === lastPresetSig && $("preset-list").children.length) return;
-    lastPresetSig = sig; presetRenderDeferred = false;
-    $("preset-name").disabled = !!renameEdit; $("btn-save-preset").disabled = !!renameEdit;
-    var list = $("preset-list");
-    list.innerHTML = "";
-    if (!presets.length) {
-      return;
-    }
-    presets.slice().sort(function (a, b) { return b.updated_at - a.updated_at; }).forEach(function (p) {
-      var row = document.createElement("div"); row.className = "preset-row"; row.classList.toggle("current", p.id === activePresetId);
-      var name = document.createElement("span"); name.className = "pname"; name.textContent = p.name + (p.id === activePresetId ? "（目前方案）" : "");
-      var time = document.createElement("span"); time.className = "ptime";
-      time.textContent = new Date(p.updated_at).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) + " 更新";
-      row.appendChild(name); row.appendChild(time);
-      [["載入", "load"], ["儲存", "save"], ["改名", "rename"], ["刪除", "delete"]].forEach(function (pair) {
-        var b = document.createElement("button");
-        var isConfirm = pendingConfirm && pendingConfirm.id === p.id && pendingConfirm.action === pair[1];
-        b.type = "button"; b.className = "btn-small" + ((pair[1] === "delete" || isConfirm) ? " danger" : "");
-        b.textContent = isConfirm ? "確認" + pair[0] : pair[0];
-        b.setAttribute("aria-label", (pair[1] === "load" ? (isConfirm ? "確認載入方案 " : "載入方案 ")
-          : pair[1] === "save" ? (isConfirm ? "確認以目前設定儲存方案 " : "以目前設定儲存方案 ")
-          : pair[1] === "rename" ? "改名方案 "
-          : (isConfirm ? "確認刪除方案 " : "刪除方案 ")) + p.name);
-        if (renameEdit) b.disabled = true;
-        b.addEventListener("click", function () { presetAction(p, pair[1], row, name); });
-        row.appendChild(b);
-      });
-      if (renameEdit && renameEdit.id === p.id) {
-        var rInput = document.createElement("input");
-        rInput.className = "rename"; rInput.value = renameEdit.draft; rInput.maxLength = 60; rInput.dataset.presetId = String(p.id);
-        rInput.setAttribute("aria-label", "新方案名稱");
-        var rOk = document.createElement("button"); rOk.type = "button"; rOk.className = "btn-small rename-act"; rOk.textContent = "確認改名";
-        var rCancel = document.createElement("button"); rCancel.type = "button"; rCancel.className = "btn-small rename-act"; rCancel.textContent = "取消";
-        name.replaceWith(rInput); row.appendChild(rOk); row.appendChild(rCancel);
-        rOk.addEventListener("click", doRename);
-        rCancel.addEventListener("click", cancelRename);
-        wireRenameInput(rInput);
-        setTimeout(function () {
-          rInput.focus();
-          try { rInput.setSelectionRange(renameEdit.selStart, renameEdit.selEnd); } catch (e) {}
-        }, 0);
-      }
-      list.appendChild(row);
-    });
-  }
-  function presetAction(p, action, row, nameEl) {
-    if (renameEdit) return;
-    if (action === "rename") {
-      if (renameEdit && renameEdit.id === p.id) return;
-      pendingConfirm = null; notice("");
-      renameEdit = { id: p.id, draft: p.name, selStart: 0, selEnd: p.name.length,
-        baseName: p.name, baseUpdatedAt: p.updated_at || 0, composing: false,
-        conflict: null, conflictAck: false, snapshot: JSON.parse(JSON.stringify(p)) };
-      renderPresets();
-      return;
-    }
-    if ((action === "load" || action === "save") && p.id !== activePresetId && isDirty()
-        && !(pendingConfirm && pendingConfirm.id === p.id && (pendingConfirm.action === action + "-dirty-ok" || pendingConfirm.action === action + "-dirty-save" || pendingConfirm.action === action))) {
-      var ap = activePreset();
-      if (ap) {
-        pendingConfirm = { id: p.id, action: action + "-dirty-save" };
-        renderPresets();
-        notice("目前設定已更動，還未儲存到方案「" + ap.name + "」。再按一次「" + (action === "load" ? "載入" : "儲存") + "」會先儲存到「" + ap.name + "」再繼續；按其他按鈕取消。", "warning");
-        return;
-      }
-      pendingConfirm = { id: p.id, action: action + "-dirty-ok" };
-      renderPresets();
-      notice("目前設定已更動，還未儲存成方案。再按一次「" + (action === "load" ? "載入" : "儲存") + "」直接繼續，或先在上方輸入名稱儲存。", "warning");
-      return;
-    }
-    if (pendingConfirm && pendingConfirm.id === p.id && pendingConfirm.action === action + "-dirty-save") {
-      var ap2 = activePreset();
-      if (ap2) {
-        var __oldState = ap2.state, __oldAt = ap2.updated_at;
-        ap2.state = getState(); ap2.updated_at = Date.now();
-        if (!persistPresets()) { ap2.state = __oldState; ap2.updated_at = __oldAt; notice(presetFailMsg(), "error"); return; }
-      }
-      pendingConfirm = { id: p.id, action: action };
-      renderPresets();
-      notice("已先儲存到目前方案。再按一次「確認" + (action === "load" ? "載入" : "儲存") + "」繼續。", "warning");
-      return;
-    }
-    if (pendingConfirm && pendingConfirm.id === p.id && pendingConfirm.action === action + "-dirty-ok") {
-      pendingConfirm = { id: p.id, action: action };
-      renderPresets();
-      notice("再按一次「確認" + (action === "load" ? "載入" : "儲存") + "」繼續。", "warning");
-      return;
-    }
-    if (!pendingConfirm || pendingConfirm.id !== p.id || pendingConfirm.action !== action) {
-      pendingConfirm = { id: p.id, action: action };
-      renderPresets();
-      if (action === "delete") notice("再按一次「確認刪除」，方案「" + p.name + "」將被刪除。", "warning");
-      else notice("再按一次「確認" + (action === "load" ? "載入" : "儲存") + "」，方案「" + p.name + "」" + (action === "load" ? "會取代目前欄位。" : "會被目前欄位取代。"), "warning");
-      return;
-    }
-    pendingConfirm = null;
-    if (action === "load") {
-      var __prevState = getState(), __prevBase = baseline, __prevActive = activePresetId;
-      presetTx.begin();
-      applyState(p.state);
-      if (!setBaseline(getState(), p.id)) {
-        baseline = __prevBase; activePresetId = __prevActive; applyState(__prevState);
-        notice(presetFailMsg(), "error"); renderPresets(); return;
-      }
-      presetTx.commit();
-      markChange(); notice("已載入方案「" + p.name + "」。", "success");
-    }
-    if (action === "save") {
-      var __oState = p.state, __oAt = p.updated_at, __oBase = baseline, __oActive = activePresetId;
-      p.state = getState(); p.updated_at = Date.now();
-      presetTx.begin();
-      if (!persistPresets() || !setBaseline(getState(), p.id)) {
-        p.state = __oState; p.updated_at = __oAt; baseline = __oBase; activePresetId = __oActive;
-        notice(presetFailMsg(), "error"); renderPresets(); return;
-      }
-      presetTx.commit();
-      markChange(); notice("已儲存方案「" + p.name + "」。", "success");
-    }
-    if (action === "delete") {
-      var __snapPresets = presets, __snapDeleted = deleted.slice(), __snapBase = baseline, __snapActive = activePresetId;
-      presets = presets.filter(function (x) { return x.id !== p.id; });
-      deleted.push({ id: p.id, at: Date.now() });
-      presetTx.begin();
-      var __okDel = persistPresets();
-      if (__okDel && activePresetId === p.id) __okDel = setBaseline(getState(), null);
-      if (!__okDel) {
-        presets = __snapPresets; deleted = __snapDeleted; baseline = __snapBase; activePresetId = __snapActive;
-        notice(presetFailMsg(), "error"); renderPresets(); return;
-      }
-      presetTx.commit();
-      markChange(); notice("已刪除方案「" + p.name + "」。", "success");
-    }
-    renderPresets();
-  }
-  $("btn-save-preset").addEventListener("click", function () {
-    if (renameEdit) return;
-    var name = $("preset-name").value.trim();
-    if (!name) { notice("請輸入方案名稱。", "error"); $("preset-name").focus(); return; }
-    var existing = presets.filter(function (x) { return x.name === name; })[0];
-    if (existing) {
-      if (!pendingConfirm || pendingConfirm.id !== existing.id || pendingConfirm.action !== "save") {
-        pendingConfirm = { id: existing.id, action: "save" };
-        renderPresets(); notice("已有同名方案，再按一次「儲存目前設定」確認取代。", "warning");
-        return;
-      }
-      pendingConfirm = null;
-    }
-    var __snapAll = JSON.parse(JSON.stringify(presets));
-    var __snapBase2 = baseline, __snapActive2 = activePresetId;
-    if (existing) {
-      var __ex = presets.filter(function (x) { return x.name === name; })[0];
-      __ex.state = getState(); __ex.updated_at = Date.now();
-    } else {
-      presets.push({ id: Date.now() * 1000 + Math.floor(Math.random() * 1000), name: name, state: getState(), updated_at: Date.now() }); /* 雙裝置同毫秒新增不得撞 id，否則合併會吞掉一方案 */
-    }
-    var savedP = presets.filter(function (x) { return x.name === name; })[0];
-    presetTx.begin();
-    if (!persistPresets() || (savedP && !setBaseline(getState(), savedP.id))) {
-      presets = __snapAll; baseline = __snapBase2; activePresetId = __snapActive2;
-      notice(presetFailMsg(), "error"); /* 名稱輸入保留，不顯示成功 */
-      renderPresets(); return;
-    }
-    presetTx.commit();
-    $("preset-name").value = "";
-    markChange(); renderPresets();
-    notice("已儲存方案「" + name + "」。", "success");
+  var presets = window.CalcUI.fieldPresets({
+    ns: "zhuangbei", fields: FIELDS, apply: window.__zbApplyValue,
+    queue: function () { if (window.__zbQueueWrite) window.__zbQueueWrite(); }
   });
-  $("preset-name").addEventListener("keydown", function (e) {
-    if (e.isComposing || e.keyCode === 229) return;
-    if (e.key === "Enter") $("btn-save-preset").click();
-  });
-  var body = $("preset-body"), toggle = $("preset-toggle");
-  function setOpen(open) {
-    body.hidden = !open;
-    toggle.setAttribute("aria-expanded", String(open));var _c=document.getElementById("preset-chev");if(_c)_c.textContent=open?"▲":"▼";
-    lsSet("zhuangbei.presetOpen.v1", open);
-  }
-  setOpen(!!lsGet("zhuangbei.presetOpen.v1", false));
-  toggle.addEventListener("click", function () { setOpen(body.hidden); });
-  /* 供同步程式合併雲端方案 */
-  window.__zbPresets = {
-    get: function () { return { presets: presets, deleted: deleted }; },
-    merge: function (remotePresets, remoteBackup, remoteDeleted) {
-      var __before = window.__presetCanon([presets, deleted]);
-      var __remoteEdit = null, __remoteDelAt = null;
-      if (renameEdit) {
-        [remotePresets, remoteBackup].forEach(function (list) {
-          (list || []).forEach(function (p) {
-            if (p && p.id === renameEdit.id && (!__remoteEdit || (p.updated_at || 0) > (__remoteEdit.updated_at || 0))) __remoteEdit = p;
-          });
-        });
-        (remoteDeleted || []).forEach(function (t) {
-          if (t && t.id === renameEdit.id) __remoteDelAt = Math.max(__remoteDelAt || 0, t.at || 0);
-        });
-      }
-      var byId = {};
-      [presets, remotePresets, remoteBackup, lsGet("zhuangbei.presetsBackup.v1", [])].forEach(function (list) {
-        (list || []).forEach(function (p) {
-          if (!p || p.id == null) return;
-          /* v09 同時間戳不同內容：以正規化內容大小作確定性決勝，各裝置結果一致不互翻 */
-          if (!byId[p.id] || (p.updated_at || 0) > (byId[p.id].updated_at || 0)
-              || ((p.updated_at || 0) === (byId[p.id].updated_at || 0)
-                  && window.__presetCanon(p) > window.__presetCanon(byId[p.id]))) byId[p.id] = p;
-        });
-      });
-      deleted = deleted.concat(remoteDeleted || []);
-      var __deadMap = {};
-      deleted.forEach(function (t) { if (t && t.id != null) __deadMap[t.id] = Math.max(__deadMap[t.id] || 0, t.at || 0); });
-      deleted = Object.keys(__deadMap).map(function (k) { return { id: isNaN(+k) ? k : +k, at: __deadMap[k] }; });
-      var dead = {};
-      deleted.forEach(function (t) { if (t && t.id != null) dead[t.id] = Math.max(dead[t.id] || 0, t.at || 0); });
-      presets = window.__presetSortById(Object.keys(byId).map(function (k) { return byId[k]; })
-        .filter(function (p) { return !(dead[p.id] >= (p.updated_at || 0)); }));
-      deleted = window.__presetSortById(deleted);
-      if (renameEdit) {
-        if (__remoteDelAt != null && __remoteDelAt >= (renameEdit.baseUpdatedAt || 0)
-            && !presets.some(function (x) { return x.id === renameEdit.id; })) {
-          if (renameEdit.conflict !== "deleted") {
-            renameEdit.conflict = "deleted"; renameEdit.conflictAck = false;
-            notice("此方案已在雲端被刪除，你的改名草稿已保留。確認改名時會再提醒你。", "warning");
-          }
-        } else if (__remoteEdit && (__remoteEdit.updated_at || 0) > (renameEdit.baseUpdatedAt || 0)
-            && __remoteEdit.name !== renameEdit.baseName) {
-          if (renameEdit.conflict !== "renamed") {
-            renameEdit.conflict = "renamed"; renameEdit.conflictAck = false;
-            notice("此方案名稱已在雲端改為「" + __remoteEdit.name + "」，你的改名草稿已保留。確認改名時會再提醒你。", "warning");
-          }
-        }
-      }
-      if (pendingConfirm && !presets.some(function (x) { return x.id === pendingConfirm.id; })) pendingConfirm = null;
-      if (window.__presetCanon([presets, deleted]) !== __before) { if (!persistPresets()) notice(presetFailMsg(), "error"); renderPresets(); }
-      return presets;
-    }
-  };
-  renderPresets();
+  window.__zbClearBaseline = presets.clearBaseline;
+  window.__zbPresets = presets.sync; /* 供同步程式合併雲端方案 */
 })();
 </script>
 

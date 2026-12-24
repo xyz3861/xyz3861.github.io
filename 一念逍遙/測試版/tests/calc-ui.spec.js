@@ -1,0 +1,140 @@
+// 五台共用畫面（shared/calc-ui.js）的實際操作：兩站 × 五台走同一套檢查。
+"use strict";
+const { test, expect } = require("@playwright/test");
+require("./isolate-online").isolateOnline(test);
+const BASE = (process.env.BASE_URL || "http://127.0.0.1:4173/" + encodeURIComponent("一念逍遙") + "/" + encodeURIComponent("測試版") + "/").replace(/\/?$/, "/");
+const FORMAL_BASE = /\/(測試版|%E6%B8%AC%E8%A9%A6%E7%89%88)\/$/i.test(BASE) ? new URL("../", BASE).href : BASE;
+/* ns 儲存鍵開頭、field 一個可填的欄位、other 另一個值、stateKey 目前輸入的儲存鍵 */
+const CALCS = {
+  "刷怪計算機": { ns: "shuaguai", field: "in-pearl", a: "5", b: "7", stateKey: "autosave" },
+  "萬妖果計算機": { ns: "wanyaoguo", field: "in-count", a: "5", b: "7", stateKey: "state" },
+  "星痕計算機": { ns: "xinghen", field: "xh-attr-0", a: "5", b: "7", stateKey: "state" },
+  "寵物計算機": { ns: "chongwu", field: "pet1-cur-grade", a: "紫", b: "靈品", stateKey: "state" },
+  "裝備計算機": { ns: "zhuangbei", field: "cur-lv", a: "5", b: "7", stateKey: "state" },
+};
+for (const SITE of [{ name: "測試版", base: BASE, pre: "test:guest:" }, { name: "正式版", base: FORMAL_BASE, pre: "guest:" }]) test.describe(SITE.name, () => {
+  const setField = (page, c, v) => page.evaluate(([id, x]) => { const e = document.getElementById(id); e.value = x; ["input", "change"].forEach((t) => e.dispatchEvent(new Event(t, { bubbles: true }))); }, [c.field, v]);
+  const field = (page, c) => page.evaluate((id) => document.getElementById(id).value, c.field);
+  const row = (page, name) => page.locator(".preset-row", { has: page.locator(".pname", { hasText: name }) });
+  const press = (page, name, word) => row(page, name).getByRole("button", { name: new RegExp("^" + word) }).click();
+  const note = (page) => page.locator("#preset-notice");
+  /* 方案相關的儲存內容（不含目前輸入與更新時間） */
+  const keys = (page, c) => page.evaluate((p) => ["presets", "presetsBackup", "deletedPresets", "activePresetId", "baselineState"].map((k) => localStorage.getItem(p + "." + k + ".v1")), SITE.pre + c.ns);
+  async function open(page, dir) {
+    const errors = []; page.on("pageerror", (e) => errors.push(e.message));
+
+    await page.addInitScript(() => { const set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, v) { if (window.__failKey && new RegExp("\\." + window.__failKey + "\\.v1$").test(k)) throw new window.DOMException("quota", "QuotaExceededError"); return set.call(this, k, v); }; });
+    await page.goto(SITE.base + encodeURIComponent(dir) + "/");
+    if (!(await page.locator("#preset-name").isVisible())) await page.click("#preset-toggle");
+    return errors;
+  }
+  const save = async (page, name) => { await page.fill("#preset-name", name); await page.click("#btn-save-preset"); };
+
+  for (const [dir, c] of Object.entries(CALCS)) {
+    test(dir + "：任何一步寫入失敗都完整還原、不顯示成功，之後照常可用", async ({ page }) => {
+      const errors = await open(page, dir);
+      await setField(page, c, c.a); await save(page, "甲"); await expect(note(page)).toHaveText("已儲存方案「甲」。");
+      await setField(page, c, c.b); await save(page, "乙"); await expect(row(page, "乙")).toHaveClass(/current/);
+      const before = await keys(page, c);
+      const fail = (k) => page.evaluate((x) => { window.__failKey = x; }, k);
+      const bad = async (what) => { await expect(note(page), what).toContainText("本機儲存失敗"); await expect(note(page)).toHaveClass(/kind-error/); expect(await keys(page, c), what).toEqual(before); await fail(""); };
+      for (const k of ["presets", "presetsBackup", "deletedPresets", "activePresetId", "baselineState"]) {
+        await fail(k); await save(page, "丙"); await bad("新增 " + k); await expect(page.locator("#preset-name")).toHaveValue("丙"); await expect(page.locator(".preset-row")).toHaveCount(2); await page.fill("#preset-name", "");
+      }
+      await press(page, "乙", "以目前設定儲存"); await fail("presets"); await press(page, "乙", "確認以目前設定儲存"); await bad("覆蓋");
+      await press(page, "甲", "刪除"); await fail("deletedPresets"); await press(page, "甲", "確認刪除"); await bad("刪除"); await expect(page.locator(".preset-row")).toHaveCount(2);
+      await press(page, "甲", "載入"); await fail("baselineState"); await press(page, "甲", "確認載入"); await bad("載入"); expect(await field(page, c)).toBe(c.b);
+      await press(page, "甲", "改名"); await page.fill("input.rename", "丁"); await fail("presets"); await page.getByRole("button", { name: "確認改名" }).click(); await bad("改名"); await expect(page.locator("input.rename")).toHaveValue("丁");
+      /* 恢復後同一個畫面直接再做，用的是還原後的資料 */
+      await page.getByRole("button", { name: "確認改名" }).click(); await expect(note(page)).toHaveText("已改名為「丁」。");
+      await press(page, "丁", "載入"); await press(page, "丁", "確認載入"); await expect(note(page)).toHaveText("已載入方案「丁」。"); expect(await field(page, c)).toBe(c.a);
+      await press(page, "乙", "刪除"); await press(page, "乙", "確認刪除"); await expect(page.locator(".preset-row")).toHaveCount(1);
+      await page.reload(); await expect(page.locator(".preset-row")).toHaveCount(1); expect(await field(page, c)).toBe(c.a);
+      expect(errors).toEqual([]);
+    });
+
+    test(dir + "：同名要按兩次才取代；切換方案前先提醒並存好；Esc、別的按鈕、改欄位會取消清空", async ({ page }) => {
+      await open(page, dir);
+      await setField(page, c, c.a); await save(page, "甲"); await save(page, "乙"); await setField(page, c, c.b);
+      const old = (await keys(page, c))[0];
+      await save(page, "甲"); await expect(note(page)).toContainText("已有同名方案"); expect((await keys(page, c))[0]).toBe(old);
+      await press(page, "甲", "載入"); await expect(note(page)).toContainText("還未儲存到方案「乙」");
+      await press(page, "甲", "載入"); await expect(note(page)).toContainText("已先儲存到目前方案");
+      await press(page, "甲", "確認載入"); expect(await field(page, c)).toBe(c.a);
+      await press(page, "乙", "載入"); await press(page, "乙", "確認載入"); expect(await field(page, c)).toBe(c.b); /* 剛剛的更動真的存進乙 */
+      await save(page, "甲"); await page.click("#btn-save-preset"); await expect(note(page)).toHaveText("已儲存方案「甲」。"); await expect(page.locator(".preset-row")).toHaveCount(2);
+      const reset = page.locator("#btn-reset"), presets = (await keys(page, c))[0];
+      await reset.click(); await expect(reset).toHaveText("確認清空"); await reset.press("Escape"); await expect(reset).toHaveText("清空設定"); await expect(page.locator("#reset-notice")).toBeHidden();
+      await reset.click(); await page.click("#preset-toggle"); await expect(reset).toHaveText("清空設定"); await page.click("#preset-toggle");
+      await reset.click(); await setField(page, c, c.a); await expect(reset).toHaveText("清空設定"); expect(await field(page, c)).toBe(c.a);
+      await reset.click(); await expect(page.locator("#reset-notice")).toContainText("目前" + dir + "輸入將回到空白"); await reset.click();
+      await expect(page.locator("#reset-notice")).toHaveText("已清空目前輸入，方案未變更。"); expect(await field(page, c)).not.toBe(c.a);
+      expect((await keys(page, c))[0]).toBe(presets); await expect(page.locator(".preset-row.current")).toHaveCount(0);
+    });
+
+    test(dir + "：正在改名時雲端把它改名或刪除，草稿保留並提醒，確認後照自己的", async ({ page }) => {
+      await open(page, dir); await setField(page, c, c.a); await save(page, "甲");
+      const merge = (list, deleted) => page.evaluate(([l, d, f]) => { const s = ["__wyPresets", "__xhPresets", "__cwPresets", "__zbPresets"].map((k) => window[k]).filter(Boolean)[0];
+        if (s) { s.merge(l, l, d); return; }
+        const b = window.__shuaguaiSyncBridge, now = b.getData(); b.applyRemote({ [f[0]]: now.settings, [f[1]]: l, [f[2]]: d }, Date.now()); },
+      [list, deleted, SITE.pre.startsWith("test") ? ["testSettings", "testPresets", "testDeletedPresets"] : ["settings", "presets", "deletedPresets"]]);
+      const me = JSON.parse((await keys(page, c))[0])[0], ok = page.getByRole("button", { name: "確認改名" });
+      await press(page, "甲", "改名"); await page.fill("input.rename", "我的"); await merge([{ ...me, name: "別台改的", updated_at: me.updated_at + 1000 }], []);
+      await expect(note(page)).toContainText("名稱已在雲端改為「別台改的」"); await expect(page.locator("input.rename")).toHaveValue("我的");
+      await ok.click(); await expect(note(page)).toContainText("已在雲端被修改"); await ok.click(); await expect(row(page, "我的")).toHaveCount(1);
+      await press(page, "我的", "改名"); await page.fill("input.rename", "救回來"); await merge([], [{ id: me.id, at: Date.now() }]);
+      await expect(note(page)).toContainText("已在雲端被刪除"); await page.waitForTimeout(5);
+      await ok.click(); await expect(note(page)).toContainText("重新建立"); await ok.click(); await expect(row(page, "救回來")).toHaveCount(1);
+      await page.reload(); await expect(row(page, "救回來")).toHaveCount(1);
+    });
+  }
+
+  test("刷怪：沒有自動儲存狀態行；自動儲存失敗才提醒，恢復後提醒消失", async ({ page }) => {
+    await open(page, "刷怪計算機"); await page.fill("#in-pearl", "5"); await page.waitForTimeout(500);
+    await expect(page.locator("#sec-presets")).not.toContainText(/已自動儲存|已載入上次|自動儲存中/);
+    await page.evaluate(() => { window.__failKey = "autosave"; }); await page.fill("#in-pearl", "6"); await expect(note(page)).toContainText("自動儲存失敗"); await expect(note(page)).toHaveClass(/kind-error/);
+    await page.evaluate(() => { window.__failKey = ""; }); await page.fill("#in-pearl", "7"); await expect(note(page)).toBeHidden();
+  });
+
+  test("裝備：清除目前、清除目標各動各的，顏色和欄位一致", async ({ page }) => {
+    await open(page, "裝備計算機"); const cur = page.locator("#items-clear-cur"), tgt = page.locator("#items-clear-tgt");
+    await page.fill("#cur-lv", "50"); await page.fill("#tar-lv", "80"); await expect(cur).toBeDisabled(); await expect(tgt).toBeDisabled();
+    await page.fill("#s0-cur-lv", "30"); await expect(cur).toBeEnabled(); await expect(tgt).toBeDisabled(); await page.fill("#s4-tar-lv", "60"); await expect(tgt).toBeEnabled();
+    const color = (s) => page.locator(s).first().evaluate((e) => getComputedStyle(e).color);
+    expect(await color("#items-clear-cur")).toBe(await color(".field.cur label")); expect(await color("#items-clear-tgt")).toBe(await color(".field.tgt label")); expect(await color("#items-clear-cur")).not.toBe(await color("#items-clear-tgt"));
+    await cur.click(); await expect(page.locator("#s0-cur-lv")).toHaveValue(""); await expect(page.locator("#s4-tar-lv")).toHaveValue("60"); await expect(cur).toBeDisabled(); await expect(tgt).toBeEnabled(); await expect(page.locator("#items-msg")).toContainText("已清除目前");
+    await page.fill("#s0-cur-lv", "30"); await tgt.click(); await expect(page.locator("#s4-tar-lv")).toHaveValue(""); await expect(page.locator("#s0-cur-lv")).toHaveValue("30"); await expect(tgt).toBeDisabled(); await expect(page.locator("#items-msg")).toContainText("已清除目標");
+    await page.reload(); await expect(page.locator("#s0-cur-lv")).toHaveValue("30"); await expect(page.locator("#s4-tar-lv")).toHaveValue(""); await expect(page.locator("#cur-lv")).toHaveValue("50");
+  });
+
+  test("寵物：清除目前要按兩次、只動那一隻的目前；清除目標回到跟著目前", async ({ page }) => {
+    await open(page, "寵物計算機"); const v = (id) => page.evaluate((x) => document.getElementById(x).value, id);
+    const set = (id, x) => page.evaluate(([i, y]) => { const e = document.getElementById(i); e.value = y; ["input", "change"].forEach((t) => e.dispatchEvent(new Event(t, { bubbles: true }))); }, [id, x]);
+    const cur = page.locator("#pet1-clear-cur"), tgt = page.locator("#pet1-clear-tgt"); await page.click("#pet1-toggle"); await expect(cur).toBeDisabled(); await expect(tgt).toBeDisabled();
+    await set("pet1-cur-grade", "仙品"); await set("pet1-tgt-grade", "仙品+1"); await set("pet2-cur-grade", "紫"); await expect(cur).toBeEnabled(); await expect(tgt).toBeEnabled();
+    await cur.click(); await expect(cur).toHaveText("確認清除目前"); expect(await v("pet1-cur-grade")).toBe("仙品"); await tgt.click(); await expect(cur).toHaveText("清除目前");
+    expect(await v("pet1-tgt-grade")).toBe("維持原狀"); expect(await v("pet1-cur-grade")).toBe("仙品"); await expect(page.locator("#pet1-msg")).toContainText("目標跟著目前");
+    await set("pet1-tgt-grade", "仙品+1"); await cur.click(); await cur.click();
+    expect(await v("pet1-cur-grade")).toBe("無寵物"); expect(await v("pet1-cur-lv0")).toBe("未啟動"); expect(await v("pet1-tgt-grade")).toBe("仙品+1"); expect(await v("pet2-cur-grade")).toBe("紫");
+    await expect(cur).toBeDisabled(); await expect(page.locator("#pet1-msg")).toContainText("已清除靈獸一的目前");
+  });
+
+  test("寵物圖片：三隻本體同一排，數字很大也不超出框", async ({ page }) => {
+    await open(page, "寵物計算機");
+    const at = await page.evaluate(() => { const d = document.createElement("section"); d.className = "card png-mode"; d.style.display = "block";
+      d.innerHTML = '<div class="stats pet-body">' + ["足夠", "尚缺 10 隻", "尚缺 12,345 隻"].map((x, i) => '<div class="stat"><div class="k">靈獸' + "一二三"[i] + '本體</div><div class="v">' + x + "</div></div>").join("") + "</div>"; document.body.appendChild(d);
+      const r = [...d.querySelectorAll(".stat")].map((e) => { const b = e.getBoundingClientRect(); return { y: b.y, w: Math.round(b.width), h: b.height, fit: e.scrollWidth <= e.clientWidth }; }); d.remove(); return r; });
+    expect(new Set(at.map((x) => x.y)).size).toBe(1); expect(Math.max(...at.map((x) => x.w)) - Math.min(...at.map((x) => x.w))).toBeLessThanOrEqual(1); expect(at.every((x) => x.fit && x.h < 60)).toBe(true);
+  });
+
+  test("側欄：每一項都有外框，目前這一頁的框顏色不同；亮暗、手機都不透出後面的字", async ({ page }) => {
+    for (const scheme of ["light", "dark"]) for (const width of [390, 1200]) {
+      await page.emulateMedia({ colorScheme: scheme }); await page.setViewportSize({ width, height: 844 }); await open(page, "星痕計算機"); if (width < 900) await page.click("#btn-menu");
+      const s = await page.evaluate(() => { const links = [...document.querySelectorAll("#sidebar a")].filter((a) => a.offsetWidth), g = (a) => { const c = getComputedStyle(a); return { w: [c.borderTopWidth, c.borderRightWidth, c.borderBottomWidth, c.borderLeftWidth].every((x) => parseFloat(x) >= 1), color: c.borderTopColor, on: a.classList.contains("active") }; };
+        const r = links.map((a) => a.getBoundingClientRect()); return { items: links.map(g), gap: r.slice(1).every((b, i) => b.top - r[i].bottom >= 6), bg: getComputedStyle(document.getElementById("sidebar")).backgroundColor }; });
+      expect(s.items.length).toBeGreaterThanOrEqual(7); expect(s.items.every((x) => x.w)).toBe(true); expect(s.gap).toBe(true); expect(s.bg, scheme + width).toMatch(/^rgb\(/);
+      const on = s.items.filter((x) => x.on); expect(on).toHaveLength(1); expect(s.items.filter((x) => !x.on).every((x) => x.color !== on[0].color)).toBe(true);
+    }
+  });
+});

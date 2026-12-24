@@ -2,10 +2,11 @@
 /* 裝備計算機：公式標準答案、46 欄資料格式、帳號隔離登錄。離線，不連 Firebase。
    equipment-cases.json 由獨立程式（collab/claude/equipment/oracle.py）產生，不是由頁面產生。 */
 const fs = require("fs"), path = require("path");
+const { readPage } = require("./page-source"); /* 含 shared/calc-ui.js 展開後的版面與程式 */
 const BASE = path.join(__dirname, "..");
 let pass = 0; const failures = [];
 function t(name, ok) { if (ok) pass++; else failures.push(name); }
-const html = fs.readFileSync(path.join(BASE, "裝備計算機/index.html"), "utf8");
+const html = readPage(path.join(BASE, "裝備計算機/index.html"));
 const pure = html.match(/\/\*__EQUIP_PURE_START__\*\/([\s\S]*?)\/\*__EQUIP_PURE_END__\*\//);
 const win = {}; new Function("window", pure[1])(win);
 const E = win.__equipCalc;
@@ -66,7 +67,7 @@ const lists = [...html.matchAll(/var FIELDS = (\[[^\]]*\]);/g)].map((m) => JSON.
 t("三段程式欄位清單一致且 46 欄", lists.length === 3 && lists.every((l) => l.length === 46 && new Set(l).size === 46 && l.join() === lists[0].join()));
 t("每個欄位都有元素", lists[0].every((id) => html.split('id="' + id + '"').length === 2));
 t("雲端欄位獨立", ["Settings", "Presets", "DeletedPresets", "PresetsBackup", "UpdatedAt", "DeviceId"].every((k) => html.includes("testZhuangbei" + k)) && !/chongwu\.|testChongwu/.test(html.replace(/var PRIV=.*/, "")));
-t("P-BUG-005 修法", html.includes('baseline=lsGet("zhuangbei.baselineState.v1",null)||getState();'));
+t("P-BUG-005 修法", html.includes('ns: "zhuangbei"') && html.includes('read(); baseline = baseline || getState();'));
 /* 公開頁不帶個人資料：預設全部是第一個選項或空白 */
 const main = html.slice(html.indexOf('<h2>一鍵設定</h2>'), html.indexOf('id="out-summary"'));
 t("輸入框沒有預設值", !/<input[^>]*\svalue=/.test(main));
@@ -90,7 +91,7 @@ for (const p of pages) {
 }
 /* 正式版：由測試版換環境設定而來，計算與操作程式必須逐字相同，且不得碰測試版資料 */
 const FORMAL = path.join(BASE, "..");
-const fh = fs.readFileSync(path.join(FORMAL, "裝備計算機/index.html"), "utf8");
+const fh = readPage(path.join(FORMAL, "裝備計算機/index.html"));
 const block = (h) => h.slice(h.indexOf("/*__EQUIP_PURE_START__*/"), h.indexOf("</script>", h.indexOf("/*__EQUIP_PURE_START__*/")));
 t("正式版計算與操作程式與測試版逐字相同", block(html).length > 10000 && block(fh) === block(html));
 for (const bad of ["testZhuangbei", "users-test", "'test:", '"test:', "announcement-test", "data-import", "changelogRead:test", "裝備計算機（測試版）", "@import"]) t("正式版無測試命名 " + bad, !fh.includes(bad));

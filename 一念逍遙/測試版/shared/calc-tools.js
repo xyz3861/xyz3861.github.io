@@ -102,24 +102,7 @@ function jump(items) {
   });
 }
 
-/* 兩段式按鈕：第一下變「確認…」，按其他按鈕、改欄位或換帳號就取消 */
-function confirmButton(btn, label, confirmLabel, ask, run) {
-  var pending = false;
-  function set(on) {
-    if (pending === on) return;
-    pending = on;
-    btn.textContent = on ? confirmLabel : label;
-    btn.classList.toggle("danger", on);
-    ask(on);
-  }
-  btn.addEventListener("click", function () { if (!pending) set(true); else { set(false); run(); } });
-  document.addEventListener("click", function (e) {
-    if (e.target !== btn && e.target.closest && e.target.closest("button")) set(false);
-  }, true);
-  document.addEventListener("test-auth-changed", function () { set(false); });
-  ["input", "change"].forEach(function (ev) { document.addEventListener(ev, function () { set(false); }, true); });
-  return function () { set(false); };
-}
+var confirmButton = window.CalcUI.confirmButton; /* 兩段式按鈕在 calc-ui.js */
 /* 分享唯讀畫面（五個計算機共用）：html(state) 回傳內容、apply(state) 確認後才寫入 */
 function viewer(cfg) {
   var shared = null;
@@ -400,18 +383,9 @@ function setup(cfg) {
     refreshSelects();
   }
   if (cfg.reset) {
-    var notice = function (t, kind) {
-      var n = $("reset-notice");
-      n.hidden = !t; n.textContent = t || "";
-      n.className = "notice" + (kind ? " " + kind : "");
-    };
-    fields.forEach(function (id) { $(id).addEventListener("input", function () { notice(""); }); });
-    confirmButton($("btn-reset"), "清空設定", "確認清空", function (on) {
-      notice(on ? "再按一次「確認清空」，目前" + cfg.name + "輸入將回到空白，已儲存方案不受影響。" : "", on ? "warn-text" : "");
-    }, function () {
+    window.CalcUI.reset(cfg.name, function () {
       commit(defaults());
       if (cfg.clearBaseline) cfg.clearBaseline(current());
-      notice("已清空目前輸入，方案未變更。", "ok-text");
     });
   }
 
@@ -449,7 +423,7 @@ function setup(cfg) {
   api.specs = specs;
   openShare();
 }
-api.jump = jump; api.jumpTo = jumpTo; api.setup = setup; api.viewer = viewer; api.saveImage = saveImage; api.ownImage = ownImage; api.confirmButton = confirmButton; api.copyLink = copyLink; api.shareUrl = shareUrl; api.stats = stats;
+api.jump = jump; api.jumpTo = jumpTo; api.setup = setup; api.viewer = viewer; api.saveImage = saveImage; api.ownImage = ownImage; api.copyLink = copyLink; api.shareUrl = shareUrl; api.stats = stats;
 window.CalcTools = api;
 topBar();
 })();

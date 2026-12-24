@@ -3,6 +3,7 @@
 const fs = require("fs"), path = require("path");
 const BASE = path.join(__dirname, ".."), FORMAL = path.join(BASE, "..");
 const T = require("../shared/calc-tools.js");
+const { readPage } = require("./page-source"); /* 含 shared/calc-ui.js 展開後的版面與程式 */
 let pass = 0, fail = 0;
 function t(name, ok) { if (ok) pass++; else { fail++; console.log("✗ " + name); } }
 const S = [{ id: "a", options: ["甲", "乙", "丙"], def: 0, alias: { 舊乙: "乙" } }, { id: "n", integer: true }, { id: "x" }, { id: "b", options: ["是", "否"], def: 0 }, { id: "z" }];
@@ -22,10 +23,18 @@ t("隨機往返 2000 組", (() => { for (let i = 0; i < 2000; i++) { const r = (
   if (JSON.stringify(T.decode(T.encode(s, S), S)) !== JSON.stringify(s)) return false; } return true; })());
 const js = fs.readFileSync(path.join(BASE, "shared/calc-tools.js"), "utf8");
 t("兩站同一份程式", fs.readFileSync(path.join(FORMAL, "shared/calc-tools.js"), "utf8") === js);
+/* 五台必須一樣的畫面只寫在 shared/calc-ui.js（宇澤 2026-12-24）：兩站同檔，各頁只呼叫、不留自己的一份 */
+t("兩站同一份共用畫面", fs.readFileSync(path.join(FORMAL, "shared/calc-ui.js"), "utf8") === fs.readFileSync(path.join(BASE, "shared/calc-ui.js"), "utf8"));
+for (const base of [BASE, FORMAL]) for (const c of ["刷怪計算機", "萬妖果計算機", "星痕計算機", "寵物計算機", "裝備計算機"]) {
+  const h = fs.readFileSync(path.join(base, c, "index.html"), "utf8"), n = (base === BASE ? "測試版 " : "正式版 ") + c;
+  t(n + " 按鈕列、方案卡各呼叫一次", h.split("<script>CalcUI.topBar(").length === 2 && h.split("<script>CalcUI.presetCard()</script>").length === 2);
+  t(n + " 沒有自己的方案、改名、清空程式", !/id="(preset-|btn-save-preset|btn-share"|btn-reset|reset-notice)|"preset-row"|renameEdit|pendingConfirm|確認清空|確認改名/.test(h));
+  t(n + " 方案流程用共用模組", (h.match(/CalcUI\.(fieldPresets|presetPanel)\(/g) || []).length === 1);
+}
 t("共用工具不碰雲端與儲存", !/firebase|firestore|localStorage|__store|fetch\(/.test(js));
 const fieldsOf = (h) => (h.match(/var FIELDS = (\[[^\]]*\]);/) || [])[1];
 for (const base of [BASE, FORMAL]) for (const c of ["萬妖果計算機", "星痕計算機", "寵物計算機", "裝備計算機"]) {
-  const h = fs.readFileSync(path.join(base, c, "index.html"), "utf8"), n = (base === BASE ? "測試版 " : "正式版 ") + c;
+  const h = readPage(path.join(base, c, "index.html")), n = (base === BASE ? "測試版 " : "正式版 ") + c;
   t(n + " 載入一次", (h.match(/shared\/calc-tools\.js\?v=/g) || []).length === 1);
   for (const id of ["btn-share", "btn-reset", "reset-notice", "share-banner"]) t(n + " 有 " + id, h.split('id="' + id + '"').length === 2);
   for (const m of h.matchAll(/\["(sec-[a-z0-9]+)", "/g)) t(n + " 跳轉目標 " + m[1], h.split('id="' + m[1] + '"').length === 2);

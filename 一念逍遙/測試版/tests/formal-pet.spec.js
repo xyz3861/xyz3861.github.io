@@ -129,10 +129,10 @@ test("清除個別修改（案例A）＋新版存檔值域", async ({ page }) =>
   await expect(page.locator("#hint-pet1")).toContainText("一階化形");
   await page.click("#result-details summary");
   await expect(page.locator("#out-summary")).toContainText("尚缺");
-  await page.click("#pet1-clear");
+  await page.click("#pet1-clear-tgt");
   await expect(page.locator("#pet1-tgt-grade")).toHaveValue("維持原狀");
   expect(await page.$eval("#pet1-tgt-grade", (s) => s.options[s.selectedIndex].textContent)).toBe("靈品+5");
-  await expect(page.locator("#pet1-clear")).toBeDisabled();
+  await expect(page.locator("#pet1-clear-tgt")).toBeDisabled();
   // 新版存入的值必須全部落在 v38 值域（舊分頁／回滾開啟相容）
   const saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), STATE_KEY);
   for (const [k, v] of Object.entries(saved)) {

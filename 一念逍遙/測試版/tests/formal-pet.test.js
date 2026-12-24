@@ -10,9 +10,10 @@
 // 離線、不連 Firebase。執行：node tests/formal-pet.test.js
 "use strict";
 const fs = require("fs"), path = require("path"), vm = require("vm");
+const { readPage } = require("./page-source"); /* 含 shared/calc-ui.js 展開後的版面與程式 */
 const ROOT = path.join(__dirname, "..", ".."); // 一念逍遙/
-const formalHtml = fs.readFileSync(path.join(ROOT, "寵物計算機", "index.html"), "utf8");
-const testHtml = fs.readFileSync(path.join(ROOT, "測試版", "寵物計算機", "index.html"), "utf8");
+const formalHtml = readPage(path.join(ROOT, "寵物計算機", "index.html"));
+const testHtml = readPage(path.join(ROOT, "測試版", "寵物計算機", "index.html"));
 let pass = 0, fail = 0; const failures = [];
 function t(name, cond) { if (cond) pass++; else { fail++; failures.push(name); } }
 function eq(name, a, b) { t(name, JSON.stringify(a) === JSON.stringify(b)); }
@@ -134,13 +135,13 @@ for (const [v, label] of [["白", "下品"], ["綠", "中品"], ["綠+1", "中�
 }
 t("結果先看摘要", html.includes('id="out-summary"') && html.includes("尚缺"));
 t("查看計算明細收納", html.includes("<summary>查看計算明細</summary>"));
-t("清除個別修改 ×3（取代複製）", [...html.matchAll(/清除個別修改<\/button>/g)].length === 3 && !html.includes("複製目前至目標"));
+t("清除目前／清除目標 ×3（取代清除個別修改）", [1, 2, 3].every((i) => ["cur", "tgt"].every((g) => html.split('id="pet' + i + "-clear-" + g + '"').length === 2)) && !html.includes("清除個別修改") && !html.includes("複製目前至目標"));
 t("卡片收合 toggle ×3", [...html.matchAll(/id="pet\d-toggle"/g)].length === 3);
 t("快捷列 ×6", [...html.matchAll(/id="pet\d-(?:cur|tgt)-shortcuts"/g)].length === 6);
 t("禁止計算不顯示部分結果", html.includes("禁止計算") && html.includes("不顯示部分結果"));
 t("舊值正規化 applyValue", html.includes("__petApplyValue"));
 t("清空 baseline 介面", html.includes("__cwClearBaseline"));
-t("未培養/白 等價比對", html.includes("function gradeEquiv"));
+t("未培養/白 等價比對", html.includes('a === "未培養" && b === "白"') && html.includes("same: same"));
 
 /* ---- (4b) 正式版專屬保留項（不得被移植覆蓋） ---- */
 t("保留 preconnect", html.includes('<link rel="preconnect" href="https://www.gstatic.com">'));
@@ -148,7 +149,7 @@ t("保留 <main>", html.includes('<main class="wrap">'));
 t("保留側欄 aria-label", html.includes('<nav class="sidebar" id="sidebar" aria-label="主要導覽">'));
 t("保留淺色對比修正", html.includes("html[data-theme=\"light\"] .stat.c-purple .k") && html.includes("#652073"));
 t("保留正式版標題", html.includes("<title>寵物計算機｜一念逍遙</title>"));
-t("保留正式儲存鍵", html.includes('"chongwu.state.v1"') && html.includes('"chongwu.presets.v1"'));
+t("保留正式儲存鍵", html.includes('"chongwu.state.v1"') && html.includes('ns: "chongwu"') && html.includes('cfg.ns + "." + k + ".v1"') && html.includes('get("presets", [])'));
 t("保留 users 集合", html.includes('db.collection("users")'));
 
 /* ---- (4c) 無測試版資料命名殘留（寵物頁＋新帶入的 custom-select.js） ---- */

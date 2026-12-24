@@ -5,6 +5,7 @@
 // 執行：node tests/formal-auth.test.js
 "use strict";
 const fs = require("fs"), path = require("path");
+const { readPage } = require("./page-source"); /* 含 shared/calc-ui.js 展開後的版面與程式 */
 const BASE = path.join(__dirname, "..", ".."); // 一念逍遙/
 let pass = 0, fail = 0; const failures = [];
 function t(name, cond) { if (cond) pass++; else { fail++; failures.push(name); } }
@@ -19,7 +20,7 @@ function walk(d) {
 }
 const OWNER = "jerry10655156@gmail.com";
 const srcFiles = walk(BASE).filter(f => /\.(html|js)$/.test(f));
-t("正式版 html/js 檔案共 31 個（v3.3.0 新增日誌 4 頁＋2 個共用檔、v3.4.0 新增 calc-tools.js、v3.5.1 新增 5 個分享入口）", srcFiles.length === 31);
+t("正式版 html/js 檔案共 32 個（v3.3.0 新增日誌 4 頁＋2 個共用檔、v3.4.0 新增 calc-tools.js、v3.5.1 新增 5 個分享入口、v3.9.0 新增 calc-ui.js）", srcFiles.length === 32);
 
 // 1) 全站不得再出現「未登入時以快取信箱推定管理員」的舊寫法
 const badPatterns = [
@@ -29,7 +30,7 @@ const badPatterns = [
   "cached === OWNER_EMAIL"
 ];
 for (const f of srcFiles) {
-  const s = fs.readFileSync(f, "utf8"), rel = path.relative(BASE, f);
+  const s = readPage(f), rel = path.relative(BASE, f);
   for (const pat of badPatterns)
     t(rel + " 無快取推定管理員寫法 " + pat.slice(0, 24), !s.includes(pat));
 }
@@ -51,7 +52,7 @@ t("正式 menu-order 無 isAdmin", !mo.includes("isAdmin"));
 
 // 4) 管理員三頁仍保留 admin-only 元素，由 sidebar apply 切換顯示
 for (const rel of ["管理員/index.html", "管理員/公告設定/index.html", "管理員/接收的回饋/index.html"]) {
-  const s = fs.readFileSync(path.join(BASE, rel), "utf8");
+  const s = readPage(path.join(BASE, rel));
   t(rel + " 有 admin-only 元素", s.includes("admin-only"));
 }
 

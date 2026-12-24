@@ -4,7 +4,8 @@
 // 只讀測試版原始碼，不連 Firebase、不改任何資料。
 // 注意：shared/custom-select.js 由另一子任務提供（自動增強＋Esc 逐層），
 // 本測試只驗證三頁有正確載入它，不驗證該檔存在或其內部行為。
-const fs = require('fs'), path = require('path'), vm = require('vm');
+const path = require('path'), vm = require('vm');
+const { readPage } = require('./page-source'); /* 含 shared/calc-ui.js 展開後的版面與程式 */
 const BASE = path.join(__dirname, '..');
 let pass = 0, fail = 0; const failures = [];
 function t(name, cond) { if (cond) pass++; else { fail++; failures.push(name); } }
@@ -13,7 +14,7 @@ const PAGES = ['刷怪計算機', '星痕計算機', '萬妖果計算機'];
 // 已知 select 模板數（含 JS 動態建立者）；新增下拉時同步更新，避免靜默漏標
 const MIN_SELECTS = { '刷怪計算機': 8, '星痕計算機': 2, '萬妖果計算機': 8 };
 const src = {};
-for (const c of PAGES) src[c] = fs.readFileSync(path.join(BASE, c, 'index.html'), 'utf8');
+for (const c of PAGES) src[c] = readPage(path.join(BASE, c, 'index.html'));
 
 for (const c of PAGES) {
   const s = src[c];
@@ -48,35 +49,23 @@ t('星痕 動態 xh-m-star select 有標記', /<select id="xh-m-star-[^>]*data-c
 // ---- 刷怪清空設定二次確認 ----
 const g = src['刷怪計算機'];
 t('刷怪 清空按鈕文案「清空設定」', g.includes('<button type="button" class="reset" id="btn-reset">清空設定</button>'));
-t('刷怪 確認警告元素預設隱藏', /<p class="reset-confirm-note" id="reset-confirm-note" role="alert" hidden>/.test(g));
-t('刷怪 警告文案含確認清空與方案不受影響',
-  g.includes('再按一次「確認清空」，目前刷怪計算機輸入將回到空白，已儲存方案不受影響。'));
-t('刷怪 待確認狀態與按鈕文案切換',
-  g.includes('var resetConfirmPending = false;') &&
-  g.includes('$("btn-reset").textContent = on ? "確認清空" : "清空設定";') &&
-  g.includes('$("reset-confirm-note").hidden = !on;'));
-// 第一次按只進入待確認並 return，清除邏輯在守衛之後
-const guard = g.indexOf('if (!resetConfirmPending) { setResetConfirm(true); return; }');
-const clearBody = g.indexOf('state = clone(DEFAULT_STATE);', guard);
-t('刷怪 第一次按不清除（守衛在清除邏輯之前）', guard > -1 && clearBody > guard);
-t('刷怪 第二次按先解除待確認再清除',
-  g.indexOf('setResetConfirm(false);', guard) > guard && g.indexOf('setResetConfirm(false);', guard) < clearBody);
-// 取消路徑：其他操作／改欄位／按鈕上 Esc 皆取消待命、不清除
-t('刷怪 其他點擊取消待確認', g.includes('if (resetConfirmPending && e.target !== $("btn-reset")) setResetConfirm(false);'));
-t('刷怪 改欄位（input/change）取消待確認',
-  g.includes('document.addEventListener("input", function () { if (resetConfirmPending) setResetConfirm(false); }, true);') &&
-  g.includes('document.addEventListener("change", function () { if (resetConfirmPending) setResetConfirm(false); }, true);'));
-t('刷怪 登入狀態變更取消待確認',
-  g.includes('document.addEventListener("test-auth-changed", function () { if (resetConfirmPending) setResetConfirm(false); });'));
-t('刷怪 按鈕 Esc 取消待確認且不連帶其他層',
-  g.includes('if (e.key === "Escape" && resetConfirmPending) { e.stopPropagation(); setResetConfirm(false); }'));
-// 清除範圍僅目前輸入：原清除邏輯保留，且不寫入／刪除已儲存方案
-const handlerStart = g.indexOf('$("btn-reset").addEventListener("click"');
-const handlerEnd = g.indexOf('/* ---- presets ---- */', handlerStart);
-const handler = handlerStart > -1 && handlerEnd > handlerStart ? g.slice(handlerStart, handlerEnd) : '';
-t('刷怪 清除邏輯保留（baseline／同步輸入／自動儲存／成功提示）',
-  handler.includes('setBaseline(state, null);') && handler.includes('syncInputs();') &&
-  handler.includes('autosaveNow();') && handler.includes('showNotice("已清空設定，所有欄位回到空白。", "success");'));
+// 五台都用 shared/calc-ui.js 的同一段（實際操作由 calc-ui.spec.js 驗）
+t('清空 提示元素預設隱藏', g.includes('<p class="notice" id="reset-notice" role="status" hidden></p>'));
+t('清空 警告文案含確認清空與方案不受影響',
+  g.includes('"再按一次「確認清空」，目前" + name + "輸入將回到空白，已儲存方案不受影響。"'));
+const cb = g.slice(g.indexOf('function confirmButton('), g.indexOf('/* 清空設定：run 只清目前輸入'));
+t('兩段式 第一次按只進入待確認，第二次先解除再執行', cb.includes('if (!pending) set(true); else { set(false); run(); }'));
+t('兩段式 按其他按鈕取消', cb.includes('if (e.target !== btn && e.target.closest && e.target.closest("button")) off();'));
+t('兩段式 改欄位（input/change）取消', cb.includes('["input", "change"].forEach(function (ev) { document.addEventListener(ev, off, true); });'));
+t('兩段式 登入狀態變更取消', cb.includes('document.addEventListener("test-auth-changed", off);'));
+t('兩段式 按鈕 Esc 取消且不連帶其他層', cb.includes('if (e.key === "Escape" && pending) { e.stopPropagation(); off(); }'));
+for (const c of PAGES) t(c + ' 清空用共用模組、沒有自己的一份',
+  /window\.CalcUI\.reset\(|T\.setup\(|CalcTools\.setup\(/.test(src[c]) && !/pendingReset|resetConfirmPending/.test(src[c]));
+// 清除範圍僅目前輸入：不寫入／刪除已儲存方案
+const handlerStart = g.indexOf('window.CalcUI.reset("刷怪計算機"');
+const handler = handlerStart > -1 ? g.slice(handlerStart, g.indexOf('\n  });', handlerStart)) : '';
+t('刷怪 清除邏輯保留（空白狀態／baseline／同步輸入／自動儲存／雲端）',
+  ['state = clone(DEFAULT_STATE);', 'setBaseline(state, null);', 'syncInputs();', 'autosaveNow();', 'markLocalChange();'].every((x) => handler.includes(x)));
 t('刷怪 清除不動已儲存方案（無 presets 指派／persistPresets）',
   handler.length > 0 && !/\bpresets\s*=/.test(handler) && !handler.includes('persistPresets'));
 

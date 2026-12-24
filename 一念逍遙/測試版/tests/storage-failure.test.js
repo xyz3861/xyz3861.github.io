@@ -2,7 +2,8 @@
 // 驗證：lsSet 回傳結果、persistPresets 部分寫入失敗還原原值、
 // applyRemote 同時比較方案與 DeletedPresets、失敗不顯示成功（靜態）。
 // 真實瀏覽器 QuotaExceeded 情境見 ui-playwright.spec.js。
-const fs = require('fs'), path = require('path');
+const path = require('path');
+const { readPage } = require('./page-source'); /* 含 shared/calc-ui.js 展開後的版面與程式 */
 const BASE = path.join(__dirname, '..');
 let pass = 0, fail = 0; const failures = [];
 function t(name, cond) { if (cond) pass++; else { fail++; failures.push(name); } }
@@ -51,7 +52,7 @@ const CALCS = [
   ['裝備計算機', '__zbPresets', 'testZhuangbeiDeletedPresets'],
 ];
 for (const [calc, glob, delField] of CALCS) {
-  const s = fs.readFileSync(path.join(BASE, calc, 'index.html'), 'utf8');
+  const s = readPage(path.join(BASE, calc, 'index.html'));
   t(calc + ' 有儲存失敗訊息', s.includes('SAVE_FAIL_MSG') && s.includes('資料未保存'));
   t(calc + ' persistPresets回傳結果', /function persistPresets\(\) \{[\s\S]*?return ok;/.test(s));
   if (glob) {
@@ -61,7 +62,8 @@ for (const [calc, glob, delField] of CALCS) {
     t(calc + ' 改名失敗保留草稿', s.includes('renameEdit 與草稿保留'));
   } else {
     t(calc + ' 320px tabs不溢出CSS', s.includes('@media (max-width:400px){.tabs{flex-wrap:wrap'));
-    t(calc + ' 改名失敗保留草稿', s.includes('草稿與輸入框保留，不顯示成功'));
+    t(calc + ' 改名失敗保留草稿', s.includes('renameEdit 與草稿保留'));
+    t(calc + ' 新增失敗保留名稱輸入', s.includes('名稱輸入保留，不顯示成功'));
   }
 }
 
@@ -167,9 +169,9 @@ for (const failKey of TXKEYS.slice(0, 5)) {
 }
 // 靜態檢查四頁 v13 接入
 for (const [calc] of CALCS) {
-  const s = fs.readFileSync(path.join(BASE, calc, 'index.html'), 'utf8');
+  const s = readPage(path.join(BASE, calc, 'index.html'));
   t(calc + ' v13 載入preset-tx', s.includes('shared/preset-tx.js?v=20261224e'));
-  t(calc + ' v13 交易begin/commit', s.includes('presetTx.begin()') && s.includes('presetTx.commit()') && s.includes('presetTx.rollback()'));
+  t(calc + ' v13 交易begin/commit', (calc === '刷怪計算機' ? ['presetTx.begin()', 'presetTx.commit()', 'presetTx.rollback()'] : ['tx.begin()', 'tx.commit()', 'tx.rollback()']).every(x => s.includes(x)));
   t(calc + ' v13 還原失敗提示', s.includes('RESTORE_FAIL_MSG') && s.includes('無法完整還原'));
   t(calc + ' v13 不建議清除本站資料', s.includes('不要清除本站資料') && !s.includes('請清理瀏覽器儲存空間'));
   t(calc + ' v13 失敗不再重呼叫persist還原', !/persistPresets\(\); notice\(presetFailMsg/.test(s) && !/persistPresets\(\); showNotice/.test(s));
