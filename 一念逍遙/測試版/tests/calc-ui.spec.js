@@ -180,6 +180,17 @@ for (const SITE of [{ name: "測試版", base: BASE, pre: "test:guest:" }, { nam
     }
   });
 
+  test("跳轉打開時背景點不到，點背景只收起清單", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 760 });
+    for (const dir of ["刷怪計算機", "萬妖果計算機", "星痕計算機", "寵物計算機", "裝備計算機"]) {
+      await page.goto(SITE.base + encodeURI(dir + "/")); const menu = page.locator("#jump-menu"), sc = page.locator(".jump-scrim");
+      await expect(sc, dir).toBeHidden(); await page.click("#jump-btn"); await expect(menu).toBeVisible(); await expect(sc).toBeVisible();
+      const b = await page.locator("#btn-reset").boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+      await expect(menu, dir).toBeHidden(); await expect(sc).toBeHidden(); await expect(page.locator("#btn-reset")).toHaveText("清空設定");
+      await page.click("#jump-btn"); await page.click("#jump-btn"); await expect(sc).toBeHidden();
+    }
+  });
+
   test("目錄標題有版本號，和側欄一樣；手機、電腦都不被登入按鈕蓋到、不超出畫面", async ({ page }) => {
     for (const width of [320, 360, 390, 760, 1200]) { await page.setViewportSize({ width, height: 800 }); await page.goto(SITE.base);
       const badge = page.locator("h1 .test-badge"); await expect(badge).toHaveText(new RegExp("^" + SITE.name + " v\\d+\\.\\d+\\.\\d+$")); await expect(page.locator("h1")).toContainText("一念逍遙");

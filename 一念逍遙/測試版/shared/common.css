@@ -378,3 +378,50 @@ h1 .test-badge{vertical-align:middle;font-size:.8rem;line-height:1.4}
 /* 二次確認的「取消」：自己一整排、放在該區最下面 */
 .cancel-key.cancel-key{flex:0 0 100%;grid-column:1/-1;width:100%;min-height:44px}
 .pet-actions{flex-wrap:wrap}
+
+/* ===== 質感版（試用） ===== */
+/* 1 框線減少：大卡片靠底色和陰影分開，框線留給可以點、可以填的東西 */
+body .card{border-color:transparent;box-shadow:0 8px 26px rgba(0,0,0,.3)}
+html[data-theme="light"] body .card{box-shadow:0 4px 18px rgba(28,36,64,.11)}
+@media (prefers-color-scheme:light){html:not([data-theme]) body .card{box-shadow:0 4px 18px rgba(28,36,64,.11)}}
+body .card .stat:not(.gold):not(.high),body .card .share-item,body .card .eq-cell{border-color:color-mix(in srgb,var(--line) 30%,transparent)}
+/* 2 主次分明：實心金色只給主要按鈕，上排工具按鈕淡一點 */
+body .top-bar .reset:not(.danger):not(.ready){background:transparent;border-color:color-mix(in srgb,var(--line) 55%,transparent);color:var(--muted)}
+/* 3 浮動鈕收斂 */
+@media (max-width:719px){
+  body #pr-btn{width:var(--float-btn-h,40px);padding:0;font-size:0;gap:0}
+  body #pr-btn .pr-warn{font-size:1.15rem}
+  body .jump-btn{font-size:.85rem;padding:0 11px}
+}
+/* 4 頁首：標題和 ☰、登入鈕一排，說明在下面用全寬 */
+@media (max-width:899px){
+  body .page-head{display:block;padding:12px 0 0;min-height:0}
+  body .page-head h1{display:flex;align-items:center;flex-wrap:wrap;column-gap:8px;min-height:44px;margin:0;padding:0 0 0 56px;box-sizing:border-box}
+  body .page-head p{margin:12px 2px 0;padding:0;max-width:none}
+}
+/* 5 結果好讀 */
+body .stat .v{font-size:1.42rem;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+body .stat .v.ok{color:#5FD598}
+body .stat .v.ok::before{content:"✓ "}
+html[data-theme="light"] body .stat .v.ok{color:#0b5230}
+@media (prefers-color-scheme:light){html:not([data-theme]) body .stat .v.ok{color:#0b5230}}
+/* 6 圓角統一、按下有回饋 */
+body .card,body .announce{border-radius:16px}
+body .stat,body .share-item,body .btn-small,body .btn-primary,body .reset,body .field input,body .field select,body .preset-save input,body .preset-row{border-radius:12px}
+body button{transition:transform .12s ease,filter .12s ease,border-color .15s,background-color .15s}
+body button:not(:disabled):active{transform:scale(.97);filter:brightness(1.12)}
+@media (prefers-reduced-motion:reduce){body button{transition:none}body button:not(:disabled):active{transform:none}}
+
+/* 跳轉打開時的擋板：和問題回報一樣，後面點不到、滑不動 */
+.jump-scrim{position:fixed;inset:0;z-index:72}
+.jump-scrim[hidden]{display:none}
+@media (max-width:719px){body .jump-menu,body .jump-btn{z-index:73}}
+/* 霧面：浮在內容上面的東西半透明加模糊；面板打開時背景一起霧掉 */
+html body .top-bar.stuck{background:rgba(10,16,36,.62);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3)}
+body .btn-menu,body .jump-btn,body #pr-btn,body .head-auth button{background:color-mix(in srgb,var(--surface) 70%,transparent);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3)}
+body .jump-menu,body #pr-panel,body .pr-listbox{background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3)}
+body .jump-scrim,body #pr-overlay,body .side-backdrop{background:rgba(6,9,24,.28);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+body .card{backdrop-filter:blur(14px) saturate(1.25);-webkit-backdrop-filter:blur(14px) saturate(1.25)}
+html[data-theme="light"] body .top-bar.stuck{background:rgba(240,244,250,.66)}
+html[data-theme="light"] body .jump-scrim,html[data-theme="light"] body #pr-overlay{background:rgba(40,52,90,.16)}
+@media (prefers-color-scheme:light){html:not([data-theme]) body .top-bar.stuck{background:rgba(240,244,250,.66)}html:not([data-theme]) body .jump-scrim,html:not([data-theme]) body #pr-overlay{background:rgba(40,52,90,.16)}}

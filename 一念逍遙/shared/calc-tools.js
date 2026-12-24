@@ -81,6 +81,14 @@ function jumpTo(id) {
   var el = $(id); if (!el) return;
   el.scrollIntoView({behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"});
 }
+/* 跳轉清單開著時墊一層擋板：點背景只會收起清單（收起由各頁原本「點外面就關」的監聽處理） */
+function scrim(menu) {
+  var el = document.createElement("div");
+  el.className = "jump-scrim"; el.hidden = menu.hidden; el.setAttribute("aria-hidden", "true");
+  menu.parentNode.insertBefore(el, menu);
+  ["wheel", "touchmove"].forEach(function (ev) { el.addEventListener(ev, function (e) { e.preventDefault(); }, {passive: false}); });
+  new MutationObserver(function () { el.hidden = menu.hidden; }).observe(menu, {attributes: true, attributeFilter: ["hidden"]});
+}
 function jump(items) {
   var btn = document.createElement("button"), menu = document.createElement("nav");
   btn.type = "button"; btn.className = "jump-btn"; btn.id = "jump-btn"; btn.textContent = "☰ 跳轉";
@@ -90,6 +98,7 @@ function jump(items) {
     return '<button type="button" data-jump="' + esc(x[0]) + '">' + esc(x[1]) + "</button>";
   }).join("");
   document.body.appendChild(btn); document.body.appendChild(menu);
+  scrim(menu);
   function open(on) { menu.hidden = !on; btn.setAttribute("aria-expanded", String(on)); }
   btn.addEventListener("click", function () { open(menu.hidden); });
   menu.addEventListener("click", function (e) {
@@ -171,6 +180,7 @@ function compact(sec) {
   };
 }
 function drawSection(sec, title) {
+  window.CalcUI.markEnough(); /* 剛填好就畫圖時，綠色標記還沒輪到執行 */
   var PAD = 12, box, cs = getComputedStyle, d = document;
   var ctx = d.createElement("canvas").getContext("2d");
   var head = d.querySelector("h1"), hs = cs(head), root = cs(d.documentElement);
@@ -424,7 +434,7 @@ function setup(cfg) {
   api.specs = specs;
   openShare();
 }
-api.jump = jump; api.jumpTo = jumpTo; api.setup = setup; api.viewer = viewer; api.saveImage = saveImage; api.ownImage = ownImage; api.copyLink = copyLink; api.shareUrl = shareUrl; api.stats = stats;
+api.jump = jump; api.jumpTo = jumpTo; api.scrim = scrim; api.setup = setup; api.viewer = viewer; api.saveImage = saveImage; api.ownImage = ownImage; api.copyLink = copyLink; api.shareUrl = shareUrl; api.stats = stats;
 window.CalcTools = api;
 topBar();
 })();

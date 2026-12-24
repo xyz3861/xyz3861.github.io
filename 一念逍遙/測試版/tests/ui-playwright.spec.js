@@ -1223,6 +1223,8 @@ test('v32 右下角浮動按鈕：全頁不重疊、刷怪垂直間距12px、安
         expect(Math.round(jb.y - (menu.y + menu.height)), 'menu/jump gap').toBe(12);
         expect(overlap(menu, jb)).toBe(false);
         expect(overlap(menu, pr)).toBe(false);
+        await jump.click(); /* 跳轉開著時後面點不到（宇澤 2026-12-24），先收起再開問題回報 */
+        await expect(page.locator('#jump-menu')).toBeHidden();
         await page.click('#pr-btn');
         await expect(page.locator('#pr-panel')).toBeVisible();
         const panel = await page.locator('#pr-panel').boundingBox();

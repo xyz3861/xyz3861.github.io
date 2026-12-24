@@ -401,6 +401,15 @@ function fieldPresets(cfg) {
     }
   };
 }
-window.CalcUI = {topBar: topBar, presetCard: presetCard, clearPair: clearPair, cancelKey: cancelKey, confirmButton: confirmButton, reset: reset,
+/* 結果是「足夠」就標成綠色勾 */
+function markEnough() {
+  var all = document.querySelectorAll(".stat .v");
+  for (var i = 0; i < all.length; i++) all[i].classList.toggle("ok", all[i].textContent === "足夠");
+}
+if (window.MutationObserver) document.addEventListener("DOMContentLoaded", function () {
+  markEnough();
+  new MutationObserver(markEnough).observe(document.body, {childList: true, subtree: true, characterData: true});
+});
+window.CalcUI = {markEnough: markEnough, topBar: topBar, presetCard: presetCard, clearPair: clearPair, cancelKey: cancelKey, confirmButton: confirmButton, reset: reset,
   presetPanel: presetPanel, fieldPresets: fieldPresets, newId: newId, byNewest: byNewest};
 })();

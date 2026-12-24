@@ -1432,6 +1432,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   });
   (function () {
     var btn = $("jump-btn"), menu = $("jump-menu");
+    window.CalcTools.scrim(menu);
     btn.addEventListener("click", function () { menu.hidden = !menu.hidden; });
     menu.addEventListener("click", function (e) {
       var t = e.target.closest("[data-jump]");
