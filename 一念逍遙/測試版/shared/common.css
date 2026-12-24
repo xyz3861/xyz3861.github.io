@@ -1,6 +1,6 @@
 /* 一念逍遙測試版共用元件樣式
    公告欄 / 側邊導覽 / 登入與同步圖示 / 儲存方案
-   修改共用介面只需改本檔；各頁引用 shared/common.css?v=20261224c */
+   修改共用介面只需改本檔；各頁引用 shared/common.css?v=20261224d */
 
 /* ===== 公告欄 ===== */
 /* 公告專用變數（亮/暗，不受各頁主題變數影響） */
@@ -282,6 +282,7 @@ h3,h4,.eq-title,.xh-card h3,#share-body h3,.result-details h3,.cl-card-title{fon
 
 /* 存成圖片（calc-tools.js） */
 #own-png{margin-top:12px}
+#btn-own-png.ready,#btn-share-png.ready{border-color:var(--msg);color:var(--msg)}
 .png-head{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:480px}.png-head .hint{margin:0;min-width:0}
 .png-close{flex:none;width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-size:1.1rem;font-weight:800;cursor:pointer}
 .png-out img{display:block;width:100%;max-width:480px;height:auto;border:1px solid var(--line);border-radius:12px;margin-top:8px}

@@ -36,6 +36,15 @@ async function fill(page, values) {
 }
 const values = (page, ids) => page.evaluate((l) => Object.fromEntries(l.map((id) => [id, document.getElementById(id).value])), ids);
 const stored = (page, ns, key) => page.evaluate(([n, k]) => Object.keys(localStorage).filter((x) => x.startsWith(n + "guest:" + k + ".") && !/baseline|deviceId/.test(x)).sort().map((x) => [x, localStorage.getItem(x)]), [ns, key]);
+/* 存成圖片：第一下只有預覽、不下載；第二下才存 */
+async function savePng(page, id) {
+  let files = 0; const count = () => { files++; }; page.on("download", count);
+  const btn = page.locator("#btn-" + id), note = page.locator("#" + id + " .hint");
+  await expect(btn).toHaveText("存成圖片"); await btn.click(); await expect(page.locator("#" + id + " img")).toBeVisible();
+  await expect(btn).toHaveText("確認儲存"); await expect(btn).toBeEnabled(); await expect(note).toContainText("這是預覽"); await page.waitForTimeout(250); expect(files, "第一下不能下載").toBe(0);
+  const [file] = await Promise.all([page.waitForEvent("download"), btn.click()]); page.off("download", count);
+  await expect(btn).toHaveText("存成圖片"); await expect(note).toContainText("圖片已存到"); await expect(page.locator("#" + id + " img")).toBeVisible(); return file;
+}
 async function share(page) {
   await page.evaluate(() => { window.__copied = null; Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: (t) => { window.__copied = t; return Promise.resolve(); } } }); });
   await page.click("#btn-share");
@@ -499,10 +508,23 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     await fill(page, { "in-lv-qual": "30" }); await expect(btn).toBeDisabled(); await fill(page, { "in-quality": "金" }); await expect(btn).toBeEnabled(); expect(await out()).not.toEqual(max); await fill(page, { "in-quality": "紅" }); expect(await out()).toEqual(max); expect(errors).toEqual([]); /* 和手動選到 30 相同 */
   });
 
-  test("存成圖片：瀏覽器一直沒回報字型載好，也不會卡住", async ({ page }) => {
-    await page.addInitScript(() => Object.defineProperty(document, "fonts", { configurable: true, value: { ready: new Promise(() => {}) } }));
+  test("存成圖片預覽後：改欄位、按 ✕、按別的按鈕都取消，下一次重新預覽新內容；分享畫面短螢幕看得到按鈕和圖", async ({ page }) => {
+    let files = 0; page.on("download", () => { files++; });
     await open(page, SITE.base, "萬妖果計算機"); await fill(page, CASES["萬妖果計算機"].fill);
-    await page.click("#btn-own-png"); await expect(page.locator("#own-png img")).toBeVisible(); await expect(page.locator("#btn-own-png")).toBeEnabled();
+    const btn = page.locator("#btn-own-png"), out = page.locator("#own-png"), src = () => page.locator("#own-png img").getAttribute("src");
+    const preview = async () => { await btn.click(); await expect(btn).toHaveText("確認儲存"); await expect(out).toBeVisible(); return src(); };
+    const first = await preview(); await page.fill("#in-count", "99"); await expect(out).toBeHidden(); await expect(btn).toHaveText("存成圖片");
+    expect(await preview()).not.toBe(first); await page.click("#own-png .png-close"); await expect(btn).toHaveText("存成圖片");
+    await preview(); await page.click("#btn-reset"); await expect(out).toBeHidden(); await expect(btn).toHaveText("存成圖片"); expect(files).toBe(0);
+    await page.setViewportSize({ width: 360, height: 520 }); const code = (await share(page)).split("#")[1]; await page.goto("about:blank"); await open(page, SITE.base, "萬妖果計算機", "#" + code);
+    await page.click("#btn-share-png"); await expect(page.locator("#btn-share-png")).toHaveText("確認儲存"); await expect(page.locator("#btn-share-png")).toBeInViewport(); await expect(page.locator("#share-png img")).toBeInViewport(); expect(files).toBe(0);
+  });
+
+  test("存成圖片：瀏覽器一直沒回報字型載好、也不回應非同步轉圖，都不會卡住", async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(document, "fonts", { configurable: true, value: { ready: new Promise(() => {}) } }));
+    await page.addInitScript(() => { window.HTMLCanvasElement.prototype.toBlob = () => {}; });
+    await open(page, SITE.base, "萬妖果計算機"); await fill(page, CASES["萬妖果計算機"].fill);
+    await savePng(page, "own-png");
   });
 
   test("圖片版面：沒填的不列、整段沒填連標題也不留、字不超出框；存完畫面還原", async ({ page }) => {
@@ -536,18 +558,18 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
       await page.evaluate(() => { const p = window.CanvasRenderingContext2D.prototype, go = p.fillText; window.__marks = []; p.fillText = function (t) { if (t === "一念逍遙計算機") window.__marks.push(this.globalAlpha); return go.apply(this, arguments); }; });
       const drawn = () => page.evaluate(() => { const p = window.CanvasRenderingContext2D.prototype, go = p.fillText, box = p.stroke; window.__drawn = []; p.fillText = function (t, x, y) { window.__drawn.push([t, x, y, this.font, String(this.fillStyle)]); return go.apply(this, arguments); }; p.stroke = function () { window.__drawn.push(["框", this.lineWidth, 0, "", String(this.strokeStyle)]); return box.apply(this, arguments); }; });
       const size = (id) => page.locator("#" + id + " img").evaluate((e) => [e.naturalWidth, e.naturalHeight]); await drawn();
-      await Promise.all([page.waitForEvent("download"), page.click("#btn-own-png")]); await expect(page.locator("#own-png img")).toBeVisible();
+      await savePng(page, "own-png");
       const marks = await page.evaluate(() => window.__marks); expect(marks.length).toBeGreaterThan(5); expect(Math.max(...marks)).toBeLessThan(0.2); /* 有浮水印，而且夠淡 */
       expect(await page.evaluate(() => window.__saved)).toMatch(new RegExp("^" + dir + "_我的設定_\\d{8}-\\d{4}\\.png$"));
       const mine = await page.evaluate(() => window.__drawn), mySize = await size("own-png"); await expect.poll(() => strokes(page, "own-png"), { timeout: 5000 }).toBeGreaterThan(3000);
       await expect(page.locator("#sec-share")).toBeHidden(); expect(await page.evaluate(() => document.body.classList.contains("share-view"))).toBe(false);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await page.click("#own-png .png-close"); await expect(page.locator("#own-png")).toBeHidden(); await expect(page.locator("#btn-own-png")).toBeFocused(); /* ✕ 關掉，可以再存 */
-      await Promise.all([page.waitForEvent("download"), page.click("#btn-own-png")]); await expect(page.locator("#own-png img")).toBeVisible();
+      await savePng(page, "own-png");
       const code = (await share(page)).split("#")[1]; await expect(page.locator("#own-png")).toBeHidden(); /* 按了別的按鈕，舊圖收起 */
       await page.click("#share-banner-close"); expect(await main()).toBe(text); expect(await all()).toBe(before);
       await page.goto("about:blank"); await open(page, SITE.base, dir, "#" + code); await expect(page.locator("#sec-share")).toBeVisible(); await drawn();
-      await Promise.all([page.waitForEvent("download"), page.click("#btn-share-png")]); await expect(page.locator("#share-png img")).toBeVisible();
+      await savePng(page, "share-png");
       /* 兩張圖要一樣：同尺寸，畫上去的每個字、每個框、順序、字型、顏色都相同，位置差不到 1 點（比程式畫了什麼，不受瀏覽器反鋸齒影響） */
       await expect(page.locator("#share-png img")).toHaveJSProperty("complete", true);
       const other = await page.evaluate(() => window.__drawn), look = (l) => l.map((x) => [x[0], x[3], x[4]]); expect(mine.length).toBeGreaterThan(50); expect(await size("share-png")).toEqual(mySize);
@@ -566,7 +588,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
       const html = await page.locator("#share-body, #share-main").first().innerHTML();
       /* 直接記下程式給的檔名：沒設中文語系的測試機，瀏覽器會把中文檔名改成 download */
       await page.evaluate(() => { const go = window.HTMLAnchorElement.prototype.click; window.HTMLAnchorElement.prototype.click = function () { window.__saved = this.download; return go.call(this); }; });
-      const [file] = await Promise.all([page.waitForEvent("download"), page.click("#btn-share-png")]);
+      const file = await savePng(page, "share-png");
       expect(await page.evaluate(() => window.__saved)).toMatch(new RegExp("^" + dir + "_分享設定_\\d{8}-\\d{4}\\.png$"));
       const buf = require("fs").readFileSync(await file.path());
       expect(buf.subarray(1, 4).toString()).toBe("PNG"); expect(buf.readUInt32BE(16)).toBe(1008); expect(buf.readUInt32BE(20)).toBeLessThan(1008 * 2.4); /* 手機、電腦同寬；最長的刷怪也不超過寬的 2.4 倍 */
