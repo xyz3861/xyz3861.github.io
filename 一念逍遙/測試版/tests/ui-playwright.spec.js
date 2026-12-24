@@ -1645,6 +1645,134 @@ test('v35修正 管理員：messageSeq=0未讀歸零、草稿隔離/非當前送
   await expect(r3.getByRole('button', { name: '儲存處理狀態' })).toBeEnabled();
 });
 
+/* 管理員私人備註偶爾沒存到：模擬真正 Firestore 的行為——送出當下本機快照先重畫，之後伺服器才確認 */
+async function openNoteAdmin(page) {
+  await page.addInitScript(() => {
+    const item = { id: 'n1', text: '回報', createdAt: 2000, email: 'a@example.test', status: '待處理', messageSeq: 0, userUnreadCount: 0, adminUnreadCount: 0, statusSeq: 0, userStatusUnread: false };
+    const S = window.__S = { item, priv: '原本備註', subs: [], commits: [], hold: false, release: null, fail: false };
+    const snap = () => ({ forEach: f => f({ id: 'n1', ref: docRef(), data: () => ({ ...S.item }) }) });
+    S.emit = () => S.subs.forEach(cb => cb(snap()));
+    const privRef = { path: 'admin/private', get: () => Promise.resolve({ exists: true, data: () => ({ adminNote: S.priv, updatedAt: 1 }) }) };
+    const docRef = () => ({ path: 'main', get: () => Promise.resolve({ exists: true, data: () => ({ ...S.item }) }),
+      collection: sub => ({ doc: name => sub === 'admin' ? privRef : { path: sub + '/' + name, get: () => Promise.resolve({ exists: false }) } }) });
+    const firestore = () => ({ collection: name => name === 'public' ? { doc: () => ({ onSnapshot: cb => { cb({ exists: false, data: () => ({}) }); return () => {}; } }) }
+        : { orderBy: () => ({ limit: () => ({ onSnapshot: cb => { S.subs.push(cb); cb(snap()); return () => {}; } }) }),
+            where: () => ({ limit: () => ({ onSnapshot: cb => { cb({ forEach: () => {} }); return () => {}; } }) }), doc: docRef },
+      batch: () => { const ops = []; return { set: (r, d) => ops.push({ path: r.path, data: d }), update: (r, d) => ops.push({ path: r.path, data: d }), delete: () => {},
+        commit: () => {
+          const before = { ...S.item };
+          ops.filter(o => o.path === 'main').forEach(o => Object.keys(o.data).forEach(k => { if (typeof o.data[k] !== 'object') S.item[k] = o.data[k]; }));
+          S.emit();
+          const done = () => { if (S.fail) { S.item = before; S.emit(); const e = new Error('net'); e.code = 'unavailable'; throw e; }
+            ops.filter(o => o.path === 'admin/private').forEach(o => { S.priv = o.data.adminNote; }); S.commits.push(ops); S.emit(); };
+          return S.hold ? new Promise(r => { S.release = r; }).then(done) : Promise.resolve().then(done);
+        } }; } });
+    firestore.FieldValue = { serverTimestamp: () => ({ ts: true }), delete: () => ({ del: true }) };
+    const user = { email: 'jerry10655156@gmail.com', uid: 'adminN' };
+    const mock = { apps: [{}], initializeApp: () => ({}), auth: () => ({ currentUser: user, getRedirectResult: () => Promise.resolve({}), onAuthStateChanged: cb => { cb(user); return () => {}; }, signOut: () => Promise.resolve() }), firestore };
+    Object.defineProperty(window, 'firebase', { value: mock, writable: false, configurable: true });
+  });
+  await page.goto(BASE + encodeURIComponent('管理員') + '/' + encodeURIComponent('接收的回饋') + '/');
+  const row = page.locator('.pr-row[data-report-id="n1"]');
+  const note = row.locator('input[aria-label="管理員私人備註"]'), save = row.getByRole('button', { name: '儲存處理狀態' });
+  await expect(note).toHaveValue('原本備註');
+  return { row, note, save, msg: row.locator('.pr-save-note') };
+}
+
+test('私人備註：儲存途中繼續打的字不會被清掉，再存一次就完整', async ({ page }) => {
+  const { row, note, save, msg } = await openNoteAdmin(page);
+  await page.evaluate(() => { window.__S.hold = true; });
+  await note.fill('第一段'); await expect(msg).toContainText('還沒儲存');
+  await save.click();
+  await expect.poll(() => page.evaluate(() => !!window.__S.release)).toBe(true);
+  await expect(save).toBeDisabled(); await expect(msg).toContainText('儲存中');
+  await note.fill('第一段加第二段');
+  await row.locator('input[aria-label="修復版本"]').fill('v9');
+  await page.evaluate(() => { window.__S.hold = false; window.__S.release(); });
+  await expect(msg).toContainText('還沒儲存');
+  await page.evaluate(() => window.__S.emit());
+  await expect(note).toHaveValue('第一段加第二段');
+  await expect(row.locator('input[aria-label="修復版本"]')).toHaveValue('v9');
+  await save.click();
+  await expect(msg).toHaveText('已儲存。');
+  expect(await page.evaluate(() => [window.__S.priv, window.__S.item.fixVersion])).toEqual(['第一段加第二段', 'v9']);
+});
+
+test('私人備註：打字時畫面更新不會打斷輸入，選字中不重畫', async ({ page }) => {
+  const { note } = await openNoteAdmin(page);
+  await note.fill(''); await note.focus();
+  await page.keyboard.type('ab'); await page.keyboard.press('ArrowLeft');
+  await page.evaluate(() => window.__S.emit());
+  await expect(note).toBeFocused();
+  await page.keyboard.type('X');
+  await expect(note).toHaveValue('aXb');
+  const r = await note.evaluate(async el => {
+    el.dispatchEvent(new window.CompositionEvent('compositionstart', { bubbles: true }));
+    window.__S.item.status = '處理中'; window.__S.emit();
+    const during = document.contains(el);
+    el.value = 'aX中b'; el.dispatchEvent(new window.Event('input', { bubbles: true }));
+    el.dispatchEvent(new window.CompositionEvent('compositionend', { bubbles: true }));
+    await new Promise(res => setTimeout(res, 50));
+    return { during, after: document.contains(el) };
+  });
+  expect(r).toEqual({ during: true, after: false });
+  await expect(note).toHaveValue('aX中b');
+  await expect(page.locator('.pr-row[data-report-id="n1"]')).toContainText('狀態：處理中');
+});
+
+test('私人備註：另一台裝置改過時，只改狀態不蓋掉；兩邊都改就合併並要求再按一次', async ({ page }) => {
+  const { row, note, save, msg } = await openNoteAdmin(page);
+  await page.evaluate(() => { window.__S.priv = '電腦寫的'; });
+  await row.locator('input[aria-label="修復版本"]').fill('v1');
+  await save.click();
+  await expect(msg).toHaveText('已儲存。');
+  expect(await page.evaluate(() => window.__S.priv)).toBe('電腦寫的');
+  await expect(note).toHaveValue('電腦寫的');
+  await note.fill('手機寫的');
+  await page.evaluate(() => { window.__S.priv = '電腦又改了'; });
+  await save.click();
+  await expect(msg).toContainText('另一台裝置');
+  expect(await page.evaluate(() => [window.__S.priv, window.__S.commits.length])).toEqual(['電腦又改了', 1]);
+  await expect(note).toHaveValue(/電腦又改了.*手機寫的/);
+  await save.click();
+  await expect(msg).toHaveText('已儲存。');
+  expect(await page.evaluate(() => window.__S.priv)).toMatch(/電腦又改了[\s\S]*手機寫的/);
+});
+
+test('私人備註：存失敗後重試、或存的途中才打字，都不會蓋掉另一台剛寫的', async ({ page }) => {
+  const { row, note, save, msg } = await openNoteAdmin(page);
+  await page.evaluate(() => { window.__S.priv = '電腦寫的'; window.__S.fail = true; });
+  await row.locator('input[aria-label="修復版本"]').fill('v1');
+  await save.click(); await expect(msg).toContainText('沒有存到');
+  await page.evaluate(() => { window.__S.fail = false; });
+  await save.click(); await expect(msg).toHaveText('已儲存。');
+  expect(await page.evaluate(() => window.__S.priv)).toBe('電腦寫的');
+  await page.evaluate(() => { window.__S.priv = '電腦第二次'; });
+  await row.locator('input[aria-label="修復版本"]').fill('v2');
+  await page.evaluate(() => { window.__S.hold = true; });
+  await note.evaluate((el, b) => { [...document.querySelectorAll('.pr-btn')].find(x => x.textContent === b).click(); el.value = '手機途中寫的'; el.dispatchEvent(new window.Event('input', { bubbles: true })); }, '儲存處理狀態');
+  await expect.poll(() => page.evaluate(() => !!window.__S.release)).toBe(true);
+  await page.evaluate(() => { window.__S.hold = false; window.__S.release(); });
+  await expect(msg).toContainText('後來改的還沒儲存');
+  expect(await page.evaluate(() => window.__S.priv)).toBe('電腦第二次');
+  await save.click(); await expect(msg).toContainText('另一台裝置');
+  await expect(note).toHaveValue(/電腦第二次.*手機途中寫的/);
+});
+
+test('私人備註：沒存到會明講、字還在；提醒在按鈕下面', async ({ page }) => {
+  const { row, note, save, msg } = await openNoteAdmin(page);
+  await page.evaluate(() => { window.__S.fail = true; });
+  await note.fill('重要備註'); await save.click();
+  await expect(msg).toContainText('沒有存到');
+  await expect(note).toHaveValue('重要備註'); await expect(save).toBeEnabled();
+  const [a, b] = [await row.locator('.pr-actions').boundingBox(), await msg.boundingBox()];
+  expect(b.y).toBeGreaterThanOrEqual(a.y + a.height - 1);
+  await page.evaluate(() => { window.__S.fail = false; });
+  await save.click();
+  await expect(msg).toHaveText('已儲存。');
+  expect(await page.evaluate(() => window.__S.priv)).toBe('重要備註');
+});
+
 /* UI-001（P2）：寵物目標血脈下拉展開後不得被下一張卡片遮擋。
    根因：.card{backdrop-filter} 建立 stacking context，清單（z-index:90）
    被困在所屬卡片層級內，遭 DOM 在後的下一張卡片覆蓋；
