@@ -408,6 +408,8 @@ function mountSidebarEntry(container) {
   var a = document.createElement("a");
   a.href = channelUrl(); /* 永久入口進獨立頻道頁，不開彈窗 */
   a.className = "changelog-entry";
+  /* 在更新日誌（含 v1、正式版等子頁）時標成目前這一頁，和其他側欄項目一樣有金框 */
+  if (decodeURIComponent(location.pathname).split("/").indexOf("更新日誌") !== -1) { a.classList.add("active"); a.setAttribute("aria-current", "page"); }
   a.id = "changelog-entry";
   a.textContent = "📖 更新日誌";
   var dot = document.createElement("span");

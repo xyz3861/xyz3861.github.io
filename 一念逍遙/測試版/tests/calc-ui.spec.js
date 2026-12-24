@@ -128,6 +128,15 @@ for (const SITE of [{ name: "測試版", base: BASE, pre: "test:guest:" }, { nam
     expect(new Set(at.map((x) => x.y)).size).toBe(1); expect(Math.max(...at.map((x) => x.w)) - Math.min(...at.map((x) => x.w))).toBeLessThanOrEqual(1); expect(at.every((x) => x.fit && x.h < 60)).toBe(true);
   });
 
+  test("側欄金框：更新日誌每一頁只有「更新日誌」、目錄和計算機只有自己", async ({ page }) => {
+    const logs = SITE.name === "測試版" ? ["", "v1/", "v5/", "正式版/", "正式版/v3/"] : ["", "v1/", "v2/", "v3/"];
+    const want = [...logs.map((x) => ["更新日誌/" + x, "更新日誌"]), ["", "目錄"], ...Object.keys(CALCS).map((x) => [x + "/", x])];
+    for (const [path, name] of want) { await page.goto(SITE.base + encodeURI(path)); await expect(page.locator("#changelog-entry")).toHaveCount(1);
+      const on = page.locator("#sidebar a.active"); await expect(on, path).toHaveCount(1); await expect(on, path).toContainText(name);
+      const c = await page.evaluate(() => [...document.querySelectorAll("#sidebar a")].map((a) => [a.classList.contains("active"), getComputedStyle(a).borderTopColor])); const gold = c.find((x) => x[0])[1];
+      expect(c.every((x) => x[0] || x[1] !== gold), path).toBe(true); }
+  });
+
   test("目錄標題有版本號，和側欄一樣；手機、電腦都不被登入按鈕蓋到、不超出畫面", async ({ page }) => {
     for (const width of [320, 360, 390, 760, 1200]) { await page.setViewportSize({ width, height: 800 }); await page.goto(SITE.base);
       const badge = page.locator("h1 .test-badge"); await expect(badge).toHaveText(new RegExp("^" + SITE.name + " v\\d+\\.\\d+\\.\\d+$")); await expect(page.locator("h1")).toContainText("一念逍遙");
