@@ -19,7 +19,7 @@ const SDK = `(() => {
   const a = { get currentUser() { return user; }, onAuthStateChanged(cb) { authCbs.push(cb); setTimeout(() => cb(user), 0); return () => {}; },
     getRedirectResult: () => Promise.resolve({}), signOut: () => { window.__login(null); return Promise.resolve(); } };
   const auth = () => a; auth.GoogleAuthProvider = function () {};
-  window.__login = (uid) => { user = uid ? { uid, email: uid + "@example.test", emailVerified: true } : null; localStorage.setItem("__fakeUser", JSON.stringify(user)); authCbs.forEach((cb) => cb(user)); };
+  window.__login = (uid, email) => { user = uid ? { uid, email: email || uid + "@example.test", emailVerified: true } : null; localStorage.setItem("__fakeUser", JSON.stringify(user)); authCbs.forEach((cb) => cb(user)); };
   window.firebase = { apps: [], initializeApp() { this.apps.push({}); return {}; }, app() { if (!this.apps.length) throw new Error("no-app"); return this.apps[0]; }, auth, firestore: fs };
 })();`;
 async function fakeCloud(page) {

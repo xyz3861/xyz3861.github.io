@@ -203,6 +203,16 @@ t('v37私人備註失敗禁止儲存重試', adminPage.includes('save.disabled=!
 const crypto=require('crypto');
 const rulesDraft=fs.readFileSync(path.join(BASE,'tests/emulator/firestore-dialogue.rules.draft'));
 t('Rules候選檔SHA256鎖定', crypto.createHash('sha256').update(rulesDraft).digest('hex')==='d05a7250ce59beb5f3b3631f245a0142da4b88634721b367006778db27fb4e2f');
+/* 測試版專用 Project（yinian-test）：Rules＝草案去掉四個正式版集合，其餘逐字相同；交給使用者貼上的就是這一份 */
+const rulesTest=fs.readFileSync(path.join(BASE,'tests/emulator/firestore.rules.yinian-test'));
+t('yinian-test Rules SHA256鎖定', crypto.createHash('sha256').update(rulesTest).digest('hex')==='88826ab5582fb8b1ad9c466e401adfbdd0e6063d3f133e4eb3da24e949121b95');
+t('yinian-test Rules只比草案少正式版集合', (()=>{const strip=x=>x.toString('utf8').split('\n').filter(l=>!l.startsWith('//')).join('\n');let d=strip(rulesDraft);
+  for(const p of ['/users/{uid}','/public/announcement','/shares/{code}','/feedback/{id}']){const i=d.indexOf('\n    match '+p+' {\n'),j=d.indexOf('\n    }',i);if(i<0||j<0)return false;d=d.slice(0,i)+d.slice(j+6);}return d===strip(rulesTest);})());
+t('測試版連線設定只在 firebase-config.js', (()=>{const cfg=fs.readFileSync(path.join(BASE,'shared/firebase-config.js'),'utf8');const bad=[];
+  (function walk(dir){for(const n of fs.readdirSync(dir)){if(['tests','node_modules'].includes(n))continue;const q=path.join(dir,n);if(fs.statSync(q).isDirectory()){walk(q);continue;}
+    if(!/\.(html|js)$/.test(n)||n==='firebase-config.js'||n==='formal-bridge.html')continue;const x=fs.readFileSync(q,'utf8');if(/projectId:|yinian-765f5/.test(x)||(x.includes('firebase-app-compat')&&!(x.indexOf('firebase-config.js')>0&&x.indexOf('firebase-config.js')<x.indexOf('firebase-app-compat'))))bad.push(q);}})(BASE);
+  if(bad.length)console.log(bad);return !bad.length&&cfg.includes('projectId: "yinian-test"')&&!/projectId: "yinian-765f5"/.test(cfg);})());
+t('正式版頁面不連測試 Project', !require('child_process').execSync('grep -rl "yinian-test" --include=*.html --include=*.js --exclude-dir=測試版 . || true',{cwd:path.join(BASE,'..')}).toString().trim());
 const maintenanceDraft=fs.readFileSync(path.join(BASE,'tests/emulator/firestore-maintenance.rules.draft'));
 t('中介維護RulesSHA256鎖定', crypto.createHash('sha256').update(maintenanceDraft).digest('hex')==='cddbc48e59daa725076f77932b63f387f52241e7ad233291cab1bd371a4fa1dc');
 

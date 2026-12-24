@@ -1,5 +1,5 @@
 // v35 真實網站 + 新 Rules 草案 Emulator 整合：雙向對話、未讀、權限隔離。
-// 由 run.sh 以 firebase-dialogue.json（firestore-dialogue.rules.draft）啟動 Emulator 執行；
+// 由 run.sh 以 firebase-dialogue.json（firestore.rules.yinian-test，測試版新 Project 的 Rules）啟動 Emulator 執行；
 // 與舊 Rules 的 cross-browser.spec.js 分開，兩者皆跑，不互相取代。
 const { test, expect } = require('@playwright/test');
 const http = require('http');
@@ -39,7 +39,7 @@ test.beforeAll(async () => {
 });
 test.afterAll(async () => {
   if (server) await new Promise(r => server.close(r));
-  const bad = externalAttempts.filter(u => /firestore\.googleapis|identitytoolkit|securetoken|firebaseio|yinian-765f5/.test(u));
+  const bad = externalAttempts.filter(u => /firestore\.googleapis|identitytoolkit|securetoken|firebaseio|yinian-765f5|yinian-test\.firebase/.test(u));
   expect(bad, '不得連線正式 Firebase').toEqual([]);
 });
 async function clearEmulators() {
@@ -99,6 +99,13 @@ async function newDevice(browser) {
     if (route.request().resourceType() === 'document') {
       const res = await route.fetch();
       return route.fulfill({ response: res, body: rewriteHtml(await res.text()), contentType: 'text/html; charset=utf-8' });
+    }
+    if (/\/shared\/firebase-config\.js$/.test(decodeURIComponent(u.pathname))) { /* 測試版連線設定集中在這個檔 */
+      const js = await (await route.fetch()).text();
+      const out = js.replace(/apiKey:\s*"[^"]*"/, 'apiKey: "fake-api-key"').replace(/authDomain:\s*"[^"]*"/, 'authDomain: "127.0.0.1"')
+        .replace(/projectId:\s*"[^"]*"/, `projectId: "${PROJECT}"`);
+      if (!out.includes(`projectId: "${PROJECT}"`)) throw new Error('連線設定改寫失敗，中止');
+      return route.fulfill({ contentType: 'text/javascript; charset=utf-8', body: out });
     }
     return route.continue();
   });

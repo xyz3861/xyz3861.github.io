@@ -285,6 +285,7 @@ const MENU_IDS = { '刷怪計算機': 'shuaguai', '萬妖果計算機': 'wanyaog
 async function installMenuFake(page, seed) {
   await page.addInitScript(s => {
     try {
+      localStorage.setItem('test:firebaseProject', 'yinian-test'); /* 已換過資料庫、登入中的裝置；第一次換由 dual-project.spec.js 驗證 */
       localStorage.setItem('test:currentUid', s.uid);
       Object.keys(s.orders || {}).forEach(uid => {
         const key = 'test:' + uid + ':shuaguai.menuOrder.v1';

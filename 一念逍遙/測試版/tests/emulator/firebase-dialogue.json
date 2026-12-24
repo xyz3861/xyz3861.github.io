@@ -1,6 +1,6 @@
 {
   "firestore": {
-    "rules": "firestore-dialogue.rules.draft"
+    "rules": "firestore.rules.yinian-test"
   },
   "emulators": {
     "auth": {

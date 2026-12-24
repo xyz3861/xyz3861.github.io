@@ -68,7 +68,7 @@ test.beforeAll(async () => {
 });
 test.afterAll(async () => {
   if (server) await new Promise(r => server.close(r));
-  const bad = externalAttempts.filter(u => /firestore\.googleapis|identitytoolkit|securetoken|firebaseio|yinian-765f5/.test(u));
+  const bad = externalAttempts.filter(u => /firestore\.googleapis|identitytoolkit|securetoken|firebaseio|yinian-765f5|yinian-test\.firebase/.test(u));
   expect(bad, '不得連線正式 Firebase：' + bad.join(', ')).toEqual([]);
 });
 
@@ -152,6 +152,13 @@ async function wireEmulator(context) {
       const res = await route.fetch();
       const html = await res.text();
       return route.fulfill({ response: res, body: rewriteHtml(html), contentType: 'text/html; charset=utf-8' });
+    }
+    if (/\/shared\/firebase-config\.js$/.test(decodeURIComponent(u.pathname))) { /* 測試版連線設定集中在這個檔 */
+      const js = await (await route.fetch()).text();
+      const out = js.replace(/apiKey:\s*"[^"]*"/, 'apiKey: "fake-api-key"').replace(/authDomain:\s*"[^"]*"/, 'authDomain: "127.0.0.1"')
+        .replace(/projectId:\s*"[^"]*"/, `projectId: "${PROJECT}"`);
+      if (!out.includes(`projectId: "${PROJECT}"`)) throw new Error('連線設定改寫失敗，中止');
+      return route.fulfill({ contentType: 'text/javascript; charset=utf-8', body: out });
     }
     return route.continue();
   });

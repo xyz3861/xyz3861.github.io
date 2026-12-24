@@ -216,7 +216,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 }
 </style>
 <link rel="stylesheet" href="../shared/common.css?v=20261224h">
-<script src="../shared/theme-init.js?v=20261224h"></script>
+<script src="../shared/theme-init.js?v=20261224h"></script><script src="../shared/firebase-config.js?v=20261224h"></script>
 <script src="../shared/preset-compare.js?v=20261224h"></script>
 <script src="../shared/preset-notice.js?v=20261224h"></script><script src="../shared/preset-tx.js?v=20261224h"></script><script src="../shared/calc-ui.js?v=20261224h"></script>
 <link rel="stylesheet" href="../bg.css?v=20261224h"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
@@ -316,6 +316,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
      新監聽器不會被誤判過期。 */
   window.__setAuthUid=function(next){
     if(next===uid)return false;
+    if(window.__carryOldAccount)window.__carryOldAccount(next); /* 換資料庫後把舊帳號的本機方案帶過來，要在切換前 */
     uid=next;window.__authUid=next;window.__authSessionVersion++;
     try{localStorage.setItem('test:currentUid',next);}catch(e){}
     if(window.__clearWriteTimer)window.__clearWriteTimer();
@@ -753,14 +754,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 (function () {
   "use strict";
   if (!window.firebase) return;
-  try { firebase.initializeApp({
-      apiKey: "AIzaSyBH_RFNgPqGr-r9KhO560aUnVIHevbd71M",
-      authDomain: "yinian-765f5.firebaseapp.com",
-      projectId: "yinian-765f5",
-      storageBucket: "yinian-765f5.firebasestorage.app",
-      messagingSenderId: "266394189917",
-      appId: "1:266394189917:web:0436170325e2030c7c4db4"
-    }); } catch (e) { return; }
+  try { firebase.initializeApp(window.__FIREBASE_CONFIG); } catch (e) { return; }
   var auth = firebase.auth(), db = firebase.firestore();
   var ref = db.collection("public").doc("announcement-test");
   var el = document.getElementById("announce");
@@ -910,20 +904,13 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
         localUpdatedAt = d.testWanyaoguoUpdatedAt || 0;
         lsSet("wanyaoguo.updatedAt.v1", localUpdatedAt);
     }
-    if (d && localUpdatedAt > (d.testWanyaoguoUpdatedAt || 0)) writeQueued = true; /* 離線編輯後重載遺失待寫旗標：本機較新必須回寫 */
+    if (localUpdatedAt > ((d && d.testWanyaoguoUpdatedAt) || 0)) writeQueued = true; /* 離線編輯後重載遺失待寫旗標：本機較新必須回寫 */
     offlineWritePending = false;
     if (writeQueued) { writeQueued = false; setStatus("同步中…"); queueWrite(); }
     else setStatus("已同步（" + currentUser.email + "），設定會自動同步到其他裝置。");
   }
   if (!window.firebase) return;
-  try { firebase.app(); } catch (e) { try { firebase.initializeApp({
-      apiKey: "AIzaSyBH_RFNgPqGr-r9KhO560aUnVIHevbd71M",
-      authDomain: "yinian-765f5.firebaseapp.com",
-      projectId: "yinian-765f5",
-      storageBucket: "yinian-765f5.firebasestorage.app",
-      messagingSenderId: "266394189917",
-      appId: "1:266394189917:web:0436170325e2030c7c4db4"
-    }); } catch (e2) { return; } }
+  try { firebase.app(); } catch (e) { try { firebase.initializeApp(window.__FIREBASE_CONFIG); } catch (e2) { return; } }
   auth = firebase.auth(); db = firebase.firestore();
   window.addEventListener("offline",function(){if(!window.__offlineMode){window.__offlineMode=true;window.__offlineEditedFields={};}});
   window.addEventListener("online",function(){if(currentUser&&!offlineWritePending)queueWrite();else if(currentUser)setStatus("同步中…");});

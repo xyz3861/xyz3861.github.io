@@ -8,6 +8,21 @@ const FORMAL = new URL("../", BASE).href;
 
 function fakeInit(cfg) {
   if (window.__fakeDI) return;
+  if (window.parent !== window && window.parent.__fakeDI) {
+    var top = window.parent.__fakeDI, cbs = [];
+    var own = function (v) { /* 真的 Firestore 會拒收別的頁面建立的物件 */
+      if (v === null || typeof v !== "object") return;
+      if (Object.getPrototypeOf(v) !== (Array.isArray(v) ? Array.prototype : Object.prototype)) throw new Error("custom Object object");
+      Object.keys(v).forEach(function (k) { own(v[k]); });
+    };
+    var fauth = function () { return { get currentUser() { return top.formalUser(); }, onAuthStateChanged: function (cb) { cbs.push(cb); setTimeout(function () { cb(top.formalUser()); }, 0); return function () {}; } }; };
+    window.firebase = { apps: [{}], initializeApp: function (c) { top.formalProject = c.projectId; }, auth: fauth,
+      firestore: function () { return { collection: top.db.collection, runTransaction: function (fn) {
+        return top.db.runTransaction(function (tx) { return fn({ get: tx.get,
+          set: function (a, v, o) { own(v); tx.set(a, v, o); }, update: function (a, v) { own(v); tx.update(a, v); } }); }); } }; } };
+    window.__fakeDI = { inner: true };
+    return;
+  }
   var data = JSON.parse(JSON.stringify(cfg.data || {}));
   var listeners = [];
   var user = cfg.user || null;
@@ -73,7 +88,8 @@ function fakeInit(cfg) {
   authFn.GoogleAuthProvider = function () {};
   window.firebase = { apps: [{}], initializeApp: function () {},
     auth: authFn, firestore: firestoreFn };
-  window.__fakeDI = { get: function (p) { return clone(data[p]); } };
+  var formalUser = cfg.formalUser === undefined ? user : cfg.formalUser;
+  window.__fakeDI = { get: function (p) { return clone(data[p]); }, db: db, formalUser: function () { return formalUser; }, setFormalUser: function (u) { formalUser = u; } };
   try {
     if (!sessionStorage.getItem("__diSeeded")) {
       sessionStorage.setItem("__diSeeded", "1");
@@ -87,10 +103,10 @@ function fakeInit(cfg) {
 
 const ADMIN_USER = { uid: "u1", email: "jerry10655156@gmail.com", emailVerified: true };
 const PLAYER_USER = { uid: "u1", email: "player@example.com", emailVerified: true };
-async function setup(page, data, local, user, url) {
+async function setup(page, data, local, user, url, formalUser) {
   await page.route("**www.gstatic.com/**", (r) => r.abort());
   await page.addInitScript(fakeInit, {
-    user: user === undefined ? ADMIN_USER : user,
+    user: user === undefined ? ADMIN_USER : user, formalUser,
     data, local: Object.assign({ "changelogPopupSeen:test": "999", "changelogPopupSeen": "999" }, local)
   });
   await page.goto(url || BASE);
@@ -255,6 +271,60 @@ test("一般玩家看得到入口並能匯入自己的方案", async ({ page }) 
     const a = document.querySelector(".di-entry"), b = document.querySelector("#sidebar a.admin-only");
     return !!(a.compareDocumentPosition(b) & 4); /* 4＝在後面 */
   })).toBe(true);
+});
+
+/* 正式、測試分兩個 Project 後，同一個人兩邊 uid 不同 */
+const FORMAL_USER = { uid: "f9", email: "Player@example.com", emailVerified: true };
+const split = () => { const d = seed(); d["users/f9"] = d["users/u1"]; d["users/u1"] = { zhuangbeiPresets: [P(77, "別人的", { "cur-lv": "1" }, 1)] }; return d; };
+test("兩個 Project：寫到正式版自己的 uid，備份與還原也用正式版 uid", async ({ page }) => {
+  await setup(page, split(), {}, PLAYER_USER, undefined, FORMAL_USER);
+  await openEntry(page);
+  expect(await page.evaluate(() => window.__fakeDI.formalProject)).toBe("yinian-765f5");
+  await pick(page, "zhuangbei").check(); await page.locator(".di-next").click(); await page.locator(".di-go").click();
+  await expect(page.locator(".di-msg")).toContainText("已覆蓋 1 個、新增 1 個方案");
+  expect((await doc(page, "users/f9")).zhuangbeiPresets.map((p) => [p.id, p.name, p.state["cur-lv"]])).toEqual([[11, "主力", "90"], [12, "留著", "20"], [2, "備用", "50"]]);
+  expect(await doc(page, "users/u1")).toEqual(split()["users/u1"]); expect(await doc(page, "users-test/u1")).toEqual(split()["users-test/u1"]);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("presetImport.backups:")))).toEqual(["presetImport.backups:f9"]);
+  await page.locator(".di-back").click(); await page.locator(".di-restore").click(); await page.locator(".di-go").click();
+  await expect(page.locator(".di-msg")).toContainText("已還原 2 個方案");
+  expect((await doc(page, "users/f9")).zhuangbeiPresets.map((p) => [p.id, p.state["cur-lv"]])).toEqual([[11, "10"], [12, "20"]]);
+  await page.locator(".di-close").click(); await expect(page.locator("iframe")).toHaveCount(0); /* 關掉視窗就斷開正式版連線 */
+});
+
+test("拆開前的匯入備份（以正式版 uid 記）仍列得出來、可還原", async ({ page }) => {
+  const d = split(), T0 = 1700000000000; d["users/f9"].zhuangbeiPresets[0] = P(11, "主力", { "cur-lv": "88" }, T0);
+  await setup(page, d, { "presetImport.backups:f9": JSON.stringify([{ v: 1, id: "b1", uid: "f9", env: "formal", at: T0, status: "done",
+    calcs: [{ id: "zhuangbei", items: [{ type: "overwrite", name: "主力", id: 11, stamp: T0, old: P(11, "主力", { "cur-lv": "10" }, 10) }] }] }]) }, PLAYER_USER, undefined, FORMAL_USER);
+  await openEntry(page); await page.locator(".di-restore").click(); await page.locator(".di-go").click();
+  await expect(page.locator(".di-msg")).toContainText("已還原 1 個方案");
+  expect((await doc(page, "users/f9")).zhuangbeiPresets[0].state["cur-lv"]).toBe("10");
+});
+
+test("正式版還沒登入：請玩家去登入，登入後再讀一次就能用", async ({ page }) => {
+  await setup(page, split(), {}, PLAYER_USER, undefined, null);
+  const entry = page.locator(".di-entry"); await expect(entry).toHaveCount(1, { timeout: 8000 }); await entry.evaluate((e) => e.click());
+  await expect(page.locator(".di-msg")).toContainText("還沒登入正式版");
+  expect(decodeURIComponent(await page.locator(".di-link").evaluate((e) => e.href))).toBe(decodeURIComponent(FORMAL));
+  await page.evaluate((u) => window.__fakeDI.setFormalUser(u), FORMAL_USER); await page.locator(".di-retry").click();
+  await expect(page.locator(".di-pick")).toHaveCount(5);
+});
+
+test("正式版登入的是別人：不顯示資料也不寫入，直接呼叫也被拒", async ({ page }) => {
+  const other = { uid: "u1", email: "other@example.com", emailVerified: true };
+  await setup(page, split(), {}, PLAYER_USER, undefined, other);
+  const entry = page.locator(".di-entry"); await expect(entry).toHaveCount(1, { timeout: 8000 }); await entry.evaluate((e) => e.click());
+  await expect(page.locator(".di-msg")).toContainText("另一個帳號"); await expect(page.locator(".di-pick")).toHaveCount(0);
+  const code = await page.evaluate(async (o) => { try { await window.__dataImport.executeImport(firebase.firestore(), { uid: "u1", dstUid: o.uid, dstUser: o,
+    srcEnv: "test", dstEnv: "formal", calcs: ["zhuangbei"], signature: "", storage: localStorage }); return "not-rejected"; } catch (e) { return e.code; } }, other);
+  expect(code).toBe("access-denied"); expect(await doc(page, "users/u1")).toEqual(split()["users/u1"]);
+});
+
+test("確認畫面停著時正式版換了帳號：不寫入", async ({ page }) => {
+  await setup(page, split(), {}, PLAYER_USER, undefined, FORMAL_USER);
+  await openEntry(page); await pick(page, "zhuangbei").check(); await page.locator(".di-next").click();
+  await page.evaluate(() => { document.querySelector("iframe").contentWindow.__bridge.user = { uid: "x", email: "other@example.com", emailVerified: true }; });
+  await page.locator(".di-go").click(); await expect(page.locator(".di-msg")).toContainText("不是同一個帳號");
+  expect(await doc(page, "users/f9")).toEqual(split()["users/f9"]);
 });
 
 test("訪客點入口提示登入，直接呼叫被拒", async ({ page }) => {

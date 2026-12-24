@@ -10,7 +10,7 @@ let pass = 0, fail = 0;
 function t(name, cond) { if (cond) { pass++; console.log('ok -', name); } else { fail++; console.log('FAIL -', name); } }
 
 (async () => {
-  const rules = fs.readFileSync(path.join(__dirname, 'firestore-dialogue.rules.draft'), 'utf8');
+  const rules = fs.readFileSync(path.join(__dirname, process.env.RULES_FILE || 'firestore-dialogue.rules.draft'), 'utf8');
   const env = await initializeTestEnvironment({
     projectId: 'demo-yinian-test',
     firestore: { rules, host: '127.0.0.1', port: 18080 },

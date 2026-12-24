@@ -1,4 +1,4 @@
-/* 方案匯入（正式版 <-> 測試版，同一登入帳號、玩家主動）。
+/* 方案匯入（正式版 <-> 測試版，同一個 Google 信箱、玩家主動）。
    宇澤 2026-12-23 定案，取代 v39.1 B-036 舊版（設定／排序／主題匯入、偵測橫幅皆移除）：
    1. 方向固定「從目前所在的站，送到另一站」：測試版入口＝匯入正式版，正式版入口＝匯入測試版。
    2. 五個計算機的每個方案都列出並可單獨勾選；只帶「儲存的方案」，不動目的端目前填寫的數字。
@@ -12,6 +12,10 @@
    - 只寫入方案欄位，設定、排序、已讀等其他欄位一律不碰。
    備份：寫入雲端前先存在本機（只記被動到的方案），存不進去就不匯入；最近 10 筆。
    還原逐個方案比對 updated_at，匯入後又改過或刪掉的方案不動，因此結果未明的備份也能安全還原。
+   兩個 Project（2026-12-24）：測試版與正式版各用自己的 Firebase Project，同一個人兩邊 uid 不同。
+   - 來源用本頁的連線；目的端用看不見的 formal-bridge.html 連線，沿用玩家在正式版的登入。
+   - 兩邊信箱必須相同且都已驗證才放行；備份以「目的端 uid」記，拆開前的備份仍可還原。
+   - 交易只能涵蓋一個 Project：來源在每次交易裡重新從伺服器讀一次，再用簽章確認和畫面相同。
    開放狀態：ACCESS_MODE（目前 ALL_USERS＝所有已登入、信箱已驗證的玩家），身分以 Firebase Auth
    當下使用者為準，執行函式本身也會驗證，不是只隱藏入口。
    純邏輯與交易流程可由 Node require 離線測試（tests/data-import.test.js）。 */
@@ -59,6 +63,10 @@
     }
     return false;
   }
+  function samePerson(user, other, otherUid) {
+    return !!user && !!other && other.uid === otherUid && user.emailVerified === true && other.emailVerified === true &&
+      !!user.email && !!other.email && user.email.toLowerCase() === other.email.toLowerCase();
+  }
   function fail(code, message) { var e = new Error(message); e.code = code; return e; }
   /* 瀏覽器一律看 firebase.auth().currentUser，不信呼叫端傳入的 user。 */
   function accessGuardError(opts) {
@@ -67,6 +75,9 @@
       if (typeof firebase !== "undefined" && firebase.auth) user = firebase.auth().currentUser || null;
     } catch (e) { user = null; }
     if (!canUseImport(user) || !opts || user.uid !== opts.uid) return fail("access-denied", "目前帳號不能使用匯入，請重新登入後再試。");
+    /* 目的端在另一個 Project：兩邊必須是同一個已驗證的信箱 */
+    if (opts.dstUser !== undefined && !samePerson(user, opts.dstUser, opts.dstUid))
+      return fail("access-denied", "正式版和測試版登入的不是同一個帳號，請重新登入後再試。");
     return null;
   }
 
@@ -217,7 +228,8 @@
   /* ---------- 雲端讀寫 ---------- */
   function docRef(db, env, uid) { return db.collection(ENVS[env].collection).doc(uid); }
   function snapData(snap) { return snap && snap.exists ? (snap.data() || {}) : {}; }
-  function txWrite(tx, ref, snap, write) {
+  function txWrite(tx, ref, snap, write, plain) {
+    if (plain) write = plain(JSON.stringify(write)); /* 另一個頁面的 Firestore 只收在那個頁面建立的物件 */
     if (snap && snap.exists) tx.update(ref, write); else tx.set(ref, write, { merge: true });
   }
   function bump(calc, env, dstDoc, write, now) {
@@ -230,18 +242,19 @@
     return /permission-denied|unauthenticated|invalid-argument|failed-precondition/
       .test(String(e && e.code || ""));
   }
-  /* opts：uid,user,srcEnv,dstEnv,calcs,picks?,signature,storage,now?,makeId? */
+  /* db 為目的端連線。opts：uid,user,srcEnv,dstEnv,calcs,picks?,signature,storage,now?,makeId?；
+     兩個 Project 時另給 srcDb（來源連線）、dstUid、dstUser、plain。 */
   function executeImport(db, opts) {
     var denied = accessGuardError(opts);
     if (denied) return Promise.reject(denied);
     if (!opts.storage) return Promise.reject(fail("backup-failed", "這台裝置無法存備份，已停止匯入。"));
     var now = opts.now || Date.now(), backupId = "b" + now + "-" + Math.floor(Math.random() * 1e6);
-    var srcRef = docRef(db, opts.srcEnv, opts.uid), dstRef = docRef(db, opts.dstEnv, opts.uid);
+    var srcRef = docRef(opts.srcDb || db, opts.srcEnv, opts.uid), dstUid = opts.dstUid || opts.uid, dstRef = docRef(db, opts.dstEnv, dstUid);
     /* Firestore 在斷線等情況會自動重跑交易；前一次可能其實已寫入、只是回應遺失。
        重跑時先看目的端是否已是我們寫的結果，是就算成功；跑過兩次以上就不刪備份。 */
     var last = null, attempts = 0;
     return db.runTransaction(function (tx) {
-      return Promise.all([tx.get(srcRef), tx.get(dstRef)]).then(function (snaps) {
+      return Promise.all([opts.srcDb ? srcRef.get({ source: "server" }) : tx.get(srcRef), tx.get(dstRef)]).then(function (snaps) {
         var dstDoc = snapData(snaps[1]);
         if (last && !planRestore(last.backup, dstDoc, now).skipped.length) return last.result;
         var plan = buildPlan(snapData(snaps[0]), dstDoc, opts.srcEnv, opts.dstEnv, opts.calcs, now, opts.makeId, opts.picks);
@@ -254,23 +267,23 @@
           write[fields(opts.dstEnv, calc).presets] = p.list;
           bump(calc, opts.dstEnv, dstDoc, write, now);
         });
-        var backup = { v: 1, id: backupId, uid: opts.uid, env: opts.dstEnv, at: now,
+        var backup = { v: 1, id: backupId, uid: dstUid, env: opts.dstEnv, at: now,
           status: "pending", calcs: touched.map(function (p) {
             return { id: p.id, items: p.items.map(function (it) {
               return { type: it.type, name: it.name, id: it.id, stamp: it.stamp, old: it.old };
             }) };
           }) };
-        putBackup(opts.storage, opts.uid, backup);
+        putBackup(opts.storage, dstUid, backup);
         attempts++;
         last = { backup: backup, result: { noop: false, plan: plan, backupId: backupId } };
-        txWrite(tx, dstRef, snaps[1], write);
+        txWrite(tx, dstRef, snaps[1], write, opts.plain);
         return last.result;
       });
     }).then(function (r) {
-      if (!r.noop) updateBackup(opts.storage, opts.uid, backupId, function (b) { b.status = "done"; return b; });
+      if (!r.noop) updateBackup(opts.storage, dstUid, backupId, function (b) { b.status = "done"; return b; });
       return r;
     }, function (e) {
-      if (attempts === 1 && definitelyNotWritten(e)) updateBackup(opts.storage, opts.uid, backupId, function () { return null; });
+      if (attempts === 1 && definitelyNotWritten(e)) updateBackup(opts.storage, dstUid, backupId, function () { return null; });
       throw e;
     });
   }
@@ -313,24 +326,24 @@
   function executeRestore(db, opts) {
     var denied = accessGuardError(opts);
     if (denied) return Promise.reject(denied);
-    var backup = null;
+    var backup = null, dstUid = opts.dstUid || opts.uid;
     try {
-      backup = readBackups(opts.storage, opts.uid).filter(function (b) { return b.id === opts.backupId; })[0];
+      backup = readBackups(opts.storage, dstUid).filter(function (b) { return b.id === opts.backupId; })[0];
     } catch (e) { return Promise.reject(e); }
-    if (!backup || backup.uid !== opts.uid || !ENVS[backup.env])
+    if (!backup || backup.uid !== dstUid || !ENVS[backup.env])
       return Promise.reject(fail("backup-missing", "找不到這份備份。"));
-    var ref = docRef(db, backup.env, opts.uid), now = opts.now || Date.now(), last = null;
+    var ref = docRef(db, backup.env, dstUid), now = opts.now || Date.now(), last = null;
     return db.runTransaction(function (tx) {
       return tx.get(ref).then(function (snap) {
         var plan = planRestore(backup, snapData(snap), now);
         if (!plan.restored.length) return last || plan; /* 重跑時已還原好：沿用前一次的結果 */
-        txWrite(tx, ref, snap, plan.write);
+        txWrite(tx, ref, snap, plan.write, opts.plain);
         last = plan;
         return plan;
       });
     }).then(function (plan) {
       if (plan.restored.length)
-        updateBackup(opts.storage, opts.uid, backup.id, function (b) { b.status = "restored"; return b; });
+        updateBackup(opts.storage, dstUid, backup.id, function (b) { b.status = "restored"; return b; });
       return { restored: plan.restored, skipped: plan.skipped, env: backup.env };
     });
   }
@@ -387,13 +400,14 @@
       ".di-warn{border:1px solid #c62f35;border-radius:12px;padding:10px 14px;margin:10px 0}" +
       ".di-warn ul,.di-list{margin:4px 0;padding-left:1.3em;list-style:disc;overflow-wrap:anywhere}" +
       ".di-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px}" +
+      ".di-link{display:inline-flex;align-items:center;min-height:44px;color:var(--accent,#3d4196);font-weight:700}" +
       ".di-log{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line,#aab0d4);padding:8px 0}.di-log span{flex:1;font-size:.9rem}" +
       "@media(max-width:560px){.di-overlay{padding:8px}.di-box{padding:16px;max-height:92vh}.di-actions button{flex:1}}";
     document.head.appendChild(st);
   }
   function closePanel() {
     if (!overlay || overlay.hidden) return;
-    overlay.hidden = true; generation++;
+    overlay.hidden = true; generation++; if (!busy) closeLink();
     if (opener && opener.isConnected) opener.focus();
   }
   function show(title, nodes, actions) {
@@ -440,15 +454,60 @@
     return plan.reduce(function (n, p) { return n + p.items.filter(function (it) { return it.type === type; }).length; }, 0);
   }
 
+  /* ---------- 目的端連線（另一個 Project） ---------- */
+  var BRIDGE_URL = (function () {
+    var me = document.currentScript || document.querySelector('script[src*="data-import.js"]');
+    return me && me.src ? me.src.replace(/data-import\.js/, "formal-bridge.html") : "shared/formal-bridge.html";
+  })();
+  var BRIDGE_WAIT = 20000, link = null; /* {frame, db, user, plain} */
+  function closeLink() { if (link && link.frame.parentNode) link.frame.parentNode.removeChild(link.frame); link = null; }
+  /* 每次打開匯入視窗都重新連：玩家可能剛在另一個分頁登入或換帳號 */
+  function openLink() {
+    closeLink();
+    return new Promise(function (resolve, reject) {
+      var frame = document.createElement("iframe"), start = Date.now();
+      frame.src = BRIDGE_URL; frame.hidden = true; frame.tabIndex = -1; frame.title = "正式版連線"; frame.setAttribute("aria-hidden", "true");
+      document.body.appendChild(frame);
+      link = { frame: frame };
+      var mineLink = link;
+      (function wait() {
+        if (link !== mineLink) { reject(fail("closed", "已取消。")); return; }
+        var w = null, b = null;
+        try { w = frame.contentWindow; b = w.__bridge; } catch (e) { b = { failed: true }; }
+        if (b && b.ready) {
+          mineLink.win = w; mineLink.user = b.user; mineLink.db = w.firebase.firestore(); mineLink.plain = function (t) { return w.__plain(t); };
+          resolve(mineLink); return;
+        }
+        if ((b && b.failed) || Date.now() - start > BRIDGE_WAIT) { closeLink(); reject(fail("unavailable", "連不上" + ENVS[DST].label + "。")); return; }
+        setTimeout(wait, 60);
+      })();
+    });
+  }
+  function dstUser() { try { return link.win.__bridge.user; } catch (e) { return null; } } /* 執行當下再讀，不用打開視窗時的舊值 */
+  function linkOpts(extra) {
+    return Object.assign({ user: currentUser(), dstUid: link.user.uid, dstUser: dstUser(), plain: link.plain, storage: storage() }, extra);
+  }
+  function askLogin(user, other) {
+    var a = el("a", "di-link", "打開" + ENVS[DST].label + "登入 ↗");
+    a.href = BRIDGE_URL.replace(/測試版\/shared\/.*$|%E6%B8%AC%E8%A9%A6%E7%89%88\/shared\/.*$/, ""); a.target = "_blank"; a.rel = "noopener";
+    show(ENTRY_TEXT, [el("p", "di-msg", other
+      ? ENVS[DST].label + "目前登入的是另一個帳號（" + other.email + "）。請在" + ENVS[DST].label + "改用 " + user.email + " 登入。"
+      : "這台裝置還沒登入" + ENVS[DST].label + "。請先用同一個帳號（" + user.email + "）登入一次，再回來這裡。"), a],
+      [button("di-retry di-primary", "登入好了，再讀一次", openPicker)]);
+  }
+
   function openPicker() {
     var user = currentUser();
     if (!user) { message(ENTRY_TEXT, "請先登入 Google 帳號，才能匯入方案。"); return; }
     if (!canUseImport(user)) { message(ENTRY_TEXT, "目前帳號不能使用匯入，請重新登入後再試。"); return; }
-    var mine = ++generation, uid = user.uid, db = firebase.firestore();
+    var mine = ++generation, uid = user.uid;
     message(ENTRY_TEXT, "讀取方案中…");
-    Promise.all([docRef(db, SRC, uid).get({ source: "server" }), docRef(db, DST, uid).get({ source: "server" })])
-      .then(function (snaps) {
-        if (mine !== generation) return;
+    openLink().then(function (dst) {
+      if (mine !== generation) return null;
+      if (!samePerson(user, dst.user, dst.user && dst.user.uid)) { askLogin(user, dst.user); return null; }
+      return Promise.all([docRef(firebase.firestore(), SRC, uid).get({ source: "server" }), docRef(dst.db, DST, dst.user.uid).get({ source: "server" })]);
+    }).then(function (snaps) {
+        if (!snaps || mine !== generation) return;
         renderPicker(uid, snapData(snaps[0]), snapData(snaps[1]));
       }).catch(function (e) {
         if (mine === generation) message(ENTRY_TEXT, "讀取失敗：" + errorText(e));
@@ -532,9 +591,8 @@
       if (busy) return;
       busy = true; go.disabled = cancel.disabled = true; go.textContent = "匯入中…";
       var mine = generation;
-      executeImport(firebase.firestore(), { uid: uid, user: currentUser(), srcEnv: SRC, dstEnv: DST,
-        calcs: plan.map(function (p) { return p.id; }), picks: picks, signature: signature(plan), storage: storage()
-      }).then(function (r) {
+      executeImport(link.db, linkOpts({ uid: uid, srcDb: firebase.firestore(), srcEnv: SRC, dstEnv: DST,
+        calcs: plan.map(function (p) { return p.id; }), picks: picks, signature: signature(plan) })).then(function (r) {
         picked = {};
         if (mine !== generation) return;
         message("匯入完成", r.noop ? "兩邊方案已相同，沒有變更。"
@@ -542,13 +600,13 @@
             ENVS[DST].label + "的計算機就看得到。", true);
       }).catch(function (e) {
         if (mine === generation) message("沒有完成匯入", errorText(e), true);
-      }).then(function () { busy = false; });
+      }).then(function () { busy = false; if (overlay.hidden) closeLink(); });
     });
     show("確認匯入到" + ENVS[DST].label + "？", nodes, [cancel, go]);
   }
   function historyNode(uid) {
     var wrap = el("div", "di-history"), list;
-    try { list = readBackups(storage(), uid); } catch (e) {
+    try { list = readBackups(storage(), link.user.uid); } catch (e) {
       wrap.appendChild(el("p", "di-note", errorText(e))); return wrap;
     }
     list = list.filter(function (b) { return b.status !== "restored" && ENVS[b.env] && Array.isArray(b.calcs); });
@@ -571,7 +629,7 @@
       if (busy) return;
       busy = true; go.disabled = cancel.disabled = true; go.textContent = "還原中…";
       var mine = generation;
-      executeRestore(firebase.firestore(), { uid: uid, user: currentUser(), backupId: b.id, storage: storage() })
+      executeRestore(link.db, linkOpts({ uid: uid, backupId: b.id }))
         .then(function (r) {
           if (mine !== generation) return;
           message(r.restored.length ? "還原完成" : "沒有需要還原的方案",
@@ -579,7 +637,7 @@
             (r.skipped.length ? "這些方案在匯入後又改過、已刪除，或當時沒有寫入，所以沒有動：" + r.skipped.join("、") + "。" : ""), true);
         }).catch(function (e) {
           if (mine === generation) message("沒有完成還原", errorText(e), true);
-        }).then(function () { busy = false; });
+        }).then(function () { busy = false; if (overlay.hidden) closeLink(); });
     });
     show("還原" + ENVS[b.env].label + "的方案？", [
       el("p", null, "那次匯入覆蓋掉的方案會換回原本內容，新增的方案會移除。"),
