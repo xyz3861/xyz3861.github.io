@@ -1760,7 +1760,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       function addBtn(label, aria, danger, fn) {
         var b = document.createElement("button");
         b.type = "button";
-        b.className = "btn-small" + (danger ? " danger" : "");
+        b.className = "btn-small" + (danger ? " danger" : "") + (label === "確認改名" || aria === "取消改名" ? " rename-act" : "");
         b.textContent = label;
         b.setAttribute("aria-label", aria);
         if (renameEdit && label !== "確認改名" && label !== "取消") b.disabled = true;

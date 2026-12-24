@@ -344,3 +344,10 @@ h3,h4,.eq-title,.xh-card h3,#share-body h3,.result-details h3,.cl-card-title{fon
 @media (prefers-color-scheme:dark){:root:not([data-theme]){--msg:#e3c878;--msg-err:#ff9a8f}}
 .reset-confirm-note,.reset-row .notice,.share-actions .notice,.pet-actions .notice,#share-banner-text,.png-head .hint,.preset-notice,#preset-notice,#notice,#preset-error,.menu-order-status,.pr-conv-note,#pr-note{font-family:inherit!important;font-size:.9rem!important;font-weight:700!important;line-height:1.5!important;color:var(--msg)!important}
 .kind-error:is(.preset-notice,#preset-notice,#notice,#preset-error,.menu-order-status){color:var(--msg-err)!important}
+
+/* 改名中（五台相同）：只留名稱欄、「確認改名」、「取消」 */
+.preset-row:has(input.rename,input.rename-input) .pname,.preset-row:has(input.rename,input.rename-input) .pmeta,.preset-row:has(input.rename,input.rename-input) .ptime,.preset-row:has(input.rename,input.rename-input) .btn-small:not(.rename-act){display:none}
+@media (max-width:719px){.preset-row input.rename-input{grid-column:1/-1}.preset-row .btn-small.rename-act{grid-column:span 2}}
+/* 手機上方按鈕列（五台相同）：等寬排滿 */
+@media (max-width:719px){.top-bar .reset-row,.top-bar .tabs{gap:8px}.top-bar .reset-row>.reset,.top-bar .tabs>.reset{flex:1 1 0;min-width:0;font-size:.85rem;padding-left:4px;padding-right:4px}}
+.preset-save .btn-primary{padding-left:12px;padding-right:12px}

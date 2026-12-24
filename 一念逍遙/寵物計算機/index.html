@@ -1543,8 +1543,8 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
         var rInput = document.createElement("input");
         rInput.className = "rename"; rInput.value = renameEdit.draft; rInput.maxLength = 60; rInput.dataset.presetId = String(p.id);
         rInput.setAttribute("aria-label", "新方案名稱");
-        var rOk = document.createElement("button"); rOk.type = "button"; rOk.className = "btn-small"; rOk.textContent = "確認改名";
-        var rCancel = document.createElement("button"); rCancel.type = "button"; rCancel.className = "btn-small"; rCancel.textContent = "取消";
+        var rOk = document.createElement("button"); rOk.type = "button"; rOk.className = "btn-small rename-act"; rOk.textContent = "確認改名";
+        var rCancel = document.createElement("button"); rCancel.type = "button"; rCancel.className = "btn-small rename-act"; rCancel.textContent = "取消";
         name.replaceWith(rInput); row.appendChild(rOk); row.appendChild(rCancel);
         rOk.addEventListener("click", doRename);
         rCancel.addEventListener("click", cancelRename);
