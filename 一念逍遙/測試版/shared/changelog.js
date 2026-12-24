@@ -359,10 +359,12 @@ function injectStyle() {
     ".cl-tabs{display:flex;gap:8px;margin:4px 0 8px}.cl-tabs button[aria-pressed='true']{background:var(--accent,#3d4196);color:var(--accent-ink,#fff)}" +
     ".cl-card-grid{position:relative;display:flex;flex-direction:column;gap:12px;margin:14px 0 4px 10px;padding-left:26px}" +
     ".cl-card-grid::before{content:'';position:absolute;left:7px;top:10px;bottom:10px;width:2px;background:linear-gradient(180deg,var(--accent,#3d4196),transparent)}" +
-    ".cl-card{position:relative;text-align:left;display:flex;flex-direction:column;gap:4px;align-items:flex-start;width:100%;text-decoration:none;color:inherit;box-sizing:border-box}" +
+    ".cl-card{position:relative;text-align:left;display:flex;flex-direction:column;gap:4px;align-items:flex-start;width:100%;text-decoration:none;color:inherit;box-sizing:border-box;border:1.5px solid var(--line,#aab0d4);border-radius:12px;padding:12px 14px;background:var(--surface-2,#f2f3fa);cursor:pointer;transition:border-color .15s}" +
+    ".cl-card:hover,.cl-card:focus-visible,.cl-card:active{border-color:var(--accent,#3d4196)}" +
+    ".cl-card .cl-card-go{color:var(--accent,#3d4196);font-weight:700;font-size:.9rem;margin-top:4px}" +
     ".cl-channel a.cl-back{display:inline-block;border:1px solid var(--line,#aab0d4);background:var(--surface-2,#f2f3fa);color:var(--accent,#3d4196);border-radius:10px;font-weight:700;padding:8px 16px;min-height:2.5rem;text-decoration:none}" +
-    ".cl-card::before{content:'';position:absolute;left:-25px;top:18px;width:12px;height:12px;border-radius:50%;background:var(--accent,#3d4196);box-shadow:0 0 0 3px var(--card,#fff)}" +
-    ".cl-card:first-child::before{width:16px;height:16px;left:-27px}" +
+    ".cl-card::before{content:'';position:absolute;left:-25.5px;top:18px;width:12px;height:12px;border-radius:50%;background:var(--accent,#3d4196);box-shadow:0 0 0 3px var(--card,#fff)}" +
+    ".cl-card:first-child::before{width:16px;height:16px;left:-27.5px;top:16px}" +
     ".cl-card .cl-card-ver{font-weight:900;font-size:1.05rem;color:var(--accent,#3d4196)}" +
     ".cl-card .cl-card-title{font-weight:700;line-height:1.45}" +
     ".cl-card .cl-card-meta{color:var(--muted,#3b4669);font-size:.82rem}" +
@@ -740,6 +742,9 @@ function renderChannel(channelEl) {
       sum.textContent = g.summary || g.latest.title || "內容待確認";
       card.appendChild(ver); card.appendChild(title);
       card.appendChild(meta); card.appendChild(sum);
+      var go = document.createElement("span"); go.className = "cl-card-go";
+      go.textContent = "查看完整內容 →"; /* 和目錄卡片的「開啟 →」同一種寫法，看得出可以點 */
+      card.appendChild(go);
       card.addEventListener("click", saveListScroll);
       grid.appendChild(card);
     });

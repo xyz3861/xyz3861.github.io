@@ -137,6 +137,13 @@ for (const SITE of [{ name: "測試版", base: BASE, pre: "test:guest:" }, { nam
       expect(c.every((x) => x[0] || x[1] !== gold), path).toBe(true); }
   });
 
+  test("更新日誌：每個主版本都是有外框的卡片，寫明可以點，點卡片任何地方都進得去", async ({ page }) => {
+    for (const width of [360, 1200]) { await page.setViewportSize({ width, height: 800 }); await page.goto(SITE.base + encodeURI("更新日誌/")); await page.locator(".cl-card").first().waitFor();
+      const cards = await page.locator(".cl-card").evaluateAll((l) => l.map((e) => { const c = getComputedStyle(e); return { border: parseFloat(c.borderTopWidth), left: parseFloat(c.borderLeftWidth), cursor: c.cursor, go: e.querySelector(".cl-card-go").textContent, fit: e.getBoundingClientRect().right <= window.innerWidth }; }));
+      expect(cards.length).toBeGreaterThanOrEqual(3); for (const c of cards) { expect(c.border).toBeGreaterThanOrEqual(1); expect(c.left).toBeGreaterThanOrEqual(1); expect(c.cursor).toBe("pointer"); expect(c.go).toBe("查看完整內容 →"); expect(c.fit).toBe(true); }
+      const b = await page.locator(".cl-card").last().boundingBox(); await page.locator(".cl-card").last().click({ position: { x: b.width - 6, y: b.height - 6 } }); await expect(page.locator(".cl-back")).toBeVisible(); }
+  });
+
   test("目錄標題有版本號，和側欄一樣；手機、電腦都不被登入按鈕蓋到、不超出畫面", async ({ page }) => {
     for (const width of [320, 360, 390, 760, 1200]) { await page.setViewportSize({ width, height: 800 }); await page.goto(SITE.base);
       const badge = page.locator("h1 .test-badge"); await expect(badge).toHaveText(new RegExp("^" + SITE.name + " v\\d+\\.\\d+\\.\\d+$")); await expect(page.locator("h1")).toContainText("一念逍遙");
