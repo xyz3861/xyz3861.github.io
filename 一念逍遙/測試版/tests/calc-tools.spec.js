@@ -456,8 +456,8 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     }
   });
 
-  test("按鈕列往下滑固定在最上面：五台相同，提示跟著看得到，跳轉不被蓋住，存圖帶過去看、關掉回原位", async ({ page }) => {
-    for (const [w, h] of [[360, 640], [412, 700], [1280, 600]]) for (const dir of Object.keys(JUMP)) {
+  for (const dir of Object.keys(JUMP)) test(dir + " 按鈕列往下滑固定在最上面：提示跟著看得到，跳轉不被蓋住，存圖帶過去看、關掉回原位", async ({ page }) => {
+    for (const [w, h] of [[360, 640], [412, 700], [1280, 600]]) {
       const at = dir + w; await page.setViewportSize({ width: w, height: h }); await page.goto("about:blank"); await open(page, SITE.base, dir); if (dir !== "刷怪計算機" && CASES[dir]) await fill(page, CASES[dir].fill); else if (dir === "刷怪計算機") await fillSg(page);
       const bar = page.locator("#top-bar"), tall = (await bar.boundingBox()).height; await expect(bar).not.toHaveClass(/stuck/);
       await page.evaluate(() => window.scrollTo({ top: 700, behavior: "instant" })); await expect(bar, at).toHaveClass(/stuck/); const y = await page.evaluate(() => window.scrollY); expect(y, at).toBeGreaterThan(150);
@@ -472,6 +472,19 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
         await expect(page.locator("#own-png .png-close")).toBeInViewport(); await page.click("#own-png .png-close"); await expect(page.locator("#own-png")).toBeHidden(); await page.waitForTimeout(150); expect(Math.abs((await page.evaluate(() => window.scrollY)) - from), at + " 關掉回原位").toBeLessThan(3); }
       if (w < 720) { await page.click("#jump-btn"); await page.locator("#jump-menu button").nth(1).click(); await page.waitForTimeout(700); const gap = await page.evaluate(() => { const id = document.querySelectorAll("#jump-menu button")[1].getAttribute("data-jump"), t = document.getElementById(id).getBoundingClientRect().top; return t - document.getElementById("top-bar").getBoundingClientRect().bottom; }); expect(gap, at + " 跳轉不被蓋住").toBeGreaterThanOrEqual(0); }
     }
+  });
+
+  test("按鈕提示：五台與首頁的字型、大小、粗細、顏色全部相同；失敗訊息是紅色；亮暗都夠清楚", async ({ page }) => {
+    const L = [".reset-confirm-note", ".reset-row .notice", ".share-actions .notice", ".pet-actions .notice", "#share-banner-text", ".png-head .hint", ".preset-notice", "#preset-notice", "#notice", "#preset-error", ".menu-order-status", ".pr-conv-note", "#pr-note"];
+    const lum = (c) => { const v = c.match(/\d+/g).slice(0, 3).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+    for (const scheme of ["light", "dark"]) { const seen = new Set(); let total = 0, err = "";
+      await page.emulateMedia({ colorScheme: scheme });
+      for (const dir of [...Object.keys(JUMP), ""]) { await page.goto("about:blank"); if (dir) await open(page, SITE.base, dir); else await page.goto(SITE.base);
+        const got = await page.evaluate((l) => { const f = (e) => { const g = getComputedStyle(e); return [g.fontSize, g.fontWeight, g.fontStyle, g.color, g.fontFamily].join("|"); }, all = [...document.querySelectorAll(l.join(","))].filter((e) => !e.classList.contains("kind-error"));
+          const n = document.querySelector("#preset-notice,#notice"); let bad = ""; if (n) { const keep = n.className; n.className = "kind-error"; bad = getComputedStyle(n).color; n.className = keep; for (const k of ["success", "warning", "info"]) { n.className = "kind-" + k; all.push(n); } } const r = all.map(f); if (n) { for (const k of ["success", "warning", "info"]) { n.className = "kind-" + k; r.push(f(n)); } n.className = ""; } return [r, bad]; }, L);
+        got[0].forEach((x) => seen.add(x)); total += got[0].length; if (got[1]) err = got[1]; }
+      expect([...seen], scheme).toHaveLength(1); expect(total).toBeGreaterThan(25); const color = [...seen][0].split("|")[3]; expect(err).not.toBe(color);
+      const bg = scheme === "light" ? "rgb(228, 233, 245)" : "rgb(27, 33, 66)"; for (const c of [color, err]) { const a = lum(c), b = lum(bg); expect((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), scheme + c).toBeGreaterThan(6); } }
   });
 
   test("萬妖果化靈台一鍵升滿：品質紅、三項等級 30、其他欄位不動、結果和手動選一樣、重新整理還在", async ({ page }) => {

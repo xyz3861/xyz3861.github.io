@@ -72,7 +72,7 @@ function topBar() {
   var bar = $("top-bar"), mark = document.createElement("div");
   if (!bar || !window.IntersectionObserver) return;
   function room() { document.documentElement.style.scrollPaddingTop = (bar.offsetHeight + 8) + "px"; }
-  room(); if (window.ResizeObserver) new ResizeObserver(room).observe(bar);
+  room(); if (window.ResizeObserver) new window.ResizeObserver(room).observe(bar);
   mark.style.height = "1px"; mark.style.marginBottom = "-1px"; bar.parentNode.insertBefore(mark, bar);
   new IntersectionObserver(function (e) { var x = e[e.length - 1]; bar.classList.toggle("stuck", !x.isIntersecting && x.boundingClientRect.top < 0); }).observe(mark);
 }

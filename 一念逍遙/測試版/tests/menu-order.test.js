@@ -113,7 +113,7 @@ t("v16 帳號事件不因 sorting 略過", js.includes("cancelAllSorting(false)"
 t("v16 寫入核對 UID/session/generation", js.includes("authMatches(captured.uid, captured.generation, captured.session)"));
 t("v16 同步失敗非空 catch", !js.includes('.catch(function () {})') && js.includes("schedulePushRetry"));
 t("v16 本機失敗保留草稿文案", js.includes("草稿已保留") && js.includes("不要清除本站資料"));
-t("v16 排序狀態提示樣式", css.includes(".menu-order-status.kind-error") && css.includes(".menu-order-status.kind-warning"));
+t("v16 排序狀態提示樣式", /[,\n]\.menu-order-status[,{][^}]*color:var\(--msg\)!important/.test(css) && /\.kind-error:is\([^)]*\.menu-order-status\)\{color:var\(--msg-err\)/.test(css));
 
 /* v17：首頁同步圖示串接 */
 t("v17 一致可標已同步", api.syncMarkForSnapshot("none", false) === "synced");

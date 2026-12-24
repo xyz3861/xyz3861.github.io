@@ -111,16 +111,7 @@ html[data-theme="dark"] .sidebar{background:#101736}
 /* v07 */
 .preset-notice:not(:empty),#preset-notice:not(:empty){margin-bottom:14px}
 
-/* v10 preset notice kinds + current row（success綠/warning橘黃/error紅/info灰） */
-.preset-notice.kind-success,#preset-notice.kind-success,#notice.kind-success,#preset-error.kind-success{color:#0b5230}
-.preset-notice.kind-warning,#preset-notice.kind-warning,#notice.kind-warning,#preset-error.kind-warning{color:#6b4300}
-.preset-notice.kind-error,#preset-notice.kind-error,#notice.kind-error,#preset-error.kind-error{color:#8a1810}
-.preset-notice.kind-info,#preset-notice.kind-info,#notice.kind-info,#preset-error.kind-info{color:var(--muted,#667085)}
-html[data-theme="dark"] .preset-notice.kind-success,html[data-theme="dark"] #preset-notice.kind-success,html[data-theme="dark"] #notice.kind-success,html[data-theme="dark"] #preset-error.kind-success{color:#5FD598}
-html[data-theme="dark"] .preset-notice.kind-warning,html[data-theme="dark"] #preset-notice.kind-warning,html[data-theme="dark"] #notice.kind-warning,html[data-theme="dark"] #preset-error.kind-warning{color:#FFC65C}
-html[data-theme="dark"] .preset-notice.kind-error,html[data-theme="dark"] #preset-notice.kind-error,html[data-theme="dark"] #notice.kind-error,html[data-theme="dark"] #preset-error.kind-error{color:#FF9A8F}
-html[data-theme="dark"] .preset-notice.kind-info,html[data-theme="dark"] #preset-notice.kind-info,html[data-theme="dark"] #notice.kind-info,html[data-theme="dark"] #preset-error.kind-info{color:#A8B0C2}
-@media (prefers-color-scheme:dark){html:not([data-theme]) .preset-notice.kind-success,html:not([data-theme]) #preset-notice.kind-success,html:not([data-theme]) #notice.kind-success,html:not([data-theme]) #preset-error.kind-success{color:#5FD598}html:not([data-theme]) .preset-notice.kind-warning,html:not([data-theme]) #preset-notice.kind-warning,html:not([data-theme]) #notice.kind-warning,html:not([data-theme]) #preset-error.kind-warning{color:#FFC65C}html:not([data-theme]) .preset-notice.kind-error,html:not([data-theme]) #preset-notice.kind-error,html:not([data-theme]) #notice.kind-error,html:not([data-theme]) #preset-error.kind-error{color:#FF9A8F}html:not([data-theme]) .preset-notice.kind-info,html:not([data-theme]) #preset-notice.kind-info,html:not([data-theme]) #notice.kind-info,html:not([data-theme]) #preset-error.kind-info{color:#A8B0C2}}
+/* v10 目前方案那一列（提示文字的顏色見檔尾「按鈕提示」） */
 .preset-row.current{border-color:#0b5230;background:rgba(20,113,63,.08)}
 html[data-theme="dark"] .preset-row.current{border-color:#5FD598;background:rgba(95,213,152,.1)}
 @media (prefers-color-scheme:dark){html:not([data-theme]) .preset-row.current{border-color:#5FD598;background:rgba(95,213,152,.1)}}
@@ -139,12 +130,6 @@ body.menu-sorting .list a.tool.menu-dragging{opacity:.55}
 .menu-order-move{border:1px solid var(--line);background:var(--surface-2);color:var(--accent);border-radius:8px;width:36px;height:36px;font-size:1rem;cursor:pointer;line-height:1}
 
 .menu-order-status{flex-basis:100%;font-size:.9rem;line-height:1.45;color:var(--muted)}
-.menu-order-status.kind-error{color:#8a1810}
-.menu-order-status.kind-warning{color:#6b4300}
-.menu-order-status.kind-info{color:var(--muted)}
-html[data-theme="dark"] .menu-order-status.kind-error{color:#ff9a8f}
-html[data-theme="dark"] .menu-order-status.kind-warning{color:#ffc65c}
-@media (prefers-color-scheme:dark){html:not([data-theme]) .menu-order-status.kind-error{color:#ff9a8f}html:not([data-theme]) .menu-order-status.kind-warning{color:#ffc65c}}
 
 .test-badge{font-size:.65rem;vertical-align:middle;padding:2px 8px;border:1px solid var(--gold);border-radius:999px;color:var(--gold)}
 
@@ -257,8 +242,6 @@ html[data-theme="light"] .top-bar.stuck{background:rgba(240,244,250,.95);box-sha
 /* 按鈕旁的提示一律自己一排、放在按鈕下面，不和按鈕擠 */
 .reset-row .notice,.share-actions .notice,.pet-actions .notice{margin:0;flex:0 0 100%;text-align:left}
 .reset-row .notice:empty,.share-actions .notice:empty,.pet-actions .notice:empty{display:none}
-.reset-row .warn-text{color:var(--warn,#574000);font-weight:700}
-.reset-row .ok-text{color:var(--accent);font-weight:700}
 .share-banner{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--accent);background:var(--surface-2);border-radius:12px;padding:10px 14px;margin:14px 0 0;font-size:.9rem;line-height:1.6}
 .share-banner[hidden]{display:none}
 .share-banner button{border:none;background:none;color:var(--muted);font-size:1rem;cursor:pointer;padding:2px 6px;margin-left:auto;min-height:0}
@@ -352,3 +335,11 @@ h3,h4,.eq-title,.xh-card h3,#share-body h3,.result-details h3,.cl-card-title{fon
 }
 @media (min-width:900px) and (prefers-reduced-motion:reduce){.side-closed .sidebar,.side-closed .sidebar.peek{transition:none}}
 @media print{.side-toggle,.side-resizer{display:none!important}}
+
+/* 按鈕提示：按下按鈕後出現的文字，全站同字型、同大小、同粗細、同顏色（金）；只有失敗訊息用紅色。
+   各頁自己的舊規則很多，這裡用 !important 收成一處，要改只改這裡 */
+:root{--msg:#574000;--msg-err:#8a1810}
+:root[data-theme="dark"]{--msg:#e3c878;--msg-err:#ff9a8f}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--msg:#e3c878;--msg-err:#ff9a8f}}
+.reset-confirm-note,.reset-row .notice,.share-actions .notice,.pet-actions .notice,#share-banner-text,.png-head .hint,.preset-notice,#preset-notice,#notice,#preset-error,.menu-order-status,.pr-conv-note,#pr-note{font-family:inherit!important;font-size:.9rem!important;font-weight:700!important;line-height:1.5!important;color:var(--msg)!important}
+.kind-error:is(.preset-notice,#preset-notice,#notice,#preset-error,.menu-order-status){color:var(--msg-err)!important}

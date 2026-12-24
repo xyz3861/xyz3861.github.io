@@ -109,11 +109,12 @@ for (const c of ['刷怪計算機', '萬妖果計算機', '星痕計算機', '�
 
 // ---- common.css 顏色定義（亮/暗/系統暗；非 computed style 量測）----
 const css = fs.readFileSync(path.join(BASE, 'shared/common.css'), 'utf8');
-t('CSS success 亮/暗', css.includes('.kind-success') && /#0b5230/i.test(css) && css.includes('#5FD598'));
-t('CSS warning 亮/暗', css.includes('.kind-warning') && /#6b4300/i.test(css) && css.includes('#FFC65C'));
-t('CSS error 亮/暗', css.includes('.kind-error') && /#8a1810/i.test(css) && css.includes('#FF9A8F'));
-t('CSS info 灰', css.includes('.kind-info') && css.includes('var(--muted'));
-t('CSS 系統暗色 media', /prefers-color-scheme:dark\)\{html:not\(\[data-theme\]\)[^{]*kind-success/.test(css));
+// 2026-12-24 宇澤：按鈕提示全站同字型大小顏色（金），只有失敗用紅色；實際算出的樣式由 calc-tools.spec.js 驗
+const msgRule = (css.match(/\n([^\n{]*#preset-notice[^\n{]*)\{font-family:inherit!important;font-size:\.9rem!important;font-weight:700!important;line-height:1\.5!important;color:var\(--msg\)!important\}/) || [])[1] || '';
+t('CSS 提示統一規則涵蓋各種提示', ['.reset-row .notice', '.share-actions .notice', '.pet-actions .notice', '.reset-confirm-note', '#share-banner-text', '#notice', '.menu-order-status', '#pr-note'].every((x) => msgRule.split(',').includes(x)));
+t('CSS 提示色 亮/暗/系統暗色', /:root\{--msg:#574000;--msg-err:#8a1810\}/.test(css) && /:root\[data-theme="dark"\]\{--msg:#e3c878;--msg-err:#ff9a8f\}/.test(css) && /prefers-color-scheme:dark\)\{:root:not\(\[data-theme\]\)\{--msg:#e3c878;--msg-err:#ff9a8f\}/.test(css));
+t('CSS 失敗訊息用紅色', /\.kind-error:is\([^)]*#preset-notice[^)]*\)\{color:var\(--msg-err\)!important\}/.test(css));
+t('CSS 沒有殘留舊的成功綠／警告橘', !/kind-success|kind-warning|kind-info/.test(css));
 t('CSS current 綠框淡綠底', /\.preset-row\.current\{border-color:#0b5230;background:rgba\(20,113,63/.test(css));
 t('CSS current 名稱綠', css.includes('.preset-row.current .pname{color:#0b5230}'));
 t('CSS 無固定全綠提示', !/\.preset-notice,#preset-notice\{color:#14713F\}/.test(css));

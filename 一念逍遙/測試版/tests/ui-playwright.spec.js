@@ -16,8 +16,9 @@ const SPECIAL_NAMES = ['錯誤', '失敗', '無效', '請輸入', '再按一次'
 
 // 亮色 / 深色提示顏色（shared/common.css 定義）
 const COLOR = {
-  light: { success: 'rgb(11, 82, 48)', warning: 'rgb(107, 67, 0)', error: 'rgb(138, 24, 16)' },
-  dark: { success: 'rgb(95, 213, 152)', warning: 'rgb(255, 198, 92)', error: 'rgb(255, 154, 143)' },
+  /* 2026-12-24 宇澤：按鈕提示全站同一個顏色（金），只有失敗用紅色；current 是「目前方案」那一列的綠框 */
+  light: { success: 'rgb(87, 64, 0)', warning: 'rgb(87, 64, 0)', error: 'rgb(138, 24, 16)', current: 'rgb(11, 82, 48)' },
+  dark: { success: 'rgb(227, 200, 120)', warning: 'rgb(227, 200, 120)', error: 'rgb(255, 154, 143)', current: 'rgb(95, 213, 152)' },
 };
 
 function noticeLocator(page, calc) {
@@ -60,7 +61,7 @@ async function expectNotice(page, calc, kind, color) {
 
 for (const calc of CALCS) {
   test.describe(calc, () => {
-    test('特殊名稱成功提示為綠、目前方案標記與切換、錯誤/警告顏色', async ({ page }) => {
+    test('特殊名稱成功提示為金、目前方案標記與切換、錯誤/警告顏色', async ({ page }) => {
       await openCalc(page, calc, 'light');
 
       // 空白名稱 → 紅色 error
@@ -75,9 +76,9 @@ for (const calc of CALCS) {
       await expect(rowByName(page, '錯誤')).toHaveClass(/current/);
       const cur = rowByName(page, '錯誤');
       const border = await cur.evaluate(el => getComputedStyle(el).borderTopColor);
-      expect(border).toBe(COLOR.light.success);
+      expect(border).toBe(COLOR.light.current);
       const pnameColor = await cur.locator('.pname').evaluate(el => getComputedStyle(el).color);
-      expect(pnameColor).toBe(COLOR.light.success);
+      expect(pnameColor).toBe(COLOR.light.current);
 
       // 第二個方案 → current 跟著切換，仍恰一張
       await createPreset(page, '一般方案');
@@ -109,7 +110,7 @@ for (const calc of CALCS) {
       await expect(rowByName(page, '錯誤')).toHaveClass(/current/);
     });
 
-    test('改名取消恢復、改名為特殊名稱成功為綠', async ({ page }) => {
+    test('改名取消恢復、改名為特殊名稱成功為金', async ({ page }) => {
       await openCalc(page, calc, 'light');
       await createPreset(page, '原名');
       const row = rowByName(page, '原名');
@@ -133,7 +134,7 @@ for (const calc of CALCS) {
       await expectNotice(page, calc, 'success', COLOR.dark.success);
       const border = await page.locator('.preset-row.current')
         .evaluate(el => getComputedStyle(el).borderTopColor);
-      expect(border).toBe(COLOR.dark.success);
+      expect(border).toBe(COLOR.dark.current);
       await page.fill('#preset-name', '');
       await page.click('#btn-save-preset');
       await expectNotice(page, calc, 'error', COLOR.dark.error);
@@ -156,7 +157,7 @@ for (const calc of CALCS) {
   });
 }
 
-test('特殊名稱逐一建立成功提示皆為綠（萬妖果代表頁）', async ({ page }) => {
+test('特殊名稱逐一建立成功提示皆為金（萬妖果代表頁）', async ({ page }) => {
   await openCalc(page, '萬妖果計算機', 'light');
   for (const name of SPECIAL_NAMES) {
     await createPreset(page, name);
@@ -203,7 +204,7 @@ test('刷怪 320~1920px 八種寬度無水平溢出', async ({ page }) => {
 
 for (const calc of CALCS) {
   for (const theme of ['light', 'dark']) {
-    test(calc + ' ' + theme + ' 全部特殊名稱成功為綠', async ({ page }) => {
+    test(calc + ' ' + theme + ' 全部特殊名稱成功為金', async ({ page }) => {
       await openCalc(page, calc, theme);
       for (const name of SPECIAL_NAMES) {
         await createPreset(page, name);
