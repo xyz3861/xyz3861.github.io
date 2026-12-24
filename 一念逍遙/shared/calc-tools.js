@@ -67,18 +67,18 @@ function refreshSelects() {
 }
 
 /* ---------- 手機跳轉（樣式沿用 common.css 的 .jump-btn／.jump-menu） ---------- */
-function barHeight() { var b = $("top-bar"); return b ? b.offsetHeight : 0; }
-/* 按鈕列滑到頂端時加底色 */
+/* 按鈕列滑到頂端時加底色；跳轉、切換欄位時停在它下方 */
 function topBar() {
   var bar = $("top-bar"), mark = document.createElement("div");
   if (!bar || !window.IntersectionObserver) return;
+  function room() { document.documentElement.style.scrollPaddingTop = (bar.offsetHeight + 8) + "px"; }
+  room(); if (window.ResizeObserver) new ResizeObserver(room).observe(bar);
   mark.style.height = "1px"; mark.style.marginBottom = "-1px"; bar.parentNode.insertBefore(mark, bar);
   new IntersectionObserver(function (e) { var x = e[e.length - 1]; bar.classList.toggle("stuck", !x.isIntersecting && x.boundingClientRect.top < 0); }).observe(mark);
 }
-/* 跳到某張卡片，停在固定的按鈕列下方 */
+/* 跳到某張卡片 */
 function jumpTo(id) {
   var el = $(id); if (!el) return;
-  el.style.scrollMarginTop = (barHeight() + 8) + "px";
   el.scrollIntoView({behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"});
 }
 function jump(items) {
@@ -90,7 +90,6 @@ function jump(items) {
     return '<button type="button" data-jump="' + esc(x[0]) + '">' + esc(x[1]) + "</button>";
   }).join("");
   document.body.appendChild(btn); document.body.appendChild(menu);
-  items.forEach(function (x) { if ($(x[0])) $(x[0]).classList.add("jump-target"); }); /* 停在選單鈕下方，不被蓋住 */
   function open(on) { menu.hidden = !on; btn.setAttribute("aria-expanded", String(on)); }
   btn.addEventListener("click", function () { open(menu.hidden); });
   menu.addEventListener("click", function (e) {
@@ -287,7 +286,7 @@ function imageButton(btn, out, kind, draw) {
     out.hidden = false;
     var top = out.getBoundingClientRect().top;
     if (top >= $("top-bar").getBoundingClientRect().bottom && top < window.innerHeight - 120) return; /* 沒被固定列蓋住、也沒在畫面外就不動 */
-    back = y; out.style.scrollMarginTop = (barHeight() + 8) + "px"; out.scrollIntoView({block: "start", behavior: "instant"});
+    back = y; out.scrollIntoView({block: "start", behavior: "instant"});
   }
   function reset() { back = null; out.hidden = true; out.querySelector("img").removeAttribute("src"); }
   out.querySelector(".png-close").addEventListener("click", function () { var y = back; reset(); btn.focus({preventScroll: true}); if (y === null) return;

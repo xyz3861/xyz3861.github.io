@@ -55,7 +55,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
       await page.click("#jump-btn"); await expect(page.locator("#jump-menu")).toBeVisible();
       const id = await items.nth(i).getAttribute("data-jump");
       await items.nth(i).click(); await expect(page.locator("#jump-menu")).toBeHidden();
-      /* 停在選單鈕下方（刷怪原本就留 168px）；最後幾項頁面已到底時，看得到即可 */
+      /* 停在固定的按鈕列下方（刷怪的列有兩排，比較高）；最後幾項頁面已到底時，看得到即可 */
       await expect.poll(() => page.evaluate(([x, max]) => {
         const w = window, r = document.getElementById(x).getBoundingClientRect(), end = w.innerHeight + w.scrollY >= document.documentElement.scrollHeight - 2;
         const top = w.scrollY < 2 && r.top < w.innerHeight / 2; /* 本來就在頁首 */
@@ -443,15 +443,16 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
       } }
   });
 
-  test("清空的提示：五台都在按鈕上面自己一排，按鈕不換排、不變窄", async ({ page }) => {
+  test("按鈕旁的提示：五台都在按鈕下面自己一排，按鈕不換排、不變窄", async ({ page }) => {
     for (const w of [360, 1280]) for (const dir of Object.keys(JUMP)) {
       await page.setViewportSize({ width: w, height: 800 }); await page.goto("about:blank"); await open(page, SITE.base, dir);
       const note = page.locator(dir === "刷怪計算機" ? "#reset-confirm-note" : "#reset-notice"), ids = ["btn-share", "btn-own-png", "btn-reset"];
       const box = () => page.evaluate((l) => l.map((id) => { const r = document.getElementById(id).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width), Math.round(r.top + window.scrollY)]; }), ids);
       const before = await box(), same = async () => { const now = await box(), n = await note.boundingBox(); expect(now.map((x) => x.slice(0, 2)), dir + w).toEqual(before.map((x) => x.slice(0, 2)));
-        expect(new Set(now.map((x) => x[2])).size, dir + w + " 按鈕同一排").toBe(new Set(before.map((x) => x[2])).size); expect(n.y + n.height, dir + w + " 提示在上面").toBeLessThanOrEqual(now[0][2] + 1); };
+        expect(new Set(now.map((x) => x[2])).size, dir + w + " 按鈕同一排").toBe(new Set(before.map((x) => x[2])).size); expect(n.y, dir + w + " 提示在下面").toBeGreaterThanOrEqual((await page.locator("#btn-reset").boundingBox()).y + 30); };
       await page.click("#btn-reset"); await expect(note).toContainText("再按一次「確認清空」"); await same();
       await page.click("#btn-reset"); await expect(note).toHaveText("已清空目前輸入，方案未變更。"); await same();
+      if (dir === "萬妖果計算機") { await page.click("#btn-altar-max"); const b = await page.locator("#btn-altar-max").boundingBox(), m = await page.locator("#altar-msg").boundingBox(); expect(m.y, "一鍵升滿的提示在下面").toBeGreaterThanOrEqual(b.y + b.height); }
     }
   });
 

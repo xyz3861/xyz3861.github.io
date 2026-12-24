@@ -80,8 +80,6 @@ button,select,input:not([type="checkbox"]){min-height:2.75rem}
 }
 .page-head p{color:var(--muted);font-size:.88rem;margin:4px 0 0;line-height:1.55}
 .back-link{display:inline-block;color:var(--accent);font-size:.88rem;font-weight:700;text-decoration:none;margin-bottom:6px}
-html{scroll-padding-top:84px}
-.card{scroll-margin-top:84px}
 .tabs{position:sticky;top:0;z-index:20;display:flex;gap:8px;align-items:center;padding:12px 0 10px;background:var(--bg)}
 .tablist{display:flex;gap:8px;flex:1;min-width:0}
 .tab{flex:1;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--muted);font-weight:700;font-size:1rem;cursor:pointer;padding:10px 8px}
@@ -199,7 +197,7 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .rename-input{flex:1;min-width:140px;border:1px solid var(--line);border-radius:10px;background:var(--input-bg);padding:9px 10px;font-size:1rem}
 .field-error{color:var(--bad);font-size:.85rem;margin-top:8px}
 .notice{color:var(--good);font-size:.85rem;margin-top:8px}
-.reset-confirm-note{color:var(--warn);font-size:.85rem;margin:0 0 8px}
+.reset-confirm-note{color:var(--warn);font-size:.85rem;margin:8px 0 0}
 .reset-confirm-note.ok-text{color:var(--accent)}
 .tabs .reset.danger{color:var(--bad)}
 
@@ -536,7 +534,6 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   </div><script src="../shared/announcement.js?v=20261224c"></script>
 
   <div class="top-bar" id="top-bar">
-  <p class="reset-confirm-note" id="reset-confirm-note" role="alert" hidden>再按一次「確認清空」，目前刷怪計算機輸入將回到空白，已儲存方案不受影響。</p>
   <div class="tabs">
     <div class="tablist" role="tablist" aria-label="計算機分頁">
       <button type="button" class="tab" id="tab-panel" role="tab" aria-selected="true" aria-controls="main-panel" tabindex="0">整合面板</button>
@@ -546,6 +543,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     <button type="button" class="reset" id="btn-reset">清空設定</button>
   </div>
 
+  <p class="reset-confirm-note" id="reset-confirm-note" role="alert" hidden>再按一次「確認清空」，目前刷怪計算機輸入將回到空白，已儲存方案不受影響。</p>
   <div class="share-banner" id="share-banner" hidden><span id="share-banner-text"></span><button type="button" id="share-banner-close" aria-label="關閉">✕</button></div>
   </div>
 
