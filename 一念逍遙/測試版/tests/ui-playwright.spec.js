@@ -1125,7 +1125,7 @@ test('v31 問題類型七項預設請選擇、未選不得送出、透明遮罩�
     await expect(page.locator('#pr-type')).toHaveValue('');
     await expect(page.locator('#pr-type')).toHaveClass(/pr-select/);
     const style = await page.locator('#pr-type').evaluate(el => { const c = getComputedStyle(el); return { radius: c.borderRadius, appearance: c.appearance, cursor: c.cursor }; });
-    expect(style.radius).toBe('10px'); expect(style.appearance).toBe('none'); expect(style.cursor).toBe('pointer');
+    expect(style.radius).toBe('3px'); /* v5.10.0 科技風：欄位一律 3px（原 10px） */ expect(style.appearance).toBe('none'); expect(style.cursor).toBe('pointer');
     // v37 共用下拉展開：提示不可選、七分類、鍵盤/點選、Esc與外部點擊只關下拉
     await page.click('#pr-type');
     await expect(page.locator('#pr-type-list')).toBeVisible();

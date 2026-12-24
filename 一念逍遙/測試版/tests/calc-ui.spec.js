@@ -221,6 +221,11 @@ for (const SITE of [{ name: "測試版", base: BASE, pre: "test:guest:" }, { nam
     await page.setViewportSize({ width: 411, height: 900 }); l = await order(); expect(new Set(l.map((e) => e.x)).size).toBe(1); expect(l.sort((a, b) => a.y - b.y).map((e) => e.n).join("")).toBe("法鬼儒體劍血");
   });
 
+  test("問題回報的下拉和計算機欄位同一種圓角", async ({ page }) => {
+    await open(page, "刷怪計算機"); await page.click("#pr-btn"); const r = (id) => page.locator(id).evaluate((e) => getComputedStyle(e).borderRadius);
+    expect(await r("#pr-type")).toBe(await r("#in-realm")); expect(await r("#pr-text")).toBe(await r("#in-realm"));
+  });
+
   test("目錄標題有版本號，和側欄一樣；手機、電腦都不被登入按鈕蓋到、不超出畫面", async ({ page }) => {
     for (const width of [320, 360, 390, 760, 1200]) { await page.setViewportSize({ width, height: 800 }); await page.goto(SITE.base);
       const badge = page.locator("h1 .test-badge"); await expect(badge).toHaveText(new RegExp("^" + SITE.name + " v\\d+\\.\\d+\\.\\d+$")); await expect(page.locator("h1")).toContainText("一念逍遙");
