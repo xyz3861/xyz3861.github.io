@@ -269,6 +269,7 @@ upd();if(st&&window.MutationObserver)new MutationObserver(upd).observe(st,{child
   function apply(user){
     var isOwner=!!(authResolved&&user&&user.email==='jerry10655156@gmail.com');
     document.querySelectorAll('.admin-only').forEach(function(el){el.hidden=!isOwner;});
+    if(authResolved)remember(isOwner);
     var gate=document.getElementById('admin-gate');
     if(gate)gate.hidden=isOwner;
     var main=document.getElementById('admin-main');
@@ -276,7 +277,7 @@ upd();if(st&&window.MutationObserver)new MutationObserver(upd).observe(st,{child
   }
   function init(){
     if(!window.firebase||!firebase.apps.length){setTimeout(init,400);return;}
-    firebase.auth().onAuthStateChanged(function(user){authResolved=true;apply(user);remember(!!user&&user.email==='jerry10655156@gmail.com');});
+    firebase.auth().onAuthStateChanged(function(user){authResolved=true;apply(user);});
   }
   apply(null);init();
 })();
