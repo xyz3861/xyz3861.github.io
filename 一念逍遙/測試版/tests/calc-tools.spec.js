@@ -484,9 +484,10 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
   });
 
   /* 宇澤 2026-12-24：改名畫面與上方按鈕列「沒有統一」 */
-  for (const w of [360, 411, 1280]) test("改名畫面與上方按鈕列（寬 " + w + "）：五台排法、寬度相同；改名時只留名稱、確認改名、取消，改完按鈕回來", async ({ page }) => {
+  /* 每台各自和第一台比，五台就全部相同；一個測試跑五台在慢的 Safari 機器會超過 30 秒，所以拆開，檢查內容不變 */
+  for (const w of [360, 411, 1280]) for (const other of Object.keys(JUMP).slice(1)) test("改名畫面與上方按鈕列（寬 " + w + "，" + other + "）：五台排法、寬度相同；改名時只留名稱、確認改名、取消，改完按鈕回來", async ({ page }) => {
       const seen = [];
-      for (const dir of Object.keys(JUMP)) {
+      for (const dir of [Object.keys(JUMP)[0], other]) {
         await page.setViewportSize({ width: w, height: 800 }); await page.goto("about:blank"); await open(page, SITE.base, dir);
         if (!(await page.locator("#preset-name").isVisible())) await page.click("#preset-toggle");
         const row = page.locator(".preset-row").first(), shown = () => row.locator("button:visible").allTextContents();
@@ -503,6 +504,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
         await row.getByRole("button", { name: /^改名/ }).click(); await row.getByRole("button", { name: /^取消/ }).click(); expect(await shown(), dir + w).toEqual(["載入", "儲存", "改名", "刪除"]);
       }
       expect(seen[0][1].over).toBe(false); if (w < 720) expect(new Set(seen[0][1].top.map((x) => x.split("/")[1])).size).toBeLessThanOrEqual(2);
+      expect(seen.length).toBe(2);
       for (const [dir, v] of seen) expect(v, dir + w).toEqual(seen[0][1]);
   });
   test("按鈕提示：五台與首頁的字型、大小、粗細、顏色全部相同；失敗訊息是紅色；亮暗都夠清楚", async ({ page }) => {
