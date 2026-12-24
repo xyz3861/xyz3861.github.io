@@ -86,7 +86,13 @@ function scrim(menu) {
   var el = document.createElement("div");
   el.className = "jump-scrim"; el.hidden = menu.hidden; el.setAttribute("aria-hidden", "true");
   menu.parentNode.insertBefore(el, menu);
-  ["wheel", "touchmove"].forEach(function (ev) { el.addEventListener(ev, function (e) { e.preventDefault(); }, {passive: false}); });
+  /* 清單開著時整頁都不能滑：手指放在清單或「跳轉」鈕上也一樣；清單太長時只捲清單自己 */
+  ["wheel", "touchmove"].forEach(function (ev) {
+    document.addEventListener(ev, function (e) {
+      if (menu.hidden || (menu.contains(e.target) && menu.scrollHeight > menu.clientHeight)) return;
+      e.preventDefault();
+    }, {passive: false});
+  });
   new MutationObserver(function () { el.hidden = menu.hidden; }).observe(menu, {attributes: true, attributeFilter: ["hidden"]});
 }
 function jump(items) {

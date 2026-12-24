@@ -188,6 +188,9 @@ for (const SITE of [{ name: "測試版", base: BASE, pre: "test:guest:" }, { nam
       const b = await page.locator("#btn-reset").boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
       await expect(menu, dir).toBeHidden(); await expect(sc).toBeHidden(); await expect(page.locator("#btn-reset")).toHaveText("清空設定");
       await page.click("#jump-btn"); await page.click("#jump-btn"); await expect(sc).toBeHidden();
+      await page.evaluate(() => window.scrollTo(0, 200)); await page.click("#jump-btn"); const y = await page.evaluate(() => window.scrollY);
+      for (const sel of ["#jump-btn", "#jump-menu", ".jump-scrim"]) { const r = await page.locator(sel).boundingBox(); await page.mouse.move(r.x + r.width / 2, r.y + Math.min(r.height / 2, 60)); await page.mouse.wheel(0, 400); await page.waitForTimeout(150); expect(await page.evaluate(() => window.scrollY), dir + sel).toBe(y); }
+      await page.click("#jump-btn"); await page.mouse.move(100, 400); await page.mouse.wheel(0, 300); await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(y);
     }
   });
 
