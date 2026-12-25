@@ -29,8 +29,8 @@ for (const c of PAGES) {
   t(c + ' 所有 select 皆有 data-custom-select', selects.every(tag => /\bdata-custom-select\b/.test(tag)));
 
   // 載入共用自訂下拉元件，版本參數固定，且只載入一次
-  const tag = '<script src="../shared/custom-select.js?v=20261225b"></script>';
-  t(c + ' 載入 custom-select.js?v=20261225b 一次', s.split(tag).length - 1 === 1);
+  const tag = '<script src="../shared/custom-select.js?v=20261225c"></script>';
+  t(c + ' 載入 custom-select.js?v=20261225c 一次', s.split(tag).length - 1 === 1);
   // 放在 problem-report 之後：回報面板開啟時其 Esc 先處理並 stopPropagation，不連帶關其他層
   t(c + ' custom-select 在 problem-report 之後載入',
     s.indexOf('shared/problem-report.js') > -1 && s.indexOf(tag) > s.indexOf('shared/problem-report.js'));

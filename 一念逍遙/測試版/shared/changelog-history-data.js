@@ -1266,6 +1266,22 @@
   "source": "v5.11.1發布紀錄",
   "publicHidden": true
  },
+ {
+  "env": "test",
+  "version": "v5.11.2",
+  "seq": 23,
+  "popup": false,
+  "newVersion": "v5.11.2",
+  "date": "2026-12-25",
+  "title": "問題回報修正",
+  "items": [
+   {
+    "category": "修正",
+    "text": "「我的問題回報」裡的按鈕偶爾點了沒反應"
+   }
+  ],
+  "source": "v5.11.2發布紀錄"
+ },
 
 
 
