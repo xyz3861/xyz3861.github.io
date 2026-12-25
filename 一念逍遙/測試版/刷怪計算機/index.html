@@ -881,7 +881,9 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     }
     const counts = {};
     const rows = SKILLS.map((r, idx) => {
-      const [flow, realm, name, target, hits, cd, tier, pmRaw, mmRaw] = r;
+      const [flow, realm, name, target, hits, cdRaw, tier, pmRaw, mmRaw] = r;
+      // 星之燼 殞殺：冷卻＝25−min(目前出怪量,4)（宇澤 2026-12-25，Muse 轉述定案版）
+      const cd = name === "星之燼 殞殺" ? 25 - Math.min(spawn, 4) : cdRaw;
       const special = name === "大日沉淵" ? dariFactor : 1;
       const pm = pmRaw * special, mm = mmRaw * special;
       counts[name] = (counts[name] ?? 0) + 1;
@@ -1358,7 +1360,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       "<span>目標數 <b>" + fmtTrim(sk.target) + "</b></span>" +
       "<span>段數 <b>" + sk.hits + "</b></span>" +
       "<span>最低會心段數 <b>" + sk.displayCritSeg + "</b></span>" +
-      "<span>冷卻 <b>" + sk.cd + " 秒</b></span>" +
+      "<span>冷卻 <b>" + +sk.cd.toFixed(2) + " 秒</b></span>" +
       "<span>秒怪率 <b>" + fmtPct(sk.prob) + "</b></span>" +
       "</div></div></div>";
   }

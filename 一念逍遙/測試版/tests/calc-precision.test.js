@@ -147,6 +147,28 @@ const HP = 0.6007; // 返虛一圖普通怪血量（預設 realm/map/monster）
   }
 }
 
+// 星之燼 殞殺：冷卻＝25−min(目前出怪量,4)；其他神通冷卻照原表。
+{
+  const sb = { window: {}, structuredClone: o => JSON.parse(JSON.stringify(o)) };
+  vm.runInNewContext(coreCode, sb);
+  const S = sb.window.Shuaguai, only = S.SKILLS.filter(x => x[2] === "星之燼 殞殺");
+  S.SKILLS.splice(0, S.SKILLS.length, ...only);
+  const base = { realm: "大羅", matk: 1e6, patk: 0, crit: 0, critmult: 200, flows: flows({ "法": { on: true, realm: "大羅" } }) };
+  for (const [name, over, spawn, cd] of [
+    ["都沒開", { incense: "不開香", candle: "不開" }, 1, 24],
+    ["只開燭", { incense: "不開香", candle: "三檔" }, 2, 23],
+    ["三怪點", { incense: "開香", candle: "不開", spots: "三怪點" }, 3, 22],
+    ["平均 3.5 隻", { incense: "開香", candle: "不開", spots: "三怪點", pearl: 50 }, 3.5, 21.5],
+    ["剛好 4 隻", { incense: "開香", candle: "三檔", spots: "三怪點" }, 4, 21],
+    ["超過 4 隻仍是 21", { incense: "開香", candle: "三檔", spots: "三怪點", ztLure: true }, 5, 21]]) {
+    const row = S.compute(input({ ...base, ...over })).top[0];
+    t("星之燼 " + name + " 冷卻", !!row && Math.abs(row.cd - cd) < 1e-12);
+    t("星之燼 " + name + " 清怪效率用新冷卻", !!row && Math.abs(row.eff - Math.min(4, spawn) / cd * 100) < 1e-9);
+  }
+  const other = compute(input({ matk: 1e6, patk: 1e6, flows: flows({ "儒": { on: true, realm: "元嬰" } }) })).top;
+  t("其他神通冷卻照原表", other.length > 0 && other.every(x => SKILLS.some(s => s[2] === x.name && s[5] === x.cd)));
+}
+
 // ---- 萬妖果：假 DOM 實際執行頁面計算 script ----
 {
   const code = scriptsOf("萬妖果計算機/index.html").find(s => s.includes("out-current-stage"));
