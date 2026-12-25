@@ -204,24 +204,37 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     const f = page.locator("#in-pearl"); await f.click(); await page.keyboard.type("-5"); await expect(f).toHaveValue("5"); await f.fill("-7"); await expect(f).toHaveValue("0");
     await f.fill("12.5"); await expect(f).toHaveValue("12.5"); await f.press("ArrowDown"); await expect(f).not.toHaveValue(/^-/); await f.fill("0"); await f.press("ArrowDown"); await expect(f).toHaveValue("0");
     await page.waitForTimeout(500); const eff = await page.textContent("#out-spawn");
-    await page.evaluate((k) => { const s = JSON.parse(localStorage.getItem(k)); s.pearl = -30; localStorage.setItem(k, JSON.stringify(s)); }, SITE.ns + "guest:shuaguai.autosave.v1");
-    await page.reload(); await expect(f).toHaveValue("0"); expect(await page.textContent("#out-spawn")).toBe(eff); expect(errors).toEqual([]);
+    await page.addInitScript((k) => { const s = JSON.parse(localStorage.getItem(k)); window.__was = s.pearl; s.pearl = -30; localStorage.setItem(k, JSON.stringify(s)); }, SITE.ns + "guest:shuaguai.autosave.v1");
+    await page.reload(); expect(await page.evaluate(() => window.__was)).toBe(0); await expect(f).toHaveValue("0"); expect(await page.textContent("#out-spawn")).toBe(eff); expect(errors).toEqual([]);
   });
 
-  test("星痕：超過三星最高就停在上限；換算後不可能的星數寫不合理，不顯示離譜數字", async ({ page }) => {
+  test("刷怪：引怪機率上限照試算表（引魔珠 48、萬界 140、古路 40）；載入的舊數字不改", async ({ page }) => {
+    const errors = await open(page, SITE.base, "刷怪計算機");
+    for (const [id, max] of [["in-pearl", "48"], ["in-wanjie-lure", "140"], ["in-gulu", "40"]]) { const f = page.locator("#" + id);
+      await f.fill("999"); await expect(f).toHaveValue(max); await f.fill(max); await expect(f).toHaveValue(max); await f.fill("0"); await expect(f).toHaveValue("0"); await f.fill("30.5"); await expect(f).toHaveValue("30.5"); }
+    await page.waitForTimeout(500);
+    /* 離開頁面時會再存一次，所以舊資料要在新頁面載入前才放進去 */
+    await page.addInitScript((k) => { const s = JSON.parse(localStorage.getItem(k)); s.pearl = 77; localStorage.setItem(k, JSON.stringify(s)); }, SITE.ns + "guest:shuaguai.autosave.v1");
+    await page.reload(); await expect(page.locator("#in-pearl")).toHaveValue("77"); await expect(page.locator("#in-gulu")).toHaveValue("30.5"); expect(errors).toEqual([]);
+  });
+
+  test("星痕：可填零星最低 -1 到三星最高 +1；換算後不可能的星數寫不合理，不顯示離譜數字", async ({ page }) => {
     const errors = await open(page, SITE.base, "星痕計算機"); await page.setViewportSize({ width: 1280, height: 800 });
-    const max = [7.2, 7, 12.1, 21.1, 7, 15.1, 14.4, 21.1], prev = (i) => page.evaluate((x) => [0, 1, 2, 3].map((k) => document.querySelectorAll(".xh-table tbody tr")[2 + k].children[x + 1].textContent), i);
-    for (let i = 0; i < 8; i++) { await page.fill("#xh-attr-" + i, "999"); await expect(page.locator("#xh-attr-" + i)).toHaveValue(String(max[i])); }
-    expect(await prev(3)).toEqual(["不合理", "不合理", "不合理", "不合理"]); /* 21.1 不可能是零星 */
-    await page.evaluate(() => { const e = document.getElementById("xh-star-3"); e.value = "三星"; e.dispatchEvent(new Event("input", { bubbles: true })); });
-    expect(await prev(3)).toEqual(["15.3", "16.5", "18.4", "21.1"]);
-    /* 每一顆：零星最高換到三星剛好是三星最高；多 0.1 就不合理 */
-    for (let i = 0; i < 8; i++) { const top = await page.evaluate((x) => document.querySelectorAll(".xh-table tbody tr")[7].children[x + 1].textContent, i);
-      await page.evaluate((x) => { const e = document.getElementById("xh-star-" + x); e.value = "零星"; e.dispatchEvent(new Event("input", { bubbles: true })); }, i);
-      await page.fill("#xh-attr-" + i, top); expect(await prev(i), String(i)).not.toContain("不合理"); expect(Number((await prev(i))[3])).toBeCloseTo(max[i], 1);
-      await page.fill("#xh-attr-" + i, (Number(top) + 0.1).toFixed(1)); expect(await prev(i), String(i)).toEqual(["不合理", "不合理", "不合理", "不合理"]); }
+    const min = ["2.9", "2.0", "5.6", "10.5", "2.0", "7.2", "6.9", "10.5"], max = ["8.2", "8.0", "13.1", "22.1", "8.0", "16.1", "15.4", "22.1"]; /* 手算 */
+    const prev = (i) => page.evaluate((x) => [0, 1, 2, 3].map((k) => document.querySelectorAll(".xh-table tbody tr")[2 + k].children[x + 1].textContent), i);
+    const star = (i, v) => page.evaluate(([x, s]) => { const e = document.getElementById("xh-star-" + x); e.value = s; e.dispatchEvent(new Event("input", { bubbles: true })); }, [i, v]);
+    for (let i = 0; i < 8; i++) { const f = page.locator("#xh-attr-" + i);
+      await f.fill("999"); await expect(f).toHaveValue(max[i]);
+      await f.fill("1"); await f.blur(); await expect.poll(async () => Number(await f.inputValue())).toBe(Number(min[i])); expect(await prev(i), String(i)).not.toContain("不合理"); }
+    await page.fill("#xh-attr-3", "22.1"); expect(await prev(3)).toEqual(["不合理", "不合理", "不合理", "不合理"]); /* 22.1 不可能是零星 */
+    await star(3, "三星"); expect(await prev(3)).toEqual(["16.3", "17.5", "19.4", "22.1"]);
+    /* 每一顆：零星最高 +1 換到三星剛好是三星最高 +1；再多 0.1 就不合理 */
+    for (let i = 0; i < 8; i++) { const top = Number(await page.evaluate((x) => document.querySelectorAll(".xh-table tbody tr")[7].children[x + 1].textContent, i)) + 1;
+      await star(i, "零星");
+      await page.fill("#xh-attr-" + i, top.toFixed(1)); expect(await prev(i), String(i)).not.toContain("不合理"); expect(Number((await prev(i))[3])).toBeCloseTo(Number(max[i]), 1);
+      await page.fill("#xh-attr-" + i, (top + 0.1).toFixed(1)); expect(await prev(i), String(i)).toEqual(["不合理", "不合理", "不合理", "不合理"]); }
     await page.locator("#xh-attr-0").click(); await page.fill("#xh-attr-0", ""); await page.keyboard.type("-3"); await expect(page.locator("#xh-attr-0")).toHaveValue("3");
-    await page.setViewportSize({ width: 390, height: 800 }); await page.fill("#xh-m-attr-3", "50"); await expect(page.locator("#xh-m-attr-3")).toHaveValue("21.1"); await expect(page.locator("#xh-attr-3")).toHaveValue("21.1"); await expect(page.locator("#xh-m-prev-3-0")).toHaveText("零星 不合理");
+    await page.setViewportSize({ width: 390, height: 800 }); await page.fill("#xh-m-attr-3", "50"); await expect(page.locator("#xh-m-attr-3")).toHaveValue("22.1"); await expect(page.locator("#xh-attr-3")).toHaveValue("22.1"); await expect(page.locator("#xh-m-prev-3-0")).toHaveText("零星 不合理");
     expect(errors).toEqual([]);
   });
 
@@ -410,7 +423,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     const outs = await page.evaluate(() => ["out-hp", "out-resist", "out-crate", "out-m-crit", "out-p-direct", "out-spawn", "out-theory", "out-skill-eff", "out-need-eff", "out-rate", "out-convert", "out-verdict"].map((i) => document.getElementById(i).innerText));
     const names = await page.locator("#skill-list .sname").allInnerTexts(); expect(names.length).toBeGreaterThan(0);
     const other = await context.browser().newContext(), p2 = await other.newPage(); await p2.route("**gstatic.com/**", (r) => r.abort());
-    const e2 = await open(p2, SITE.base, "刷怪計算機"); await p2.fill("#in-pearl", "77"); await p2.waitForTimeout(500);
+    const e2 = await open(p2, SITE.base, "刷怪計算機"); await p2.fill("#in-pearl", "44"); await p2.waitForTimeout(500);
     const mine = await values(p2, sgIds), mineSaved = await autosave(p2);
     const go = async () => { await p2.goto(url); await p2.waitForURL((u) => !/%E5%88%86%E4%BA%AB\.html/.test(u.href) && u.hash.startsWith("#s=")); await expect(p2.locator("#sec-share")).toBeVisible(); };
     await go();
@@ -423,7 +436,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     for (const w of [320, 390, 1280]) { await p2.setViewportSize({ width: w, height: 800 }); expect(await p2.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w); }
     expect(await values(p2, sgIds)).toEqual(mine); expect(await autosave(p2)).toBe(mineSaved);
     await p2.click("#btn-share-close"); await expect(p2.locator("#sec-share")).toBeHidden(); await expect(p2.locator("#main-panel")).toBeVisible(); expect(p2.url()).not.toContain("#s=");
-    await p2.fill("#in-gulu", "3"); await p2.waitForTimeout(500); expect((await values(p2, ["in-pearl"]))["in-pearl"]).toBe("77"); await p2.fill("#in-gulu", ""); await p2.waitForTimeout(500);
+    await p2.fill("#in-gulu", "3"); await p2.waitForTimeout(500); expect((await values(p2, ["in-pearl"]))["in-pearl"]).toBe("44"); await p2.fill("#in-gulu", ""); await p2.waitForTimeout(500);
     await go(); await p2.click("#btn-share-apply"); await expect(p2.locator("#btn-share-apply")).toHaveText("確認套用"); expect(JSON.parse(await autosave(p2))).toEqual(JSON.parse(mineSaved));
     await p2.click("#btn-share-apply"); await expect(p2.locator("#sec-share")).toBeHidden(); expect(await values(p2, sgIds)).toEqual(filled);
     await p2.waitForTimeout(500); await p2.reload(); expect(await values(p2, sgIds)).toEqual(filled);
@@ -439,7 +452,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     const ready = () => expect.poll(() => page.evaluate(() => [window.__authUid, window.__cloudLocked].join())).toBe("uA,false");
     await fakeCloud(page); await open(page, SITE.base, "刷怪計算機"); await page.evaluate(() => window.__login("uA")); await ready();
     await fillSg(page); const filled = await values(page, sgIds), url = await share(page); expect(url).toMatch(/#s=[A-Za-z0-9]{6}$/);
-    await page.fill("#in-pearl", "77"); await expect.poll(async () => ((await db())[uid] || {})[S]?.pearl).toBe(77);
+    await page.fill("#in-pearl", "44"); await expect.poll(async () => ((await db())[uid] || {})[S]?.pearl).toBe(44);
     const before = (await db())[uid];
     await page.goto("about:blank"); await open(page, SITE.base, "刷怪計算機", "#" + url.split("#")[1]); await ready();
     await expect(page.locator("#sec-share")).toBeVisible(); await expect(page.locator("#share-body")).toContainText("大乘");

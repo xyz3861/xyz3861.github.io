@@ -23,7 +23,7 @@ const SDK_DIR = path.resolve(__dirname, '..', 'node_modules', 'firebase');
 // probe：每計算機一個數值欄位，驗證方案 state 內容真的同步（不只名稱）
 const CALCS = [
   { name: '刷怪計算機', prefix: 'shuaguai', field: 'testPresets', deleted: 'testDeletedPresets',
-    probe: { input: '#in-pearl', key: 'pearl', v1: '11', v2: '22', v3: '33', v9: '99' } },
+    probe: { input: '#in-pearl', key: 'pearl', v1: '11', v2: '22', v3: '33', v9: '44' } },
   { name: '萬妖果計算機', prefix: 'wanyaoguo', field: 'testWanyaoguoPresets', deleted: 'testWanyaoguoDeletedPresets',
     probe: { input: '#in-count', key: 'in-count', v1: '3', v2: '7', v3: '9', v9: '19' } },
   { name: '星痕計算機', prefix: 'xinghen', field: 'testXinghenPresets', deleted: 'testXinghenDeletedPresets',
