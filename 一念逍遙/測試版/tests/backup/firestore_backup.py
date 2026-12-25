@@ -3,6 +3,7 @@
 
   python3 firestore_backup.py count   --project yinian-765f5            先看有多少筆，不下載內容
   python3 firestore_backup.py backup  --project yinian-765f5            備份成一個檔案
+  python3 firestore_backup.py rules   --project yinian-765f5            把線上 Rules 原文存成文字檔
   python3 firestore_backup.py check   檔案.json.gz                      檢查備份檔有沒有壞
   python3 firestore_backup.py restore 檔案.json.gz --emulator 127.0.0.1:18080 --project demo-restore
                                                                         還原到模擬器並逐筆比對
@@ -221,7 +222,24 @@ def cmd_count(api, args, say):
         say("  %s：%d 筆" % (c, n))
     say("最外層合計 %d 筆，備份大約要讀 %d 次以上（免費額度每天 5 萬次）。" % (total, total * 2))
     if not api.emulator:
-        say("登入過的帳號：%d 個" % len(auth_users(api)))
+        cut = dt.datetime.strptime(api.read_time, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=dt.timezone.utc).timestamp() * 1000
+        users = [u for u in auth_users(api) if int(u.get("createdAt", 0)) < cut]
+        say("登入過的帳號：%d 個（統計到 %s，管理員頁的起點用這兩個數字）" % (len(users), api.read_time))
+
+
+def cmd_rules(api, args, say):
+    if api.emulator:
+        raise Stop("rules 只用來讀線上的 Rules。")
+    files = live_rules(api)["files"]
+    if len(files) != 1:
+        raise Stop("線上 Rules 應該只有一個檔案，實際 %d 個。" % len(files))
+    out = args.out or "yinian-rules-%s.txt" % api.project
+    if os.path.exists(out):
+        raise Stop("已經有同名的檔案，不覆蓋：%s" % out)
+    text = files[0]["content"]
+    with open(out, "w", encoding="utf8", newline="") as f:
+        f.write(text)
+    say("線上 Rules 已存成 %s（%d 行，SHA-256 %s）" % (out, len(text.splitlines()), hashlib.sha256(text.encode()).hexdigest()))
 
 
 def cmd_backup(api, args, say):
@@ -328,20 +346,21 @@ def cmd_restore(api, args, say):
 def main(argv=None, say=print):
     p = argparse.ArgumentParser(description="一念逍遙 Firestore 備份（只讀）與還原演練")
     s = p.add_subparsers(dest="cmd", required=True)
-    for name in ("count", "backup", "restore", "check"):
+    for name in ("count", "backup", "rules", "restore", "check"):
         q = s.add_parser(name)
         if name in ("restore", "check"):
             q.add_argument("file")
         if name != "check":
             q.add_argument("--project", required=True)
             q.add_argument("--emulator")
-        if name == "backup":
+        if name in ("backup", "rules"):
             q.add_argument("--out")
+        if name == "backup":
             q.add_argument("--max-reads", type=int, default=20000)
     args = p.parse_args(argv)
     try:
         api = None if args.cmd == "check" else Api(args.project, args.emulator)
-        {"count": cmd_count, "backup": cmd_backup, "restore": cmd_restore, "check": cmd_check}[args.cmd](api, args, say)
+        {"count": cmd_count, "backup": cmd_backup, "rules": cmd_rules, "restore": cmd_restore, "check": cmd_check}[args.cmd](api, args, say)
     except Stop as e:
         print("停止：%s" % e, file=sys.stderr)
         return 1

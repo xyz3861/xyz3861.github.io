@@ -102,7 +102,7 @@ class T(unittest.TestCase):
 
     def live(self, **k):
         c = Cloud("live", DOCS, **k)
-        c.users = [{"localId": "u%d" % i, "email": "e%d" % i, "passwordHash": "x", "salt": "y"} for i in range(5)]
+        c.users = [{"localId": "u%d" % i, "email": "e%d" % i, "createdAt": str(1766600000000 + i), "passwordHash": "x", "salt": "y"} for i in range(5)]
         return c
 
     def backup(self, cloud=None, *extra):
@@ -215,7 +215,18 @@ class T(unittest.TestCase):
         code, text, _ = self.run_cli(self.live(), "count", "--project", "live")
         self.assertEqual(code, 0)
         self.assertIn("users：5 筆", text)
-        self.assertIn("登入過的帳號：5 個", text)
+        self.assertIn("登入過的帳號：5 個（統計到 2026-12-25T03:00:03Z", text)
+        late = self.live()
+        late.users[0]["createdAt"] = "1798167604000"  # 統計時間之後才建立：不算進起點，之後由網站記
+        self.assertIn("登入過的帳號：4 個", self.run_cli(late, "count", "--project", "live")[1])
+
+    def test_rules_only_reads(self):
+        c = self.live()
+        code, text, err = self.run_cli(c, "rules", "--project", "live", "--out", self.out)
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(pathlib.Path(self.out).read_text(encoding="utf8"), "rules")
+        self.assertTrue(all(x[0] == "GET" for x in c.log))
+        self.assertEqual(self.run_cli(c, "rules", "--project", "live", "--out", self.out)[0], 1)
 
     def test_canon(self):
         t = lambda x: {"timestampValue": x}
