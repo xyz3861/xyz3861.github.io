@@ -576,11 +576,13 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       <h2>刷怪神通排行</h2>
       <p class="hint">依清怪效率取前六名；無法秒怪的神通不會列入。單攻最低倍率為每段至少需要的倍率。</p>
       <div id="skill-list"></div>
+      <div class="share-actions" id="skill-more-row" hidden><button type="button" class="btn-small" id="btn-skill-more" aria-expanded="false" aria-controls="skill-more"></button><span class="notice" id="skill-more-msg" role="status"></span></div>
+      <div id="skill-more" hidden></div>
     </section>
 
     <section class="card" id="sec-spots">
       <h2>怪點效率</h2>
-      <p class="hint">出怪量決定清怪需求效率；神通理論清怪效率為上方六個神通的總和。</p>
+      <p class="hint">出怪量決定清怪需求效率；神通理論清怪效率為前六名神通的總和。</p>
       <div class="grid">
         <div class="field"><label for="in-spots">怪點</label><select id="in-spots" data-custom-select></select></div>
         <div class="field">
@@ -591,11 +593,11 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
           </div>
         </div>
         <div class="field"><label for="in-pearl">引魔珠引怪機率</label>
-          <div class="input-wrap"><input id="in-pearl" type="number" inputmode="decimal" step="any"><span class="unit">%</span></div></div>
+          <div class="input-wrap"><input id="in-pearl" type="number" inputmode="decimal" step="any" min="0"><span class="unit">%</span></div></div>
         <div class="field"><label for="in-wanjie-lure">萬界引怪機率</label>
-          <div class="input-wrap"><input id="in-wanjie-lure" type="number" inputmode="decimal" step="any"><span class="unit">%</span></div></div>
+          <div class="input-wrap"><input id="in-wanjie-lure" type="number" inputmode="decimal" step="any" min="0"><span class="unit">%</span></div></div>
         <div class="field"><label for="in-gulu">域外古路引怪機率</label>
-          <div class="input-wrap"><input id="in-gulu" type="number" inputmode="decimal" step="any"><span class="unit">%</span></div></div>
+          <div class="input-wrap"><input id="in-gulu" type="number" inputmode="decimal" step="any" min="0"><span class="unit">%</span></div></div>
       </div>
       <div class="stats">
         <div class="stat"><div class="k">目前出怪量</div><div class="v" id="out-spawn">—</div></div>
@@ -619,11 +621,11 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       <div class="grid">
         <div class="field"><label for="in-yx-type">已知倍率類型</label><select id="in-yx-type" data-custom-select></select></div>
         <div class="field"><label for="in-yx-known">已知倍率</label>
-          <div class="input-wrap"><input id="in-yx-known" type="number" inputmode="decimal" step="any"><span class="unit">%</span></div></div>
+          <div class="input-wrap"><input id="in-yx-known" type="number" inputmode="decimal" step="any" min="0"><span class="unit">%</span></div></div>
         <div class="field"><label for="in-yx-hits">攻擊段數</label>
           <div class="input-wrap"><input id="in-yx-hits" type="number" inputmode="numeric" step="1" min="1" max="20"><span class="unit">段</span></div></div>
         <div class="field"><label for="in-yx-hp">怪物血量</label>
-          <div class="input-wrap"><input id="in-yx-hp" type="number" inputmode="decimal" step="any"><span class="unit">億</span></div></div>
+          <div class="input-wrap"><input id="in-yx-hp" type="number" inputmode="decimal" step="any" min="0"><span class="unit">億</span></div></div>
       </div>
       <p class="hint" style="margin:12px 0 0">
         <span id="yx-hp-note"></span>
@@ -707,7 +709,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     yanxi: { type: "物攻", known: null, hits: null, hp: null, hpAuto: true }
   };
   function num(v, fallback) {
-    return typeof v === "number" && Number.isFinite(v) ? v : fallback;
+    return typeof v === "number" && Number.isFinite(v) ? Math.max(0, v) : fallback; // 負數本來就當 0 計算，欄位也顯示 0
   }
   function str(v, options, fallback) {
     return typeof v === "string" && options.includes(v) ? v : fallback;
@@ -934,10 +936,11 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       });
     }
     let top = uniq.slice(0, 6);
+    const more = uniq.slice(6, 12); // 後六名只列出來參考，不算進清怪效率
     if (top.some((r) => r.name === "萬劍訣 蕩劍")) {
       top = top.filter((r) => r.name !== "萬劍訣 蕩劍").concat(top.filter((r) => r.name === "萬劍訣 蕩劍"));
     }
-    for (const r of top) {
+    for (const r of top.concat(more)) {
       const atk = r.flow === "體" || r.flow === "劍" || r.flow === "血" ? "物攻" : "法攻";
       const directThr = atk === "物攻" ? pThr.direct : mThr.direct;
       const msf = r.ming ? 0.7 : 1;
@@ -966,6 +969,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       theory,
       needEff,
       top,
+      more,
       skillEff,
       rate,
       verdict,
@@ -1263,7 +1267,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     var div = document.createElement("div");
     div.className = "field";
     div.innerHTML = '<label for="in-' + f[0] + '">' + f[1] + '</label>' +
-      '<div class="input-wrap"><input id="in-' + f[0] + '" type="number" inputmode="decimal" step="any">' +
+      '<div class="input-wrap"><input id="in-' + f[0] + '" type="number" inputmode="decimal" step="any" min="0">' +
       '<span class="unit">' + f[2] + "</span></div>";
     panelWrap.appendChild(div);
   });
@@ -1332,8 +1336,24 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     if (!state.yanxi.hpAuto) $("in-yx-hp").value = state.yanxi.hp == null ? "" : String(state.yanxi.hp);
   }
 
-  var openSkills = new Set();
+  var openSkills = new Set(), showMore = false; /* 後六名預設收起，不記住 */
   /* ---- rendering outputs ---- */
+  function skillRow(sk, i) {
+    return '<div class="skill' + (i === 0 ? " top1" : "") + (openSkills.has(sk.name) ? " open" : "") + '" data-skill="' + esc(sk.name) + '">' +
+      '<span class="rank">' + (i + 1) + "</span>" +
+      '<div class="main"><div class="title">' +
+      '<span class="sname">' + esc(sk.name) + "</span>" +
+      '<span class="tag">' + esc(sk.flow) + " · " + esc(sk.realm) + "</span>" +
+      '<span class="mult-line">單攻最低倍率 <b>' + fmtPct(sk.minMult) + "</b></span>" +
+      '<span class="eff"><span class="num">' + sk.eff.toFixed(2) + '</span><div class="lbl">清怪效率</div></span><span class="chev">▾</span>' +
+      '</div><div class="detail">' +
+      "<span>目標數 <b>" + fmtTrim(sk.target) + "</b></span>" +
+      "<span>段數 <b>" + sk.hits + "</b></span>" +
+      "<span>最低會心段數 <b>" + sk.displayCritSeg + "</b></span>" +
+      "<span>冷卻 <b>" + sk.cd + " 秒</b></span>" +
+      "<span>秒怪率 <b>" + fmtPct(sk.prob) + "</b></span>" +
+      "</div></div></div>";
+  }
   function render() {
     var r = compute(state);
 
@@ -1367,23 +1387,14 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     if (r.top.length === 0) {
       list.innerHTML = '<p class="empty">目前沒有能列入排行的神通。<br>填入攻擊面板並開啟已修流派後，這裡會顯示前六名。</p>';
     } else {
-      list.innerHTML = r.top.map(function (sk, i) {
-        return '<div class="skill' + (i === 0 ? " top1" : "") + (openSkills.has(sk.name) ? " open" : "") + '" data-skill="' + esc(sk.name) + '">' +
-          '<span class="rank">' + (i + 1) + "</span>" +
-          '<div class="main"><div class="title">' +
-          '<span class="sname">' + esc(sk.name) + "</span>" +
-          '<span class="tag">' + esc(sk.flow) + " · " + esc(sk.realm) + "</span>" +
-          '<span class="mult-line">單攻最低倍率 <b>' + fmtPct(sk.minMult) + "</b></span>" +
-          '<span class="eff"><span class="num">' + sk.eff.toFixed(2) + '</span><div class="lbl">清怪效率</div></span><span class="chev">▾</span>' +
-          '</div><div class="detail">' +
-          "<span>目標數 <b>" + fmtTrim(sk.target) + "</b></span>" +
-          "<span>段數 <b>" + sk.hits + "</b></span>" +
-          "<span>最低會心段數 <b>" + sk.displayCritSeg + "</b></span>" +
-          "<span>冷卻 <b>" + sk.cd + " 秒</b></span>" +
-          "<span>秒怪率 <b>" + fmtPct(sk.prob) + "</b></span>" +
-          "</div></div></div>";
-      }).join("");
+      list.innerHTML = r.top.map(skillRow).join("");
     }
+    $("skill-more-row").hidden = !r.more.length; /* 沒有第七名就不顯示按鈕 */
+    $("btn-skill-more").textContent = (showMore ? "收起後" : "顯示後") + "一二三四五六".charAt(r.more.length - 1) + "名";
+    $("btn-skill-more").setAttribute("aria-expanded", String(showMore));
+    $("skill-more-msg").textContent = showMore ? "後面這幾名只供參考，不算進清怪效率。" : "";
+    $("skill-more").hidden = !showMore || !r.more.length;
+    $("skill-more").innerHTML = showMore ? r.more.map(function (sk, i) { return skillRow(sk, i + 6); }).join("") : "";
 
     var hasPanel = state.matk != null || state.patk != null;
     $("out-spawn").innerHTML = hasPanel ? r.spawn.toFixed(2) + " <small>隻</small>" : "—";
@@ -1424,13 +1435,14 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   function changed() { render(); scheduleAutosave(); markLocalChange(); }
 
 
-  $("skill-list").addEventListener("click", function (e) {
+  ["skill-list", "skill-more"].forEach(function (id) { $(id).addEventListener("click", function (e) {
     var row = e.target.closest(".skill");
     if (!row) return;
     var name = row.getAttribute("data-skill");
     if (openSkills.has(name)) openSkills.delete(name); else openSkills.add(name);
     row.classList.toggle("open");
-  });
+  }); });
+  $("btn-skill-more").addEventListener("click", function () { showMore = !showMore; render(); });
   (function () {
     var btn = $("jump-btn"), menu = $("jump-menu");
     window.CalcTools.scrim(menu);
@@ -1526,7 +1538,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 
   /* 清空設定：只清目前輸入，已儲存方案不動 */
   window.CalcUI.reset("刷怪計算機", function () {
-    state = clone(DEFAULT_STATE);
+    state = clone(DEFAULT_STATE); showMore = false;
     setBaseline(state, null);
     syncInputs();
     render();

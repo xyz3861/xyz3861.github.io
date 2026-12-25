@@ -39,11 +39,11 @@ const stored = (page, ns, key) => page.evaluate(([n, k]) => Object.keys(localSto
 /* 存成圖片：第一下只有預覽、不下載；第二下才存 */
 async function savePng(page, id) {
   let files = 0; const count = () => { files++; }; page.on("download", count);
-  const btn = page.locator("#btn-" + id), note = page.locator("#" + id + " .hint");
+  const btn = page.locator("#btn-" + id), note = page.locator("#btn-" + id).locator("xpath=..").locator(".png-note"), key = btn.locator("xpath=..").locator(".cancel-key");
   await expect(btn).toHaveText("存成圖片"); await btn.click(); await expect(page.locator("#" + id + " img")).toBeVisible();
   await expect(btn).toHaveText("確認儲存"); await expect(btn).toBeEnabled(); await expect(note).toContainText("這是預覽"); await page.waitForTimeout(250); expect(files, "第一下不能下載").toBe(0);
   const [file] = await Promise.all([page.waitForEvent("download"), btn.click()]); page.off("download", count);
-  await expect(btn).toHaveText("存成圖片"); await expect(note).toContainText("圖片已存到"); await expect(page.locator("#" + id + " img")).toBeVisible(); return file;
+  await expect(btn).toHaveText("存成圖片"); await expect(note).toContainText("圖片已存到"); await expect(key).toHaveText("關閉圖片"); await expect(page.locator("#" + id + " img")).toBeVisible(); return file;
 }
 async function share(page) {
   await page.evaluate(() => { window.__copied = null; Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: (t) => { window.__copied = t; return Promise.resolve(); } } }); });
@@ -181,6 +181,64 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     await page.reload(); await expect(page.locator("#in-calc-realm")).toHaveValue("化神");
     await page.click("#btn-clear-items"); await page.click("#btn-clear-items"); expect(await text()).toBe("大羅"); expect(await out()).toBe(follow);
     await page.reload(); expect(await text()).toBe("大羅"); expect(await out()).toBe(follow);
+  });
+
+  for (const dir of Object.keys(JUMP)) test(dir + " 存成圖片的提醒和取消，與清空設定同一個位置；沒有 ✕", async ({ page }) => {
+    for (const w of [360, 1280]) {
+      await page.setViewportSize({ width: w, height: 800 }); await page.goto("about:blank"); await open(page, SITE.base, dir);
+      if (dir === "刷怪計算機") await fillSg(page); else if (CASES[dir]) await fill(page, CASES[dir].fill); else await fill(page, { "tar-lv": "20" });
+      const at = (n) => page.evaluate((q) => { const r = (e) => { const b = e.getBoundingClientRect(), c = getComputedStyle(e); return [Math.round(b.left), Math.round(b.width), c.color, c.fontSize, c.fontWeight, c.textAlign]; };
+        const row = document.querySelector("#top-bar .reset-row"), n = document.querySelector(q), k = row.querySelector(".cancel-key"), low = Math.max(...[...row.querySelectorAll(".reset")].map((e) => e.getBoundingClientRect().bottom));
+        return { note: r(n), key: r(k), gaps: [n.getBoundingClientRect().top - low, k.getBoundingClientRect().top - n.getBoundingClientRect().bottom].map(Math.round), last: row.lastElementChild === k }; }, n);
+      await page.click("#btn-reset"); await page.mouse.move(0, 0); await page.waitForTimeout(250); const clear = await at("#reset-notice");
+      await page.click("#btn-own-png"); await expect(page.locator("#own-png img")).toBeVisible(); await page.mouse.move(0, 0); await page.waitForTimeout(250); const png = await at("#top-bar .png-note");
+      expect(png, dir + w).toEqual(clear); expect(png.last).toBe(true); expect(png.gaps[0]).toBeGreaterThanOrEqual(0); expect(png.gaps[1]).toBeGreaterThanOrEqual(0);
+      await expect(page.locator("#top-bar .cancel-key")).toHaveCount(1); await expect(page.locator("#own-png button")).toHaveCount(0);
+    }
+  });
+
+  test("刷怪：欄位不能填負數；舊資料有負數就顯示 0，結果不變", async ({ page }) => {
+    const errors = await open(page, SITE.base, "刷怪計算機"); await page.click("#tab-yanxi"); await page.click("#tab-panel");
+    const ids = await page.evaluate(() => [...document.querySelectorAll("#main-panel input[type=number], #main-yanxi input[type=number]")].map((e) => [e.id, e.min]));
+    expect(ids.length).toBe(16); for (const [id, min] of ids) expect(min, id).toBe(id === "in-yx-hits" ? "1" : "0");
+    const f = page.locator("#in-pearl"); await f.click(); await page.keyboard.type("-5"); await expect(f).toHaveValue("5"); await f.fill("-7"); await expect(f).toHaveValue("0");
+    await f.fill("12.5"); await expect(f).toHaveValue("12.5"); await f.press("ArrowDown"); await expect(f).not.toHaveValue(/^-/); await f.fill("0"); await f.press("ArrowDown"); await expect(f).toHaveValue("0");
+    await page.waitForTimeout(500); const eff = await page.textContent("#out-spawn");
+    await page.evaluate((k) => { const s = JSON.parse(localStorage.getItem(k)); s.pearl = -30; localStorage.setItem(k, JSON.stringify(s)); }, SITE.ns + "guest:shuaguai.autosave.v1");
+    await page.reload(); await expect(f).toHaveValue("0"); expect(await page.textContent("#out-spawn")).toBe(eff); expect(errors).toEqual([]);
+  });
+
+  test("星痕：超過三星最高就停在上限；換算後不可能的星數寫不合理，不顯示離譜數字", async ({ page }) => {
+    const errors = await open(page, SITE.base, "星痕計算機"); await page.setViewportSize({ width: 1280, height: 800 });
+    const max = [7.2, 7, 12.1, 21.1, 7, 15.1, 14.4, 21.1], prev = (i) => page.evaluate((x) => [0, 1, 2, 3].map((k) => document.querySelectorAll(".xh-table tbody tr")[2 + k].children[x + 1].textContent), i);
+    for (let i = 0; i < 8; i++) { await page.fill("#xh-attr-" + i, "999"); await expect(page.locator("#xh-attr-" + i)).toHaveValue(String(max[i])); }
+    expect(await prev(3)).toEqual(["不合理", "不合理", "不合理", "不合理"]); /* 21.1 不可能是零星 */
+    await page.evaluate(() => { const e = document.getElementById("xh-star-3"); e.value = "三星"; e.dispatchEvent(new Event("input", { bubbles: true })); });
+    expect(await prev(3)).toEqual(["15.3", "16.5", "18.4", "21.1"]);
+    /* 每一顆：零星最高換到三星剛好是三星最高；多 0.1 就不合理 */
+    for (let i = 0; i < 8; i++) { const top = await page.evaluate((x) => document.querySelectorAll(".xh-table tbody tr")[7].children[x + 1].textContent, i);
+      await page.evaluate((x) => { const e = document.getElementById("xh-star-" + x); e.value = "零星"; e.dispatchEvent(new Event("input", { bubbles: true })); }, i);
+      await page.fill("#xh-attr-" + i, top); expect(await prev(i), String(i)).not.toContain("不合理"); expect(Number((await prev(i))[3])).toBeCloseTo(max[i], 1);
+      await page.fill("#xh-attr-" + i, (Number(top) + 0.1).toFixed(1)); expect(await prev(i), String(i)).toEqual(["不合理", "不合理", "不合理", "不合理"]); }
+    await page.locator("#xh-attr-0").click(); await page.fill("#xh-attr-0", ""); await page.keyboard.type("-3"); await expect(page.locator("#xh-attr-0")).toHaveValue("3");
+    await page.setViewportSize({ width: 390, height: 800 }); await page.fill("#xh-m-attr-3", "50"); await expect(page.locator("#xh-m-attr-3")).toHaveValue("21.1"); await expect(page.locator("#xh-attr-3")).toHaveValue("21.1"); await expect(page.locator("#xh-m-prev-3-0")).toHaveText("零星 不合理");
+    expect(errors).toEqual([]);
+  });
+
+  test("刷怪：後六名預設不出現，按了才列第七到十二名；清怪效率只算前六名，分享與圖片不帶後六名", async ({ page }) => {
+    const errors = await open(page, SITE.base, "刷怪計算機"), btn = page.locator("#btn-skill-more"), more = page.locator("#skill-more .skill"), all = () => page.evaluate(() => ["out-skill-eff", "out-rate", "out-verdict"].map((i) => document.getElementById(i).textContent));
+    await expect(btn).toBeHidden(); /* 沒有第七名就沒有按鈕 */
+    await fillSg(page); await page.evaluate(() => { for (const f of ["法", "鬼", "儒", "體", "劍", "血"]) { const s = document.getElementById("flow-realm-" + f); s.value = "大羅"; s.dispatchEvent(new Event("change", { bubbles: true })); const c = document.getElementById("flow-on-" + f); if (!c.checked) c.click(); } const a = document.getElementById("in-matk"); a.value = "120"; a.dispatchEvent(new Event("input", { bubbles: true })); });
+    await expect(page.locator("#skill-list .skill")).toHaveCount(6); await expect(more).toHaveCount(0); await expect(btn).toHaveText("顯示後六名"); await expect(btn).toHaveAttribute("aria-expanded", "false");
+    const before = await all(), sum = (sel) => page.locator(sel + " .num").allTextContents().then((l) => l.reduce((a, x) => a + Number(x), 0)); expect(Number(before[0])).toBeCloseTo(await sum("#skill-list"), 0);
+    await btn.click(); await expect(more).toHaveCount(6); await expect(btn).toHaveText("收起後六名"); expect(await more.locator(".rank").allTextContents()).toEqual(["7", "8", "9", "10", "11", "12"]); expect(await all()).toEqual(before);
+    const eff = (await more.locator(".num").allTextContents()).map(Number), first = (await page.locator("#skill-list .num").allTextContents()).map(Number); for (let i = 1; i < 6; i++) expect(eff[i]).toBeLessThanOrEqual(eff[i - 1]); expect(eff[0]).toBeLessThanOrEqual(Math.max(...first));
+    const names = [...(await page.locator("#skill-list .sname").allTextContents()), ...(await more.locator(".sname").allTextContents())]; expect(new Set(names).size).toBe(12);
+    await more.first().click(); await expect(more.first().locator(".detail")).toBeVisible();
+    const [b, m] = await page.evaluate(() => ["btn-skill-more", "skill-more-msg"].map((i) => { const r = document.getElementById(i).getBoundingClientRect(); return [r.top, r.bottom]; })); expect(m[0]).toBeGreaterThanOrEqual(b[1]);
+    for (const w of [320, 390, 1280]) { await page.setViewportSize({ width: w, height: 800 }); expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(w); }
+    const url = await share(page), p2 = await page.context().newPage(); await p2.goto(url); await expect(p2.locator("#share-body .skill")).toHaveCount(6); await expect(p2.locator("#btn-skill-more")).toBeHidden(); await p2.close();
+    await btn.click(); await expect(more).toHaveCount(0); await btn.click(); await page.reload(); await expect(page.locator("#skill-list .skill")).toHaveCount(6); await expect(more).toHaveCount(0); expect(errors).toEqual([]);
   });
 
   test("寵物分享：上到下是血脈、人靈、地靈、天靈，和計算機欄位同順序，數值沒有對錯", async ({ page, context }) => {
@@ -491,7 +549,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
       await expect(page.locator("#share-banner")).toBeInViewport(); await expect(note).toBeHidden(); /* 改按別的就取消清空 */
       if (dir !== "裝備計算機") { await page.click("#share-banner-close"); await page.waitForTimeout(150); const from = await page.evaluate(() => window.scrollY);
         const r = await page.locator("#btn-own-png").boundingBox(); await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2); /* 用座標點：page.click 會先自己捲動固定列 */
-        await expect(page.locator("#own-png .png-close")).toBeInViewport(); await page.click("#own-png .png-close"); await expect(page.locator("#own-png")).toBeHidden(); await page.waitForTimeout(150); expect(Math.abs((await page.evaluate(() => window.scrollY)) - from), at + " 關掉回原位").toBeLessThan(3); }
+        await expect(page.locator("#top-bar .cancel-key")).toBeInViewport(); await expect(page.locator("#top-bar .png-note")).toBeInViewport(); expect(await page.evaluate(() => document.getElementById("own-png").getBoundingClientRect().top - document.getElementById("top-bar").getBoundingClientRect().bottom), at + " 圖沒被固定列蓋住").toBeGreaterThanOrEqual(-1); await page.click("#top-bar .cancel-key"); await expect(page.locator("#own-png")).toBeHidden(); await page.waitForTimeout(150); expect(Math.abs((await page.evaluate(() => window.scrollY)) - from), at + " 關掉回原位").toBeLessThan(3); }
       if (w < 720) { await page.click("#jump-btn"); await page.locator("#jump-menu button").nth(1).click(); await page.waitForTimeout(700); const gap = await page.evaluate(() => { const id = document.querySelectorAll("#jump-menu button")[1].getAttribute("data-jump"), t = document.getElementById(id).getBoundingClientRect().top; return t - document.getElementById("top-bar").getBoundingClientRect().bottom; }); expect(gap, at + " 跳轉不被蓋住").toBeGreaterThanOrEqual(0); }
     }
   });
@@ -545,7 +603,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     await fill(page, { "in-lv-qual": "30" }); await expect(btn).toBeDisabled(); await fill(page, { "in-quality": "金" }); await expect(btn).toBeEnabled(); expect(await out()).not.toEqual(max); await fill(page, { "in-quality": "紅" }); expect(await out()).toEqual(max); expect(errors).toEqual([]); /* 和手動選到 30 相同 */
   });
 
-  test("存成圖片預覽後：改欄位、按 ✕、按別的按鈕都取消，下一次重新預覽新內容；分享畫面短螢幕看得到按鈕和圖", async ({ page }) => {
+  test("存成圖片預覽後：改欄位、按取消、按別的按鈕都取消，下一次重新預覽新內容；分享畫面短螢幕看得到按鈕和圖", async ({ page }) => {
     let files = 0; page.on("download", () => { files++; });
     await open(page, SITE.base, "萬妖果計算機"); await fill(page, CASES["萬妖果計算機"].fill);
     const btn = page.locator("#btn-own-png"), out = page.locator("#own-png"), src = () => page.locator("#own-png img").getAttribute("src");
@@ -555,7 +613,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     expect(await page.evaluate(() => { const b = document.getElementById("btn-own-png"), node = b.firstChild; document.getElementById("in-count").dispatchEvent(new Event("change", { bubbles: true })); return b.firstChild === node; })).toBe(true); await expect(out).toBeHidden(); await expect(btn).toHaveText("存成圖片");
     expect(await preview()).not.toBe(first);
     await page.evaluate(() => { for (const t of ["input", "change"]) document.getElementById("in-count").dispatchEvent(new Event(t, { bubbles: true })); }); await expect(out).toBeVisible(); await expect(btn).toHaveText("確認儲存"); /* 值沒變的事件不收預覽 */
-    await page.click("#own-png .png-close"); await expect(btn).toHaveText("存成圖片");
+    await page.click("#top-bar .cancel-key"); await expect(btn).toHaveText("存成圖片");
     await preview(); await page.click("#btn-reset"); await expect(out).toBeHidden(); await expect(btn).toHaveText("存成圖片"); expect(files).toBe(0);
     await page.setViewportSize({ width: 360, height: 520 }); const code = (await share(page)).split("#")[1]; await page.goto("about:blank"); await open(page, SITE.base, "萬妖果計算機", "#" + code);
     await page.click("#btn-share-png"); await expect(page.locator("#btn-share-png")).toHaveText("確認儲存"); await expect(page.locator("#btn-share-png")).toBeInViewport(); await expect(page.locator("#share-png img")).toBeInViewport(); expect(files).toBe(0);
@@ -605,7 +663,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
       const mine = await page.evaluate(() => window.__drawn), mySize = await size("own-png"); await expect.poll(() => strokes(page, "own-png"), { timeout: 5000 }).toBeGreaterThan(3000);
       await expect(page.locator("#sec-share")).toBeHidden(); expect(await page.evaluate(() => document.body.classList.contains("share-view"))).toBe(false);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-      await page.click("#own-png .png-close"); await expect(page.locator("#own-png")).toBeHidden(); await expect(page.locator("#btn-own-png")).toBeFocused(); /* ✕ 關掉，可以再存 */
+      await page.click("#top-bar .cancel-key"); await expect(page.locator("#own-png")).toBeHidden(); await expect(page.locator("#top-bar .png-note")).toBeHidden(); await expect(page.locator("#top-bar .cancel-key")).toHaveCount(0); await expect(page.locator("#btn-own-png")).toBeFocused(); /* 關閉圖片後可以再存 */
       await savePng(page, "own-png");
       const code = (await share(page)).split("#")[1]; await expect(page.locator("#own-png")).toBeHidden(); /* 按了別的按鈕，舊圖收起 */
       await page.click("#share-banner-close"); expect(await main()).toBe(text); expect(await all()).toBe(before);
@@ -615,7 +673,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
       await expect(page.locator("#share-png img")).toHaveJSProperty("complete", true);
       const other = await page.evaluate(() => window.__drawn), look = (l) => l.map((x) => [x[0], x[3], x[4]]); expect(mine.length).toBeGreaterThan(50); expect(await size("share-png")).toEqual(mySize);
       expect(look(other)).toEqual(look(mine)); expect(Math.max(...mine.map((x, k) => Math.max(Math.abs(x[1] - other[k][1]), Math.abs(x[2] - other[k][2]))))).toBeLessThan(1);
-      await page.click("#share-png .png-close"); await expect(page.locator("#share-png")).toBeHidden(); await expect(page.locator("#sec-share")).toBeVisible(); expect(errors).toEqual([]);
+      await page.click("#sec-share .cancel-key"); await expect(page.locator("#share-png")).toBeHidden(); await expect(page.locator("#sec-share")).toBeVisible(); expect(errors).toEqual([]);
     });
   }
 
@@ -633,7 +691,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
       expect(await page.evaluate(() => window.__saved)).toMatch(new RegExp("^" + dir + "_分享設定_\\d{8}-\\d{4}\\.png$"));
       const buf = require("fs").readFileSync(await file.path());
       expect(buf.subarray(1, 4).toString()).toBe("PNG"); expect(buf.readUInt32BE(16)).toBe(1008); expect(buf.readUInt32BE(20)).toBeLessThan(1008 * 2.4); /* 手機、電腦同寬；最長的刷怪也不超過寬的 2.4 倍 */
-      await expect(page.locator("#share-png p")).toContainText("已存到"); await expect(page.locator("#share-png img")).toBeVisible();
+      await expect(page.locator("#sec-share .png-note")).toContainText("已存到"); await expect(page.locator("#share-png img")).toBeVisible();
       await expect.poll(() => strokes(page, "share-png"), { timeout: 5000 }).toBeGreaterThan(3000);
       expect(await page.locator("#sec-share").getAttribute("class")).toBe("card"); await expect(page.locator("#btn-share-apply")).toBeVisible();
       expect(await page.locator("#share-body, #share-main").first().innerHTML()).toBe(html); expect(await all()).toBe(before);

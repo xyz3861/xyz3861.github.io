@@ -313,32 +313,36 @@ function toBlob(data) {
 /* 「存成圖片」按鈕共用流程：第一下只出預覽、按鈕變「確認儲存」，第二下才存（和「確認清空」同樣按法）。draw() 回傳畫好的畫布；下載被擋的瀏覽器（例如聊天軟體內建的）可長按下方的圖存檔 */
 function imageButton(btn, out, kind, draw) {
   btn.type = "button"; btn.textContent = "存成圖片";
+  /* 提醒文字、取消都放在按鈕那一區，和「清空設定」同樣順序：按鈕、提醒、取消；圖接在下面 */
+  var note = btn.pngNote = document.createElement("p"); note.setAttribute("role", "status");
+  function say(t, cls) { note.hidden = !t; note.textContent = t || ""; note.className = "notice png-note" + (cls ? " " + cls : ""); if (t) btn.parentNode.appendChild(note); }
   var ready = null; /* 預覽中、等著存的圖檔 */
   function arm(blob) {
     var text = blob ? "確認儲存" : "存成圖片"; ready = blob;
     if (btn.textContent !== text) btn.textContent = text; /* 沒變就不重寫：按下的瞬間換掉文字，Safari 會吃掉那次點擊 */
     btn.classList.toggle("ready", !!blob);
-    window.CalcUI.cancelKey(btn, !!blob, function () { out.querySelector(".png-close").click(); });
+    window.CalcUI.cancelKey(btn, !!blob, close);
   }
   out.className = "png-out"; out.hidden = true;
-  out.innerHTML = '<div class="png-head"><p class="hint" role="status"></p><button type="button" class="png-close" aria-label="關閉圖片">✕</button></div><img alt="' + kind + '的圖片">';
+  out.innerHTML = '<img alt="' + kind + '的圖片">'; say("");
   var back = null; /* 按鈕固定在頂端，圖卻在頁面上方：帶過去看，關掉再回原位 */
   function show(y) {
     out.hidden = false;
     var top = out.getBoundingClientRect().top;
     if (top >= $("top-bar").getBoundingClientRect().bottom && top < window.innerHeight - 120) return; /* 沒被固定列蓋住、也沒在畫面外就不動 */
     back = y; ($("top-bar").contains(btn) ? out : btn.parentNode).scrollIntoView({block: "start", behavior: "instant"}); /* 按鈕不在固定列時（分享畫面），連按鈕一起帶進畫面 */
+    if ($("top-bar").contains(btn)) window.scrollBy({top: out.getBoundingClientRect().top - $("top-bar").getBoundingClientRect().bottom - 8, behavior: "instant"}); /* 固定列多了提醒和取消，會變高 */
   }
-  function reset() { arm(null); back = null; out.hidden = true; out.querySelector("img").removeAttribute("src"); }
-  out.querySelector(".png-close").addEventListener("click", function () { var y = back; reset(); btn.focus({preventScroll: true}); if (y === null) return;
+  function reset() { arm(null); say(""); back = null; out.hidden = true; out.querySelector("img").removeAttribute("src"); }
+  function close() { var y = back; reset(); btn.focus({preventScroll: true}); if (y === null) return;
     var go = function () { window.scrollTo({top: y, behavior: "instant"}); }; go(); window.requestAnimationFrame(go); /* 圖收起後瀏覽器會自己微調捲動，下一格再對一次 */
-  });
+  }
   function save(blob) {
     var t = new Date(), two = function (n) { return (n < 10 ? "0" : "") + n; }, url = window.URL.createObjectURL(blob), a = document.createElement("a");
     a.href = url; a.download = pageName() + "_" + kind + "_" + t.getFullYear() + two(t.getMonth() + 1) + two(t.getDate()) + "-" + two(t.getHours()) + two(t.getMinutes()) + ".png";
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { window.URL.revokeObjectURL(url); }, 60000);
-    arm(null); out.querySelector("p").textContent = "圖片已存到「下載」。沒看到的話，長按下面這張圖也能存。";
+    arm(null); say("圖片已存到「下載」。沒看到的話，長按下面這張圖也能存。", "ok-text"); window.CalcUI.cancelKey(btn, true, close, "關閉圖片");
   }
   btn.addEventListener("click", function () {
     if (ready) { save(ready); return; }
@@ -350,9 +354,9 @@ function imageButton(btn, out, kind, draw) {
       if (!canvas) { reset(); return; }
       var data = canvas.toDataURL("image/png"), blob = toBlob(data);
       out.querySelector("img").src = data; /* 長按存檔用 */
-      out.querySelector("p").textContent = "這是預覽，再按一次「確認儲存」才會存下來。"; arm(blob); show(y);
+      say("這是預覽，再按一次「確認儲存」才會存下來。", "warn-text"); arm(blob); show(y);
     } catch (e) {
-      reset(); out.querySelector("p").textContent = "這個瀏覽器存不了圖片，請改用截圖，或換 Chrome、Safari 打開。"; show(y);
+      reset(); say("這個瀏覽器存不了圖片，請改用截圖，或換 Chrome、Safari 打開。", "kind-error");
     }
   });
   window.addEventListener("hashchange", reset);
@@ -393,7 +397,7 @@ function ownImage(cfg) {
   /* 改了欄位、載入方案或換帳號，舊圖就不是目前的設定，收起來。
      打完字直接按按鈕，欄位的 change 會在按下的瞬間才來，所以要比對值真的不同才收 */
   function values() { return JSON.stringify(Array.prototype.map.call(document.querySelectorAll("input,select,textarea"), function (e) { return e.type === "checkbox" ? e.checked : e.value; })); }
-  ["input", "change"].forEach(function (ev) { document.addEventListener(ev, function () { if (!out.hidden && values() !== drawn) reset(); }); });
+  ["input", "change"].forEach(function (ev) { document.addEventListener(ev, function () { if (!btn.pngNote.hidden && values() !== drawn) reset(); }); });
   document.addEventListener("test-auth-changed", reset);
   document.addEventListener("click", function (e) { if (e.target !== btn && e.target.closest && e.target.closest("button")) reset(); });
 }

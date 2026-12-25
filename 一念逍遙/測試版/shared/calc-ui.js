@@ -38,14 +38,15 @@ function clearPair(pre) {
 
 /* ---------- 兩段式按鈕 ---------- */
 /* 等待第二下時在按鈕那一區最下面放「取消」；on 為 false 就收掉。所有二次確認都用這個。 */
-function cancelKey(btn, on, onCancel) {
+function cancelKey(btn, on, onCancel, label) {
   var k = btn.cancelKey;
   if (!on) { if (k) { k.remove(); btn.cancelKey = null; } return; }
   if (!k) {
     k = btn.cancelKey = document.createElement("button");
-    k.type = "button"; k.className = "btn-small cancel-key"; k.textContent = "取消";
+    k.type = "button"; k.className = "btn-small cancel-key";
     if (onCancel) k.addEventListener("click", onCancel);
   }
+  if (k.textContent !== (label || "取消")) k.textContent = label || "取消"; /* 已做完、只剩收起時換個說法，位置不變 */
   btn.parentNode.appendChild(k);
 }
 /* 第一下變「確認…」，按其他按鈕、改欄位、按 Esc 或換帳號就取消；回傳取消函式 */
@@ -400,6 +401,19 @@ function fieldPresets(cfg) {
       }
     }
   };
+}
+/* 數字欄位：不能填負數；有 data-cap 的超過上限就停在上限（離開欄位時的上下限檢查在各頁的儲存模組） */
+if (document.addEventListener) {
+  document.addEventListener("beforeinput", function (e) {
+    if (e.target.type === "number" && e.target.min !== "" && Number(e.target.min) >= 0 && e.data === "-") e.preventDefault();
+  }, true);
+  document.addEventListener("input", function (e) {
+    var t = e.target;
+    if (!t || t.type !== "number" || t.value === "") return;
+    var v = Number(t.value);
+    if (t.min !== "" && Number(t.min) >= 0 && v < 0) t.value = t.min;
+    else if (t.hasAttribute("data-cap") && t.max !== "" && v > Number(t.max)) t.value = t.max;
+  }, true);
 }
 /* 結果是「足夠」就標成綠色勾 */
 function markEnough() {

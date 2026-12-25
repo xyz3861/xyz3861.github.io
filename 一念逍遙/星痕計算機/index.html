@@ -515,7 +515,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   var trMin = row("零星最低"), trMax0 = row("零星最高"), trMax3 = row("三星最高");
   STARS.forEach(function (st, i) {
     var td = document.createElement("td");
-    td.innerHTML = '<input type="number" step="0.1" min="0" id="xh-attr-' + i + '" aria-label="' + st.name + '目前屬性">';
+    td.innerHTML = '<input type="number" step="0.1" min="0" max="' + st.max3 + '" data-cap id="xh-attr-' + i + '" aria-label="' + st.name + '目前屬性">';
     trAttr.appendChild(td);
     td = document.createElement("td");
     td.innerHTML = '<select id="xh-star-' + i + '" aria-label="' + st.name + '目前星數" data-custom-select>'
@@ -542,7 +542,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       trPrev.forEach(function (tr, k) {
         if (k > 0) acc += st.inc[k - 1];
         var cell = tr.children[i + 1];
-        cell.textContent = has ? (base < 0 ? "不合理" : fmt(base + acc)) : "—";
+        cell.textContent = has ? (base < 0 || Math.round(base * 10) > Math.round(st.max0 * 10) ? "不合理" : fmt(base + acc)) : "—"; /* 換算回零星低於 0 或超過零星最高，都不可能 */
         cell.className = (has && k === cur) ? "cur" : "";
       });
     });
@@ -830,7 +830,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     var card = document.createElement("div");
     card.className = "xh-card";
     card.innerHTML = "<h3>" + st.name + "</h3>"
-      + '<label for="xh-m-attr-' + i + '">目前屬性</label><input type="number" step="0.1" min="0" id="xh-m-attr-' + i + '" aria-label="' + st.name + '目前屬性">'
+      + '<label for="xh-m-attr-' + i + '">目前屬性</label><input type="number" step="0.1" min="0" max="' + st.max3 + '" data-cap id="xh-m-attr-' + i + '" aria-label="' + st.name + '目前屬性">'
       + '<label for="xh-m-star-' + i + '">目前星數</label><select id="xh-m-star-' + i + '" aria-label="' + st.name + '目前星數" data-custom-select>'
       + ["零星", "一星", "二星", "三星"].map(function (n) { return '<option value="' + n + '">' + n + "</option>"; }).join("")
       + "</select>"

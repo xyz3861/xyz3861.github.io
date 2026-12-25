@@ -279,8 +279,6 @@ h3,h4,.eq-title,.xh-card h3,#share-body h3,.result-details h3,.cl-card-title{fon
 /* 存成圖片（calc-tools.js） */
 #own-png{margin-top:12px}
 #btn-own-png.ready,#btn-share-png.ready{border-color:var(--msg);color:var(--msg)}
-.png-head{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:480px}.png-head .hint{margin:0;min-width:0}
-.png-close{flex:none;width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-size:1.1rem;font-weight:800;cursor:pointer}
 .png-out img{display:block;width:100%;max-width:480px;height:auto;border:1px solid var(--line);border-radius:12px;margin-top:8px}
 /* 圖片專用版面：固定 480 寬、單位用 px，手機和電腦存出來一樣；一格一行，標籤在左、數值在右 */
 .png-mode{position:fixed!important;left:0;top:0;width:480px;max-width:none;box-sizing:border-box;margin:0!important;padding:10px 12px 12px!important;border-radius:12px!important;font-size:14px;line-height:1.4}
@@ -341,8 +339,8 @@ h3,h4,.eq-title,.xh-card h3,#share-body h3,.result-details h3,.cl-card-title{fon
 :root{--msg:#574000;--msg-err:#8a1810}
 :root[data-theme="dark"]{--msg:#e3c878;--msg-err:#ff9a8f}
 @media (prefers-color-scheme:dark){:root:not([data-theme]){--msg:#e3c878;--msg-err:#ff9a8f}}
-.reset-row .notice,.share-actions .notice,.pet-actions .notice,#share-banner-text,.png-head .hint,.preset-notice,#preset-notice,.menu-order-status,.pr-conv-note,.pr-save-note,.lc-note,#pr-note{font-family:inherit!important;font-size:.9rem!important;font-weight:700!important;line-height:1.5!important;color:var(--msg)!important}
-.kind-error:is(.lc-note,.pr-save-note,.preset-notice,#preset-notice,.menu-order-status){color:var(--msg-err)!important}
+.reset-row .notice,.share-actions .notice,.pet-actions .notice,#share-banner-text,.preset-notice,#preset-notice,.menu-order-status,.pr-conv-note,.pr-save-note,.lc-note,#pr-note{font-family:inherit!important;font-size:.9rem!important;font-weight:700!important;line-height:1.5!important;color:var(--msg)!important}
+.kind-error:is(.png-note,.lc-note,.pr-save-note,.preset-notice,#preset-notice,.menu-order-status){color:var(--msg-err)!important}
 
 /* 改名中（五台相同）：只留名稱欄、「確認改名」、「取消」 */
 .preset-row:has(input.rename) .ptime,.preset-row:has(input.rename) .btn-small:not(.rename-act){display:none}
@@ -474,7 +472,7 @@ html body .switch input:checked{background:color-mix(in srgb,var(--tick) 30%,tra
 html body .switch input:checked::after{background:var(--tick)}
 html[data-theme="light"] body .switch input::after{background:#7d8cb8}html[data-theme="light"] body .switch input:checked::after{background:var(--tick)}
 /* 按鈕：主要按鈕切角金底，其餘細線 */
-html body .btn-small,html body .reset,html body .head-auth button:not(.sync-icon-btn),html body .btn-menu,html body .menu-order-btn,html body .pr-btn,html body .png-close,html body .jump-btn,html body #pr-btn,html body .shortcut-btn,html body .cl-tabs button{border-radius:4px}
+html body .btn-small,html body .reset,html body .head-auth button:not(.sync-icon-btn),html body .btn-menu,html body .menu-order-btn,html body .pr-btn,html body .jump-btn,html body #pr-btn,html body .shortcut-btn,html body .cl-tabs button{border-radius:4px}
 html body .btn-primary,html body .tab[aria-selected="true"]{border:0;border-radius:0;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);font-weight:800;letter-spacing:.05em}
 html[data-theme="dark"] body .btn-primary,html[data-theme="dark"] body .tab[aria-selected="true"],html:not([data-theme]) body .btn-primary,html:not([data-theme]) body .tab[aria-selected="true"]{background:linear-gradient(180deg,#f0d180,#c99a35)}
 html body .btn-primary:focus-visible,html body .tab[aria-selected="true"]:focus-visible{outline:2px solid var(--accent-ink);outline-offset:-5px}
@@ -554,3 +552,7 @@ html body .xh-card .prev>div{border-color:var(--hair-2)}
 #login-count h2{margin:0}
 #login-count .lc-num{margin:8px 0;font-size:2rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
 #login-count .lc-foot{margin:0;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+
+/* 刷怪：顯示後六名（提醒文字在按鈕下面） */
+#skill-more-row{margin:12px 0}
+#skill-more-row .btn-small{flex:1 1 100%;min-height:44px}
