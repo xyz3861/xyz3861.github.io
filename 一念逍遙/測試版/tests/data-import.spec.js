@@ -169,6 +169,7 @@ test("匯入視窗和問題回報視窗同一套外觀（亮暗都一樣，宇�
   const PANEL = ["borderTopLeftRadius", "borderTopColor", "borderTopWidth"], VEIL = ["backgroundColor", "backdropFilter"];
   for (const scheme of ["light", "dark"]) {
     await page.emulateMedia({ colorScheme: scheme });
+    await expect.poll(() => page.evaluate(() => document.documentElement.getAttribute("data-theme") || "dark")).toBe(scheme); /* 頁面收到系統切換後才量，Safari 會慢一點 */
     await openEntry(page);
     const mine = [await look(".di-box", PANEL), await look(".di-overlay", VEIL), await look(".di-close", ["borderTopColor"]), await look(".di-box h2", ["fontFamily"])];
     expect(await page.evaluate(() => document.querySelector(".di-box").scrollWidth <= document.querySelector(".di-box").clientWidth)).toBe(true);
