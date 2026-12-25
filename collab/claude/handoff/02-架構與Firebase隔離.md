@@ -1,0 +1,69 @@
+# 架構與 Firebase 隔離
+
+更新時間：2026-12-26 03:30 Asia/Taipei
+
+## 網站結構
+
+- GitHub Pages 靜態網站，沒有自己的伺服器。
+- 正式版在 `一念逍遙/`，測試版在 `一念逍遙/測試版/`，是兩套實際的檔案，不是同一份切換。
+- 每台計算機一個資料夾：`index.html`（畫面與公式）加 `分享.html`（分享連結的入口，讓聊天軟體預覽標明是分享）。
+- 登入與雲端同步的程式仍然各頁各自一份，還沒抽成共用。
+
+### 共用模組（`shared/`）
+
+| 檔案 | 做什麼 | 兩站是否同一份 |
+|---|---|---|
+| `calc-ui.js` | 上方按鈕列、清空設定、儲存方案、兩段式確認與「取消」、清除目前／目標、欄位上下限 | 完全相同 |
+| `calc-tools.js` | 手機跳轉、分享連結、存成圖片 | 完全相同 |
+| `custom-select.js` | 下拉選單 | 完全相同 |
+| `preset-tx.js`、`announcement.js` | 方案寫入、公告 | 完全相同 |
+| `common.css`、`theme-init.js`、`menu-order.js`、`problem-report.js`、`changelog.js`、`login-count.js`、`preset-compare.js`、`preset-notice.js` | 外觀、目錄排序、問題回報、日誌、登入人數、方案比對與提醒 | 只差幾行環境設定 |
+| `sidebar.js` | 側欄 | 兩份不同，測試版多了「返回正式版」等處理，改的時候兩邊都要看 |
+| `firebase-config.js`、`data-import.js`、`formal-bridge.html` | 測試版資料庫設定、匯入正式版 | 只有測試版有 |
+
+**五台必須一樣的東西只改共用模組，不要各頁分開改。** 使用者的目標是所有計算機的功能與操作盡量一致。刷怪的欄位結構不同，保留自己的資料規則，只接共用畫面。
+
+## 兩個 Firebase Project（2026-12-24 起分開）
+
+| | 正式版 | 測試版 |
+|---|---|---|
+| Project | `yinian-765f5`（顯示名稱 `yinian-prod`） | `yinian-test` |
+| 設定寫在 | 正式版各頁 | `測試版/shared/firebase-config.js` 一個檔 |
+| 使用者資料 | `users/{uid}` | `users-test/{uid}` |
+| 問題回報 | `feedback`（底下有 `messages`、`reads`、`admin/private`） | `feedback-test`（同左） |
+| 已刪回報的紀錄 | `feedback-deleted` | `feedback-test-deleted` |
+| 公告 | `public/announcement` | `public/announcement-test` |
+| 舊分享短碼 | `shares` | `shares-test` |
+| 登入人數 | `members/{uid}` | `members-test/{uid}` |
+
+- 兩邊都是免費方案（Spark）、asia-east1、Google 登入。
+- 兩個 Project 的 uid 不同，同一個人要用同一個已驗證信箱對應。
+- 舊 Project 裡測試版留下的資料原封不動。把 `firebase-config.js` 換回去就能退回，正式版不受影響。
+- 登入人數只存伺服器時間，不存信箱或名字；管理員頁顯示「起點＋新增」。正式版起點是 2026-12-25 15:39 的帳號數。
+
+## 匯入正式版（測試版功能）
+
+- 所有登入的玩家都能用。五台自選、方案可逐個勾選、同名會覆蓋、匯入前列出警告、本機自動備份可還原。
+- 透過看不見的小頁 `formal-bridge.html` 讀正式版資料，沿用同一個瀏覽器在正式版的登入，兩邊信箱必須相同。
+
+## 分享連結
+
+- 設定直接寫在網址，不寫資料庫、不用登入、不含帳號與方案名稱。刷怪用 `#s=`，其他四台用 `#e=`。
+- 刷怪很早期另有存在資料庫的短碼（`#s=` 後面 10 個字以內）：正式版仍可讀，測試版換資料庫後失效。
+- `#e=` 的選單以順序編碼：**既有選項不可改順序，也不可從中間插入，只能加在最後**，否則舊連結會讀錯。
+
+## Rules
+
+| Project | 線上版本 | repo 檔案（`測試版/tests/emulator/`） |
+|---|---|---|
+| `yinian-765f5` | 753 行，SHA-256 開頭 `7df37367`，2026-12-25 17:31 發布 | `firestore.rules.yinian-prod` |
+| `yinian-test` | 315 行，SHA-256 開頭 `e350c9e4`，2026-12-25 14:33 發布 | `firestore.rules.yinian-test` |
+
+- 兩次發布由 Muse 回報完成，Claude 沒有 Firebase 主控台權限。
+- 改正式版 Rules 一定以線上原文為底，只加需要的段落；不要用 repo 的舊候選檔整份蓋過去。
+- 沒列出的路徑一律拒絕。每次改 Rules 都要使用者本人同意，先 `yinian-test` 再正式。
+
+## 本機儲存
+
+- 正式版鍵名以 `shuaguai.`、`xinghen.` 等開頭；測試版前面加 `test:`，兩站不互相影響。
+- 不要改既有鍵名或雲端欄位名，改了玩家的方案會讀不到。
