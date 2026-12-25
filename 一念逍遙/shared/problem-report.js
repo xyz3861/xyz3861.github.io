@@ -12,17 +12,16 @@ var overlay=document.createElement('div');overlay.id='pr-overlay';overlay.hidden
 var sel=panel.querySelector('#pr-type');var ph=document.createElement('option');ph.value='';ph.textContent='請選擇問題類型';ph.selected=true;sel.appendChild(ph);TYPES.forEach(function(t){var o=document.createElement('option');o.value=t;o.textContent=t;sel.appendChild(o);});sel.value='';
 
 // v37 問題類型共用下拉展開：原生 select 保留值/焦點/表單語意，展開清單改共用樣式 listbox
-// 「請選擇問題類型」僅提示（disabled，不可選）；七分類不變；未選 sel.value='' 不可送出
+// 「請選擇問題類型」只在框裡當提示，不列進展開的清單（宇澤 2026-12-26）；七分類不變；未選 sel.value='' 不可送出
 var ddList=panel.querySelector('#pr-type-list'),ddOpen=false,ddActive=-1,prTab='new',mySeenThisOpen=false;
 function ddPaint(){
   Array.prototype.forEach.call(ddList.children,function(el,i){
-    var idx=i-1; // 第 0 個為提示
-    el.classList.toggle('active',idx===ddActive);
-    if(idx>=0)el.setAttribute('aria-selected',TYPES[idx]===sel.value?'true':'false');
+    el.classList.toggle('active',i===ddActive);
+    el.setAttribute('aria-selected',TYPES[i]===sel.value?'true':'false');
   });
   if(ddOpen&&ddActive>=0)sel.setAttribute('aria-activedescendant','pr-type-opt-'+ddActive);
   else sel.removeAttribute('aria-activedescendant');
-  var act=ddList.children[ddActive+1];
+  var act=ddList.children[ddActive];
   if(ddOpen&&act&&act.scrollIntoView)act.scrollIntoView({block:'nearest'});
 }
 function ddFit(){
@@ -41,7 +40,6 @@ function openDropdown(idx){
 function closeDropdown(){ddOpen=false;ddList.hidden=true;sel.setAttribute('aria-expanded','false');sel.removeAttribute('aria-activedescendant');}
 function chooseType(i){sel.value=TYPES[i];sel.dispatchEvent(new Event('change',{bubbles:true}));closeDropdown();sel.focus();}
 (function buildDropdown(){
-  var phEl=document.createElement('span');phEl.className='pr-option disabled';phEl.setAttribute('role','option');phEl.setAttribute('aria-disabled','true');phEl.setAttribute('aria-selected','false');phEl.textContent='請選擇問題類型';ddList.appendChild(phEl);
   TYPES.forEach(function(t,i){
     var o=document.createElement('span');o.className='pr-option';o.id='pr-type-opt-'+i;o.setAttribute('role','option');o.setAttribute('aria-selected','false');o.textContent=t;
     o.addEventListener('mouseenter',function(){ddActive=i;ddPaint();});

@@ -1114,6 +1114,18 @@ test('UI併入 手機側欄：左緣右滑開、左滑關、遮罩關、漢堡�
 });
 
 
+for (const [site, base] of [['測試版', BASE], ['正式版', new URL('../', BASE).href]]) test(site + ' 問題類型清單只列能選的七項：亮起的、鍵盤選的、點到的都是同一項（宇澤 2026-12-26）', async ({ page }) => {
+  const TYPES = ['計算結果錯誤','資料或數值錯誤','儲存或同步異常','畫面或操作問題','帳號或登入問題','功能建議','其他問題'];
+  await page.goto(base); await page.click('#pr-btn');
+  const sel = page.locator('#pr-type'), opt = page.locator('#pr-type-list .pr-option'), on = page.locator('#pr-type-list .pr-option.active');
+  await expect(sel).toHaveValue(''); expect(await sel.evaluate((e) => e.selectedOptions[0].textContent)).toBe('請選擇問題類型');
+  await page.click('#pr-type'); await expect(opt).toHaveText(TYPES); await expect(on).toHaveText('計算結果錯誤');
+  await page.keyboard.press('End'); await expect(on).toHaveText('其他問題'); await page.keyboard.press('ArrowDown'); await expect(on).toHaveText('計算結果錯誤');
+  await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await expect(sel).toHaveValue('資料或數值錯誤');
+  await page.click('#pr-type'); await expect(on).toHaveText('資料或數值錯誤'); await expect(page.locator('#pr-type-list [aria-selected="true"]')).toHaveText(['資料或數值錯誤']);
+  for (const [i, name] of TYPES.entries()) { if (!(await opt.first().isVisible())) await page.click('#pr-type'); await opt.nth(i).click(); await expect(sel).toHaveValue(name); }
+});
+
 test('v31 問題類型七項預設請選擇、未選不得送出、透明遮罩阻擋背景連結、共用下拉樣式', async ({ page }) => {
   for (const vp of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(vp);
@@ -1127,13 +1139,12 @@ test('v31 問題類型七項預設請選擇、未選不得送出、透明遮罩�
     await expect(page.locator('#pr-type')).toHaveClass(/pr-select/);
     const style = await page.locator('#pr-type').evaluate(el => { const c = getComputedStyle(el); return { radius: c.borderRadius, appearance: c.appearance, cursor: c.cursor }; });
     expect(style.radius).toBe('3px'); /* v5.10.0 科技風：欄位一律 3px（原 10px） */ expect(style.appearance).toBe('none'); expect(style.cursor).toBe('pointer');
-    // v37 共用下拉展開：提示不可選、七分類、鍵盤/點選、Esc與外部點擊只關下拉
+    // v37 共用下拉展開：清單只列七分類（提示只在框裡，宇澤 2026-12-26）、鍵盤/點選、Esc與外部點擊只關下拉
     await page.click('#pr-type');
     await expect(page.locator('#pr-type-list')).toBeVisible();
     await expect(page.locator('#pr-type')).toHaveAttribute('aria-expanded', 'true');
     const ddOpts = await page.locator('#pr-type-list .pr-option').allTextContents();
-    expect(ddOpts).toEqual(['請選擇問題類型','計算結果錯誤','資料或數值錯誤','儲存或同步異常','畫面或操作問題','帳號或登入問題','功能建議','其他問題']);
-    await expect(page.locator('#pr-type-list .pr-option').first()).toHaveAttribute('aria-disabled', 'true');
+    expect(ddOpts).toEqual(['計算結果錯誤','資料或數值錯誤','儲存或同步異常','畫面或操作問題','帳號或登入問題','功能建議','其他問題']);
     await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown');
     await expect(page.locator('#pr-type')).toHaveAttribute('aria-activedescendant', 'pr-type-opt-2');
     await page.keyboard.press('Escape');

@@ -1,6 +1,6 @@
 /* 一念逍遙正式版共用元件樣式
    公告欄 / 側邊導覽 / 登入與同步圖示 / 儲存方案
-   修改共用介面只需改本檔；各頁引用 shared/common.css?v=20261225i */
+   修改共用介面只需改本檔；各頁引用 shared/common.css?v=20261226b */
 
 /* ===== 公告欄 ===== */
 /* 公告專用變數（亮/暗，不受各頁主題變數影響） */
@@ -195,7 +195,6 @@ html[data-theme="light"] .pr-select,html[data-theme="light"] .pr-filters select,
 .pr-option{display:flex;align-items:center;min-height:40px;padding:9px 12px;border-radius:8px;font-size:1rem;font-weight:500;line-height:1.4;cursor:pointer;box-sizing:border-box}
 .pr-option.active{background:var(--surface-2)}
 .pr-option[aria-selected="true"]{background:var(--surface-2);color:var(--accent);font-weight:700}
-.pr-option.disabled{color:var(--muted);cursor:default;font-weight:500}
 /* v37 回報資訊分行（使用者/管理員一致） */
 .pr-meta-line{display:block;line-height:1.55;overflow-wrap:anywhere}
 .pr-meta-line .pr-unread{color:#8a1810;font-weight:900}
