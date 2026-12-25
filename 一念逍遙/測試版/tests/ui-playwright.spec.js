@@ -1785,8 +1785,8 @@ async function pressWhile(page, btn, during) {
 }
 const redraw = page => page.evaluate(() => { window.__S.item.fixVersion = 'v' + (window.__n = (window.__n || 0) + 1); window.__S.emit(); return window.__S.item.fixVersion; });
 
-test('回報管理：按下時剛好重畫，儲存、對話、刪除都不會漏掉，放開後列表是最新的', async ({ page }) => {
-  const { row, note, save, msg } = await openNoteAdmin(page, '測試版');
+for (const site of ['測試版', '正式版']) test(site + ' 回報管理：按下時剛好重畫，儲存、對話、刪除都不會漏掉，放開後列表是最新的', async ({ page }) => {
+  const { row, note, save, msg } = await openNoteAdmin(page, site);
   let v;
   await note.fill('按著時重畫');
   await pressWhile(page, save, async () => { v = await redraw(page); });
@@ -1811,8 +1811,8 @@ test('回報管理：按下時剛好重畫，儲存、對話、刪除都不會�
   await expect(row).toContainText(v);
 });
 
-test('回報管理：狀態選單開著時不重畫；別台改過狀態，沒動過的狀態不會被存回舊的', async ({ page }) => {
-  const { row, note, save, msg } = await openNoteAdmin(page, '測試版');
+for (const site of ['測試版', '正式版']) test(site + ' 回報管理：狀態選單開著時不重畫；別台改過狀態，沒動過的狀態不會被存回舊的', async ({ page }) => {
+  const { row, note, save, msg } = await openNoteAdmin(page, site);
   const st = row.locator('select[aria-label="處理狀態"]');
   /* 這頁用系統原生選單：點開後節點不能被換掉，否則選單會自己關上 */
   const same = await st.evaluateHandle(el => el);
@@ -1837,8 +1837,8 @@ test('回報管理：狀態選單開著時不重畫；別台改過狀態，沒�
   expect(await page.evaluate(() => [window.__S.item.status, window.__S.item.fixVersion, window.__S.priv])).toEqual(['已修復', 'v99', '只改備註']);
 });
 
-test('回報管理：確認刪除重畫後還在、有取消鍵、按別的按鈕就取消；刪除中不能重複按', async ({ page }) => {
-  const { row } = await openNoteAdmin(page, '測試版');
+for (const site of ['測試版', '正式版']) test(site + ' 回報管理：確認刪除重畫後還在、有取消鍵、按別的按鈕就取消；刪除中不能重複按', async ({ page }) => {
+  const { row } = await openNoteAdmin(page, site);
   const del = row.getByRole('button', { name: '刪除', exact: true }), sure = row.getByRole('button', { name: '確認刪除' }), cancel = row.getByRole('button', { name: '取消' });
   await expect(cancel).toHaveCount(0);
   await del.click(); await redraw(page);
@@ -1853,7 +1853,7 @@ test('回報管理：確認刪除重畫後還在、有取消鍵、按別的按�
   await expect(sure).toBeEnabled(); await expect(cancel).toBeVisible();
 });
 
-test('我的問題回報：按下「對話」時剛好重畫，不會漏掉', async ({ page }) => {
+for (const site of ['測試版', '正式版']) test(site + ' 我的問題回報：按下「對話」時剛好重畫，不會漏掉', async ({ page }) => {
   await page.addInitScript(() => {
     const item = { id: 'p1', text: '我的回報', createdAt: 1000, email: 'a@example.test', status: '待處理' };
     const subs = [];
@@ -1868,7 +1868,7 @@ test('我的問題回報：按下「對話」時剛好重畫，不會漏掉', as
     const user = { email: 'a@example.test', uid: 'p1u' };
     Object.defineProperty(window, 'firebase', { value: { apps: [{}], auth: () => ({ currentUser: user, onAuthStateChanged: cb => { cb(user); return () => {}; } }), firestore }, writable: false, configurable: true });
   });
-  await page.goto(BASE);
+  await page.goto(site === '正式版' ? new URL('../', BASE).href : BASE);
   await page.click('#pr-btn'); await page.click('#pr-tab-my');
   const toggle = page.locator('#pr-my-list .pr-conv-toggle');
   await pressWhile(page, toggle, () => page.evaluate(() => { window.__P.item.status = '處理中'; window.__P.emit(); }));

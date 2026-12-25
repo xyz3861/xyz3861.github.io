@@ -212,6 +212,8 @@ t('yinian-test Rules只比草案少正式版集合、多登入人數一段、標
     const cut=x=>{const i=x.indexOf('      function validMarkRead('),j=x.indexOf('\n      }\n',i);return i<0||j<0?null:x.slice(0,i)+x.slice(j+9);};
     const calls=x=>x.replace("validMarkRead('user', 'userUnreadCount')","validMarkRead('user')").replace("validMarkRead('admin', 'adminUnreadCount')","validMarkRead('admin')");
     const p=cut(d),q=cut(calls(own.slice(0,a)+own.slice(b+6)));return !!p&&p===q;})();})());
+t('登入人數：正式版只用 members，除集合名、鍵名、起點外與測試版逐字相同', (()=>{const T=fs.readFileSync(path.join(BASE,'shared/login-count.js'),'utf8'),F=fs.readFileSync(path.join(BASE,'../shared/login-count.js'),'utf8');
+  const norm=x=>x.slice(x.indexOf('(function () {')).replace(/SINCE = [^,]+, BASE = \d+,/,'SINCE, BASE,');return F.includes('COLL = "members"')&&!/members-test|test:/.test(F)&&norm(F)===norm(T).replace('"members-test"','"members"').replace('"test:" + DONE','DONE');})());
 t('登入人數：測試版只用 members-test、不存信箱、每頁跟著側欄載入', (()=>{const j=fs.readFileSync(path.join(BASE,'shared/login-count.js'),'utf8');
   return j.includes('COLL = "members-test"')&&j.includes('.set({ firstAt: firebase.firestore.FieldValue.serverTimestamp() })')&&!/email:|displayName/.test(j)&&Object.values(src).every(h=>(h.match(/shared\/sidebar\.js\?/g)||[]).length===(h.match(/shared\/login-count\.js\?/g)||[]).length);})());
 t('測試版連線設定只在 firebase-config.js', (()=>{const cfg=fs.readFileSync(path.join(BASE,'shared/firebase-config.js'),'utf8');const bad=[];

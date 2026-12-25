@@ -98,61 +98,63 @@ test("管理員確認過一次後，換頁時 Firebase 還沒回來也直接顯�
 });
 
 /* 登入過的人數：假的 Firestore 記下讀寫；總數查詢用攔截網址回應 */
-async function openCount(page, cfg, url) {
+const SITES = { 測試版: { base: BASE, coll: "members-test", key: "test:loginCounted.v1.u1", project: "yinian-test" }, 正式版: { base: new URL("../", BASE).href, coll: "members", key: "loginCounted.v1.u1", project: "yinian-765f5" } };
+async function openCount(page, site, cfg, url) {
+  cfg = { ...cfg, ...SITES[site] };
   await page.addInitScript((c) => {
     const L = window.__L = { gets: 0, sets: [], mode: c.mode };
-    if (c.counted) localStorage.setItem("test:loginCounted.v1.u1", "1");
+    if (c.counted) localStorage.setItem(c.key, "1");
     const user = c.email && { uid: "u1", email: c.email, emailVerified: true, metadata: { creationTime: "Thu, 24 Dec 2026 12:00:00 GMT" }, getIdToken: () => Promise.resolve("idtok") };
     const other = { get: () => Promise.resolve({ exists: false, data: () => ({}) }), set: () => Promise.resolve(), onSnapshot: () => () => {}, collection: () => coll("x") };
     const member = { get: (o) => { L.gets++; L.src = o && o.source; return L.mode === "denied" ? Promise.reject(Object.assign(new Error("x"), { code: "permission-denied" })) : Promise.resolve({ exists: L.mode === "exists" }); },
       set: (d) => { L.sets.push(d); return Promise.resolve(); } };
-    const coll = (name) => ({ doc: () => name === "members-test" ? member : other, where() { return this; }, orderBy() { return this; }, limit() { return this; }, onSnapshot: () => () => {} });
+    const coll = (name) => ({ doc: () => name === c.coll ? member : other, where() { return this; }, orderBy() { return this; }, limit() { return this; }, onSnapshot: () => () => {} });
     const firestore = () => ({ collection: coll });
     firestore.FieldValue = { serverTimestamp: () => "SERVER_TIME", delete: () => ({}) };
     const auth = () => ({ currentUser: user || null, getRedirectResult: () => Promise.resolve({}), signOut: () => Promise.resolve(), onAuthStateChanged: (cb) => { setTimeout(() => cb(user || null), 0); return () => {}; } });
     auth.GoogleAuthProvider = function () {};
-    Object.defineProperty(window, "firebase", { value: { apps: [{}], initializeApp: () => ({}), app: () => ({ options: { projectId: "yinian-test" } }), auth, firestore }, configurable: true });
+    Object.defineProperty(window, "firebase", { value: { apps: [{}], initializeApp: () => ({}), app: () => ({ options: { projectId: c.project } }), auth, firestore }, configurable: true });
   }, cfg);
   const hits = [];
   await page.route("https://firestore.googleapis.com/**", (r) => { hits.push({ url: decodeURIComponent(r.request().url()), auth: r.request().headers().authorization, body: r.request().postDataJSON() });
     const a = cfg.replies ? cfg.replies[Math.min(hits.length, cfg.replies.length) - 1] : 1234;
     return a === "net" ? r.abort() : typeof a === "string" ? r.fulfill({ status: Number(a), headers: { "access-control-allow-origin": "*" }, json: { error: {} } })
       : r.fulfill({ headers: { "access-control-allow-origin": "*" }, json: [{ result: { aggregateFields: { n: { integerValue: String(a) } } } }] }); });
-  await page.goto(BASE + url);
+  await page.goto(cfg.base + url);
   return hits;
 }
 const ADMIN_URL = encodeURIComponent("管理員") + "/";
 
-test("登入人數：玩家第一次登入記一筆、只有時間；之後同裝置不再讀寫，別台記過就不重複", async ({ page }) => {
-  const hits = await openCount(page, { email: "p@example.test", mode: "new" }, encodeURIComponent("刷怪計算機") + "/");
+for (const site of ["測試版", "正式版"]) test(site + " 登入人數：玩家第一次登入記一筆、只有時間；之後同裝置不再讀寫，別台記過就不重複", async ({ page }) => {
+  const hits = await openCount(page, site, { email: "p@example.test", mode: "new" }, encodeURIComponent("刷怪計算機") + "/");
   await expect.poll(() => page.evaluate(() => window.__L.sets)).toEqual([{ firstAt: "SERVER_TIME" }]);
   expect(await page.evaluate(() => window.__L.src)).toBe("server");
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("test:loginCounted.v1.u1"))).toBe("1");
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), SITES[site].key)).toBe("1");
   await page.reload(); await page.waitForTimeout(500);
   expect(await page.evaluate(() => [window.__L.gets, window.__L.sets.length])).toEqual([0, 0]);
-  await page.evaluate(() => localStorage.removeItem("test:loginCounted.v1.u1"));
+  await page.evaluate((k) => localStorage.removeItem(k), SITES[site].key);
   await page.addInitScript(() => { window.__L.mode = "exists"; });
   await page.reload();
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("test:loginCounted.v1.u1"))).toBe("1");
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), SITES[site].key)).toBe("1");
   expect(await page.evaluate(() => window.__L.sets.length)).toBe(0);
   expect(hits.length).toBe(0);
 });
 
-test("登入人數：Rules 還沒開放時玩家看不到任何錯誤，下次開網頁會再試；沒登入不記", async ({ page }) => {
-  await openCount(page, { email: "p@example.test", mode: "denied" }, "");
+for (const site of ["測試版", "正式版"]) test(site + " 登入人數：Rules 還沒開放時玩家看不到任何錯誤，下次開網頁會再試；沒登入不記", async ({ page }) => {
+  await openCount(page, site, { email: "p@example.test", mode: "denied" }, "");
   await expect.poll(() => page.evaluate(() => window.__L.gets)).toBe(1);
   await page.waitForTimeout(300);
-  expect(await page.evaluate(() => [window.__L.sets.length, localStorage.getItem("test:loginCounted.v1.u1"), !!document.querySelector("#save-error-tip:not([hidden])")])).toEqual([0, null, false]);
+  expect(await page.evaluate((k) => [window.__L.sets.length, localStorage.getItem(k), !!document.querySelector("#save-error-tip:not([hidden])")], SITES[site].key)).toEqual([0, null, false]);
   await page.reload();
   await expect.poll(() => page.evaluate(() => window.__L.gets)).toBe(1);
   const p2 = await page.context().newPage();
-  await openCount(p2, { mode: "new" }, ""); await p2.waitForTimeout(500);
+  await openCount(p2, site, { mode: "new" }, ""); await p2.waitForTimeout(500);
   expect(await p2.evaluate(() => window.__L.gets)).toBe(0);
 });
 
-test("登入人數：管理員看得到總數、只查筆數不下載名單；失敗會講原因、可再試；非管理員看不到也不查", async ({ page }) => {
+for (const site of ["測試版", "正式版"]) test(site + " 登入人數：管理員看得到總數、只查筆數不下載名單；失敗會講原因、可再試；非管理員看不到也不查", async ({ page }) => {
   await page.setViewportSize({ width: 411, height: 900 });
-  const hits = await openCount(page, { email: OWNER, mode: "new", replies: ["403", "net", 1234] }, ADMIN_URL);
+  const hits = await openCount(page, site, { email: OWNER, mode: "new", replies: ["403", "net", 1234] }, ADMIN_URL);
   const box = page.locator("#login-count"), num = box.locator(".lc-num"), note = box.locator(".lc-note"), btn = box.getByRole("button");
   await expect(note).toHaveText("資料庫還沒開放這項統計（Rules 尚未更新）。"); await expect(num).toHaveText("—");
   await expect(note).toHaveClass(/kind-error/);
@@ -163,11 +165,11 @@ test("登入人數：管理員看得到總數、只查筆數不下載名單；�
   const [a, b] = [await btn.boundingBox(), await note.boundingBox()];
   expect(b.y).toBeGreaterThanOrEqual(a.y + a.height - 1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  expect(hits.every((h) => h.auth === "Bearer idtok" && h.url.endsWith("/projects/yinian-test/databases/(default)/documents:runAggregationQuery"))).toBe(true);
-  expect(hits[0].body.structuredAggregationQuery.structuredQuery).toEqual({ from: [{ collectionId: "members-test" }] });
+  expect(hits.every((h) => h.auth === "Bearer idtok" && h.url.endsWith("/projects/" + SITES[site].project + "/databases/(default)/documents:runAggregationQuery"))).toBe(true);
+  expect(hits[0].body.structuredAggregationQuery.structuredQuery).toEqual({ from: [{ collectionId: SITES[site].coll }] });
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
   const p2 = await page.context().newPage();
-  const h2 = await openCount(p2, { email: "p@example.test", mode: "exists" }, ADMIN_URL);
+  const h2 = await openCount(p2, site, { email: "p@example.test", mode: "exists" }, ADMIN_URL);
   await p2.waitForTimeout(500);
   await expect(p2.locator("#login-count")).toBeHidden(); expect(h2.length).toBe(0);
 });

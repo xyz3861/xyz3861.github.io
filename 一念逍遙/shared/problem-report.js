@@ -152,8 +152,51 @@ function renderConv(item,box){
   wrap.appendChild(ta);wrap.appendChild(send);wrap.appendChild(note);
   box.appendChild(wrap);
 }
-function renderMy(){
+/* 列表重畫會把整排按鈕換新：手指按著、選單開著、注音選字途中若剛好重畫，那一下點擊就沒了。
+   這時先記下來，放開（或選完）再補畫。管理員的回報列表也用這一份。 */
+function holdRender(box){
+  var pressing=false,since=0,composing=null,picking=null,pending=null,rel=null,poll=null;
+  function busy(){
+    if(pressing&&Date.now()-since>10000)pressing=false; // 收不到放開訊號時的保險
+    if(composing&&!box.contains(composing))composing=null;
+    // 系統原生選單開沒開網頁看不到：從點開算起，選好、按 Esc／Tab 或點別處就結束，最多 20 秒
+    if(picking&&(!box.contains(picking)||Date.now()-since>20000))picking=null;
+    return pressing||!!composing||!!picking||!!box.querySelector('select[aria-expanded="true"]');
+  }
+  function check(){
+    clearTimeout(poll);if(!pending)return;
+    if(busy()){poll=setTimeout(check,150);return;}
+    var fn=pending;pending=null;fn();
+  }
+  function press(){clearTimeout(rel);pressing=true;since=Date.now();}
+  // 放開後 click 才會到：等 click 處理完再補畫；沒有 click（滑開）最多等 0.4 秒
+  function release(ms){if(!pressing)return;clearTimeout(rel);rel=setTimeout(function(){pressing=false;check();},ms);}
+  var was=null;
+  window.addEventListener('pointerdown',function(){was=picking;picking=null;},true); // 比下面那個先執行
+  box.addEventListener('pointerdown',function(e){press();if(e.target.tagName==='SELECT'&&!e.target.hasAttribute('aria-expanded')&&was!==e.target)picking=e.target;},true);
+  window.addEventListener('keydown',function(e){if(picking&&(e.key==='Escape'||e.key==='Tab')){picking=null;setTimeout(check,0);}},true);
+  box.addEventListener('change',function(e){if(e.target===picking){picking=null;setTimeout(check,0);}},true);
+  box.addEventListener('keydown',function(e){if(e.key===' '&&e.target.tagName==='BUTTON')press();},true);
+  window.addEventListener('pointerup',function(){release(400);},true);
+  window.addEventListener('keyup',function(e){if(e.key===' ')release(400);},true);
+  window.addEventListener('click',function(){release(0);},true);
+  window.addEventListener('pointercancel',function(){release(0);},true);
+  window.addEventListener('blur',function(){release(0);});
+  box.addEventListener('compositionstart',function(e){composing=e.target;});
+  box.addEventListener('compositionend',function(){composing=null;setTimeout(check,0);});
+  return {
+    // 現在不能重畫就記下 fn 並回傳 true；keep 表示已有等著的重畫時沿用原本那個
+    wait:function(fn,keep){if(!busy()){pending=null;clearTimeout(poll);return false;}if(!pending||!keep)pending=fn;clearTimeout(poll);poll=setTimeout(check,150);return true;},
+    clear:function(){pending=null;pressing=false;composing=picking=null;clearTimeout(poll);clearTimeout(rel);}
+  };
+}
+window.__problemReport.holdRender=holdRender;
+var myHold=null;
+function renderMy(again){
   var box=panel.querySelector('#pr-my-list');
+  if(!myHold)myHold=holdRender(box);
+  if(!myUid)myHold.clear();
+  else if(myHold.wait(again||function(){renderMy();},!again)){updateBadge();return false;}
   if(!myUid){box.textContent='登入後可查看自己的回報。';resetBadge();return;}
   if(!mySortSeen)mySortSeen=getSeenMap(myUid);
   var seen=mySortSeen,list=sortedMy(seen);
@@ -332,7 +375,7 @@ function watchMy(){
       myLoaded=mainOk||sortOk;
       myError=(!mainOk&&!sortOk&&(sortFailed||mainFailed))?'讀取自己的回報失敗，請稍後再試。':'';
       if(panel.hidden)mySortSeen=null;
-      renderMy();
+      if(renderMy(mergeMy)===false)return;
       if(sortFailed&&mainOk){var box=panel.querySelector('#pr-my-list');if(box){var warn=document.createElement('p');warn.className='pr-conv-note';warn.textContent='最近活動排序讀取失敗（可能缺索引），目前顯示已讀取的回報。';box.appendChild(warn);}}
       if(!panel.hidden&&prTab==='my'){markSeen();updateBadge();markConvRead();}else updateBadge();
     }
