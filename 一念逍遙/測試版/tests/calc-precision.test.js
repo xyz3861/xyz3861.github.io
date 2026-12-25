@@ -22,11 +22,26 @@ const { SKILLS, compute, DEFAULT_STATE } = sandbox.window.Shuaguai;
 // 368 筆一致：365（神通資料）+ 3（新增神通 蕩劍）；全表雜湊鎖定，任一筆被改都會失敗
 t("SKILLS 共 368 筆", SKILLS.length === 368);
 t("SKILLS 全表雜湊一致", crypto.createHash("sha256").update(JSON.stringify(SKILLS)).digest("hex")
-  === "a4722bd9655000676a33a1fa11bee879d1539f6f6d91e721f82e67c799eecf5c");
+  === "517bb64e82c529b03a0d3cb17761ece8280d5e6cc9b07253a60b27b530c8db1b");
 t("末 3 筆為新增神通萬劍訣蕩劍", JSON.stringify(SKILLS.slice(365)) === JSON.stringify([
   ["劍", "合體", "萬劍訣 蕩劍", 3, 3, 21, 9, 5.187, 0.64],
   ["劍", "合體", "萬劍訣 蕩劍", 3, 3, 21, 9, 10.374, 1.28],
   ["劍", "合體", "萬劍訣 蕩劍", 3, 3, 21, 9, 15.561, 1.92]]));
+
+// v5.14.0（宇澤 2026-12-25）：9 招 22 列改成試算表目前的數值。[名稱, [[物倍, 法倍], …依段數]]
+for (const [name, want] of [
+  ["大日沉淵", [[1.28, 8.526]]], ["星之燼 殞殺", [[1.54, 6.11], [3.08, 12.22], [4.62, 18.33]]],
+  ["永焰燼天訣", [[16.471, 3.731]]], ["永耀鎮獄", [[12.6, 4.04], [25.2, 8.08]]],
+  ["聖蠻 涅命如來", [[21.86, 6.66]]], ["聖蠻 六道歸一", [[7, 1.62], [14, 3.24], [21, 4.86]]],
+  ["無量連斬", [[4.055, 1.04], [8.11, 2.08], [12.165, 3.12], [16.22, 4.16], [20.275, 5.2], [24.33, 6.24]]],
+  ["天荊木體", [[5.557, 1.78], [11.114, 3.56], [16.671, 5.34], [22.228, 7.12]]], ["神威顯相", [[20.93, 6.32]]]])
+  t(name + " 倍率與試算表相同", JSON.stringify(SKILLS.filter(x => x[2] === name).map(x => [x[7], x[8]])) === JSON.stringify(want));
+// 各流派 [筆數, 物倍合計, 法倍合計] 與試算表「計算引擎」分頁的加總相同
+for (const [flow, n, p, m] of [["體", 80, 868.400805263158, 223.186], ["儒", 61, 153.88, 584.3281286549708], ["劍", 32, 329.9239411764706, 37.185],
+  ["鬼", 69, 176.07954117647054, 634.60713498452], ["法", 57, 144.275, 584.0459496130031], ["血", 69, 541.9842167182663, 135.525]]) {
+  const rows = SKILLS.filter(x => x[0] === flow), sum = i => rows.reduce((a, x) => a + x[i], 0);
+  t(flow + " 倍率合計與試算表相同", rows.length === n && Math.abs(sum(7) - p) < 1e-9 && Math.abs(sum(8) - m) < 1e-9);
+}
 
 // 27 筆完整精度：[SKILLS 序號(1起), 欄位(7物攻/8法攻), 試算表完整精度值]
 const FULL = [
@@ -101,6 +116,35 @@ const HP = 0.6007; // 返虛一圖普通怪血量（預設 realm/map/monster）
   t("八卦兩儀陣 mMult 完整精度", !!bagua && bagua.mMult === 5.975058823529412);
   t("八卦兩儀陣最低倍率顯示四捨五入", !!bagua && (bagua.minMult * 100).toFixed(2) === "341.03");
   t("總效率/判定快照", r.skillEff.toFixed(2) === "133.08" && r.verdict === "穩定");
+}
+
+// 大日沉淵：有效倍率＝倍率×0.3×目前出怪量÷min(當前怪量上限,5)；上限：沒開香 1、開香 6，有開燭再 +1。
+// 只留大日沉淵一招，用「剛好能直接秒」的攻擊力上下各偏一點點，驗證有效倍率；答案都是手算。
+{
+  const sb = { window: {}, structuredClone: o => JSON.parse(JSON.stringify(o)) };
+  vm.runInNewContext(coreCode, sb);
+  const S = sb.window.Shuaguai, only = S.SKILLS.find(x => x[2] === "大日沉淵");
+  S.SKILLS.splice(0, S.SKILLS.length, only);
+  const candle = "三檔";
+  const cases = [
+    ["都沒開（上限1）", { incense: "不開香", candle: "不開" }, 1, 0.3],
+    ["只開燭（上限2）", { incense: "不開香", candle: candle }, 2, 0.3],
+    ["開香三怪點（上限6）", { incense: "開香", candle: "不開", spots: "三怪點" }, 3, 0.18],
+    ["開香二怪點（上限6）", { incense: "開香", candle: "不開", spots: "二怪點" }, 2, 0.12],
+    ["開香中天引魔珠（上限6）", { incense: "開香", candle: "不開", spots: "三怪點", ztLure: true, pearl: 50 }, 4.5, 0.27],
+    ["香燭都開（上限7）", { incense: "開香", candle: candle, spots: "三怪點" }, 4, 0.24]];
+  const base = { realm: "大羅", crit: 0, critmult: 200, flows: flows({ "法": { on: true, realm: "大羅" } }) };
+  for (const [name, over, spawn, factor] of cases) {
+    const hp = S.compute(input({ ...base, ...over, matk: 1, patk: 0 })).HP;
+    const run = (m, p) => S.compute(input({ ...base, ...over, matk: m, patk: p }));
+    const need = hp / (8.526 * factor), up = run(need * (1 + 1e-9), 0), down = run(need * (1 - 1e-9), 0);
+    t("大日沉淵 " + name + " 出怪量", hp > 0 && Math.abs(up.spawn - spawn) < 1e-12);
+    t("大日沉淵 " + name + " 法攻有效倍率", up.top.length === 1 && up.top[0].critSeg === 0 && down.top.length === 0);
+    t("大日沉淵 " + name + " 清怪效率照舊", Math.abs(up.top[0].eff - Math.min(5, spawn) / 25 * 100) < 1e-9);
+    t("大日沉淵 " + name + " 最低倍率換回神通本身的倍率", Math.abs(up.top[0].minMult - 8.526) < 1e-6);
+    const pn = hp / (1.28 * factor);
+    t("大日沉淵 " + name + " 物攻有效倍率", run(0, pn * (1 + 1e-9)).top.length === 1 && run(0, pn * (1 - 1e-9)).top.length === 0);
+  }
 }
 
 // ---- 萬妖果：假 DOM 實際執行頁面計算 script ----
