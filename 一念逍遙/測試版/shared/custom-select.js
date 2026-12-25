@@ -292,6 +292,7 @@
       inst.openState = true;
       elevateHosts();
       list.hidden = false;
+      document.documentElement.classList.add("cs-open"); /* 右下角的跳轉、問題回報先收起來，不擋清單最後幾項 */
       sel.setAttribute("aria-expanded", "true");
       var flags = disabledFlags(sel);
       inst.active = typeof idx === "number" && idx >= 0 && !flags[idx]
@@ -305,6 +306,7 @@
       inst.openState = false;
       clearHosts();
       list.hidden = true;
+      document.documentElement.classList.remove("cs-open");
       sel.setAttribute("aria-expanded", "false");
       sel.removeAttribute("aria-activedescendant");
     }

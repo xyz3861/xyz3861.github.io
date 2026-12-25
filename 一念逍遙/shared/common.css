@@ -78,10 +78,10 @@ html[data-theme="dark"] .sidebar{background:#101736}
 
 /* ===== 儲存方案（以刷怪計算機為標準） ===== */
 .preset-save{display:flex;gap:8px;flex-wrap:wrap}
-.preset-save input[type="text"]{flex:1;min-width:160px;border:1px solid var(--line);border-radius:10px;background:var(--input-bg);padding:9px 10px;font-size:1rem}
-.preset-row input.rename{flex:1;min-width:140px;border:1px solid var(--line);border-radius:10px;background:var(--input-bg);color:var(--ink);padding:8px 10px}
+.preset-save input[type="text"]{flex:1;min-width:160px;border:1px solid var(--line);border-radius:3px;background:var(--input-bg);padding:9px 10px;font-size:1rem}
+.preset-row input.rename{flex:1;min-width:140px;border:1px solid var(--line);border-radius:3px;background:var(--input-bg);color:var(--ink);padding:8px 10px}
 .preset-row .ptime{color:var(--muted);font-size:.78rem}
-.preset-save input{flex:1;min-width:180px;border:1px solid var(--line);border-radius:10px;background:var(--input-bg);color:var(--ink);padding:9px 10px;font-size:1rem}
+.preset-save input{flex:1;min-width:180px;border:1px solid var(--line);border-radius:3px;background:var(--input-bg);color:var(--ink);padding:9px 10px;font-size:1rem}
 .preset-row{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);margin-top:8px;flex-wrap:wrap}
 .preset-row:first-child{margin-top:0}
 .preset-row .pname{font-weight:900;flex:1;min-width:120px;overflow-wrap:anywhere}
@@ -557,3 +557,7 @@ html body .xh-card .prev>div{border-color:var(--hair-2)}
 /* 刷怪：顯示後六名（提醒文字在按鈕下面） */
 #skill-more-row{margin:12px 0}
 #skill-more-row .btn-small{flex:1 1 100%;min-height:44px}
+/* 下拉清單打開時，右下角的浮動按鈕先收起來（宇澤 2026-12-26 全站檢查） */
+html.cs-open .jump-btn,html.cs-open #pr-btn{visibility:hidden}
+/* 換行時不要只剩一個字在下一行（尚缺 30／隻 → 尚缺／30 隻） */
+.card:not(.png-mode) .stat .v,.card:not(.png-mode) .thr th,.card:not(.png-mode) .thr .sub{text-wrap:balance}

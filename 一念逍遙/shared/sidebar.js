@@ -56,6 +56,9 @@ document.addEventListener("touchcancel",function(e){endDrag(true,e);},{passive:t
 /* 拖曳結束後的合成 click 不得誤觸連結/按鈕 */
 document.addEventListener("click",function(e){if(suppressClick&&e.detail!==0&&Date.now()<suppressClick.until&&Math.hypot(e.clientX-suppressClick.x,e.clientY-suppressClick.y)<=24){suppressClick=null;e.preventDefault();e.stopPropagation();}},true);
 window.addEventListener("resize",function(){if(!isMobile()){drag=null;clearDragStyle();close();}});
+/* 手機側欄按 Esc 關閉（同測試版）：登記到全站共用的 Esc 逐層管理，誰先載入都可以 */
+(function(){var o=function(){return isMobile()&&s.classList.contains("open");},c=function(){close();b.focus();},m=window.__escLayers;
+  if(m&&m.register)m.register("sidebar",10,o,c);else (window.__escLayers=m||{layers:[]}).layers.push({name:"sidebar",priority:10,isOpen:o,close:c});})();
 var SIDE_NS=""; /* 本站 localStorage 前綴（只給 storage 事件比對） */
 /* 電腦側欄（>=900px）：按圖示收合／展開；收合時滑鼠移到圖示就浮出、移開收回；
    拖右緣調寬（180–360），拖到很窄就收合、從左緣往右拖就展開；方向鍵可調、雙擊還原。

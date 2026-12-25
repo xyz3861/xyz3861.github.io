@@ -180,6 +180,44 @@ for (const SITE of [{ name: "測試版", base: BASE, pre: "test:guest:" }, { nam
     }
   });
 
+  /* 以下四項：宇澤 2026-12-26「檢查更多問題」全站掃描後修的 */
+  test("手機下拉清單每一項都點得到：右下角的跳轉、問題回報先收起來，關掉就回來", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 700 }); await page.goto(SITE.base + encodeURI("裝備計算機/"));
+    const sel = page.locator("#s8-tar-star"), opts = page.locator("#s8-tar-star-cs-list .cs-option");
+    /* 捲到清單會往下開、剛好疊到右下角按鈕的位置 */
+    await sel.evaluate((e) => window.scrollTo({ top: e.getBoundingClientRect().top + window.scrollY - 330, behavior: "instant" }));
+    await expect(page.locator("#jump-btn")).toBeVisible(); await sel.click(); await expect(opts.first()).toBeVisible();
+    const hit = await opts.evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(), h = document.elementFromPoint(r.right - 6, r.top + r.height / 2); return h === e || e.contains(h); }));
+    expect(hit.length).toBeGreaterThan(3); expect(hit).toEqual(hit.map(() => true));
+    await expect(page.locator("#jump-btn")).toBeHidden(); await expect(page.locator("#pr-btn")).toBeHidden();
+    await page.keyboard.press("Escape"); await expect(opts.first()).toBeHidden(); await expect(page.locator("#jump-btn")).toBeVisible(); await expect(page.locator("#pr-btn")).toBeVisible();
+    await sel.click(); await opts.nth(2).click(); await expect(sel).not.toHaveValue("無"); await expect(page.locator("#jump-btn")).toBeVisible();
+  });
+
+  test("按 Esc 關得掉跳轉清單和手機側欄，焦點回到按鈕", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 760 });
+    for (const dir of Object.keys(CALCS)) { await page.goto(SITE.base + encodeURI(dir + "/"));
+      await page.click("#jump-btn"); await expect(page.locator("#jump-menu"), dir).toBeVisible(); await page.keyboard.press("Escape");
+      await expect(page.locator("#jump-menu"), dir).toBeHidden(); await expect(page.locator(".jump-scrim"), dir).toBeHidden(); await expect(page.locator("#jump-btn"), dir).toBeFocused();
+      await page.click("#jump-btn"); await expect(page.locator("#jump-menu"), dir).toBeVisible(); await page.click("#jump-btn"); }
+    for (const p of ["星痕計算機/", "", "更新日誌/"]) { await page.goto(SITE.base + encodeURI(p)); await page.click("#btn-menu"); await expect(page.locator("#sidebar"), p).toHaveClass(/open/);
+      await page.keyboard.press("Escape"); await expect(page.locator("#sidebar"), p).not.toHaveClass(/open/); await expect(page.locator("#btn-menu"), p).toBeFocused(); }
+  });
+
+  test("方案名稱和改名欄位跟其他欄位同樣的小圓角（五台）", async ({ page }) => {
+    const radius = (sel) => page.locator(sel).first().evaluate((e) => getComputedStyle(e).borderTopLeftRadius);
+    for (const dir of Object.keys(CALCS)) { await open(page, dir); await save(page, "甲"); expect(await radius("#preset-name"), dir).toBe("3px");
+      await press(page, "甲", "改名"); expect(await radius("input.rename"), dir).toBe("3px"); await page.evaluate(() => localStorage.clear()); }
+  });
+
+  test("手機上寵物本體的數字換行時，不會只剩「隻」在下一行", async ({ page }) => {
+    await open(page, "寵物計算機"); await page.setViewportSize({ width: 390, height: 800 });
+    await page.evaluate(() => { for (const [i, v] of [["pet1-cur-grade", "仙品"], ["pet1-tgt-grade", "仙品+2"]]) { const e = document.getElementById(i); e.value = v; for (const t of ["input", "change"]) e.dispatchEvent(new Event(t, { bubbles: true })); } });
+    const v = page.locator("#out-summary-body .v").first(); await expect(v).toContainText("尚缺");
+    const last = await v.evaluate((e) => { const t = e.firstChild, r = document.createRange(), lines = []; for (let i = 0; i < t.length; i++) { if (!t.data[i].trim()) continue; r.setStart(t, i); r.setEnd(t, i + 1); const y = Math.round(r.getBoundingClientRect().top / 8); if (!lines.length || lines[lines.length - 1][0] !== y) lines.push([y, ""]); lines[lines.length - 1][1] += t.data[i]; } return lines.map((x) => x[1]); });
+    expect(last.length === 1 || last[last.length - 1].length > 1, last.join("／")).toBe(true);
+  });
+
   test("跳轉打開時背景點不到，點背景只收起清單", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 760 });
     for (const dir of ["刷怪計算機", "萬妖果計算機", "星痕計算機", "寵物計算機", "裝備計算機"]) {

@@ -93,6 +93,13 @@ function scrim(menu) {
       e.preventDefault();
     }, {passive: false});
   });
+  /* 按 Esc 收起清單，焦點回「跳轉」鈕（五台都經過這裡） */
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape" || e.isComposing || menu.hidden) return;
+    var btn = $("jump-btn");
+    e.preventDefault(); e.stopPropagation(); menu.hidden = true;
+    if (btn) { if (btn.hasAttribute("aria-expanded")) btn.setAttribute("aria-expanded", "false"); btn.focus(); }
+  }, true);
   new MutationObserver(function () { el.hidden = menu.hidden; }).observe(menu, {attributes: true, attributeFilter: ["hidden"]});
 }
 function jump(items) {
