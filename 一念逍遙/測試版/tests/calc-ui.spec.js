@@ -210,6 +210,28 @@ for (const SITE of [{ name: "測試版", base: BASE, pre: "test:guest:" }, { nam
       await press(page, "甲", "改名"); expect(await radius("input.rename"), dir).toBe("3px"); await page.evaluate(() => localStorage.clear()); }
   });
 
+  test("上方按鈕任何寬度都不疊在一起；手機橫放確認清空時不佔掉半個畫面", async ({ page }) => {
+    const overlap = () => page.evaluate(() => { const b = [...document.querySelectorAll(".top-bar button")].filter((e) => e.offsetWidth).map((e) => [e.textContent.trim(), e.getBoundingClientRect(), e.scrollWidth > e.clientWidth + 1]), o = [];
+      b.forEach(([n, p, cut], i) => { if (cut) o.push("字超出 " + n); b.slice(i + 1).forEach(([m, q]) => { if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) o.push(n + "／" + m); }); }); return o; });
+    for (const dir of ["刷怪計算機", "裝備計算機"]) {
+      await page.goto(SITE.base + encodeURI(dir + "/"));
+      for (const width of [320, 360, 412, 570, 640, 710, 740, 915, 1280]) { await page.setViewportSize({ width, height: 800 }); expect(await overlap(), dir + width).toEqual([]); }
+      for (const [width, height] of [[640, 360], [740, 340], [915, 412]]) { await page.setViewportSize({ width, height }); await page.click("#btn-reset"); await expect(page.locator(".cancel-key")).toBeVisible();
+        expect(await overlap(), dir + width + "x" + height).toEqual([]); expect((await page.locator("#top-bar").boundingBox()).height, dir + width + "x" + height).toBeLessThan(height * 0.4);
+        const [n, c] = [await page.locator("#reset-notice").boundingBox(), await page.locator(".cancel-key").boundingBox()]; expect(n.x + n.width).toBeLessThanOrEqual(c.x + 1); await page.click(".cancel-key"); }
+    }
+  });
+
+  test("公告的 ✕ 手指按得到；刷怪「怪物種類」和「怪點」不再同名", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 760 }); await page.goto(SITE.base + encodeURI("刷怪計算機/"));
+    await expect(page.locator('label[for="in-monster"]')).toHaveText("怪物種類"); await expect(page.locator('label[for="in-spots"]')).toHaveText("怪點");
+    await page.evaluate(() => { document.getElementById("announce").hidden = false; document.getElementById("announce-text").textContent = "這是一則比較長的公告，用來看手機上會不會跑版"; });
+    const x = await page.locator("#announce-close").boundingBox(), bar = await page.locator("#announce").boundingBox();
+    expect(x.width).toBeGreaterThanOrEqual(44); expect(x.height).toBeGreaterThanOrEqual(44); expect(x.x + x.width).toBeLessThanOrEqual(360); expect(bar.height).toBeLessThan(50);
+    /* 關閉的動作要連上 Firebase 才接上，這裡只看手指按的位置：四個角落都要算按到 ✕ */
+    expect(await page.evaluate((r) => [[3, 3], [r.width - 3, 3], [3, r.height - 3], [r.width - 3, r.height - 3]].map(([dx, dy]) => (document.elementFromPoint(r.x + dx, r.y + dy) || {}).id), x)).toEqual(Array(4).fill("announce-close"));
+  });
+
   test("手機上寵物本體的數字換行時，不會只剩「隻」在下一行", async ({ page }) => {
     await open(page, "寵物計算機"); await page.setViewportSize({ width: 390, height: 800 });
     await page.evaluate(() => { for (const [i, v] of [["pet1-cur-grade", "仙品"], ["pet1-tgt-grade", "仙品+2"]]) { const e = document.getElementById(i); e.value = v; for (const t of ["input", "change"]) e.dispatchEvent(new Event(t, { bubbles: true })); } });

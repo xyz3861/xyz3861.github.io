@@ -531,11 +531,11 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   <div id="main-panel" role="tabpanel" aria-labelledby="tab-panel">
     <section class="card" id="sec-map">
       <h2>地圖與怪物</h2>
-      <p class="hint">選擇刷怪地圖與怪點，血量與會抗會即時更新。</p>
+      <p class="hint">選擇刷怪地圖與怪物種類，血量與會抗會即時更新。</p>
       <div class="grid">
         <div class="field"><label for="in-realm">境界</label><select id="in-realm" data-custom-select></select></div>
         <div class="field"><label for="in-map">地圖</label><select id="in-map" data-custom-select></select></div>
-        <div class="field"><label for="in-monster">怪點</label><select id="in-monster" data-custom-select></select></div>
+        <div class="field"><label for="in-monster">怪物種類</label><select id="in-monster" data-custom-select></select></div>
         <div class="field"><label for="in-incense">引魔香</label><select id="in-incense" data-custom-select></select></div>
         <div class="field"><label for="in-candle">妖燭</label><select id="in-candle" data-custom-select></select></div>
       </div>
@@ -1747,7 +1747,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       var flows = FLOW_SHOW.filter(function (f) { return st.flows[f].on; }).map(function (f) { return [f, st.flows[f].realm]; });
       var filled = PANEL_FIELDS.filter(function (f) { return st[f[0]] != null; }).map(function (f) { return [f[1], n(st[f[0]], f[2])]; });
       var yx = st.yanxi;
-      return "<h3>地圖與怪物</h3>" + T.stats([["境界", st.realm], ["地圖", st.map], ["怪點", st.monster], ["引魔香", st.incense], ["妖燭", st.candle],
+      return "<h3>地圖與怪物</h3>" + T.stats([["境界", st.realm], ["地圖", st.map], ["怪物種類", st.monster], ["引魔香", st.incense], ["妖燭", st.candle],
           [text("out-hp-label"), text("out-hp")], [text("out-resist-label"), text("out-resist")]]
           .concat(st.candle === "不開" ? [] : [[text("out-candle-label"), text("out-candle-hp")], [text("out-candle-resist-label"), text("out-candle-resist")]]))
         + "<h3>自身面板</h3>" + (filled.length ? T.stats(filled.concat([["對怪會心率", text("out-crate"), 1]])) + markup(document.querySelector("#sec-panel .thr")) : '<p class="hint">沒有填面板數值。</p>')

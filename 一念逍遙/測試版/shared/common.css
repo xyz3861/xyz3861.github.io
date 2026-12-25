@@ -227,6 +227,7 @@ html[data-theme="light"] .top-bar.stuck{background:rgba(240,244,250,.95);box-sha
 .share-view .top-bar{position:static}
 @media (max-width:899px){.top-bar.stuck{padding-left:58px}} /* 讓開左上角的目錄鈕 */
 @media (max-width:560px){.top-bar .tabs{flex-wrap:wrap;gap:6px}.top-bar .tablist{flex:1 1 100%}.top-bar .tabs button{flex:1 1 auto}}
+@media (min-width:561px) and (max-width:719px){.top-bar .tablist{flex:0 0 auto}} /* 刷怪的兩個分頁不被壓扁，不會疊到分享連結 */
 @media (max-width:360px){.top-bar .reset-row{gap:6px}.top-bar .reset-row .reset{padding-left:8px;padding-right:8px}}
 /* 按鈕旁的提示一律自己一排、放在按鈕下面，不和按鈕擠 */
 .reset-row .notice,.share-actions .notice,.pet-actions .notice{margin:0;flex:0 0 100%;text-align:left}
@@ -561,3 +562,9 @@ html body .xh-card .prev>div{border-color:var(--hair-2)}
 html.cs-open .jump-btn,html.cs-open #pr-btn{visibility:hidden}
 /* 換行時不要只剩一個字在下一行（尚缺 30／隻 → 尚缺／30 隻） */
 .card:not(.png-mode) .stat .v,.card:not(.png-mode) .thr th,.card:not(.png-mode) .thr .sub{text-wrap:balance}
+/* 手機橫放（畫面很矮）：確認清空、存圖的提醒和「取消」並排在按鈕下面同一行，上方固定列不佔掉半個畫面 */
+@media (max-height:480px) and (min-width:561px){.top-bar .reset-row>.reset{min-width:64px}.top-bar .reset-row>.notice:not([hidden]){flex:1 1 calc(100% - 126px)!important;min-width:0;align-self:center}.top-bar .cancel-key.cancel-key{flex:0 0 auto;width:auto;min-width:110px}}
+/* 手指按得到：公告的 ✕ 和雲朵同步鈕，看起來一樣大、可按範圍變大 */
+.announce button{min-width:44px;min-height:44px;margin:-12px -10px -12px 0}
+.head-auth button.sync-icon-btn{position:relative}
+.head-auth button.sync-icon-btn::after{content:"";position:absolute;inset:-8px}
