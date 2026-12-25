@@ -163,6 +163,22 @@ test("測試版入口為匯入正式版：自選、警告、覆蓋、還原", as
   await expect(page.locator(".di-restore")).toHaveCount(0);
 });
 
+test("匯入視窗和問題回報視窗同一套外觀（亮暗都一樣，宇澤 2026-12-25）", async ({ page }) => {
+  await setup(page, seed());
+  const look = (sel, keys) => page.locator(sel).first().evaluate((e, k) => { const c = getComputedStyle(e); return k.map((x) => c[x] || c["webkit" + x[0].toUpperCase() + x.slice(1)]); }, keys);
+  const PANEL = ["borderTopLeftRadius", "borderTopColor", "borderTopWidth"], VEIL = ["backgroundColor", "backdropFilter"];
+  for (const scheme of ["light", "dark"]) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await openEntry(page);
+    const mine = [await look(".di-box", PANEL), await look(".di-overlay", VEIL), await look(".di-close", ["borderTopColor"]), await look(".di-box h2", ["fontFamily"])];
+    expect(await page.evaluate(() => document.querySelector(".di-box").scrollWidth <= document.querySelector(".di-box").clientWidth)).toBe(true);
+    await page.locator(".di-close").click(); await page.locator("#pr-btn").click(); await expect(page.locator("#pr-panel")).toBeVisible();
+    const ref = [await look("#pr-panel", PANEL), await look("#pr-overlay", VEIL), await look("#pr-panel", ["borderTopColor"]), await look("#pr-panel", ["fontFamily"])];
+    expect(mine, scheme).toEqual(ref); expect(mine[1][1], scheme).toContain("blur(");
+    await page.keyboard.press("Escape"); await expect(page.locator("#pr-panel")).toBeHidden();
+  }
+});
+
 test("每個方案標示空白／同名，空白不蓋掉有內容的", async ({ page }) => {
   const empty = { "in-main-realm": "化神", "in-progress": "", "in-top": "否" };
   await setup(page, {

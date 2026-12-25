@@ -27,7 +27,7 @@ for (const p of pages) {
 }
 for (const [asset, map] of Object.entries(versions)) {
   t('shared/' + asset + ' 全站單一快取版本', map.size === 1);
-  t('shared/' + asset + ' 快取版本統一20261225i', [...map.keys()].every(v => v === '20261225i'));
+  t('shared/' + asset + ' 快取版本統一20261226a', [...map.keys()].every(v => v === '20261226a'));
   if (map.size > 1) failures.push(asset + ' 版本不一致: ' + [...map.entries()].map(([v, ps]) => v + '=[' + ps.join(',') + ']').join(' '));
   t('shared/' + asset + ' 檔案存在', fs.existsSync(path.join(BASE, 'shared', asset)));
 }

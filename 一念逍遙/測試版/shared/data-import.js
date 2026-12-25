@@ -376,18 +376,19 @@
   function addStyle() {
     if (document.getElementById("di-style")) return;
     var st = el("style"); st.id = "di-style";
+    /* 外觀和「問題回報」視窗同一套：小圓角、細線、背景霧面（宇澤 2026-12-25 要求配色統一） */
     st.textContent =
-      ".di-overlay{position:fixed;inset:0;z-index:90;background:rgba(8,10,28,.55);display:flex;align-items:center;justify-content:center;padding:16px}" +
-      ".di-overlay[hidden]{display:none}" +
-      ".di-box{background:linear-gradient(var(--surface,#fff),var(--surface,#fff)),var(--bg,#fff);color:var(--ink,#1c1f38);border:1px solid var(--line,#aab0d4);border-radius:16px;max-width:520px;width:100%;max-height:85vh;overflow-y:auto;padding:20px;box-sizing:border-box;line-height:1.6}" +
-      ".di-box h2{margin:0;font-size:1.2rem;outline:none}" +
+      ".di-overlay{position:fixed;inset:0;z-index:90;background:rgba(6,9,24,.28);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:16px}" +
+      ".di-overlay[hidden]{display:none}html[data-theme=\"light\"] .di-overlay{background:rgba(40,52,90,.16)}" +
+      ".di-box{background:linear-gradient(var(--surface,#fff),var(--surface,#fff)),var(--bg,#fff);color:var(--ink,#1c1f38);border:1px solid var(--hair-2,#aab0d4);border-radius:4px;box-shadow:0 18px 50px rgba(0,0,0,.35);max-width:520px;width:100%;max-height:85vh;overflow-y:auto;padding:20px;box-sizing:border-box;line-height:1.6}" +
+      ".di-box h2{margin:0;font-family:inherit;font-size:1.15rem;font-weight:800;outline:none}" +
       ".di-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}" +
       ".di-box p{margin:8px 0}" +
-      ".di-box button{border:1px solid var(--line,#aab0d4);background:var(--surface-2,#f2f3fa);color:var(--accent,#3d4196);border-radius:10px;font:inherit;font-weight:700;cursor:pointer;padding:8px 16px;min-height:44px}" +
+      ".di-box button{border:1px solid var(--hair-2,#aab0d4);background:var(--surface-2,#f2f3fa);color:var(--accent,#3d4196);border-radius:4px;font:inherit;font-weight:700;cursor:pointer;padding:8px 16px;min-height:44px}" +
       ".di-box button:disabled{opacity:.5;cursor:not-allowed}" +
       ".di-box .di-primary{background:var(--accent,#3d4196);color:var(--accent-ink,#fff)}" +
       ".di-box .di-danger{background:#c62f35;border-color:#c62f35;color:#fff}" +
-      ".di-pick{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 0;border-top:1px solid var(--line,#aab0d4);cursor:pointer}" +
+      ".di-pick{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 0;border-top:1px solid var(--hair-2,#aab0d4);cursor:pointer}" +
       ".di-pick input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--accent,#3d4196)}" +
       ".di-pick b{flex:1}.di-pick span,.di-note{color:var(--muted,#3b4669);font-size:.88rem}" +
       ".di-pick.off,.di-preset.off{cursor:default}.di-pick.off b,.di-preset.off b{color:var(--muted,#3b4669)}" +
@@ -396,12 +397,12 @@
       ".di-preset b{flex:1;min-width:0;font-weight:500;overflow-wrap:anywhere}" +
       ".di-preset span{font-size:.85rem;color:var(--muted,#3b4669);text-align:right;flex:none;max-width:60%}" +
       ".di-preset .di-over{color:var(--bad,#c62f35);font-weight:700}" +
-      ".di-preset em{font-style:normal}.di-preset i{font-style:normal;border:1px solid var(--line,#aab0d4);border-radius:6px;padding:0 6px;margin-right:5px;white-space:nowrap}" +
-      ".di-warn{border:1px solid #c62f35;border-radius:12px;padding:10px 14px;margin:10px 0}" +
+      ".di-preset em{font-style:normal}.di-preset i{font-style:normal;border:1px solid var(--hair-2,#aab0d4);border-radius:3px;padding:0 6px;margin-right:5px;white-space:nowrap}" +
+      ".di-warn{border:1px solid #c62f35;border-radius:4px;padding:10px 14px;margin:10px 0}" +
       ".di-warn ul,.di-list{margin:4px 0;padding-left:1.3em;list-style:disc;overflow-wrap:anywhere}" +
       ".di-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px}" +
       ".di-link{display:inline-flex;align-items:center;min-height:44px;color:var(--accent,#3d4196);font-weight:700}" +
-      ".di-log{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line,#aab0d4);padding:8px 0}.di-log span{flex:1;font-size:.9rem}" +
+      ".di-log{display:flex;align-items:center;gap:8px;border-top:1px solid var(--hair-2,#aab0d4);padding:8px 0}.di-log span{flex:1;font-size:.9rem}" +
       "@media(max-width:560px){.di-overlay{padding:8px}.di-box{padding:16px;max-height:92vh}.di-actions button{flex:1}}";
     document.head.appendChild(st);
   }
