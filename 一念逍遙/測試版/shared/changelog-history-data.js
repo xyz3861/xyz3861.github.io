@@ -1299,6 +1299,22 @@
   "source": "v5.12.0發布紀錄",
   "publicHidden": true
  },
+ {
+  "env": "test",
+  "version": "v5.12.1",
+  "seq": 25,
+  "popup": false,
+  "newVersion": "v5.12.1",
+  "date": "2026-12-25",
+  "title": "寵物分享順序",
+  "items": [
+   {
+    "category": "調整",
+    "text": "寵物計算機的分享畫面和圖片，順序改成血脈、人靈、地靈、天靈"
+   }
+  ],
+  "source": "v5.12.1發布紀錄"
+ },
 
 
 
@@ -1933,8 +1949,12 @@
   "popup": false,
   "newVersion": "v3.11.0",
   "date": "2026-12-25",
-  "title": "問題回報修正",
+  "title": "問題回報修正與寵物分享順序",
   "items": [
+   {
+    "category": "調整",
+    "text": "寵物計算機的分享畫面和圖片，順序改成血脈、人靈、地靈、天靈"
+   },
    {
     "category": "修正",
     "text": "「我的問題回報」裡的按鈕偶爾點了沒反應"

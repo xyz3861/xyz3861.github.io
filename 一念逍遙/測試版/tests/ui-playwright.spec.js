@@ -1761,13 +1761,14 @@ for (const site of ['測試版', '正式版']) test(site + ' 私人備註：存�
 });
 
 for (const site of ['測試版', '正式版']) test(site + ' 私人備註：沒存到會明講、字還在；提醒在按鈕下面', async ({ page }) => {
-  const { row, note, save, msg } = await openNoteAdmin(page, site);
+  const { note, save, msg } = await openNoteAdmin(page, site);
   await page.evaluate(() => { window.__S.fail = true; });
   await note.fill('重要備註'); await save.click();
   await expect(msg).toContainText('沒有存到');
   await expect(note).toHaveValue('重要備註'); await expect(save).toBeEnabled();
-  const [a, b] = [await row.locator('.pr-actions').boundingBox(), await msg.boundingBox()];
-  expect(b.y).toBeGreaterThanOrEqual(a.y + a.height - 1);
+  /* 同一瞬間量兩個位置：分兩次量，中間列表剛好重畫就會量不到 */
+  const gap = await page.evaluate(() => { const r = document.querySelector('.pr-row[data-report-id="n1"]'), at = (q) => r.querySelector(q).getBoundingClientRect(); return { h: at('.pr-save-note').height, d: at('.pr-save-note').top - at('.pr-actions').bottom }; });
+  expect(gap.h).toBeGreaterThan(0); expect(gap.d).toBeGreaterThanOrEqual(-1);
   await page.evaluate(() => { window.__S.fail = false; });
   await save.click();
   await expect(msg).toHaveText('已儲存。');

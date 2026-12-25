@@ -183,6 +183,19 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     await page.reload(); expect(await text()).toBe("大羅"); expect(await out()).toBe(follow);
   });
 
+  test("寵物分享：上到下是血脈、人靈、地靈、天靈，和計算機欄位同順序，數值沒有對錯", async ({ page, context }) => {
+    await open(page, SITE.base, "寵物計算機");
+    const v = {};
+    for (const i of [1, 2, 3]) Object.assign(v, { ["pet" + i + "-cur-grade"]: "靈品+5", ["pet" + i + "-cur-lv0"]: "7", ["pet" + i + "-cur-lv1"]: "3", ["pet" + i + "-cur-lv2"]: "2", ["pet" + i + "-tgt-grade"]: "仙品+2", ["pet" + i + "-tgt-lv0"]: "10", ["pet" + i + "-tgt-lv1"]: "11", ["pet" + i + "-tgt-lv2"]: "12" });
+    await fill(page, v);
+    const fields = await page.evaluate(() => [...document.querySelectorAll("#pet1-body .field.cur label")].map((x) => x.textContent.replace("目前", "")));
+    const url = await share(page), p2 = await context.newPage();
+    await p2.goto(url); await expect(p2.locator("#share-body .share-item")).toHaveCount(3);
+    const rows = await p2.evaluate(() => [...document.querySelectorAll("#share-body .share-item")].map((x) => [...x.querySelectorAll("p")].map((r) => [...r.children].map((c) => c.textContent))));
+    for (const r of rows) expect(r).toEqual([["血脈", "靈品+5 → 仙品+2"], ["人靈", "7 → 10"], ["地靈", "3 → 11"], ["天靈", "2 → 12"]]);
+    expect(rows[0].map((r) => r[0])).toEqual(fields.map((x) => x.includes("血脈") ? "血脈" : x));
+  });
+
   test("寵物：背包拿掉；本體三隻分開、精魄合計；舊存檔與舊方案有背包也照常使用", async ({ page }) => {
     await open(page, SITE.base, "寵物計算機");
     await fill(page, { "pet1-cur-grade": "白", "pet1-tgt-grade": "紫+2", "pet2-cur-grade": "紫+2", "pet2-tgt-grade": "白" });

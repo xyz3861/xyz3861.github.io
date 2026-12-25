@@ -155,8 +155,8 @@ class FakeDb {
     t(env + " 最新公開版有 seq 並作為紅點依據", !!meta && meta.latestVersion === api.displayVersion(newest) &&
       meta.entry.seq === newest.seq);
   }
-  t("既有 seq 不得改動（玩家已讀依此判定）", eq(histData.filter((e) => e.seq !== undefined && e.env === "test" && e.seq <= 23)
-    .map((e) => [e.newVersion, e.seq]), [["v5.0.0", 1], ["v5.1.0", 2], ["v5.1.1", 3], ["v5.2.0", 4], ["v5.2.1", 5], ["v5.3.0", 6], ["v5.3.1", 7], ["v5.3.2", 8], ["v5.3.3", 9], ["v5.4.0", 10], ["v5.5.0", 11], ["v5.5.1", 12], ["v5.6.0", 13], ["v5.7.0", 14], ["v5.8.0", 15], ["v5.8.1", 16], ["v5.8.2", 17], ["v5.9.0", 18], ["v5.9.1", 19], ["v5.10.0", 20], ["v5.11.0", 21], ["v5.11.1", 22], ["v5.11.2", 23]]));
+  t("既有 seq 不得改動（玩家已讀依此判定）", eq(histData.filter((e) => e.seq !== undefined && e.env === "test" && e.seq <= 24)
+    .map((e) => [e.newVersion, e.seq]), [["v5.0.0", 1], ["v5.1.0", 2], ["v5.1.1", 3], ["v5.2.0", 4], ["v5.2.1", 5], ["v5.3.0", 6], ["v5.3.1", 7], ["v5.3.2", 8], ["v5.3.3", 9], ["v5.4.0", 10], ["v5.5.0", 11], ["v5.5.1", 12], ["v5.6.0", 13], ["v5.7.0", 14], ["v5.8.0", 15], ["v5.8.1", 16], ["v5.8.2", 17], ["v5.9.0", 18], ["v5.9.1", 19], ["v5.10.0", 20], ["v5.11.0", 21], ["v5.11.1", 22], ["v5.11.2", 23], ["v5.12.0", 24]]));
   t("最新版判定略過隱藏、無 seq 與其他環境", (() => {
     const mk = (env, version, seq, x) => Object.assign({ env, version, seq, title: "t", items: [] }, x);
     const m = api.latestMeta([mk("test", "v5.0.0", 1, { popup: true }), mk("test", "v5.0.1", 2, { publicHidden: true }),
@@ -168,8 +168,8 @@ class FakeDb {
   const hist = api.prepareHistory(histData);
   t("整理不改動原始資料", histData.every((e) => !("legacyVersion" in e)) && hist.length === histData.length);
   const testVers = hist.filter((e) => e.env === "test").map((e) => e.version);
-  t("歷史含 v1 至 v5.12.0 且最新在前", testVers.includes("v1") && testVers.includes("v37") &&
-    testVers.includes("v39") && testVers[0] === "v5.12.0" && testVers.includes("v5.11.2") && testVers.includes("v5.11.1") && testVers.includes("v5.11.0") && testVers.includes("v5.10.0") && testVers.includes("v5.9.1") && testVers.includes("v5.9.0") && testVers.includes("v5.8.2") && testVers.includes("v5.8.1") && testVers.includes("v5.8.0") && testVers.includes("v5.7.0") && testVers.includes("v5.6.0") && testVers.includes("v5.5.1") && testVers.includes("v5.5.0") && testVers.includes("v5.4.0") && testVers.includes("v5.3.3") && testVers.includes("v5.3.2") && testVers.includes("v5.3.1") && testVers.includes("v5.3.0") && testVers.includes("v5.2.1") && testVers.includes("v5.2.0") && testVers.includes("v5.1.1"));
+  t("歷史含 v1 至 v5.12.1 且最新在前", testVers.includes("v1") && testVers.includes("v37") &&
+    testVers.includes("v39") && testVers[0] === "v5.12.1" && testVers.includes("v5.12.0") && testVers.includes("v5.11.2") && testVers.includes("v5.11.1") && testVers.includes("v5.11.0") && testVers.includes("v5.10.0") && testVers.includes("v5.9.1") && testVers.includes("v5.9.0") && testVers.includes("v5.8.2") && testVers.includes("v5.8.1") && testVers.includes("v5.8.0") && testVers.includes("v5.7.0") && testVers.includes("v5.6.0") && testVers.includes("v5.5.1") && testVers.includes("v5.5.0") && testVers.includes("v5.4.0") && testVers.includes("v5.3.3") && testVers.includes("v5.3.2") && testVers.includes("v5.3.1") && testVers.includes("v5.3.0") && testVers.includes("v5.2.1") && testVers.includes("v5.2.0") && testVers.includes("v5.1.1"));
   t("歷史新到舊含小版本", api.compareVersion("v39.1.0", "v39") < 0 &&
     api.compareVersion("v9", "v10") > 0 && api.compareVersion("v39", "v39.1.0") > 0);
   t("版本別名同環境視為同版、不同環境分開", api.historyKey({ env: "test", version: "v39.1.0" }) === api.historyKey({ env: "test", version: "v5.1.0" }) &&
@@ -193,14 +193,14 @@ class FakeDb {
     api.mainVersionOf({ env: "test", version: "v7" }) === "v1" &&
     api.mainVersionOf({ env: "formal", version: "初版" }) === "v1" &&
     groups[0].entries.some((e) => e.version === "v39.1"));
-  t("五主版本玩家文案與公開筆數22/3/32/14/8", (() => {
+  t("五主版本玩家文案與公開筆數23/3/32/14/8", (() => {
     const all = api.groupMainVersions(hist);
-    const want = { v5: ["寵物養成與跨版本匯入", 22], v4: ["問題回報可以接著聊", 3],
+    const want = { v5: ["寵物養成與跨版本匯入", 23], v4: ["問題回報可以接著聊", 3],
       v3: ["追蹤我的回報", 32], v2: ["常用工具排前面", 14], v1: ["從刷怪到四大計算機", 8] };
     return all.length === 5 && all.every((g) => want[g.id] && g.name === want[g.id][0] &&
       g.entries.length === want[g.id][1] && g.summary.length > 0);
   })());
-  t("90筆定案新編號映射與錨點", histData.length === 90 &&
+  t("91筆定案新編號映射與錨點", histData.length === 91 &&
     histData.every((e) => e.newVersion === api.mappedVersion(e.env, e.version)) &&
     api.mappedVersion("formal", "v38") === "v3.0.0" &&
     api.mappedVersion("formal", "v16") === "v2.1.0" &&
@@ -225,10 +225,10 @@ class FakeDb {
     const e = histData.find((x) => x.env === "formal" && x.version === "初版");
     return e && e.date === "" && e.title === "計算機小站建立" && js.includes('"日期未知"');
   })());
-  t("90筆玩家視角79公開11隱藏無管理員工程詞", (() => {
+  t("91筆玩家視角80公開11隱藏無管理員工程詞", (() => {
     const vis = histData.filter((e) => !e.publicHidden);
     const banned = ["管理員", "原 v", "Rules", "Emulator", "私人備註", "commit", "menuOrder", "users-test", "feedback-test", "shared/", "tests/"];
-    return histData.length === 90 && vis.length === 79 && api.searchHistory(hist, "").length === 79 &&
+    return histData.length === 91 && vis.length === 80 && api.searchHistory(hist, "").length === 80 &&
       vis.every((e) => banned.every((b) => !(e.title + e.items.map((i) => i.text).join(" ")).includes(b))) &&
       !js.includes("（原 ");
   })());

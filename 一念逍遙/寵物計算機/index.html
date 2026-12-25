@@ -1121,7 +1121,7 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
         var p = "pet" + (x + 1);
         if (v.text(p + "-summary") === "未使用") return "";
         return '<div class="share-item"><h4>' + n + "</h4>" + line("血脈", v.opt(p + "-cur-grade"), v.opt(p + "-tgt-grade"))
-          + [["天靈", 2], ["地靈", 1], ["人靈", 0]].map(function (r) {
+          + [["人靈", 0], ["地靈", 1], ["天靈", 2]].map(function (r) { // 和計算機欄位同順序：血脈、人、地、天
             var a = v.opt(p + "-cur-lv" + r[1]), b = v.opt(p + "-tgt-lv" + r[1]);
             return a === "未啟動" && b === a ? "" : line(r[0], a, b);
           }).join("") + "<small>" + v.esc(v.text("hint-" + p)) + "</small></div>";
