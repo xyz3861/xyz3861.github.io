@@ -1282,6 +1282,23 @@
   ],
   "source": "v5.11.2發布紀錄"
  },
+ {
+  "env": "test",
+  "version": "v5.12.0",
+  "seq": 24,
+  "popup": false,
+  "newVersion": "v5.12.0",
+  "date": "2026-12-25",
+  "title": "管理頁面統計",
+  "items": [
+   {
+    "category": "新增",
+    "text": "管理頁面顯示累計登入過的人數"
+   }
+  ],
+  "source": "v5.12.0發布紀錄",
+  "publicHidden": true
+ },
 
 
 
