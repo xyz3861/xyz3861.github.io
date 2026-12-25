@@ -28,10 +28,12 @@ concurrency:
 # ESLint、npm audit 只執行一次（checks）；Node 測試與 Emulator Rules 維持每輪執行
 # （Node 測試在每輪 UI chromium Job；Rules 在 checks 依輪數重複）。每輪每瀏覽器覆蓋不變：
 # UI 全部項目、cross 全部項目、dialogue-site。
-# cfg 是分工表：b=瀏覽器、s=這台跑的分片、wk=順便代跑的 WebKit UI 分片、d=1 另跑 dialogue-site。
-# rounds=3：每輪 6 台，共 19 個並行（上限 20）；WebKit UI 切 4 片，第 3、4 片由同輪 chromium、firefox Job 代跑。
-# rounds=1（含 push）：並行位有空，慢的測試多拆幾台，共 18 個並行（留 2 個給同時進行的網站部署）；測試項目與 rounds=3 每輪相同。
-# 分片有沒有漏，由 tests/workflow-coverage.test.js 檢查。
+# cfg 是分工表：b=這台的瀏覽器、s=這台跑的分片（ui Job 是 UI 片、cross Job 是跨裝置片）、
+# u=cross 做完後接著跑的 UI 片（同一個瀏覽器）、wk=順便代跑的 WebKit UI 片、d=1 另跑 dialogue-site。
+# WebKit 佔一半時間，所以 UI 切細（WebKit 16 片、Firefox 8 片、Chromium 4 片），照 2026-12-25 實測秒數平均分給每一台，
+# cross 很快做完的機器也幫忙跑 UI。測試項目與每項的檢查都沒有減少。
+# rounds=3：每輪 6 台，共 19 個並行（上限 20）。rounds=1（含 push）：共 18 個並行（留 2 個給同時進行的網站部署）。
+# 分片有沒有漏或重複，由 tests/workflow-coverage.test.js 檢查。
 jobs:
   checks:
     name: checks (ESLint + npm audit 一次；Emulator Rules 依輪數執行)
@@ -92,8 +94,8 @@ jobs:
         round: ${{ github.event_name == 'workflow_dispatch' && inputs.rounds == '3' && fromJSON('[1,2,3]') || fromJSON('[1]') }}
         cfg: >-
           ${{ github.event_name == 'workflow_dispatch' && inputs.rounds == '3'
-          && fromJSON('[{"b":"chromium","s":"1/1","wk":"3/4"},{"b":"firefox","s":"1/1","wk":"4/4"},{"b":"webkit","s":"1/4 2/4"}]')
-          || fromJSON('[{"b":"chromium","s":"1/2"},{"b":"chromium","s":"2/2"},{"b":"firefox","s":"1/2"},{"b":"firefox","s":"2/2"},{"b":"webkit","s":"1/4"},{"b":"webkit","s":"2/4"},{"b":"webkit","s":"3/4"},{"b":"webkit","s":"4/4"}]') }}
+          && fromJSON('[{"b":"chromium","s":"1/4","wk":"1/16 4/16 7/16 8/16 9/16"},{"b":"firefox","s":"2/8 3/8 4/8 6/8 7/8"},{"b":"webkit","s":"2/16 3/16 5/16 12/16 13/16 16/16"}]')
+          || fromJSON('[{"b":"chromium","s":"1/4 3/4"},{"b":"firefox","s":"1/8 5/8"},{"b":"firefox","s":"2/8"},{"b":"firefox","s":"3/8 6/8"},{"b":"webkit","s":"2/16 12/16 16/16"},{"b":"webkit","s":"4/16 7/16 8/16"},{"b":"webkit","s":"5/16 9/16"},{"b":"webkit","s":"6/16 13/16"}]') }}
     defaults:
       run:
         working-directory: 一念逍遙/測試版/tests
@@ -143,19 +145,7 @@ jobs:
         timeout-minutes: 8
         run: npx playwright install ${{ matrix.cfg.b }}
       - name: Playwright 瀏覽器測試（UI workers=2）
-        env:
-          BASE_URL: http://127.0.0.1:8765/一念逍遙/測試版/
-        run: |
-          python3 -m http.server 8765 --bind 127.0.0.1 --directory "$GITHUB_WORKSPACE" > /tmp/yinian-server.log 2>&1 &
-          SERVER_PID=$!
-          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
-          curl --fail --retry 5 --retry-connrefused http://127.0.0.1:8765/
-          # PW_BROWSER 只影響輸出目錄名稱，分開才不會蓋掉前一片的失敗紀錄。
-          STATUS=0
-          for shard in ${{ matrix.cfg.s }}; do
-            PW_BROWSER=${{ matrix.cfg.b }}-p${shard%/*} npm run test:ui -- --project=${{ matrix.cfg.b }} --shard=$shard || STATUS=1
-          done
-          exit $STATUS
+        run: bash ci-ui-shards.sh ${{ matrix.cfg.b }} "${{ matrix.cfg.s }}"
       - name: 快取 Playwright WebKit（代跑分片用）
         if: ${{ !cancelled() && matrix.cfg.wk }}
         id: wk-cache
@@ -169,17 +159,11 @@ jobs:
         env:
           PLAYWRIGHT_BROWSERS_PATH: /home/runner/.cache/ms-playwright-webkit
         run: npx playwright install webkit
-      - name: WebKit UI 代跑分片（同輪其餘分片在 webkit Job）
+      - name: WebKit UI 代跑分片
         if: ${{ !cancelled() && matrix.cfg.wk }}
         env:
-          BASE_URL: http://127.0.0.1:8765/一念逍遙/測試版/
           PLAYWRIGHT_BROWSERS_PATH: /home/runner/.cache/ms-playwright-webkit
-        run: |
-          python3 -m http.server 8765 --bind 127.0.0.1 --directory "$GITHUB_WORKSPACE" > /tmp/yinian-server-wk.log 2>&1 &
-          SERVER_PID=$!
-          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
-          curl --fail --retry 5 --retry-connrefused http://127.0.0.1:8765/
-          PW_BROWSER=webkit-wk npm run test:ui -- --project=webkit --shard=${{ matrix.cfg.wk }}
+        run: bash ci-ui-shards.sh webkit "${{ matrix.cfg.wk }}"
       - name: Job 耗時彙總
         if: always()
         run: echo "job-seconds=$(( $(date +%s) - $(cat /tmp/job-start) ))" >> "$GITHUB_STEP_SUMMARY"
@@ -193,21 +177,20 @@ jobs:
           path: |
             一念逍遙/測試版/tests/test-results-*
             一念逍遙/測試版/tests/playwright-report-*
-            /tmp/yinian-server.log
-            /tmp/yinian-server-wk.log
+            /tmp/yinian-server-*.log
 
   cross:
     name: test (cross, round ${{ matrix.round }}, ${{ matrix.cfg.b }} ${{ matrix.cfg.s }})
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         round: ${{ github.event_name == 'workflow_dispatch' && inputs.rounds == '3' && fromJSON('[1,2,3]') || fromJSON('[1]') }}
         cfg: >-
           ${{ github.event_name == 'workflow_dispatch' && inputs.rounds == '3'
-          && fromJSON('[{"b":"chromium","s":"1/2 2/2","d":1},{"b":"firefox","s":"1/2 2/2","d":1},{"b":"webkit","s":"1/2 2/2","d":1}]')
-          || fromJSON('[{"b":"chromium","s":"1/4 2/4"},{"b":"chromium","s":"3/4 4/4","d":1},{"b":"firefox","s":"1/5 2/5"},{"b":"firefox","s":"3/5 5/5","d":1},{"b":"firefox","s":"4/5"},{"b":"webkit","s":"1/5"},{"b":"webkit","s":"2/5"},{"b":"webkit","s":"3/5 5/5","d":1},{"b":"webkit","s":"4/5"}]') }}
+          && fromJSON('[{"b":"chromium","s":"1/2 2/2","d":1,"u":"2/4 3/4 4/4","wk":"10/16"},{"b":"firefox","s":"1/2 2/2","d":1,"u":"1/8 5/8 8/8"},{"b":"webkit","s":"1/2 2/2","d":1,"u":"6/16 11/16 14/16 15/16"}]')
+          || fromJSON('[{"b":"chromium","s":"1/4 2/4","u":"2/4"},{"b":"chromium","s":"3/4 4/4","d":1,"u":"4/4"},{"b":"firefox","s":"1/5 2/5","u":"8/8"},{"b":"firefox","s":"3/5 5/5","d":1,"u":"7/8"},{"b":"firefox","s":"4/5","u":"4/8"},{"b":"webkit","s":"1/5","u":"3/16 10/16"},{"b":"webkit","s":"2/5","u":"1/16"},{"b":"webkit","s":"3/5 5/5","d":1,"u":"14/16"},{"b":"webkit","s":"4/5","u":"11/16 15/16"}]') }}
     defaults:
       run:
         working-directory: 一念逍遙/測試版/tests
@@ -251,7 +234,7 @@ jobs:
             sudo sed -i "s#$FROM#$TO#g" /etc/apt/apt-mirrors.txt /etc/apt/sources.list.d/*.sources 2>/dev/null || true
             if [ "$n" = 3 ]; then LIMIT=300; else LIMIT=90; fi
             # 以 root 執行 timeout，逾時才能一併結束底下的 apt-get
-            if sudo timeout -k 15 "$LIMIT" env "PATH=$PATH" npx playwright install-deps ${{ matrix.cfg.b }}; then exit 0; fi
+            if sudo timeout -k 15 "$LIMIT" env "PATH=$PATH" npx playwright install-deps ${{ matrix.cfg.b }} ${{ matrix.cfg.wk && 'webkit' || '' }}; then exit 0; fi
             echo "::warning::系統相依安裝第 $n 次失敗或逾時"
             sudo dpkg --configure -a || true
           done
@@ -265,6 +248,27 @@ jobs:
           CROSS_SHARDS: ${{ matrix.cfg.s }}
           CROSS_DIALOGUE: ${{ matrix.cfg.d || 0 }}
         run: time npm run test:cross:${{ matrix.cfg.b }}
+      - name: Playwright 瀏覽器測試（cross 做完接著跑的 UI 分片）
+        if: ${{ !cancelled() && matrix.cfg.u }}
+        run: bash ci-ui-shards.sh ${{ matrix.cfg.b }} "${{ matrix.cfg.u }}"
+      - name: 快取 Playwright WebKit（代跑分片用）
+        if: ${{ !cancelled() && matrix.cfg.wk }}
+        id: wk-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright-webkit
+          key: playwright-p3-${{ runner.os }}-webkit-${{ hashFiles('一念逍遙/測試版/tests/package-lock.json') }}
+      - name: 安裝 WebKit 本體（代跑分片用）
+        if: ${{ !cancelled() && matrix.cfg.wk && steps.wk-cache.outputs.cache-hit != 'true' }}
+        timeout-minutes: 8
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: /home/runner/.cache/ms-playwright-webkit
+        run: npx playwright install webkit
+      - name: WebKit UI 代跑分片
+        if: ${{ !cancelled() && matrix.cfg.wk }}
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: /home/runner/.cache/ms-playwright-webkit
+        run: bash ci-ui-shards.sh webkit "${{ matrix.cfg.wk }}"
       - name: Job 耗時彙總
         if: always()
         run: echo "job-seconds=$(( $(date +%s) - $(cat /tmp/job-start) ))" >> "$GITHUB_STEP_SUMMARY"
@@ -281,6 +285,9 @@ jobs:
             /tmp/yinian-cross-s1.log
             /tmp/yinian-cross-s2.log
             /tmp/yinian-dialogue.log
+            一念逍遙/測試版/tests/test-results-*
+            一念逍遙/測試版/tests/playwright-report-*
+            /tmp/yinian-server-*.log
 
   summary:
     name: 驗收彙總（全部 Job 通過才成功）
