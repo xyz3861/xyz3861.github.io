@@ -98,13 +98,13 @@ test("管理員確認過一次後，換頁時 Firebase 還沒回來也直接顯�
 });
 
 /* 登入過的人數：假的 Firestore 記下讀寫；總數查詢用攔截網址回應 */
-const SITES = { 測試版: { base: BASE, coll: "members-test", key: "test:loginCounted.v1.u1", project: "yinian-test" }, 正式版: { base: new URL("../", BASE).href, coll: "members", key: "loginCounted.v1.u1", project: "yinian-765f5" } };
+const SITES = { 測試版: { base: BASE, coll: "members-test", key: "test:loginCounted.v1.u1", project: "yinian-test", base0: 0 }, 正式版: { base: new URL("../", BASE).href, coll: "members", key: "loginCounted.v1.u1", project: "yinian-765f5", base0: 14 } };
 async function openCount(page, site, cfg, url) {
   cfg = { ...cfg, ...SITES[site] };
   await page.addInitScript((c) => {
     const L = window.__L = { gets: 0, sets: [], mode: c.mode };
     if (c.counted) localStorage.setItem(c.key, "1");
-    const user = c.email && { uid: "u1", email: c.email, emailVerified: true, metadata: { creationTime: "Thu, 24 Dec 2026 12:00:00 GMT" }, getIdToken: () => Promise.resolve("idtok") };
+    const user = c.email && { uid: "u1", email: c.email, emailVerified: true, metadata: { creationTime: c.created || "Sat, 26 Dec 2026 12:00:00 GMT" }, getIdToken: () => Promise.resolve("idtok") };
     const other = { get: () => Promise.resolve({ exists: false, data: () => ({}) }), set: () => Promise.resolve(), onSnapshot: () => () => {}, collection: () => coll("x") };
     const member = { get: (o) => { L.gets++; L.src = o && o.source; return L.mode === "denied" ? Promise.reject(Object.assign(new Error("x"), { code: "permission-denied" })) : Promise.resolve({ exists: L.mode === "exists" }); },
       set: (d) => { L.sets.push(d); return Promise.resolve(); } };
@@ -159,7 +159,7 @@ for (const site of ["測試版", "正式版"]) test(site + " 登入人數：管�
   await expect(note).toHaveText("資料庫還沒開放這項統計（Rules 尚未更新）。"); await expect(num).toHaveText("—");
   await expect(note).toHaveClass(/kind-error/);
   await btn.click(); await expect(note).toHaveText("讀取失敗，請確認網路後再試一次。");
-  await btn.click(); await expect(num).toHaveText("1,234 人");
+  await btn.click(); await expect(num).toHaveText((1234 + SITES[site].base0).toLocaleString("zh-TW") + " 人");
   await expect(note).toHaveText("累計登入過的帳號，不是在線人數。"); await expect(note).not.toHaveClass(/kind-error/);
   await expect(btn).toHaveText("重新整理");
   const [a, b] = [await btn.boundingBox(), await note.boundingBox()];
@@ -172,4 +172,17 @@ for (const site of ["測試版", "正式版"]) test(site + " 登入人數：管�
   const h2 = await openCount(p2, site, { email: "p@example.test", mode: "exists" }, ADMIN_URL);
   await p2.waitForTimeout(500);
   await expect(p2.locator("#login-count")).toBeHidden(); expect(h2.length).toBe(0);
+});
+
+test("正式版 登入人數：起點之前建立的帳號已算在 14 人裡，不重複記；剛好在起點和之後建立的才記", async ({ page }) => {
+  await openCount(page, "正式版", { email: "p@example.test", mode: "new", created: "Fri, 25 Dec 2026 07:39:32 GMT" }, "");
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), SITES.正式版.key)).toBe("1");
+  expect(await page.evaluate(() => [window.__L.gets, window.__L.sets.length])).toEqual([0, 0]);
+  for (const created of ["Fri, 25 Dec 2026 07:39:33 GMT", "Fri, 25 Dec 2026 07:39:34 GMT"]) {
+    const p = await page.context().newPage();
+    await p.addInitScript((k) => { if (!sessionStorage.getItem("x")) { sessionStorage.setItem("x", "1"); localStorage.removeItem(k); } }, SITES.正式版.key);
+    await openCount(p, "正式版", { email: "p@example.test", mode: "new", created }, "");
+    await expect.poll(() => p.evaluate(() => window.__L.sets.length), { message: created }).toBe(1);
+    await p.close();
+  }
 });
