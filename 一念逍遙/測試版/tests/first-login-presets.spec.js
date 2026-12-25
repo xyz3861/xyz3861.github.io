@@ -22,7 +22,7 @@ const PRESET_NAME = "首登方案";
 const CALCS = [
   { label: "寵物", dir: "寵物計算機", prefix: "chongwu", field: "pet1-cur-grade", seed: "藍", changed: "紫" },
   { label: "萬妖果", dir: "萬妖果計算機", prefix: "wanyaoguo", field: "in-progress", seed: "42", changed: "43" },
-  { label: "星痕", dir: "星痕計算機", prefix: "xinghen", field: "xh-attr-0", seed: "12345", changed: "12346" },
+  { label: "星痕", dir: "星痕計算機", prefix: "xinghen", field: "xh-attr-0", seed: "12345", changed: "6.2" },
   { label: "裝備", dir: "裝備計算機", prefix: "zhuangbei", field: "cur-lv", seed: "40", changed: "41" },
 ];
 

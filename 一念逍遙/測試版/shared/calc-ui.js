@@ -409,7 +409,7 @@ if (document.addEventListener) {
   }, true);
   document.addEventListener("input", function (e) {
     var t = e.target;
-    if (!t || t.type !== "number" || t.value === "") return;
+    if (!t || t.type !== "number" || t.value === "" || window.__applyingRemote) return; /* 載入方案、雲端同步帶進來的舊數字不改，只管手動輸入 */
     var v = Number(t.value);
     if (t.min !== "" && Number(t.min) >= 0 && v < 0) t.value = t.min;
     else if (t.hasAttribute("data-cap") && t.max !== "" && v > Number(t.max)) t.value = t.max;

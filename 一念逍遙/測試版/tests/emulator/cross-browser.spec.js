@@ -27,7 +27,7 @@ const CALCS = [
   { name: '萬妖果計算機', prefix: 'wanyaoguo', field: 'testWanyaoguoPresets', deleted: 'testWanyaoguoDeletedPresets',
     probe: { input: '#in-count', key: 'in-count', v1: '3', v2: '7', v3: '9', v9: '19' } },
   { name: '星痕計算機', prefix: 'xinghen', field: 'testXinghenPresets', deleted: 'testXinghenDeletedPresets',
-    probe: { input: '#xh-attr-0', key: 'xh-attr-0', v1: '4.5', v2: '5.5', v3: '6.5', v9: '9.5' } },
+    probe: { input: '#xh-attr-0', key: 'xh-attr-0', v1: '4.5', v2: '5.5', v3: '6.5', v9: '7.1' } },
   { name: '寵物計算機', prefix: 'chongwu', field: 'testChongwuPresets', deleted: 'testChongwuDeletedPresets',
     probe: { input: '#pet1-cur-grade', key: 'pet1-cur-grade', v1: '綠', v2: '藍', v3: '紫', v9: '靈品' } },
   { name: '裝備計算機', prefix: 'zhuangbei', field: 'testZhuangbeiPresets', deleted: 'testZhuangbeiDeletedPresets',
