@@ -136,7 +136,7 @@ if [ "${1:-}" = "cross" ]; then
   cat /tmp/yinian-cross-s1.log /tmp/yinian-cross-s2.log /tmp/yinian-dialogue.log
 else
   echo "=== Emulator Rules 測試（demo-yinian-test）==="
-  "$FB" emulators:exec --config emulator/firebase.json --project demo-yinian-test --only firestore,auth "node emulator/emulator.test.js && node emulator/dialogue-rules.test.js && RULES_FILE=firestore.rules.yinian-test node emulator/dialogue-rules.test.js && node emulator/yinian-test-rules.test.js"
+  "$FB" emulators:exec --config emulator/firebase.json --project demo-yinian-test --only firestore,auth "node emulator/emulator.test.js && node emulator/dialogue-rules.test.js && RULES_FILE=firestore.rules.yinian-test node emulator/dialogue-rules.test.js && node emulator/yinian-test-rules.test.js && RULES_FILE=firestore.rules.yinian-prod node emulator/dialogue-rules.test.js && node emulator/yinian-prod-rules.test.js"
   STATUS=$?
   # 第二輪 item 1/7：中介維護 Rules 凍結行為（獨立設定/port/專案，R3 執行）
   if [ "$STATUS" -eq 0 ]; then

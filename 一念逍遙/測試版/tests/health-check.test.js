@@ -19,7 +19,7 @@ for (const [rel, s] of Object.entries(src)) {
   // 真 id 屬性（排除 data-order-id 等以 -id 結尾的屬性誤匹配）
   const ids = [...s.matchAll(/(?<![-\w])id="([^"]+)"/g)].map(m => m[1]);
   t(rel + ' 無重複id', new Set(ids).size === ids.length);
-  t(rel + ' 共用CSS快取版本統一', s.includes('common.css?v=20261225d'));
+  t(rel + ' 共用CSS快取版本統一', s.includes('common.css?v=20261225e'));
   t(rel + ' 無Storage.prototype覆寫', !s.includes('Storage.prototype'));
   t(rel + ' 無eval/document.write', !/eval\(|document\.write/.test(s));
   // 測試版資料隔離：不得出現正式集合寫入（users/ 需排除 users-test）
@@ -65,11 +65,11 @@ t('刷怪除零保護', (atk => atk > 0 ? 100 / atk : 0)(0) === 0);
 // v09：同步時間隔離 + 方案正規化比較
 for (const [rel, s] of Object.entries(src)) {
   t(rel + ' lastSyncAt測試版隔離', !s.includes("'shuaguai.lastSyncAt.'") && s.includes('test:shuaguai.lastSyncAt.'));
-  t(rel + ' 快取版本統一20261225d', s.includes('?v=20261225d') && !/202612(18e|19l|20h)/.test(s));
+  t(rel + ' 快取版本統一20261225e', s.includes('?v=20261225e') && !/202612(18e|19l|20h)/.test(s));
 }
 for (const c of ['刷怪計算機', '萬妖果計算機', '星痕計算機', '寵物計算機', '裝備計算機']) {
   const s = src[c + '/index.html'];
-  t(c + ' 正規化比較', s.includes('__presetEqual') && s.includes('shared/preset-compare.js?v=20261225d'));
+  t(c + ' 正規化比較', s.includes('__presetEqual') && s.includes('shared/preset-compare.js?v=20261225e'));
   t(c + ' 無順序敏感方案比較', !/JSON\.stringify\(merged\) !== JSON\.stringify/.test(s));
 }
 
@@ -102,7 +102,7 @@ t('問題回報透明遮罩阻擋背景', pr.includes('pr-overlay')&&pr.includes
 t('問題回報下拉共用樣式', css.includes('.pr-select,.pr-filters select')&&css.includes('color-scheme:dark')&&pr.includes('class="pr-select"'));
 t('問題回報防重複', pr.includes('randomUUID')&&pr.includes('pending')&&pr.includes('sending'));
 t('問題回報不收集方案', !pr.includes('presets')&&pr.includes('不會附帶方案內容'));
-for(const rel of Object.keys(formalHref)) t(rel+' 問題回報載入', src[rel].includes('problem-report.js?v=20261225d'));
+for(const rel of Object.keys(formalHref)) t(rel+' 問題回報載入', src[rel].includes('problem-report.js?v=20261225e'));
 t('對話輸入重繪保留節點與焦點', pr.includes('preservedTa')&&pr.includes('pendingFocusTa.focus()'));
 t('管理員對話輸入重繪保留節點與焦點', src['管理員/接收的回饋/index.html'].includes('preservedTa')&&src['管理員/接收的回饋/index.html'].includes('pendingFocusTa.focus()'));
 t('管理改名且管理員頁無返回正式版卡片', src['管理員/接收的回饋/index.html'].includes('問題回報管理')&&!src['管理員/index.html'].slice(src['管理員/index.html'].indexOf('<nav class="list">')).includes('返回正式版')&&(src['管理員/index.html'].match(/返回正式版/g)||[]).length===1);
@@ -212,8 +212,12 @@ t('yinian-test Rules只比草案少正式版集合、多登入人數一段、標
     const cut=x=>{const i=x.indexOf('      function validMarkRead('),j=x.indexOf('\n      }\n',i);return i<0||j<0?null:x.slice(0,i)+x.slice(j+9);};
     const calls=x=>x.replace("validMarkRead('user', 'userUnreadCount')","validMarkRead('user')").replace("validMarkRead('admin', 'adminUnreadCount')","validMarkRead('admin')");
     const p=cut(d),q=cut(calls(own.slice(0,a)+own.slice(b+6)));return !!p&&p===q;})();})());
+t('正式版 Rules＝線上原文只多 members 一段', (()=>{const rd=f=>fs.readFileSync(path.join(BASE,'tests/emulator/'+f),'utf8'),sha=x=>crypto.createHash('sha256').update(x).digest('hex');
+  const live=rd('firestore.rules.yinian-prod-live'),next=rd('firestore.rules.yinian-prod'),i=next.indexOf('    // 登入過的人數（2026-12-25）'),j=next.indexOf('\n    }\n',i)+7;
+  return sha(live)==='4d28db8504d3cda3e0fe9b473e41137501b918afd03ce1d0fce0b43d7c1da4ff'&&sha(next)==='7df373670ebf32ad26837541620d6b3435c82bb044ac8dc0e44daf722c194f22'&&i>0&&next.slice(0,i)+next.slice(j)===live&&next.slice(i,j).includes('match /members/{uid} {');})());
+t('正式版登入人數起點＝2026-12-25 線上統計 14 個帳號', fs.readFileSync(path.join(BASE,'../shared/login-count.js'),'utf8').includes('SINCE = Date.parse("2026-12-25T07:39:33Z"), BASE = 14,'));
 t('登入人數：正式版只用 members，除集合名、鍵名、起點外與測試版逐字相同', (()=>{const T=fs.readFileSync(path.join(BASE,'shared/login-count.js'),'utf8'),F=fs.readFileSync(path.join(BASE,'../shared/login-count.js'),'utf8');
-  const norm=x=>x.slice(x.indexOf('(function () {')).replace(/SINCE = [^,]+, BASE = \d+,/,'SINCE, BASE,');return F.includes('COLL = "members"')&&!/members-test|test:/.test(F)&&norm(F)===norm(T).replace('"members-test"','"members"').replace('"test:" + DONE','DONE');})());
+  const norm=x=>x.slice(x.indexOf('(function () {')).replace(/SINCE = .+?, BASE = \d+,/,'SINCE, BASE,');return F.includes('COLL = "members"')&&!/members-test|test:/.test(F)&&norm(F)===norm(T).replace('"members-test"','"members"').replace('"test:" + DONE','DONE');})());
 t('登入人數：測試版只用 members-test、不存信箱、每頁跟著側欄載入', (()=>{const j=fs.readFileSync(path.join(BASE,'shared/login-count.js'),'utf8');
   return j.includes('COLL = "members-test"')&&j.includes('.set({ firstAt: firebase.firestore.FieldValue.serverTimestamp() })')&&!/email:|displayName/.test(j)&&Object.values(src).every(h=>(h.match(/shared\/sidebar\.js\?/g)||[]).length===(h.match(/shared\/login-count\.js\?/g)||[]).length);})());
 t('測試版連線設定只在 firebase-config.js', (()=>{const cfg=fs.readFileSync(path.join(BASE,'shared/firebase-config.js'),'utf8');const bad=[];
@@ -269,7 +273,7 @@ t('lint涵蓋新檔(glob)', testsPkg.scripts.lint.includes('shared/*.js')&&tests
 
 // 方案匯入鎖定（宇澤 2026-12-23）：各頁載入、只寫方案、先備份、交易核對、npm/Playwright 串接
 const diSrc=fs.readFileSync(path.join(BASE,'shared/data-import.js'),'utf8');
-for(const rel of Object.keys(formalHref)) t(rel+' 資料匯入載入', src[rel].includes('data-import.js?v=20261225d'));
+for(const rel of Object.keys(formalHref)) t(rel+' 資料匯入載入', src[rel].includes('data-import.js?v=20261225e'));
 t('匯入涵蓋五個計算機', ['shuaguai','wanyaoguo','xinghen','chongwu','zhuangbei'].every(id=>diSrc.includes('id: "'+id+'"')));
 t('匯入不碰設定與排序主題', !/orderField|themeKey|\+ "Settings"|"testSettings"/.test(diSrc));
 t('匯入備份失敗禁止', diSrc.includes('fail("backup-failed"')&&diSrc.indexOf('putBackup(opts.storage')<diSrc.indexOf('txWrite(tx, dstRef'));

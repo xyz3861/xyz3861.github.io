@@ -5,7 +5,7 @@
    - SINCE／BASE：起點。BASE＝SINCE 那一刻 Firebase 已有的帳號數；在那之前建立的帳號已經算在裡面，不重複記。 */
 (function () {
   "use strict";
-  var COLL = "members", SINCE = 0, BASE = 0, DONE = "loginCounted.v1.";
+  var COLL = "members", SINCE = Date.parse("2026-12-25T07:39:33Z"), BASE = 14, DONE = "loginCounted.v1.";
   var tried = {};
   function done(uid) { try { return window.__store.getItem(DONE + uid) === "1"; } catch (e) { return false; } }
   /* 只是省讀寫的記號：存不進去就下次再查，不跳「儲存失敗」嚇人 */

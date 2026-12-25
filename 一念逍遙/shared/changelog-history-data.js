@@ -622,6 +622,22 @@
   ],
   "source": "v3.10.1發布紀錄"
  },
+ {
+  "env": "formal",
+  "version": "v3.11.0",
+  "seq": 29,
+  "popup": false,
+  "newVersion": "v3.11.0",
+  "date": "2026-12-25",
+  "title": "問題回報修正",
+  "items": [
+   {
+    "category": "修正",
+    "text": "「我的問題回報」裡的按鈕偶爾點了沒反應"
+   }
+  ],
+  "source": "v3.11.0發布紀錄"
+ },
 
 
 
