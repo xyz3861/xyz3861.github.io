@@ -2,11 +2,38 @@
    對話／回報的細部行為由 dialogue-rules.test.js 以同一份 Rules 再跑一次；這裡驗證本人隔離、公告、分享與「正式版集合一律拒絕」。 */
 const fs = require('fs'), path = require('path');
 const { initializeTestEnvironment, assertSucceeds, assertFails } = require('@firebase/rules-unit-testing');
-const { doc, setDoc, getDoc, updateDoc, deleteDoc, collection, getDocs, getCountFromServer, serverTimestamp, Timestamp } = require('firebase/firestore');
+const { doc, setDoc, getDoc, updateDoc, deleteDoc, collection, getDocs, getCountFromServer, serverTimestamp, Timestamp, writeBatch, deleteField } = require('firebase/firestore');
 let pass = 0; const fails = [];
 async function ok(name, p) { try { await assertSucceeds(p); pass++; } catch (e) { fails.push(name + '（應允許）'); } }
 async function no(name, p) { try { await assertFails(p); pass++; } catch (e) { fails.push(name + '（應拒絕）'); } }
+/* 標記已讀：validMarkRead 改寫後，要和原本的寫法（草案）允許、拒絕完全相同，所以兩份 Rules 跑同一張表 */
+async function markReadTable(label, file) {
+  const env = await initializeTestEnvironment({ projectId: 'demo-yinian-test', firestore: { rules: fs.readFileSync(path.join(__dirname, file), 'utf8'), host: '127.0.0.1', port: 18080 } });
+  const as = (uid, email) => env.authenticatedContext(uid, { email, email_verified: true }).firestore();
+  const people = { user: as('alice', 'alice@example.test'), admin: as('admin', 'jerry10655156@gmail.com'), other: as('bob', 'bob@example.test') };
+  const rows = [
+    ['玩家讀完歸零', 'user', 'user', 3, { userUnreadCount: 0 }, true], ['管理員讀完歸零', 'admin', 'admin', 3, { adminUnreadCount: 0 }, true],
+    ['玩家清管理員的未讀', 'user', 'user', 3, { adminUnreadCount: 0 }, false], ['管理員清玩家的未讀', 'admin', 'admin', 3, { userUnreadCount: 0 }, false],
+    ['玩家兩個一起清', 'user', 'user', 3, { userUnreadCount: 0, adminUnreadCount: 0 }, false], ['管理員兩個一起清', 'admin', 'admin', 3, { userUnreadCount: 0, adminUnreadCount: 0 }, false],
+    ['玩家改成 1', 'user', 'user', 3, { userUnreadCount: 1 }, false], ['管理員改成 1', 'admin', 'admin', 3, { adminUnreadCount: 1 }, false],
+    ['玩家改成負一', 'user', 'user', 3, { userUnreadCount: -1 }, false], ['玩家刪掉欄位', 'user', 'user', 3, { userUnreadCount: deleteField() }, false],
+    ['玩家還沒讀到最新', 'user', 'user', 2, { userUnreadCount: 0 }, false], ['管理員還沒讀到最新', 'admin', 'admin', 2, { adminUnreadCount: 0 }, false],
+    ['玩家夾帶改內容', 'user', 'user', 3, { userUnreadCount: 0, text: '改' }, false], ['管理員夾帶改內容', 'admin', 'admin', 3, { adminUnreadCount: 0, text: '改' }, false],
+    ['別人替他標已讀', 'other', 'user', 3, { userUnreadCount: 0 }, false], ['刪除中的回報', 'user', 'user', 3, { userUnreadCount: 0 }, false, { deleting: true }],
+    ['沒寫已讀進度就歸零', 'user', null, 0, { userUnreadCount: 0 }, false],
+  ];
+  for (const [name, who, party, seq, change, allow, extra] of rows) {
+    await env.clearFirestore();
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'feedback-test/m1'), Object.assign({ text: '原文', createdAt: 1, email: 'alice@example.test', sortAt: Timestamp.fromMillis(1), status: '處理中', messageSeq: 3, userUnreadCount: 2, adminUnreadCount: 4, statusSeq: 0, userStatusUnread: false }, extra || {})));
+    const db = people[who], b = writeBatch(db);
+    if (party) b.set(doc(db, 'feedback-test/m1/reads/' + party), { lastReadSeq: seq, updatedAt: serverTimestamp(), uid: { user: 'alice', admin: 'admin', other: 'bob' }[who] });
+    b.update(doc(db, 'feedback-test/m1'), change);
+    await (allow ? ok : no)(label + ' 標記已讀：' + name, b.commit());
+  }
+  await env.cleanup();
+}
 (async () => {
+  await markReadTable('原寫法', 'firestore-dialogue.rules.draft'); await markReadTable('新寫法', 'firestore.rules.yinian-test');
   const rules = fs.readFileSync(path.join(__dirname, 'firestore.rules.yinian-test'), 'utf8');
   const env = await initializeTestEnvironment({ projectId: 'demo-yinian-test', firestore: { rules, host: '127.0.0.1', port: 18080 } });
   await env.clearFirestore();
@@ -46,5 +73,5 @@ async function no(name, p) { try { await assertFails(p); pass++; } catch (e) { f
   if (bad.status === 403) pass++; else fails.push('玩家用網址查總數應為 403：' + JSON.stringify(bad));
   await env.cleanup();
   const total = pass + fails.length; console.log('yinian-test Rules：' + pass + ' passed, ' + fails.length + ' failed'); fails.forEach((f) => console.log('FAIL - ' + f));
-  if (fails.length || total !== 69) { if (total !== 69) console.log('斷言數量不對：' + total); process.exit(1); }
+  if (fails.length || total !== 103) { if (total !== 103) console.log('斷言數量不對：' + total); process.exit(1); }
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -205,9 +205,13 @@ const rulesDraft=fs.readFileSync(path.join(BASE,'tests/emulator/firestore-dialog
 t('Rules候選檔SHA256鎖定', crypto.createHash('sha256').update(rulesDraft).digest('hex')==='d05a7250ce59beb5f3b3631f245a0142da4b88634721b367006778db27fb4e2f');
 /* 測試版專用 Project（yinian-test）：Rules＝草案去掉四個正式版集合，其餘逐字相同；交給使用者貼上的就是這一份 */
 const rulesTest=fs.readFileSync(path.join(BASE,'tests/emulator/firestore.rules.yinian-test'));
-t('yinian-test Rules SHA256鎖定', crypto.createHash('sha256').update(rulesTest).digest('hex')==='9bc3eeabe26d6cc40f35c9c8ab5b7b4773071bc60879652af850b78fe160f509');
-t('yinian-test Rules只比草案少正式版集合、多登入人數一段', (()=>{const strip=x=>x.toString('utf8').split('\n').filter(l=>!l.startsWith('//')).join('\n');let d=strip(rulesDraft);
-  for(const p of ['/users/{uid}','/public/announcement','/shares/{code}','/feedback/{id}']){const i=d.indexOf('\n    match '+p+' {\n'),j=d.indexOf('\n    }',i);if(i<0||j<0)return false;d=d.slice(0,i)+d.slice(j+6);}const own=strip(rulesTest),a=own.indexOf('\n    // 登入過的人數'),b=own.indexOf('\n    }',a);return a>0&&own.slice(a,b).includes('match /members-test/{uid} {')&&d===own.slice(0,a)+own.slice(b+6);})());
+t('yinian-test Rules SHA256鎖定', crypto.createHash('sha256').update(rulesTest).digest('hex')==='e350c9e4ee6e1542df445deddf74d735370e6ac22a1d9b0f09262b294f1cde9c');
+t('yinian-test Rules只比草案少正式版集合、多登入人數一段、標記已讀改寫', (()=>{const strip=x=>x.toString('utf8').split('\n').filter(l=>!l.startsWith('//')).join('\n');let d=strip(rulesDraft);
+  for(const p of ['/users/{uid}','/public/announcement','/shares/{code}','/feedback/{id}']){const i=d.indexOf('\n    match '+p+' {\n'),j=d.indexOf('\n    }',i);if(i<0||j<0)return false;d=d.slice(0,i)+d.slice(j+6);}const own=strip(rulesTest),a=own.indexOf('\n    // 登入過的人數'),b=own.indexOf('\n    }',a);return a>0&&own.slice(a,b).includes('match /members-test/{uid} {')&&(()=>{
+    /* validMarkRead 改寫：兩邊都拿掉函式本體、把呼叫還原後，其餘必須逐字相同（行為相同由模擬器測試保證） */
+    const cut=x=>{const i=x.indexOf('      function validMarkRead('),j=x.indexOf('\n      }\n',i);return i<0||j<0?null:x.slice(0,i)+x.slice(j+9);};
+    const calls=x=>x.replace("validMarkRead('user', 'userUnreadCount')","validMarkRead('user')").replace("validMarkRead('admin', 'adminUnreadCount')","validMarkRead('admin')");
+    const p=cut(d),q=cut(calls(own.slice(0,a)+own.slice(b+6)));return !!p&&p===q;})();})());
 t('登入人數：測試版只用 members-test、不存信箱、每頁跟著側欄載入', (()=>{const j=fs.readFileSync(path.join(BASE,'shared/login-count.js'),'utf8');
   return j.includes('COLL = "members-test"')&&j.includes('.set({ firstAt: firebase.firestore.FieldValue.serverTimestamp() })')&&!/email:|displayName/.test(j)&&Object.values(src).every(h=>(h.match(/shared\/sidebar\.js\?/g)||[]).length===(h.match(/shared\/login-count\.js\?/g)||[]).length);})());
 t('測試版連線設定只在 firebase-config.js', (()=>{const cfg=fs.readFileSync(path.join(BASE,'shared/firebase-config.js'),'utf8');const bad=[];

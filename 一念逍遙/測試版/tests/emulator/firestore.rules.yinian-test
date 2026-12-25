@@ -1,7 +1,7 @@
 rules_version = '2';
 // 測試版專用 Project「yinian-test」的 Firestore Rules（2026-12-24）。不要貼到正式的 yinian-765f5。
 // 內容＝firestore-dialogue.rules.draft 去掉四個正式版集合（users、public/announcement、shares、feedback），其餘逐字相同；
-// 2026-12-25 另加 members-test（登入過的人數）。
+// 2026-12-25 另加 members-test（登入過的人數）；validMarkRead 改成不用三元運算式，允許與拒絕的情況不變。
 // 沒列出的路徑一律拒絕，所以就算程式寫錯連到這裡，也不會出現正式版的資料。
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -117,15 +117,13 @@ service cloud.firestore {
 
       // 標記已讀：與 reads/{party} 同批次，且已讀到最新序號才可歸零未讀數。
       // 並行新訊息會使序號/計數驗證失敗而整批拒絕，客戶端重讀後重試，不會遺失未讀。
-      function validMarkRead(role) {
+      function validMarkRead(role, field) {
         let readPath = /databases/$(database)/documents/feedback-test/$(id)/reads/$(role);
+        let changed = request.resource.data.diff(resource.data).affectedKeys();
         return resource.data.get('deleting', false) == false
           && getAfter(readPath).data.lastReadSeq == resource.data.get('messageSeq', 0)
-          && (role == 'user'
-            ? request.resource.data.diff(resource.data).affectedKeys().hasOnly(['userUnreadCount'])
-              && request.resource.data.userUnreadCount == 0
-            : request.resource.data.diff(resource.data).affectedKeys().hasOnly(['adminUnreadCount'])
-              && request.resource.data.adminUnreadCount == 0);
+          && changed.hasOnly([field])
+          && request.resource.data.get(field, -1) == 0;
       }
       // 使用者：只能以「新訊息批次」或「標記已讀批次」更新主文件彙總欄位
       // 使用者清除狀態變更提醒：只能把 userStatusUnread 由 true 改 false，實際查看後才呼叫
@@ -137,11 +135,11 @@ service cloud.firestore {
           && request.resource.data.userStatusReadSeq == resource.data.get('statusSeq', 0)
           && resource.data.get('deleting', false) == false;
       }
-      allow update: if isOwner() && (validMessageBatch('user') || validMarkRead('user')
+      allow update: if isOwner() && (validMessageBatch('user') || validMarkRead('user', 'userUnreadCount')
         || validClearStatusUnread());
       // 管理員：新訊息批次，或狀態管理（不可改原文/所有者/未讀彙總）
       allow update: if isAdmin() && (
-        validMessageBatch('admin') || validMarkRead('admin')
+        validMessageBatch('admin') || validMarkRead('admin', 'adminUnreadCount')
         || (
           request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['status', 'fixVersion', 'handledAt', 'reply', 'replyAt',
