@@ -29,7 +29,7 @@ concurrency:
 # （Node 測試在每輪 UI chromium Job；Rules 在 checks 依輪數重複）。每輪每瀏覽器覆蓋不變：
 # UI 全部項目、cross 全部項目、dialogue-site。
 # cfg 是分工表：b=瀏覽器、s=這台跑的分片、wk=順便代跑的 WebKit UI 分片、d=1 另跑 dialogue-site。
-# rounds=3：每輪 6 台，共 19 個並行（上限 20）；WebKit UI 第 3 片由同輪 chromium Job 代跑。
+# rounds=3：每輪 6 台，共 19 個並行（上限 20）；WebKit UI 切 4 片，第 3、4 片由同輪 chromium、firefox Job 代跑。
 # rounds=1（含 push）：並行位有空，慢的測試多拆幾台，共 18 個並行（留 2 個給同時進行的網站部署）；測試項目與 rounds=3 每輪相同。
 # 分片有沒有漏，由 tests/workflow-coverage.test.js 檢查。
 jobs:
@@ -85,14 +85,14 @@ jobs:
   ui:
     name: test (ui, round ${{ matrix.round }}, ${{ matrix.cfg.b }} ${{ matrix.cfg.s }})
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         round: ${{ github.event_name == 'workflow_dispatch' && inputs.rounds == '3' && fromJSON('[1,2,3]') || fromJSON('[1]') }}
         cfg: >-
           ${{ github.event_name == 'workflow_dispatch' && inputs.rounds == '3'
-          && fromJSON('[{"b":"chromium","s":"1/1","wk":"3/3"},{"b":"firefox","s":"1/1"},{"b":"webkit","s":"1/3 2/3"}]')
+          && fromJSON('[{"b":"chromium","s":"1/1","wk":"3/4"},{"b":"firefox","s":"1/1","wk":"4/4"},{"b":"webkit","s":"1/4 2/4"}]')
           || fromJSON('[{"b":"chromium","s":"1/2"},{"b":"chromium","s":"2/2"},{"b":"firefox","s":"1/2"},{"b":"firefox","s":"2/2"},{"b":"webkit","s":"1/4"},{"b":"webkit","s":"2/4"},{"b":"webkit","s":"3/4"},{"b":"webkit","s":"4/4"}]') }}
     defaults:
       run:
@@ -156,7 +156,7 @@ jobs:
             PW_BROWSER=${{ matrix.cfg.b }}-p${shard%/*} npm run test:ui -- --project=${{ matrix.cfg.b }} --shard=$shard || STATUS=1
           done
           exit $STATUS
-      - name: 快取 Playwright WebKit（chromium Job 代跑分片用）
+      - name: 快取 Playwright WebKit（代跑分片用）
         if: ${{ !cancelled() && matrix.cfg.wk }}
         id: wk-cache
         uses: actions/cache@v4
