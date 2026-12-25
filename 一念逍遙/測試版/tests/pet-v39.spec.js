@@ -365,6 +365,12 @@ test("目標補齊明細與化形依有效等級（案例A）", async ({ page })
   await expect(page.locator("#hint-pet1")).toContainText("一階化形");
   await page.click("#result-details summary");
   await expect(page.locator("#out-body")).toContainText("需要");
+  /* 本體明細三隻同一排、不超出框（宇澤 2026-12-25） */
+  for (const width of [320, 360, 411, 1200]) {
+    await page.setViewportSize({ width, height: 800 });
+    const at = await page.locator("#out-body .stat").evaluateAll((l) => l.map((e) => ({ y: Math.round(e.getBoundingClientRect().y), fit: e.scrollWidth <= e.clientWidth, lines: e.querySelector(".v").innerText.split("\n").length })));
+    expect(at.length).toBe(3); expect(new Set(at.map((x) => x.y)).size).toBe(1); expect(at.every((x) => x.fit && x.lines === 3)).toBe(true);
+  }
   await expect(page.locator("#result-details")).not.toContainText("前置補齊");
   await expect(page.locator("#out-summary")).toContainText("尚缺");
 });

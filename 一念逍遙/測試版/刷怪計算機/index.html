@@ -893,7 +893,16 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       const critOk = (hits - seq) * baseDamage + seq * (baseDamage * s.critmult + s.critadd) >= HP;
       const direct = Q >= HP;
       const critSeg = direct ? 0 : seq;
-      const prob = direct || critSeg <= 0 ? 1 : binomAtLeast(critSeg, hits, crate);
+      // 專屬會心模型（宇澤 2026-12-25，Muse 轉述）
+      let prob;
+      if (direct || critSeg <= 0)
+        prob = 1;
+      else if (name === "無量連斬") // 前 5 段會心率 +10%（上限 50%），第 6 段必定會心
+        prob = binomAtLeast(critSeg - 1, hits - 1, Math.min(crate + 0.1, 0.5));
+      else if (name === "修羅三斬") // 每段會心率 +25%（上限 50%）
+        prob = binomAtLeast(critSeg, hits, Math.min(crate + 0.25, 0.5));
+      else
+        prob = binomAtLeast(critSeg, hits, crate);
       const actualTarget = Math.min(target, spawn);
       let eff;
       if (name === "萬劍訣 蕩劍")

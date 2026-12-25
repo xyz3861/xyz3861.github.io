@@ -548,7 +548,7 @@ html body #pr-panel .pr-tabs [role="tab"][aria-selected="true"]{background:var(-
 html body .xh-card .prev>div{border-color:var(--hair-2)}
 
 /* 管理員：登入過的人數（提醒文字在按鈕下面） */
-#login-count{margin:0 0 12px;padding:16px 18px}
+#login-count{margin:16px 0 12px;padding:16px 18px}
 #login-count h2{margin:0}
 #login-count .lc-num{margin:8px 0;font-size:2rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
 #login-count .lc-foot{margin:0;display:flex;flex-direction:column;align-items:flex-start;gap:8px}

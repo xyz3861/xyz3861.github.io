@@ -169,6 +169,35 @@ const HP = 0.6007; // 返虛一圖普通怪血量（預設 realm/map/monster）
   t("其他神通冷卻照原表", other.length > 0 && other.every(x => SKILLS.some(s => s[2] === x.name && s[5] === x.cd)));
 }
 
+// 專屬會心模型：無量連斬（前 5 段會心率 +10%、第 6 段必定會心）、修羅三斬（每段 +25%），上限都是 50%。
+// 只留第 k 段那一列（其餘列倍率歸 0），攻擊力取「k 段會心剛好打死」，機率和手算的二項分佈比。
+{
+  const C = { 3: [1, 3, 3, 1], 5: [1, 5, 10, 10, 5, 1] };
+  const atLeast = (k, n, p) => C[n].reduce((a, c, i) => i >= k ? a + c * p ** i * (1 - p) ** (n - i) : a, 0);
+  let checked = 0;
+  for (const [name, realm, hits, model] of [
+    ["無量連斬", "金仙", 6, (k, c) => atLeast(k - 1, 5, Math.min(c + 0.1, 0.5))],
+    ["修羅三斬", "大乘", 3, (k, c) => atLeast(k, 3, Math.min(c + 0.25, 0.5))]]) {
+    const sb = { window: {}, structuredClone: o => JSON.parse(JSON.stringify(o)) };
+    vm.runInNewContext(coreCode, sb);
+    const S = sb.window.Shuaguai, all = S.SKILLS.filter(x => x[2] === name);
+    t(name + " 段數", all.length === hits && all.every(x => x[4] === hits));
+    for (const crit of [0, 100, 200, 100000]) for (let k = 1; k <= hits; k++) {
+      S.SKILLS.splice(0, S.SKILLS.length, ...all.map((x, i) => i === k - 1 ? x : [...x.slice(0, 7), 0, 0]));
+      const over = { realm: "大羅", crit, critmult: 1000, flows: flows({ "體": { on: true, realm } }) };
+      const { HP: hp, crate } = S.compute(input(over));
+      const res = S.compute(input({ ...over, patk: hp / (all[0][7] * (hits - k + k * 10)) * (1 + 1e-9) })), row = res.top[0];
+      t(name + " 需 " + k + " 段會心、面板會心 " + crit, !!row && row.critSeg === k && Math.abs(row.prob - model(k, crate)) < 1e-12
+        && Math.abs(row.eff - row.prob / row.cd * 100) < 1e-9);
+      checked++;
+    }
+  }
+  t("會心模型共驗 36 種情況", checked === 36);
+  // 面板會心率要真的涵蓋 0、中間值與 50% 上限，不然上面等於沒測
+  const rates = [0, 100, 200, 100000].map(crit => compute(input({ realm: "大羅", crit })).crate);
+  t("測到的面板會心率涵蓋 0、中間、上限", rates[0] === 0 && rates.some(x => x > 0 && x < 0.4) && rates[3] === 0.5);
+}
+
 // ---- 萬妖果：假 DOM 實際執行頁面計算 script ----
 {
   const code = scriptsOf("萬妖果計算機/index.html").find(s => s.includes("out-current-stage"));

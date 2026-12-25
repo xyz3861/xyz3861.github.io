@@ -257,6 +257,7 @@ html[data-theme="light"] .stat.c-green .k{color:#1b5215}
 #out-summary .warn-box,#share-body .warn-box{margin-top:0}
 .stats.pet-body{grid-template-columns:repeat(3,minmax(0,1fr))}
 .pet-body .v{font-size:1.05rem}
+#out-body .v{white-space:pre-line}
 @media (max-width:719px){.pet-body .stat{padding:8px}.pet-body .v{font-size:.95rem}}
 .stats.pet-body+.stats{margin-top:10px}
 .result-details{margin-top:14px}
@@ -556,7 +557,7 @@ html[data-theme="light"] .stat.c-green .k{color:#1b5215}
       <summary>查看計算明細</summary>
       <p class="hint" style="margin-top:8px">目標需要減去目前退回；本體不和紫色精魄互換。</p>
       <h3>一、本體（每隻分開）</h3>
-      <div class="stats" id="out-body"></div>
+      <div class="stats pet-body" id="out-body"></div>
       <h3>二、目前退回的精魄（三隻合計）</h3>
       <div class="stats" id="out-total"></div>
       <h3>三、目標需要的精魄（三隻合計）</h3>
@@ -969,7 +970,7 @@ var CUM = {"人靈": [[0, 0, 0, 0, 0], [0, 15, 0, 5, 0], [0, 15, 20, 15, 0], [2,
       stats("out-summary-body", r.body.map(function (b, i) { return [PET_NAMES[i] + "本體", pets[i].unused || (!b.have && !b.need) ? "—" : lack(b.diff, " 隻"), b.diff > 0]; }));
       stats("out-summary-stats", MAT.map(function (i) { return [LABELS[i], empty || (!r.have[i] && !r.need[i]) ? "—" /* 這種材料完全用不到 */ : lack(r.diff[i], " 個"), r.diff[i] > 0]; }));
       stats("out-body", r.body.map(function (b, i) {
-        return [PET_NAMES[i], "目前 " + fmt(b.have) + " → 需要 " + fmt(b.need) + "，" + (b.diff ? gap(b.diff, " 隻") : "剛好"), b.diff > 0];
+        return [PET_NAMES[i], "目前 " + fmt(b.have) + "\n需要 " + fmt(b.need) + "\n" + (b.diff ? gap(b.diff, " 隻") : "剛好"), b.diff > 0];
       }));
       stats("out-total", MAT.map(function (i) { return [LABELS[i], fmt(r.have[i]) + " 個"]; }));
       stats("out-need", MAT.map(function (i) { return [LABELS[i], fmt(r.need[i]) + " 個"]; }));
