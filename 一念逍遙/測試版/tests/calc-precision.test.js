@@ -43,6 +43,15 @@ for (const [flow, n, p, m] of [["體", 80, 868.400805263158, 223.186], ["儒", 6
   t(flow + " 倍率合計與試算表相同", rows.length === n && Math.abs(sum(7) - p) < 1e-9 && Math.abs(sum(8) - m) < 1e-9);
 }
 
+// 正式版（v3.13.0 起）和測試版用同一份神通資料與計算程式：逐字相同，上下面的數值與公式測試就等於兩站都測
+{
+  const formal = fs.readFileSync(path.join(BASE, "../刷怪計算機/index.html"), "utf8");
+  const part = h => h.slice(h.indexOf("var SKILLS = "), h.indexOf("function computeYanxi"));
+  t("兩站神通資料與計算程式逐字相同", part(shuaguaiHtml).length > 30000 && part(formal) === part(shuaguaiHtml));
+  const row = h => h.slice(h.indexOf("  function skillRow("), h.indexOf("  }\n", h.indexOf("  function skillRow(")));
+  t("兩站神通列顯示相同", row(shuaguaiHtml).length > 300 && row(formal) === row(shuaguaiHtml));
+}
+
 // 27 筆完整精度：[SKILLS 序號(1起), 欄位(7物攻/8法攻), 試算表完整精度值]
 const FULL = [
   [29, 7, 1.060541176470588], [29, 8, 6.716458823529413], [43, 8, 5.975058823529412],

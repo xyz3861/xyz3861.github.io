@@ -187,3 +187,13 @@ test.describe("跟隨系統深色", () => {
     expect(await listboxBgAlpha(page)).toBe(1);
   });
 });
+
+test("計算明細：三隻靈獸的本體同一排、不超出框（宇澤 2026-12-25）", async ({ page }) => {
+  await open(page, { "pet1-cur-grade": "白", "pet1-tgt-grade": "靈品+5", "pet2-cur-grade": "紫+2", "pet2-tgt-grade": "白" });
+  await page.click("#result-details summary");
+  for (const width of [320, 360, 411, 1200]) {
+    await page.setViewportSize({ width, height: 800 });
+    const at = await page.locator("#out-body .stat").evaluateAll((l) => l.map((e) => ({ y: Math.round(e.getBoundingClientRect().y), fit: e.scrollWidth <= e.clientWidth, lines: e.querySelector(".v").innerText.split("\n").length })));
+    expect(at.length).toBe(3); expect(new Set(at.map((x) => x.y)).size).toBe(1); expect(at.every((x) => x.fit && x.lines === 3)).toBe(true);
+  }
+});

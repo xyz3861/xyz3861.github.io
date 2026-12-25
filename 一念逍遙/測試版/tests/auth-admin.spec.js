@@ -165,7 +165,7 @@ for (const site of ["測試版", "正式版"]) test(site + " 登入人數：管�
   const [a, b] = [await btn.boundingBox(), await note.boundingBox()];
   expect(b.y).toBeGreaterThanOrEqual(a.y + a.height - 1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  if (site === "測試版") { /* 公告和人數卡片不貼在一起（宇澤 2026-12-25；正式版下次一起改） */
+  { /* 公告和人數卡片不貼在一起（宇澤 2026-12-25，兩站都要） */
     const gap = await page.evaluate(() => { const a = document.getElementById("announce"); a.hidden = false; document.getElementById("announce-text").textContent = "公告"; return document.getElementById("login-count").getBoundingClientRect().top - a.getBoundingClientRect().bottom; });
     expect(gap).toBeGreaterThanOrEqual(16);
   }
