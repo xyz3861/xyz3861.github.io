@@ -147,6 +147,29 @@ const HP = 0.6007; // 返虛一圖普通怪血量（預設 realm/map/monster）
   }
 }
 
+// 永焰燼天訣：出怪量 1 隻用 物 18.10／法 4.10；超過 1 隻 ×0.7（物 12.67／法 2.87）。
+{
+  const sb = { window: {}, structuredClone: o => JSON.parse(JSON.stringify(o)) };
+  vm.runInNewContext(coreCode, sb);
+  const S = sb.window.Shuaguai, only = S.SKILLS.find(x => x[2] === "永焰燼天訣");
+  S.SKILLS.splice(0, S.SKILLS.length, only);
+  const base = { realm: "大羅", crit: 0, critmult: 200, flows: flows({ "體": { on: true, realm: "太乙" } }) };
+  for (const [name, over, spawn, p, m] of [
+    ["1 隻", { incense: "不開香", candle: "不開" }, 1, 18.1, 4.1],
+    ["只開燭 2 隻", { incense: "不開香", candle: "三檔" }, 2, 12.67, 2.87],
+    ["開香 3 隻", { incense: "開香", candle: "不開", spots: "三怪點" }, 3, 12.67, 2.87],
+    ["開香 5 隻", { incense: "開香", candle: "三檔", spots: "三怪點", ztLure: true }, 5, 12.67, 2.87]]) {
+    const hp = S.compute(input({ ...base, ...over })).HP;
+    const run = (patk, matk) => S.compute(input({ ...base, ...over, patk, matk })).top;
+    const up = run(hp / p * (1 + 1e-9), 0);
+    t("永焰 " + name + " 物攻倍率", up.length === 1 && up[0].critSeg === 0 && run(hp / p * (1 - 1e-9), 0).length === 0);
+    t("永焰 " + name + " 法攻倍率", run(0, hp / m * (1 + 1e-9)).length === 1 && run(0, hp / m * (1 - 1e-9)).length === 0);
+    t("永焰 " + name + " 效率照舊", Math.abs(up[0].eff - Math.min(4, spawn) / 20 * 100) < 1e-9);
+    t("永焰 " + name + " 最低倍率換回遊戲內倍率", Math.abs(up[0].minMult - 18.1) < 1e-6);
+  }
+  t("永焰 表內數值與 1810%／410% 的 0.91 折相同", Math.abs(only[7] - 18.1 * 0.91) < 1e-12 && Math.abs(only[8] - 4.1 * 0.91) < 1e-12);
+}
+
 // 星之燼 殞殺：冷卻＝25−min(目前出怪量,4)；其他神通冷卻照原表。
 {
   const sb = { window: {}, structuredClone: o => JSON.parse(JSON.stringify(o)) };

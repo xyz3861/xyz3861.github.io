@@ -884,8 +884,11 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       const [flow, realm, name, target, hits, cdRaw, tier, pmRaw, mmRaw] = r;
       // 星之燼 殞殺：冷卻＝25−min(目前出怪量,4)（宇澤 2026-12-25，Muse 轉述定案版）
       const cd = name === "星之燼 殞殺" ? 25 - Math.min(spawn, 4) : cdRaw;
-      const special = name === "大日沉淵" ? dariFactor : 1;
-      const pm = pmRaw * special, mm = mmRaw * special;
+      // 永焰燼天訣（宇澤 2026-12-25 19:37 選 A）：用遊戲內倍率 物 1810%／法 410%，出怪量超過 1 隻時 ×0.7（濺射）。
+      // 表內 16.471／3.731 是試算表口徑（各打 0.91 折），保留供核對，不再乘進來。
+      const yongyan = name === "永焰燼天訣";
+      const special = name === "大日沉淵" ? dariFactor : yongyan && spawn > 1 ? 0.7 : 1;
+      const pm = (yongyan ? 18.1 : pmRaw) * special, mm = (yongyan ? 4.1 : mmRaw) * special;
       counts[name] = (counts[name] ?? 0) + 1;
       const seq = counts[name];
       const Q = decay(tier) * (pm * pa + mm * ma) * (1 + s.monsterdmg);
