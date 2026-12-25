@@ -341,8 +341,8 @@ h3,h4,.eq-title,.xh-card h3,#share-body h3,.result-details h3,.cl-card-title{fon
 :root{--msg:#574000;--msg-err:#8a1810}
 :root[data-theme="dark"]{--msg:#e3c878;--msg-err:#ff9a8f}
 @media (prefers-color-scheme:dark){:root:not([data-theme]){--msg:#e3c878;--msg-err:#ff9a8f}}
-.reset-row .notice,.share-actions .notice,.pet-actions .notice,#share-banner-text,.png-head .hint,.preset-notice,#preset-notice,.menu-order-status,.pr-conv-note,.pr-save-note,#pr-note{font-family:inherit!important;font-size:.9rem!important;font-weight:700!important;line-height:1.5!important;color:var(--msg)!important}
-.kind-error:is(.pr-save-note,.preset-notice,#preset-notice,.menu-order-status){color:var(--msg-err)!important}
+.reset-row .notice,.share-actions .notice,.pet-actions .notice,#share-banner-text,.png-head .hint,.preset-notice,#preset-notice,.menu-order-status,.pr-conv-note,.pr-save-note,.lc-note,#pr-note{font-family:inherit!important;font-size:.9rem!important;font-weight:700!important;line-height:1.5!important;color:var(--msg)!important}
+.kind-error:is(.lc-note,.pr-save-note,.preset-notice,#preset-notice,.menu-order-status){color:var(--msg-err)!important}
 
 /* 改名中（五台相同）：只留名稱欄、「確認改名」、「取消」 */
 .preset-row:has(input.rename) .ptime,.preset-row:has(input.rename) .btn-small:not(.rename-act){display:none}
@@ -548,3 +548,9 @@ html body .png-mode .stat .v,html body .png-mode .skill .num,html body .png-mode
 html body .xh-card input,html body .xh-card .prev>div,html body #pr-panel button,html body #pr-panel textarea,html body #pr-panel .pr-select,html body #pr-panel select,html body .pr-field,html body .pr-filters select,html body .pr-filters input,html body .pr-controls select,html body .pr-my-item,html body .pr-conv-msg,html body .announce-edit textarea,html body .announce-edit button,html body .pr-reply-box{border-radius:3px}
 html body #pr-panel .pr-tabs [role="tab"][aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 html body .xh-card .prev>div{border-color:var(--hair-2)}
+
+/* 管理員：登入過的人數（提醒文字在按鈕下面） */
+#login-count{margin:0 0 12px;padding:16px 18px}
+#login-count h2{margin:0}
+#login-count .lc-num{margin:8px 0;font-size:2rem;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+#login-count .lc-foot{margin:0;display:flex;flex-direction:column;align-items:flex-start;gap:8px}

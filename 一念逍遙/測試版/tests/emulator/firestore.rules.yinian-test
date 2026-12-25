@@ -1,6 +1,7 @@
 rules_version = '2';
 // 測試版專用 Project「yinian-test」的 Firestore Rules（2026-12-24）。不要貼到正式的 yinian-765f5。
 // 內容＝firestore-dialogue.rules.draft 去掉四個正式版集合（users、public/announcement、shares、feedback），其餘逐字相同；
+// 2026-12-25 另加 members-test（登入過的人數）。
 // 沒列出的路徑一律拒絕，所以就算程式寫錯連到這裡，也不會出現正式版的資料。
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -18,6 +19,15 @@ service cloud.firestore {
     }
     match /users-test/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    // 登入過的人數：每個帳號只能替自己建立一筆，只存伺服器時間，不能改也不能刪；只有管理員能查總數。
+    match /members-test/{uid} {
+      allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['firstAt'])
+        && request.resource.data.firstAt == request.time;
+      allow update, delete: if false;
     }
     match /public/announcement-test {
       allow read: if true;
