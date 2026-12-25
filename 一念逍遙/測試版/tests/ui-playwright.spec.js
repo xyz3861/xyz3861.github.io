@@ -1120,6 +1120,12 @@ for (const [site, base] of [['測試版', BASE], ['正式版', new URL('../', BA
   const sel = page.locator('#pr-type'), opt = page.locator('#pr-type-list .pr-option'), on = page.locator('#pr-type-list .pr-option.active');
   await expect(sel).toHaveValue(''); expect(await sel.evaluate((e) => e.selectedOptions[0].textContent)).toBe('請選擇問題類型');
   await page.click('#pr-type'); await expect(opt).toHaveText(TYPES); await expect(on).toHaveText('計算結果錯誤');
+  /* 清單不透明：後面的「取消」「送出」不能透出來 */
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
+    const alpha = await page.locator('#pr-type-list').evaluate((e) => { const m = getComputedStyle(e).backgroundColor.match(/[\d.]+/g).map(Number); return m.length > 3 ? m[3] : 1; });
+    expect(alpha, theme).toBe(1);
+  }
   await page.keyboard.press('End'); await expect(on).toHaveText('其他問題'); await page.keyboard.press('ArrowDown'); await expect(on).toHaveText('計算結果錯誤');
   await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter'); await expect(sel).toHaveValue('資料或數值錯誤');
   await page.click('#pr-type'); await expect(on).toHaveText('資料或數值錯誤'); await expect(page.locator('#pr-type-list [aria-selected="true"]')).toHaveText(['資料或數值錯誤']);

@@ -416,7 +416,9 @@ body button:not(:disabled):active{transform:scale(.97);filter:brightness(1.12)}
 /* 霧面：浮在內容上面的東西半透明加模糊；面板打開時背景一起霧掉 */
 html body .top-bar.stuck{background:rgba(10,16,36,.62);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3)}
 body .btn-menu,body .jump-btn,body #pr-btn,body .head-auth button{background:color-mix(in srgb,var(--surface) 70%,transparent);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3)}
-body .jump-menu,body #pr-panel,body .pr-listbox{background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3)}
+body .jump-menu,body #pr-panel{background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3)}
+/* 問題類型清單疊在面板的字和按鈕上面，在面板裡霧化不了，所以不透明（宇澤 2026-12-26） */
+body .pr-listbox{background:linear-gradient(var(--surface),var(--surface)),var(--bg)}
 body .jump-scrim,body #pr-overlay,body .side-backdrop{background:rgba(6,9,24,.28);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
 body .card{backdrop-filter:blur(14px) saturate(1.25);-webkit-backdrop-filter:blur(14px) saturate(1.25)}
 html[data-theme="light"] body .top-bar.stuck{background:rgba(240,244,250,.66)}
