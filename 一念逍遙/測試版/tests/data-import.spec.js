@@ -180,6 +180,26 @@ test("匯入視窗和問題回報視窗同一套外觀（亮暗都一樣，宇�
   }
 });
 
+/* 手機的 vh 是網址列收起時的高度；網址列和工具列都在時看得到的比較矮。這裡把遮罩縮短來模擬，視窗要跟著變矮（宇澤 2026-12-26） */
+test("匯入視窗很長時上下都留空間，標題、關閉和最後的按鈕都碰得到", async ({ page }) => {
+  const many = seed(); many["users-test/u1"].testPresets = Array.from({ length: 14 }, (_, i) => P(100 + i, "方案" + i, { crit: i + 1 }, 10));
+  await setup(page, many); await openEntry(page);
+  for (const [w, h, bars, gap] of [[360, 720, 0, 24], [360, 720, 78, 24], [320, 568, 90, 24], [740, 340, 40, 10], [1280, 800, 0, 24]]) {
+    const name = w + "x" + h + " 工具列" + bars;
+    await page.setViewportSize({ width: w, height: h });
+    const m = await page.evaluate((b) => {
+      const o = document.querySelector(".di-overlay"), x = document.querySelector(".di-box"), rect = (e) => e.getBoundingClientRect();
+      o.style.bottom = b + "px"; x.scrollTop = 0;
+      const seen = rect(o), box = rect(x), close = rect(x.querySelector(".di-close")).top; x.scrollTop = x.scrollHeight;
+      const buttons = x.querySelectorAll(".di-actions button");
+      return { top: box.top - seen.top, bottom: seen.bottom - box.bottom, long: x.scrollHeight > x.clientHeight, close: close - box.top, last: box.bottom - rect(buttons[buttons.length - 1]).bottom };
+    }, bars);
+    expect(m.long, name).toBe(true);
+    expect(m.top, name).toBeGreaterThanOrEqual(gap - 0.5); expect(m.bottom, name).toBeGreaterThanOrEqual(gap - 0.5);
+    expect(m.close, name).toBeGreaterThan(0); expect(m.last, name).toBeGreaterThan(0);
+  }
+});
+
 test("每個方案標示空白／同名，空白不蓋掉有內容的", async ({ page }) => {
   const empty = { "in-main-realm": "化神", "in-progress": "", "in-top": "否" };
   await setup(page, {

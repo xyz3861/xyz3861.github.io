@@ -1,4 +1,4 @@
 // 測試版共用版本設定：全站唯一來源，封存新版本時只改這裡（快取版本參數同步更新）。
-(function(){'use strict';var V='v5.14.3';window.__TEST_VERSION=V;
+(function(){'use strict';var V='v5.14.4';window.__TEST_VERSION=V;
 function apply(){document.querySelectorAll('.test-badge').forEach(function(el){el.textContent='測試版 '+V;});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply);else apply();})();
