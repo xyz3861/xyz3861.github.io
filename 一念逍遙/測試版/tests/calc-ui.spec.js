@@ -240,6 +240,17 @@ for (const SITE of [{ name: "測試版", base: BASE, pre: "test:guest:" }, { nam
     expect(last.length === 1 || last[last.length - 1].length > 1, last.join("／")).toBe(true);
   });
 
+  test("刷怪：流派沒打開不能選境界，打開才出現，選過的會記著（宇澤 2026-12-26）", async ({ page }) => {
+    await open(page, "刷怪計算機"); const sel = page.locator("#flow-realm-鬼"), on = page.locator("#flow-on-鬼"), high = () => page.locator("#flow-鬼").evaluate((e) => e.getBoundingClientRect().height);
+    for (const f of ["法", "鬼", "儒", "體", "劍", "血"]) { await expect(page.locator("#flow-on-" + f)).not.toBeChecked(); await expect(page.locator("#flow-realm-" + f), f).toBeHidden(); }
+    /* 鍵盤也停不到收起來的選單 */
+    await on.focus(); await page.keyboard.press("Tab"); expect(await page.evaluate(() => document.activeElement.id)).not.toBe("flow-realm-鬼");
+    const before = await high(); await on.check(); await expect(sel).toBeVisible(); await expect(page.locator("#flow-realm-法")).toBeHidden(); expect(await high()).toBe(before);
+    await sel.click(); await page.locator("#flow-realm-鬼-cs-list .cs-option").filter({ hasText: /^大乘$/ }).click(); await expect(sel).toHaveValue("大乘");
+    await on.uncheck(); await expect(sel).toBeHidden(); expect(await high()).toBe(before);
+    await page.reload(); await expect(sel).toBeHidden(); await on.check(); await expect(sel).toBeVisible(); await expect(sel).toHaveValue("大乘");
+  });
+
   for (const dir of ["刷怪計算機", "萬妖果計算機", "星痕計算機", "寵物計算機", "裝備計算機"]) test("跳轉打開時背景點不到，點背景只收起清單｜" + dir, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 760 });
     await page.goto(SITE.base + encodeURI(dir + "/")); const menu = page.locator("#jump-menu"), sc = page.locator(".jump-scrim");
