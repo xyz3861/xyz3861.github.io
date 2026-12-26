@@ -9,7 +9,11 @@
    - 還原同理：覆蓋的方案以更新的時間寫回舊內容；新增的方案寫入刪除紀錄。
    - 刷怪計算機只在雲端 updatedAt 較新時才合併方案，因此只有它要更新 updatedAt；
      其他計算機更新 updatedAt 會連帶套用雲端設定，故不寫。
-   - 只寫入方案欄位，設定、排序、已讀等其他欄位一律不碰。
+   - 只寫入方案欄位和匯入紀錄，設定、排序、已讀等其他欄位一律不碰。
+   匯入紀錄（宇澤 2026-12-26）：同一次交易把「這次帶來哪些方案」記在目的端玩家自己的文件，最近 10 次；還原時一起拿掉。
+   - 目的端打開並登入時跳一次提醒，看過就記時間（整個帳號只跳一次）；方案清單標「○○匯入」。
+   - 標記不寫進方案：用方案 id＋更新時間對照，玩家重新儲存或改名後時間變了就自然不標，五台的同步合併不受影響。
+   - 不多讀資料庫：changelog.js 每頁本來就會讀一次玩家文件，讀完用 player-doc 事件交過來；同一個瀏覽器匯入的另存本機，馬上看得到。
    備份：寫入雲端前先存在本機（只記被動到的方案），存不進去就不匯入；最近 10 筆。
    還原逐個方案比對 updated_at，匯入後又改過或刪掉的方案不動，因此結果未明的備份也能安全還原。
    兩個 Project（2026-12-24）：測試版與正式版各用自己的 Firebase Project，同一個人兩邊 uid 不同。
@@ -127,6 +131,56 @@
     return p
       ? { presets: p + "Presets", deleted: p + "DeletedPresets", updatedAt: p + "UpdatedAt" }
       : { presets: "presets", deleted: "deletedPresets", updatedAt: "updatedAt" };
+  }
+  /* ---------- 匯入紀錄 ---------- */
+  var MAX_LOG = 10;
+  function logFields(env) { return env === "formal" ? { log: "importLog", seen: "importSeenAt" } : { log: "testImportLog", seen: "testImportSeenAt" }; }
+  function cleanLog(v) {
+    return (Array.isArray(v) ? v : []).filter(function (b) {
+      return isObj(b) && typeof b.id === "string" && num(b.at) > 0 && !!ENVS[b.from] && Array.isArray(b.calcs);
+    }).map(function (b) {
+      return { id: b.id, at: b.at, from: b.from, calcs: b.calcs.filter(function (c) { return isObj(c) && calcById(c.id) && Array.isArray(c.items); }).map(function (c) {
+        return { id: c.id, items: c.items.filter(function (it) { return isObj(it) && it.id != null && typeof it.name === "string"; }).map(function (it) {
+          return { id: it.id, name: it.name, stamp: num(it.stamp), over: it.over === true };
+        }) };
+      }) };
+    }).sort(function (a, b) { return b.at - a.at; });
+  }
+  function addLog(list, entry) {
+    return [entry].concat(cleanLog(list).filter(function (b) { return b.id !== entry.id; })).slice(0, MAX_LOG);
+  }
+  function dropLog(list, id) { return cleanLog(list).filter(function (b) { return b.id !== id; }); }
+  /* 雲端為準；剛匯入、雲端那份還沒讀到的先留著（5 分鐘內） */
+  var FRESH = 300000;
+  function mergeLog(cloud, local, now) {
+    cloud = cleanLog(cloud);
+    return cleanLog(cloud.concat(cleanLog(local).filter(function (b) {
+      return now - b.at < FRESH && !cloud.some(function (c) { return c.id === b.id; });
+    }))).slice(0, MAX_LOG);
+  }
+  /* 還沒看過的匯入，依計算機整理；同一個方案被帶來兩次只列最新的 */
+  function unseenImports(list, seen) {
+    var fresh = cleanLog(list).filter(function (b) { return b.at > num(seen); }), out = { at: 0, times: fresh.length, from: fresh.length ? fresh[0].from : "", total: 0, calcs: [] }, had = {};
+    CALCS.forEach(function (c) {
+      var items = [];
+      fresh.forEach(function (b) {
+        out.at = Math.max(out.at, b.at);
+        b.calcs.forEach(function (x) {
+          if (x.id !== c.id) return;
+          x.items.forEach(function (it) { var k = c.id + ":" + it.id; if (!had[k]) { had[k] = true; items.push(it); } });
+        });
+      });
+      if (items.length) { out.calcs.push({ id: c.id, label: c.label, items: items }); out.total += items.length; }
+    });
+    return out;
+  }
+  /* 方案還是匯入時的樣子才標：id 和更新時間都要相同 */
+  function importedFrom(list, p) {
+    var from = "";
+    if (p) (list || []).some(function (b) {
+      return b.calcs.some(function (c) { return c.items.some(function (it) { if (it.id !== p.id || it.stamp !== p.updated_at) return false; from = b.from; return true; }); });
+    });
+    return from;
   }
   function calcById(id) { return CALCS.filter(function (c) { return c.id === id; })[0] || null; }
   function validPreset(p) {
@@ -304,9 +358,13 @@
               return { type: it.type, name: it.name, id: it.id, stamp: it.stamp, old: it.old };
             }) };
           }) };
+        var entry = { id: backupId, at: now, from: opts.srcEnv, calcs: touched.map(function (p) {
+          return { id: p.id, items: p.items.map(function (it) { return { id: it.id, name: it.name, stamp: it.stamp, over: it.type === "overwrite" }; }) };
+        }) }, logField = logFields(opts.dstEnv).log;
+        write[logField] = addLog(dstDoc[logField], entry);
         putBackup(opts.storage, dstUid, backup);
         attempts++;
-        last = { backup: backup, result: { noop: false, plan: plan, backupId: backupId } };
+        last = { backup: backup, result: { noop: false, plan: plan, backupId: backupId, entry: entry } };
         txWrite(tx, dstRef, snaps[1], write, opts.plain);
         return last.result;
       });
@@ -352,6 +410,8 @@
       if (buried) write[f.deleted] = deleted;
       bump(calc, backup.env, dstDoc, write, now);
     });
+    var logField = logFields(backup.env).log;
+    if (restored.length && cleanLog(dstDoc[logField]).some(function (b) { return b.id === backup.id; })) write[logField] = dropLog(dstDoc[logField], backup.id);
     return { write: write, restored: restored, skipped: skipped };
   }
   function executeRestore(db, opts) {
@@ -381,6 +441,7 @@
 
   var api = { CALCS: CALCS, ENVS: ENVS, CURRENT_ENV: CURRENT_ENV, MAX_BACKUPS: MAX_BACKUPS,
     ACCESS_MODE: ACCESS_MODE, ADMIN_EMAIL: ADMIN_EMAIL, isAdminUser: isAdminUser, canUseImport: canUseImport,
+    logFields: logFields, cleanLog: cleanLog, addLog: addLog, dropLog: dropLog, mergeLog: mergeLog, unseenImports: unseenImports, importedFrom: importedFrom,
     seenOnTest: seenOnTest, rememberSeen: rememberSeen, SEEN_KEY: SEEN_KEY,
     fields: fields, presetKey: presetKey, isBlankPreset: isBlankPreset, buildPlan: buildPlan, signature: signature,
     backupKey: backupKey, readBackups: readBackups, planRestore: planRestore,
@@ -392,7 +453,7 @@
   /* ---------- 畫面 ---------- */
   var SRC = CURRENT_ENV, DST = CURRENT_ENV === "test" ? "formal" : "test";
   var ENTRY_TEXT = "匯入" + ENVS[DST].label;
-  var overlay = null, opener = null, busy = false, generation = 0, picked = {};
+  var overlay = null, opener = null, busy = false, generation = 0, picked = {}, onClose = null;
 
   function storage() { try { return window.localStorage; } catch (e) { return null; } }
   function currentUser() { try { return firebase.auth().currentUser || null; } catch (e) { return null; } }
@@ -434,6 +495,7 @@
       ".di-warn{border:1px solid #c62f35;border-radius:4px;padding:10px 14px;margin:10px 0}" +
       ".di-warn ul,.di-list{margin:4px 0;padding-left:1.3em;list-style:disc;overflow-wrap:anywhere}" +
       ".di-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px}" +
+      ".di-got{border-top:1px solid var(--hair-2,#aab0d4);padding:4px 0 6px}.di-got .di-link{min-height:44px}.di-got li small{color:var(--muted,#3b4669);font-size:.88rem}" +
       ".di-link{display:inline-flex;align-items:center;min-height:44px;color:var(--accent,#3d4196);font-weight:700}" +
       ".di-log{display:flex;align-items:center;gap:8px;border-top:1px solid var(--hair-2,#aab0d4);padding:8px 0}.di-log span{flex:1;font-size:.9rem}" +
       "@media(max-width:560px){.di-overlay{padding-left:8px;padding-right:8px}.di-box{padding:16px;max-height:100%}.di-actions button{flex:1}}" +
@@ -443,6 +505,7 @@
   function closePanel() {
     if (!overlay || overlay.hidden) return;
     overlay.hidden = true; generation++; if (!busy) closeLink();
+    if (onClose) { var done = onClose; onClose = null; done(); }
     if (opener && opener.isConnected) opener.focus();
   }
   function show(title, nodes, actions) {
@@ -632,10 +695,11 @@
     var go = button("di-go " + (over ? "di-danger" : "di-primary"), over ? "確認覆蓋並匯入" : "確認匯入", function () {
       if (busy) return;
       busy = true; go.disabled = cancel.disabled = true; go.textContent = "匯入中…";
-      var mine = generation;
+      var mine = generation, dstId = link.user.uid;
       executeImport(link.db, linkOpts({ uid: uid, srcDb: firebase.firestore(), srcEnv: SRC, dstEnv: DST,
         calcs: plan.map(function (p) { return p.id; }), picks: picks, signature: signature(plan) })).then(function (r) {
         picked = {};
+        if (!r.noop) cacheLog(dstId, function (v) { v.list = addLog(v.list, r.entry); });
         if (mine !== generation) return;
         message("匯入完成", r.noop ? "兩邊方案已相同，沒有變更。"
           : "已覆蓋 " + count(r.plan, "overwrite") + " 個、新增 " + count(r.plan, "add") + " 個方案。打開" +
@@ -670,9 +734,10 @@
     var go = button("di-go di-danger", "確認還原", function () {
       if (busy) return;
       busy = true; go.disabled = cancel.disabled = true; go.textContent = "還原中…";
-      var mine = generation;
+      var mine = generation, dstId = link.user.uid;
       executeRestore(link.db, linkOpts({ uid: uid, backupId: b.id }))
         .then(function (r) {
+          if (r.restored.length) cacheLog(dstId, function (v) { v.list = dropLog(v.list, b.id); });
           if (mine !== generation) return;
           message(r.restored.length ? "還原完成" : "沒有需要還原的方案",
             (r.restored.length ? "已還原 " + r.restored.length + " 個方案。" : "") +
@@ -685,6 +750,71 @@
       el("p", null, "那次匯入覆蓋掉的方案會換回原本內容，新增的方案會移除。"),
       el("p", "di-note", "匯入後你又改過的方案不會動。")], [cancel, go]);
   }
+
+  /* ---------- 被匯入的那一站：提醒與標記 ---------- */
+  function cacheKey(uid) { return "presetImport.log:" + uid; }
+  function readCache(uid) {
+    var v = null;
+    try { v = JSON.parse(localStorage.getItem(cacheKey(uid)) || "null"); } catch (e) { v = null; }
+    return { list: cleanLog(isObj(v) ? v.list : []), seen: isObj(v) ? num(v.seen) : 0 };
+  }
+  function cacheLog(uid, change) {
+    var v = readCache(uid), before = JSON.stringify(v);
+    change(v);
+    if (JSON.stringify(v) === before) return;
+    try { localStorage.setItem(cacheKey(uid), JSON.stringify(v)); } catch (e) { /* 空間不足：雲端還有一份 */ }
+  }
+  var marks = [], marksUid = null, docUid = null, docAt = 0, noticed = 0;
+  function refreshMarks() {
+    var user = currentUser(), uid = user ? user.uid : null, list = uid ? readCache(uid).list : [];
+    if (uid !== marksUid) { marksUid = uid; docAt = Date.now(); noticed = 0; }
+    if (JSON.stringify(list) === JSON.stringify(marks)) return;
+    marks = list;
+    window.dispatchEvent(new Event("import-marks")); /* calc-ui.js 重畫方案清單 */
+  }
+  /* calc-ui.js 畫方案清單時問：這個方案是從哪一站匯入的，不是就回空字串 */
+  window.__importMark = function (p) { var from = importedFrom(marks, p); return from ? ENVS[from].label + "匯入" : ""; };
+  function takeDoc() {
+    var d = window.__playerDoc, user = currentUser(), f = logFields(SRC);
+    if (!d || !user || d.uid !== user.uid) return;
+    docUid = d.uid;
+    cacheLog(d.uid, function (v) { v.list = mergeLog(d.data[f.log], v.list, Date.now()); v.seen = Math.max(v.seen, num(d.data[f.seen])); });
+    refreshMarks(); notifyImports();
+  }
+  function markSeen(uid, at) {
+    cacheLog(uid, function (v) { v.seen = Math.max(v.seen, at); });
+    var user = currentUser(), write = {};
+    if (!user || user.uid !== uid) return;
+    write[logFields(SRC).seen] = at;
+    try { docRef(firebase.firestore(), SRC, uid).set(write, { merge: true }).catch(function () { /* 沒網路：這台已記住，別台可能再跳一次 */ }); } catch (e) { /* 同上 */ }
+  }
+  function blocked() {
+    return busy || (overlay && !overlay.hidden) || document.body.classList.contains("pr-open") || document.body.classList.contains("share-view") || !!document.querySelector(".changelog-overlay");
+  }
+  /* 雲端紀錄讀到了才跳，免得別台看過的又跳一次；一直讀不到（沒網路）就 8 秒後照本機的跳 */
+  function notifyImports() {
+    var uid = marksUid;
+    if (!uid || (docUid !== uid && Date.now() - docAt < 8000)) return;
+    var v = readCache(uid), got = unseenImports(v.list, v.seen);
+    if (!got.total || got.at <= noticed || blocked()) return;
+    noticed = got.at;
+    var from = ENVS[got.from].label, here = ENVS[SRC].label, base = BRIDGE_URL.replace(/shared\/[^/]*$/, "");
+    var when = new Date(got.at).toLocaleString("zh-TW", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+    var nodes = [el("p", null, "從" + from + "帶來了 " + got.total + " 個方案" + (got.times > 1 ? "，最近一次是 " + when : "（" + when + "）") + "。")];
+    got.calcs.forEach(function (c) {
+      var part = el("div", "di-got"), a = el("a", "di-link", c.label), ul = el("ul", "di-list");
+      a.href = base + encodeURIComponent(c.label) + "/";
+      c.items.forEach(function (it) { var li = el("li", null, it.name); if (it.over) li.appendChild(el("small", null, "（取代原本同名的）")); ul.appendChild(li); });
+      part.appendChild(a); part.appendChild(ul); nodes.push(part);
+    });
+    nodes.push(el("p", "di-note", "在方案清單裡會標「" + from + "匯入」，重新儲存或改名後就不標了。想復原，請在匯入的那台裝置打開" + from + "的「匯入" + here + "」，按「還原」。"));
+    opener = document.activeElement;
+    onClose = function () { markSeen(uid, got.at); };
+    show("有方案匯入進來了", nodes, [button("di-ok di-primary", "知道了", closePanel)]);
+  }
+  window.addEventListener("player-doc", takeDoc);
+  /* 另一個分頁剛匯入或還原 */
+  window.addEventListener("storage", function (e) { if (marksUid && e.key === cacheKey(marksUid)) { refreshMarks(); notifyImports(); } });
 
   /* 正式版：登入過測試版的人才看得到。登入狀態確認前先照上次的結果顯示，換頁時選單才不會晚一步才冒出來；
      確認後不符合就立刻收起。真正能不能匯入，執行時仍會重新確認兩邊是同一個人。 */
@@ -742,7 +872,7 @@
     setInterval(function () {
       var user = currentUser(), uid = user ? user.uid : null;
       if (uid !== lastUid) { if (lastUid) closePanel(); lastUid = uid; if (SRC === "test") rememberSeen(storage(), user); }
-      syncEntry();
+      syncEntry(); refreshMarks(); if (uid && docUid !== uid) takeDoc(); notifyImports();
     }, 1000);
   }
   /* 正式版 sidebar.js 確認登入狀態後呼叫，不用等下一次輪詢 */

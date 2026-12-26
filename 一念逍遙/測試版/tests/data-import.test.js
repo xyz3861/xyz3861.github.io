@@ -89,6 +89,17 @@ async function run(data, over = {}) {
   t("沒有信箱、沒有儲存空間、正式版自己的紀錄都不算登入過", !di.seenOnTest(box, "") && !di.seenOnTest(box, undefined) && !di.seenOnTest(null, "p@example.com") &&
     !di.seenOnTest(mem({ "u1:shuaguai.authEmail.v1": "p@example.com", "guest:shuaguai.authEmail.v1": "p@example.com" }), "p@example.com"));
   t("本機儲存整個不能用時不出錯", di.seenOnTest({ get length() { throw new Error("x"); }, key() { throw new Error("x"); }, getItem() { throw new Error("x"); } }, "p@example.com") === false);
+  /* 匯入紀錄（宇澤 2026-12-26） */
+  const B = (id, at, items, from) => ({ id, at, from: from || "test", calcs: [{ id: "zhuangbei", items }] }), I = (id, name, stamp, over) => ({ id, name, stamp, over: !!over });
+  t("紀錄最多 10 次，新的在前，同一次不重複", (() => { let l = []; for (let i = 1; i <= 12; i++) l = di.addLog(l, B("b" + i, i, [])); l = di.addLog(l, B("b12", 12, [])); return l.length === 10 && l[0].id === "b12" && l[9].id === "b3"; })());
+  t("還原只拿掉那一次", eq(di.dropLog([B("a", 2, []), B("b", 1, [])], "a").map((b) => b.id), ["b"]));
+  t("壞掉的紀錄略過", eq(di.cleanLog([null, 1, { id: "x" }, B("ok", 5, [I(1, "甲", 9), null, { id: 2 }]), Object.assign(B("m", 5, []), { from: "mars" })]), [B("ok", 5, [I(1, "甲", 9)])]) && eq(di.cleanLog("x"), []));
+  t("雲端為準；剛匯入 5 分鐘內、雲端還沒讀到的先留", eq(di.mergeLog([B("a", 100, [])], [B("new", NOW - 1000, []), B("old", NOW - 400000, []), B("a", 100, [I(1, "舊", 1)])], NOW).map((b) => [b.id, b.calcs[0].items.length]), [["new", 0], ["a", 0]]));
+  t("提醒只列沒看過的，同一方案只列最新一次", (() => { const u = di.unseenImports([B("a", 30, [I(1, "甲", 30)]), B("b", 20, [I(1, "甲舊", 20), I(2, "乙", 20, true)]), B("c", 10, [I(3, "丙", 10)])], 10);
+    return u.total === 2 && u.at === 30 && u.times === 2 && u.from === "test" && eq(u.calcs[0].items.map((x) => [x.name, x.over]), [["甲", false], ["乙", true]]); })());
+  t("全部看過就沒有提醒", di.unseenImports([B("a", 30, [I(1, "甲", 30)])], 30).total === 0 && di.unseenImports([], 0).total === 0);
+  t("標記要 id 和更新時間都相同", di.importedFrom([B("a", 30, [I(1, "甲", 30)])], { id: 1, updated_at: 30 }) === "test" && !di.importedFrom([B("a", 30, [I(1, "甲", 30)])], { id: 1, updated_at: 31 }) && !di.importedFrom([B("a", 30, [I(1, "甲", 30)])], { id: 2, updated_at: 30 }) && !di.importedFrom(null, { id: 1 }) && !di.importedFrom([], null));
+  t("兩站紀錄欄位不同名", eq([di.logFields("formal"), di.logFields("test")], [{ log: "importLog", seen: "importSeenAt" }, { log: "testImportLog", seen: "testImportSeenAt" }]));
   t("開放給所有已登入玩家，訪客不可", di.ACCESS_MODE === "ALL_USERS" && di.canUseImport(ADMIN) && di.canUseImport(PLAYER) && !di.canUseImport(null));
   t("僅管理員模式仍可切回", di.canUseImport(ADMIN, "ADMIN_ONLY") && !di.canUseImport(PLAYER, "ADMIN_ONLY"));
   t("管理員信箱未驗證不可用", !di.canUseImport({ uid: "u1", email: di.ADMIN_EMAIL, emailVerified: false }));
@@ -194,7 +205,10 @@ async function run(data, over = {}) {
   t("再匯入一次：無變更不寫入、不多存備份", x.r.noop && x.db.writes === 0);
 
   d = { "users-test/u1": { testZhuangbeiPresets: [P(1, "甲", 9, 1)] } }; x = await run(d);
-  t("目的端還沒有文件也能匯入", x.r && d["users/u1"].zhuangbeiPresets.length === 1 && Object.keys(d["users/u1"]).length === 1);
+  t("目的端還沒有文件也能匯入", x.r && d["users/u1"].zhuangbeiPresets.length === 1 && eq(Object.keys(d["users/u1"]).sort(), ["importLog", "zhuangbeiPresets"]));
+  t("匯入紀錄：編號、時間、從哪來、哪些方案都對", eq(d["users/u1"].importLog, [{ id: x.r.backupId, at: NOW, from: "test", calcs: [{ id: "zhuangbei", items: [{ id: d["users/u1"].zhuangbeiPresets[0].id, name: "甲", stamp: d["users/u1"].zhuangbeiPresets[0].updated_at, over: false }] }] }]) && di.importedFrom(d["users/u1"].importLog, d["users/u1"].zhuangbeiPresets[0]) === "test");
+  const undo = await di.executeRestore(x.db, { uid: "u1", user: ADMIN, backupId: x.r.backupId, storage: x.o.storage, now: NOW + 9 });
+  t("還原後紀錄一起拿掉", undo.restored.length === 1 && eq(d["users/u1"].importLog, []));
 
   d = seed(); const only = { zhuangbei: [di.presetKey(P(2, "乙", 5, 1))] };
   const sig = () => di.signature(di.buildPlan(d["users-test/u1"], d["users/u1"], "test", "formal", ["zhuangbei"], NOW, null, only));

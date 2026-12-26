@@ -240,18 +240,16 @@ for (const SITE of [{ name: "測試版", base: BASE, pre: "test:guest:" }, { nam
     expect(last.length === 1 || last[last.length - 1].length > 1, last.join("／")).toBe(true);
   });
 
-  test("跳轉打開時背景點不到，點背景只收起清單", async ({ page }) => {
+  for (const dir of ["刷怪計算機", "萬妖果計算機", "星痕計算機", "寵物計算機", "裝備計算機"]) test("跳轉打開時背景點不到，點背景只收起清單｜" + dir, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 760 });
-    for (const dir of ["刷怪計算機", "萬妖果計算機", "星痕計算機", "寵物計算機", "裝備計算機"]) {
-      await page.goto(SITE.base + encodeURI(dir + "/")); const menu = page.locator("#jump-menu"), sc = page.locator(".jump-scrim");
-      await expect(sc, dir).toBeHidden(); await page.click("#jump-btn"); await expect(menu).toBeVisible(); await expect(sc).toBeVisible();
-      const b = await page.locator("#btn-reset").boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
-      await expect(menu, dir).toBeHidden(); await expect(sc).toBeHidden(); await expect(page.locator("#btn-reset")).toHaveText("清空設定");
-      await page.click("#jump-btn"); await page.click("#jump-btn"); await expect(sc).toBeHidden();
-      await page.evaluate(() => window.scrollTo(0, 200)); await page.click("#jump-btn"); const y = await page.evaluate(() => window.scrollY);
-      for (const sel of ["#jump-btn", "#jump-menu", ".jump-scrim"]) { const r = await page.locator(sel).boundingBox(); await page.mouse.move(r.x + r.width / 2, r.y + Math.min(r.height / 2, 60)); await page.mouse.wheel(0, 400); await page.waitForTimeout(150); expect(await page.evaluate(() => window.scrollY), dir + sel).toBe(y); }
-      await page.click("#jump-btn"); await page.mouse.move(100, 400); await page.mouse.wheel(0, 300); await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(y);
-    }
+    await page.goto(SITE.base + encodeURI(dir + "/")); const menu = page.locator("#jump-menu"), sc = page.locator(".jump-scrim");
+    await expect(sc, dir).toBeHidden(); await page.click("#jump-btn"); await expect(menu).toBeVisible(); await expect(sc).toBeVisible();
+    const b = await page.locator("#btn-reset").boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+    await expect(menu, dir).toBeHidden(); await expect(sc).toBeHidden(); await expect(page.locator("#btn-reset")).toHaveText("清空設定");
+    await page.click("#jump-btn"); await page.click("#jump-btn"); await expect(sc).toBeHidden();
+    await page.evaluate(() => window.scrollTo(0, 200)); await page.click("#jump-btn"); const y = await page.evaluate(() => window.scrollY);
+    for (const sel of ["#jump-btn", "#jump-menu", ".jump-scrim"]) { const r = await page.locator(sel).boundingBox(); await page.mouse.move(r.x + r.width / 2, r.y + Math.min(r.height / 2, 60)); await page.mouse.wheel(0, 400); await page.waitForTimeout(150); expect(await page.evaluate(() => window.scrollY), dir + sel).toBe(y); }
+    await page.click("#jump-btn"); await page.mouse.move(100, 400); await page.mouse.wheel(0, 300); await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(y);
   });
 
   test("完全用不到的材料顯示「—」，不寫「足夠」", async ({ page }) => {

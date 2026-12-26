@@ -17,7 +17,7 @@ const ADMIN_JS = { uid: "admin-uid",
   email: "jerry10655156@gmail.com", emailVerified: true };
 
 let pass = 0, fail = 0;
-const EXPECTED_TOTAL = 16; // 逐項清點：匯入5+反向3+跨帳號訪客3+還原3+玩家2
+const EXPECTED_TOTAL = 19; // 逐項清點：匯入6+反向4+跨帳號訪客3+還原4+玩家2
 function t(name, cond) {
   if (cond) { pass++; console.log("ok -", name); }
   else { fail++; console.log("FAIL -", name); }
@@ -88,17 +88,20 @@ function compatDb(db) {
   t("同名覆蓋沿用原編號", formal.zhuangbeiPresets[0].id === 11 && formal.zhuangbeiPresets[0].state["cur-lv"] === "90");
   t("沒同名的新增", formal.zhuangbeiPresets.length === 2 && formal.zhuangbeiPresets[1].id === 2);
   t("設定、時間、已讀不動", formal.zhuangbeiSettings["cur-lv"] === "33" && formal.zhuangbeiUpdatedAt === 500 && formal.changelogReadSeq === 8);
+  t("匯入紀錄寫得進去，內容和方案對得上", formal.importLog.length === 1 && formal.importLog[0].id === r.backupId && formal.zhuangbeiPresets.every((p) => di.importedFrom(formal.importLog, p) === "test"));
   t("相同內容再匯入不寫入", (await di.executeImport(compatDb(admin), await opts("test", "formal", NOW + 1))).noop === true);
 
   const rr = await di.executeRestore(compatDb(admin), { uid: "admin-uid", user: ADMIN_JS, backupId: r.backupId, storage, now: NOW + 2 });
   formal = await read("users/admin-uid");
   t("還原成功", rr.restored.length === 2 && rr.skipped.length === 0);
   t("還原後內容回到匯入前", formal.zhuangbeiPresets.length === 1 && formal.zhuangbeiPresets[0].state["cur-lv"] === "10");
+  t("還原後匯入紀錄一起拿掉", formal.importLog.length === 0);
   t("新增的方案留下刪除紀錄", formal.zhuangbeiDeletedPresets.length === 1 && formal.zhuangbeiDeletedPresets[0].id === 2);
 
   const back = await di.executeImport(compatDb(admin), await opts("formal", "test", NOW + 3));
   const testDoc = await read("users-test/admin-uid");
   t("正式->測試反向匯入成功", back.noop === false && testDoc.testZhuangbeiPresets[0].state["cur-lv"] === "10");
+  t("反向匯入記在測試版的欄位", testDoc.testImportLog.length === 1 && testDoc.testImportLog[0].from === "formal" && testDoc.importLog === undefined);
   t("反向匯入保留目的端其他方案", testDoc.testZhuangbeiPresets.length === 2);
   t("反向匯入不倒退已讀、不動設定", testDoc.changelogReadSeq === 5 && testDoc.testZhuangbeiSettings["cur-lv"] === "7");
 

@@ -289,6 +289,8 @@
   function readCloudSeq(db, uid) {
     if (!uid) return Promise.resolve(null);
     return userDoc(db, uid).get().then(function (snap) {
+      /* 每頁只讀這一次玩家文件：順便交給 data-import.js 看有沒有匯入紀錄，不用再讀一次 */
+      if (typeof window !== "undefined") { window.__playerDoc = { uid: uid, data: snap.exists ? snap.data() : {} }; window.dispatchEvent(new Event("player-doc")); }
       if (!snap.exists || !validSeq(snap.data().changelogReadSeq)) return null;
       return snap.data().changelogReadSeq;
     });

@@ -516,7 +516,7 @@ test("正式版匯入測試版：寫到測試版自己的 uid，正式版不動�
   await expect(page.locator(".di-msg")).toContainText("已覆蓋 1 個、新增 1 個方案。打開測試版的計算機就看得到");
   const after = await doc(page, "users-test/t9");
   expect(after.testZhuangbeiPresets.map((p) => [p.id, p.name, p.state["cur-lv"]])).toEqual([[11, "主力", "90"], [12, "留著", "20"], [2, "備用", "50"]]);
-  expect([after.changelogReadSeq, after.testZhuangbeiSettings, Object.keys(after).sort()]).toEqual([5, { "cur-lv": "7" }, ["changelogReadSeq", "testZhuangbeiPresets", "testZhuangbeiSettings"]]);
+  expect([after.changelogReadSeq, after.testZhuangbeiSettings, Object.keys(after).sort()]).toEqual([5, { "cur-lv": "7" }, ["changelogReadSeq", "testImportLog", "testZhuangbeiPresets", "testZhuangbeiSettings"]]);
   expect(await doc(page, "users/u1")).toEqual(both()["users/u1"]); expect(await doc(page, "users-test/u1")).toBeUndefined(); expect(await doc(page, "users/t9")).toBeUndefined();
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("presetImport.backups:")))).toEqual(["presetImport.backups:t9"]);
   await page.locator(".di-back").click(); await page.locator(".di-restore").click(); await page.locator(".di-go").click();
@@ -571,6 +571,92 @@ for (const c of CALCS) {
     await visit(restored, imported[c.sp], imported[base + "UpdatedAt"], ["主力=10", "留著=20"].sort());
   });
 }
+
+/* ===== 匯入後的提醒與方案標記（宇澤 2026-12-26）：打開被匯入的那一站，登入後跳一次；方案清單標「○○匯入」 ===== */
+const NOTICE_TITLE = "有方案匯入進來了";
+const notice = (page) => page.locator(".di-box", { hasText: NOTICE_TITLE });
+const FT = 1700000000000;
+const batch = (id, at, from, calcs) => ({ id, at, from, calcs });
+/* side：被匯入的那一站 */
+const SIDES = [
+  { name: "正式版", home: FORMAL, coll: "users", log: "importLog", seen: "importSeenAt", from: "test", src: "測試版", pre: (c) => c.dp, key: (c) => "u1:" + c.key + ".", local: { currentUid: "u1" } },
+  { name: "測試版", home: BASE, coll: "users-test", log: "testImportLog", seen: "testImportSeenAt", from: "formal", src: "正式版", pre: (c) => c.sp, key: (c) => "test:u1:" + c.key + ".", local: { "test:firebaseProject": "yinian-test", "test:currentUid": "u1" } },
+];
+for (const S of SIDES) test.describe("被匯入的" + S.name, () => {
+  const state = (c, n) => Object.assign(c.num ? { version: 1 } : {}, { [c.f]: c.num ? n : String(n) });
+  const base = (c) => S.pre(c).replace(/Presets$/, "").replace(/^presets$/, "");
+  const cloud = (c, extra) => Object.assign({ changelogReadSeq: 999, [S.pre(c)]: [P(2, "帶來的", state(c, 50), FT), P(12, "原本的", state(c, 20), FT - 5)],
+    [base(c) ? base(c) + "UpdatedAt" : "updatedAt"]: FT, [S.log]: [batch("b1", FT, S.from, [{ id: c.id, items: [{ id: 2, name: "帶來的", stamp: FT, over: true }] }])] }, extra);
+  const at = (c) => S.home + encodeURIComponent(c.dir) + "/";
+  const tags = (page) => page.evaluate(() => [...document.querySelectorAll("#preset-list .preset-row")].map((r) => [r.querySelector(".pname").firstChild.textContent.replace("（目前方案）", ""), (r.querySelector(".import-tag") || {}).textContent || ""]));
+
+  test("登入後跳一次提醒，按知道了就記在帳號裡，重開和別台都不再跳", async ({ page, browser }) => {
+    const c = CALCS[4], path = S.coll + "/u1";
+    await setup(page, { [path]: cloud(c) }, S.local, PLAYER_USER, S.home);
+    await expect(notice(page)).toBeVisible({ timeout: 8000 });
+    await expect(notice(page)).toContainText("從" + S.src + "帶來了 1 個方案"); await expect(notice(page)).toContainText("帶來的（取代原本同名的）"); await expect(notice(page)).toContainText("標「" + S.src + "匯入」");
+    expect(decodeURIComponent(await notice(page).locator(".di-link").evaluate((e) => e.href))).toBe(decodeURIComponent(at(c)));
+    expect((await doc(page, path))[S.seen]).toBeUndefined();
+    await page.locator(".di-ok").click(); await expect(notice(page)).toHaveCount(1); await expect(notice(page)).toBeHidden();
+    await expect.poll(async () => (await doc(page, path))[S.seen]).toBe(FT);
+    const after = await doc(page, path); delete after[S.seen]; expect(after).toEqual(cloud(c)); /* 只多了看過的時間 */
+    await page.waitForTimeout(1500); await expect(notice(page)).toBeHidden();
+    await page.reload(); await page.waitForFunction(() => !!window.__playerDoc); await page.waitForTimeout(1500); await expect(notice(page)).toHaveCount(0);
+    const context = await browser.newContext(), p2 = await context.newPage(); /* 別台裝置：本機什麼都沒有，雲端說看過了 */
+    await setup(p2, { [path]: cloud(c, { [S.seen]: FT }) }, S.local, PLAYER_USER, S.home); await p2.waitForFunction(() => !!window.__playerDoc); await p2.waitForTimeout(1500);
+    await expect(notice(p2)).toHaveCount(0); await context.close();
+  });
+
+  test("沒登入、沒匯入過、別人的紀錄、紀錄壞掉都不跳，也不出錯", async ({ browser }) => {
+    const c = CALCS[4];
+    for (const [data, user] of [[{ "x/x": {} }, null], [{ [S.coll + "/u1"]: { changelogReadSeq: 999 } }, PLAYER_USER], [{ [S.coll + "/u2"]: cloud(c), [S.coll + "/u1"]: { changelogReadSeq: 999 } }, PLAYER_USER],
+      [{ [S.coll + "/u1"]: { changelogReadSeq: 999, [S.log]: [null, 5, { id: 1 }, { id: "x", at: "y", calcs: 3 }, batch("b", FT, "mars", []), batch("b2", FT, S.from, [{ id: "zhuangbei", items: "?" }])] } }, PLAYER_USER]]) {
+      const context = await browser.newContext(), page = await context.newPage(), errors = []; page.on("pageerror", (e) => errors.push(String(e)));
+      await setup(page, data, S.local, user, S.home); await page.waitForTimeout(2500); await expect(notice(page)).toHaveCount(0); expect(errors).toEqual([]); await context.close();
+    }
+  });
+
+  test("問題回報開著時先不跳，關掉後才跳；Esc 也算看過", async ({ page }) => {
+    const c = CALCS[4], path = S.coll + "/u1"; await setup(page, { [path]: { changelogReadSeq: 999 } }, S.local, PLAYER_USER, S.home);
+    await page.waitForFunction(() => !!window.__playerDoc); await page.locator("#pr-btn").click(); await expect(page.locator("#pr-panel")).toBeVisible();
+    await page.evaluate(([k, v]) => { localStorage.setItem(k, v); }, ["presetImport.log:u1", JSON.stringify({ list: cloud(c)[S.log].map((b) => Object.assign(b, { at: Date.now() })), seen: 0 })]);
+    await page.waitForTimeout(1800); await expect(notice(page)).toHaveCount(0);
+    await page.keyboard.press("Escape"); await expect(notice(page)).toBeVisible({ timeout: 5000 });
+    await page.keyboard.press("Escape"); await expect(notice(page)).toBeHidden(); await expect.poll(async () => !!(await doc(page, path))[S.seen]).toBe(true);
+  });
+
+  for (const c of CALCS) test(c.dir + "：只有匯入的方案有標記，重新儲存或改名後就不標", async ({ page }) => {
+    await setup(page, { [S.coll + "/u1"]: cloud(c, { [S.seen]: FT }) }, S.local, PLAYER_USER, at(c));
+    const label = S.src + "匯入", open = async () => { if (await page.locator("#preset-body").isHidden()) await page.locator("#preset-toggle").click(); };
+    await open(); await expect.poll(() => tags(page), { timeout: 8000 }).toEqual([["帶來的", label], ["原本的", ""]]);
+    const row = (n) => page.locator("#preset-list .preset-row", { hasText: n });
+    await row("帶來的").getByRole("button", { name: /^改名/ }).click(); await page.locator("#preset-list input.rename").fill("新名字"); await page.getByRole("button", { name: /^確認改名/ }).click();
+    await expect.poll(() => tags(page)).toEqual([["新名字", ""], ["原本的", ""]]);
+  });
+
+  test("用目前設定重新儲存後不標；載入不影響標記", async ({ page }) => {
+    const c = CALCS[4]; await setup(page, { [S.coll + "/u1"]: cloud(c, { [S.seen]: FT }) }, S.local, PLAYER_USER, at(c)); await page.locator("#preset-toggle").click();
+    await expect.poll(() => tags(page), { timeout: 8000 }).toEqual([["帶來的", S.src + "匯入"], ["原本的", ""]]);
+    const row = page.locator("#preset-list .preset-row", { hasText: "帶來的" });
+    for (let i = 0; i < 3 && !(await row.evaluate((e) => e.classList.contains("current"))); i++) await row.locator(".btn-small").nth(0).click();
+    await expect(row).toHaveClass(/current/); await expect(row.locator(".import-tag")).toHaveText(S.src + "匯入");
+    await row.locator(".btn-small").nth(1).click(); await row.locator(".btn-small").nth(1).click(); await expect(row.locator(".import-tag")).toHaveCount(0);
+  });
+});
+
+test("另一個分頁剛匯入：開著的正式版馬上跳提醒、方案出現後有標記；還原後都沒有", async ({ context }) => {
+  const imp = await context.newPage(), formal = await context.newPage();
+  await setup(formal, { "users/u1": { changelogReadSeq: 999 } }, S0(), PLAYER_USER, FORMAL); await formal.waitForFunction(() => !!window.__playerDoc);
+  await setup(imp, seed(), {}, PLAYER_USER, BASE); await openEntry(imp); await pick(imp, "zhuangbei").check(); await imp.locator(".di-next").click(); await imp.locator(".di-go").click();
+  await expect(imp.locator(".di-msg")).toContainText("已覆蓋 1 個、新增 1 個方案");
+  const d = await doc(imp, "users/u1"); expect(d.importLog).toHaveLength(1);
+  expect(d.importLog[0].calcs).toEqual([{ id: "zhuangbei", items: d.zhuangbeiPresets.filter((p) => p.name !== "留著").map((p) => ({ id: p.id, name: p.name, stamp: p.updated_at, over: p.name === "主力" })) }]);
+  await expect(notice(formal)).toBeVisible({ timeout: 5000 }); await expect(notice(formal)).toContainText("從測試版帶來了 2 個方案");
+  await imp.locator(".di-back").click(); await imp.locator(".di-restore").click(); await imp.locator(".di-go").click(); await expect(imp.locator(".di-msg")).toContainText("已還原 2 個方案");
+  expect((await doc(imp, "users/u1")).importLog).toEqual([]);
+  expect(await imp.evaluate(() => JSON.parse(localStorage.getItem("presetImport.log:u1")).list)).toEqual([]);
+});
+function S0() { return { currentUid: "u1" }; }
 
 test("日誌分組渲染順序顏色標籤空隱藏", async ({ page }) => {
   await setup(page, seed());

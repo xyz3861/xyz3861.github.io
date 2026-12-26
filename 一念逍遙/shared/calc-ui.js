@@ -98,6 +98,7 @@ function presetPanel(store) {
   function find(id) { return store.list().filter(function (x) { return x.id === id; })[0] || null; }
   function notice(t, kind) { window.__applyPresetNotice($("preset-notice"), t || "", kind); }
   function fail() { notice(store.tx.restoreFailed() ? RESTORE_FAIL_MSG : SAVE_FAIL_MSG, "error"); }
+  function mark(p) { return window.__importMark ? window.__importMark(p) : ""; } /* data-import.js：從另一站匯入、還沒重新儲存的方案 */
   function renameInput() { return document.querySelector("#preset-list input.rename"); }
 
   /* 改名編輯狀態：與雲端合併、畫面重畫分離，同步不中斷編輯 */
@@ -155,7 +156,7 @@ function presetPanel(store) {
     if (renameEdit && renameInput()) { captureRename(); return; } /* 正在改名：不重畫，改完或取消時再畫 */
     if (store.match) store.match();
     var list = store.list().slice().sort(byNewest), active = store.active(), wrap = $("preset-list");
-    var sig = JSON.stringify([list.map(function (p) { return [p.id, p.name, p.updated_at]; }), active, pendingConfirm, renameEdit ? renameEdit.id : null]);
+    var sig = JSON.stringify([list.map(function (p) { return [p.id, p.name, p.updated_at, mark(p)]; }), active, pendingConfirm, renameEdit ? renameEdit.id : null]);
     if (sig === lastPresetSig && wrap.children.length) return;
     lastPresetSig = sig;
     $("preset-name").disabled = !!renameEdit; $("btn-save-preset").disabled = !!renameEdit;
@@ -164,6 +165,7 @@ function presetPanel(store) {
       var row = document.createElement("div"), name = document.createElement("span"), time = document.createElement("span");
       row.className = "preset-row"; row.classList.toggle("current", p.id === active);
       name.className = "pname"; name.textContent = p.name + (p.id === active ? "（目前方案）" : "");
+      if (mark(p)) { var tag = document.createElement("span"); tag.className = "import-tag"; tag.textContent = mark(p); name.append(" ", tag); }
       time.className = "ptime";
       time.textContent = p.updated_at ? new Date(p.updated_at).toLocaleString("zh-TW", {month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit"}) + " 更新" : "";
       row.appendChild(name); row.appendChild(time);
@@ -235,6 +237,7 @@ function presetPanel(store) {
     render();
     if (ok) notice("已儲存方案「" + name + "」。", "success"); else fail();
   }
+  window.addEventListener("import-marks", render);
   $("btn-save-preset").addEventListener("click", submit);
   $("preset-name").addEventListener("keydown", function (e) {
     if (e.isComposing || e.keyCode === 229) return;
