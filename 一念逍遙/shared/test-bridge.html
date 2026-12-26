@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>測試版連線（匯入用）</title>
+<!-- 方案匯入專用：測試版與正式版是兩個 Firebase Project，這個看不見的小頁連測試版，
+     連線設定必須和 測試版/shared/firebase-config.js 相同（測試會檢查）。沿用玩家在測試版（同網域、同瀏覽器）已有的登入；不提供登入按鈕、不讀寫任何東西，讀寫都由 data-import.js 執行。 -->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+(function () {
+  "use strict";
+  /* 資料要在這個頁面裡重建，Firestore 才認得是一般物件 */
+  window.__plain = function (text) { return JSON.parse(text); };
+  window.__bridge = { ready: false, failed: false, user: null };
+  if (!window.firebase) { window.__bridge.failed = true; return; }
+  try { firebase.initializeApp({
+      apiKey: "AIzaSyALNcF1n5x6QD3YX0fFZH95dGNDZ9ufzZE",
+      authDomain: "yinian-test.firebaseapp.com",
+      projectId: "yinian-test",
+      storageBucket: "yinian-test.firebasestorage.app",
+      messagingSenderId: "851483532702",
+      appId: "1:851483532702:web:2566cc6bfddca43e530a8f"
+    }); } catch (e) { window.__bridge.failed = true; return; }
+  firebase.auth().onAuthStateChanged(function (user) { window.__bridge.user = user || null; window.__bridge.ready = true; });
+})();
+</script></head><body></body></html>

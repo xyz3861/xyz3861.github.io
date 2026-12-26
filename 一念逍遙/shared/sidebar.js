@@ -130,6 +130,8 @@ upd();if(st&&window.MutationObserver)new MutationObserver(upd).observe(st,{child
     if(gate)gate.hidden=isOwner;
     var main=document.getElementById('admin-main');
     if(main)main.hidden=!isOwner;
+    /* 登入過測試版的玩家也看得到「前往測試版」，由 data-import.js 判斷 */
+    if(authResolved){window.__sideAuthReady=true;if(window.__dataImport)window.__dataImport.authReady();}
   }
   function init(){
     if(!window.firebase||!firebase.apps.length){setTimeout(init,400);return;}

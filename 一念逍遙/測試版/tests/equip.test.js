@@ -94,7 +94,7 @@ const FORMAL = path.join(BASE, "..");
 const fh = readPage(path.join(FORMAL, "裝備計算機/index.html"));
 const block = (h) => h.slice(h.indexOf("/*__EQUIP_PURE_START__*/"), h.indexOf("</script>", h.indexOf("/*__EQUIP_PURE_START__*/")));
 t("正式版計算與操作程式與測試版逐字相同", block(html).length > 10000 && block(fh) === block(html));
-for (const bad of ["testZhuangbei", "users-test", "'test:", '"test:', "announcement-test", "data-import", "changelogRead:test", "裝備計算機（測試版）", "@import"]) t("正式版無測試命名 " + bad, !fh.includes(bad));
+for (const bad of ["testZhuangbei", "users-test", "'test:", '"test:', "announcement-test", "changelogRead:test", "裝備計算機（測試版）", "@import"]) t("正式版無測試命名 " + bad, !fh.includes(bad));
 t("正式版 head 無測試版字樣", !fh.slice(0, fh.indexOf("</head>")).includes("測試版"));
 t("正式版雲端欄位", ["Settings", "Presets", "DeletedPresets", "PresetsBackup", "UpdatedAt", "DeviceId"].every((k) => fh.includes("zhuangbei" + k)) && fh.split('db.collection("users")').length === 3);
 t("正式版標題與外殼", fh.includes("<title>裝備計算機｜一念逍遙</title>") && fh.includes('<main class="wrap">') && fh.includes('aria-label="主要導覽"'));
@@ -105,7 +105,7 @@ for (const p of fpages) {
   t(rel + " 裝備資料依帳號隔離", !!re && new RegExp(re[1].slice(1, -1)).test("zhuangbei.state.v1"));
   t(rel + " 同步時間分開", s.includes("if(p.indexOf('裝備計算機')>=0)return 'zhuangbei';"));
   t(rel + " 側欄有裝備", (s.match(/裝備計算機\/" class="sub(?: active)?">裝備計算機<\/a>/g) || []).length === 1);
-  const mark = rel.startsWith("正式版") ? "20261226b" : "20261226c"; // v5.14.4 只發測試版
+  const mark = "20261226d";
   t(rel + " 快取已更新", s.includes("shared/menu-order.js?v=" + mark) && s.includes("shared/version.js?v=" + mark));
 }
 const fmo = fs.readFileSync(path.join(FORMAL, "shared/menu-order.js"), "utf8");

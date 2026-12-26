@@ -288,7 +288,7 @@
     if (!links.length) return;
     var nav = links[0].parentNode;
     var anchor = null;
-    anchor = nav.querySelector(".side-sep") || nav.querySelector("a.return-formal");
+    anchor = nav.querySelector(".side-sep") || nav.querySelector("a.return-formal") || nav.querySelector(".di-entry");
     if (!anchor) {
       Array.prototype.forEach.call(nav.children, function (el) {
         if (!anchor && el.classList && el.classList.contains("admin-only")) anchor = el;

@@ -427,6 +427,151 @@ for (const c of CALCS) {
   });
 }
 
+/* ===== 正式版的「匯入測試版」（宇澤 2026-12-26）：只有這台裝置用同一個信箱登入過測試版的人看得到 ===== */
+const TESTER = { uid: "t9", email: "player@example.com", emailVerified: true }; /* 同一個人在測試版的 uid */
+const SEEN = { "test:seenAccounts.v1": JSON.stringify(["player@example.com"]) };
+const TEST_LINK = 'a.admin-only[href$="測試版/"]';
+const both = () => ({
+  "users/u1": { changelogReadSeq: 999, settings: { crit: 1 }, updatedAt: 10, zhuangbeiPresets: [P(1, "主力", { "cur-lv": "90" }, 10), P(2, "備用", { "cur-lv": "50" }, 10)] },
+  "users-test/t9": { changelogReadSeq: 5, testZhuangbeiSettings: { "cur-lv": "7" }, testZhuangbeiPresets: [P(11, "主力", { "cur-lv": "10" }, 10), P(12, "留著", { "cur-lv": "20" }, 10)] } });
+const menu = async (page) => ({ entry: await page.locator(".di-entry").count(), link: await page.locator(TEST_LINK).evaluate((e) => !e.hidden) });
+const seps = (page) => page.locator("#sidebar .side-sep").count();
+const settledMenu = (page) => page.waitForFunction(() => window.__sideAuthReady === true && !!window.__dataImport);
+
+for (const [name, user, local, want] of [
+  ["沒登入過測試版的玩家：什麼都不會多", PLAYER_USER, {}, { entry: 0, link: false }],
+  ["登入過的是別的信箱：看不到", PLAYER_USER, { "test:seenAccounts.v1": '["other@example.com"]', "test:x:shuaguai.authEmail.v1": "other@example.com" }, { entry: 0, link: false }],
+  ["紀錄壞掉當作沒登入過，頁面照常", PLAYER_USER, { "test:seenAccounts.v1": "{壞掉", "test:carryAccounts.v1": "5" }, { entry: 0, link: false }],
+  ["登入過測試版的玩家：看得到匯入和前往測試版", PLAYER_USER, SEEN, { entry: 1, link: true }],
+  ["以前登入過、信箱大小寫不同也認得", PLAYER_USER, { "test:t9:shuaguai.authEmail.v1": "Player@Example.com" }, { entry: 1, link: true }],
+  ["分成兩個資料庫之前登入過也認得", PLAYER_USER, { "test:carryAccounts.v1": '[{"uid":"o1","email":"player@example.com"}]' }, { entry: 1, link: true }],
+  ["信箱沒驗證：看不到", { uid: "u1", email: "player@example.com", emailVerified: false }, SEEN, { entry: 0, link: false }],
+  ["正式版沒登入：看不到", null, SEEN, { entry: 0, link: false }],
+  ["管理員沒登入過測試版：只有前往測試版", ADMIN_USER, {}, { entry: 0, link: true }],
+  ["管理員選項和側欄其他管理員連結同一個條件，不會少一項", { uid: "u1", email: ADMIN_USER.email }, {}, { entry: 0, link: true }],
+]) test("正式版側欄｜" + name, async ({ page }) => {
+  const errors = []; page.on("pageerror", (e) => errors.push(String(e)));
+  await setup(page, both(), local, user, FORMAL, TESTER); await settledMenu(page);
+  expect(await menu(page)).toEqual(want);
+  await page.waitForTimeout(1300); expect(await menu(page)).toEqual(want); /* 之後的輪詢不會改變結果 */
+  expect(await seps(page)).toBe(want.link ? 1 : 0); /* 看得到前往測試版的人才有分隔線 */
+  if (want.entry) await expect(page.locator(".di-entry")).toHaveText("匯入測試版");
+  expect(errors).toEqual([]);
+});
+
+/* 目錄排序程式會重排計算機，和這支程式誰先跑不一定，順序都要一樣 */
+test("正式版側欄排法和測試版一樣：計算機、分隔線、前往測試版、匯入測試版、管理員，每頁一致，有自己的圖示", async ({ page }) => {
+  const five = ["刷怪計算機", "萬妖果計算機", "星痕計算機", "寵物計算機", "裝備計算機"], email = ADMIN_USER.email;
+  await setup(page, both(), { "test:seenAccounts.v1": JSON.stringify([email]) }, ADMIN_USER, FORMAL, Object.assign({}, TESTER, { email }));
+  for (const dir of ["", "更新日誌", "刷怪計算機", "裝備計算機", "管理員", ""]) {
+    await page.goto(FORMAL + (dir ? encodeURIComponent(dir) + "/" : "")); await settledMenu(page); await expect(page.locator(".di-entry")).toHaveCount(1);
+    await page.waitForTimeout(500);
+    const names = await page.evaluate(() => [...document.querySelectorAll("#sidebar a, #sidebar .side-sep")].filter((a) => !a.hidden && !a.classList.contains("changelog-entry")).map((a) => a.textContent.trim() || "——"));
+    expect(names, dir || "目錄").toEqual(["目錄", ...five, "——", "前往測試版 ↗", "匯入測試版", "管理員", "公告設定", "問題回報管理"]);
+  }
+  /* 分隔線要真的看得到，而且和測試版那條一樣 */
+  const line = () => page.locator("#sidebar .side-sep").evaluate((e) => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return [c.borderTopWidth, c.borderTopStyle, c.borderTopColor, c.backgroundColor, c.margin, Math.round(r.width), r.height]; });
+  await page.setViewportSize({ width: 1280, height: 900 }); const formalLine = await line();
+  expect(formalLine[6]).toBeGreaterThanOrEqual(1); expect(formalLine[5]).toBeGreaterThan(100);
+  await page.goto(BASE); expect(await line()).toEqual(formalLine); await page.goto(FORMAL); await expect(page.locator(".di-entry")).toHaveCount(1);
+  const icon = (sel) => page.locator(sel).first().evaluate((e) => getComputedStyle(e).getPropertyValue("--ic"));
+  expect(await icon(".di-entry")).not.toBe(await icon('#sidebar a:not([class*="sub"]):not(.changelog-entry)'));
+});
+
+test("管理員沒登入過測試版：前往測試版也在同一個位置，換頁時一開始就排好、不會跳", async ({ page }) => {
+  await setup(page, both(), {}, ADMIN_USER, FORMAL, null); await settledMenu(page);
+  const list = () => page.evaluate(() => [...document.querySelectorAll("#sidebar a, #sidebar .side-sep")].filter((a) => getComputedStyle(a).display !== "none" && !a.classList.contains("changelog-entry")).map((a) => a.textContent.trim() || "——"));
+  const want = ["目錄", "刷怪計算機", "萬妖果計算機", "星痕計算機", "寵物計算機", "裝備計算機", "——", "前往測試版 ↗", "管理員", "公告設定", "問題回報管理"];
+  for (const dir of ["", "更新日誌", "刷怪計算機"]) { await page.goto(FORMAL + (dir ? encodeURIComponent(dir) + "/" : "")); await settledMenu(page); await page.waitForTimeout(500); expect(await list(), dir || "目錄").toEqual(want); }
+  /* 登入狀態還沒確認前就在定位 */
+  await page.addInitScript(() => { firebase.auth().onAuthStateChanged = () => () => {}; });
+  await page.goto(FORMAL); await page.waitForFunction(() => !!window.__dataImport); await page.waitForTimeout(500);
+  expect(await page.evaluate(() => !!window.__sideAuthReady)).toBe(false); expect(await list()).toEqual(want);
+});
+
+test("登入測試版後回到正式版，選單就會出現；換頁時不會晚一步，換成別的帳號就收起", async ({ page }) => {
+  await setup(page, both(), {}, PLAYER_USER, FORMAL, TESTER); await settledMenu(page);
+  expect(await menu(page)).toEqual({ entry: 0, link: false });
+  await page.goto(BASE); await expect.poll(() => page.evaluate(() => localStorage.getItem("test:seenAccounts.v1")), { timeout: 8000 }).toBe('["player@example.com"]');
+  await page.goto(FORMAL + encodeURIComponent("星痕計算機") + "/"); await settledMenu(page);
+  expect(await menu(page)).toEqual({ entry: 1, link: true });
+  /* 登入狀態還沒確認前就先顯示：把確認擋住再開一頁 */
+  await page.addInitScript(() => { const f = window.firebase; f.auth().onAuthStateChanged = (cb) => { window.__late = (window.__late || []).concat(cb); return () => {}; }; });
+  await page.goto(FORMAL); await expect(page.locator(".di-entry")).toHaveCount(1); expect((await menu(page)).link).toBe(true);
+  expect(await page.evaluate(() => !!window.__sideAuthReady)).toBe(false);
+  await page.evaluate(() => { Object.defineProperty(firebase.auth(), "currentUser", { get: () => ({ uid: "z", email: "z@example.com", emailVerified: true }) }); window.__late.forEach((cb) => cb(firebase.auth().currentUser)); });
+  await expect(page.locator(".di-entry")).toHaveCount(0); expect((await menu(page)).link).toBe(false); expect(await seps(page)).toBe(0);
+  expect(await page.evaluate(() => localStorage.getItem("shuaguai.testerMenu.v1"))).toBeNull();
+});
+
+test("正式版匯入測試版：寫到測試版自己的 uid，正式版不動，可還原", async ({ page }) => {
+  await setup(page, both(), SEEN, PLAYER_USER, FORMAL, TESTER);
+  await openEntry(page);
+  await expect(page.locator(".di-box")).toContainText("把正式版儲存的方案帶到測試版");
+  expect(await page.evaluate(() => window.__fakeDI.formalProject)).toBe("yinian-test"); /* 隱藏小頁連的是測試版資料庫 */
+  await pick(page, "zhuangbei").check(); await page.locator(".di-next").click();
+  await expect(page.locator(".di-warn")).toContainText("測試版有 1 個同名方案會被覆蓋"); await expect(page.locator(".di-warn")).toContainText("主力");
+  await page.locator(".di-cancel").click(); await expect(page.locator(".di-pick")).toHaveCount(5); expect(await doc(page, "users-test/t9")).toEqual(both()["users-test/t9"]);
+  await page.locator(".di-next").click(); await page.locator(".di-go").click();
+  await expect(page.locator(".di-msg")).toContainText("已覆蓋 1 個、新增 1 個方案。打開測試版的計算機就看得到");
+  const after = await doc(page, "users-test/t9");
+  expect(after.testZhuangbeiPresets.map((p) => [p.id, p.name, p.state["cur-lv"]])).toEqual([[11, "主力", "90"], [12, "留著", "20"], [2, "備用", "50"]]);
+  expect([after.changelogReadSeq, after.testZhuangbeiSettings, Object.keys(after).sort()]).toEqual([5, { "cur-lv": "7" }, ["changelogReadSeq", "testZhuangbeiPresets", "testZhuangbeiSettings"]]);
+  expect(await doc(page, "users/u1")).toEqual(both()["users/u1"]); expect(await doc(page, "users-test/u1")).toBeUndefined(); expect(await doc(page, "users/t9")).toBeUndefined();
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("presetImport.backups:")))).toEqual(["presetImport.backups:t9"]);
+  await page.locator(".di-back").click(); await page.locator(".di-restore").click(); await page.locator(".di-go").click();
+  await expect(page.locator(".di-msg")).toContainText("已還原 2 個方案");
+  expect((await doc(page, "users-test/t9")).testZhuangbeiPresets.map((p) => [p.id, p.state["cur-lv"]])).toEqual([[11, "10"], [12, "20"]]);
+  await page.locator(".di-close").click(); await expect(page.locator("iframe")).toHaveCount(0);
+});
+
+test("正式版匯入測試版：測試版登出了就請玩家去登入；登入的是別人就不寫", async ({ page }) => {
+  await setup(page, both(), SEEN, PLAYER_USER, FORMAL + encodeURIComponent("更新日誌") + "/", null);
+  const entry = page.locator(".di-entry"); await expect(entry).toHaveCount(1, { timeout: 8000 }); await entry.evaluate((e) => e.click());
+  await expect(page.locator(".di-msg")).toContainText("還沒登入測試版");
+  expect(decodeURIComponent(await page.locator(".di-link").evaluate((e) => e.href))).toBe(decodeURIComponent(BASE));
+  await page.evaluate(() => window.__fakeDI.setFormalUser({ uid: "t9", email: "other@example.com", emailVerified: true })); await page.locator(".di-retry").click();
+  await expect(page.locator(".di-msg")).toContainText("測試版目前登入的是另一個帳號"); await expect(page.locator(".di-pick")).toHaveCount(0);
+  const code = await page.evaluate(async () => { const o = window.__fakeDI.formalUser(); try { await window.__dataImport.executeImport(firebase.firestore(), { uid: "u1", dstUid: o.uid, dstUser: o,
+    srcEnv: "formal", dstEnv: "test", calcs: ["zhuangbei"], signature: "", storage: localStorage }); return "not-rejected"; } catch (e) { return e.code; } });
+  expect(code).toBe("access-denied"); expect(await doc(page, "users-test/t9")).toEqual(both()["users-test/t9"]);
+  await page.evaluate((u) => window.__fakeDI.setFormalUser(u), TESTER); await page.locator(".di-retry").click(); await expect(page.locator(".di-pick")).toHaveCount(5);
+});
+
+test("測試版還沒有任何資料的帳號也能匯入", async ({ page }) => {
+  const d = both(); delete d["users-test/t9"]; await setup(page, d, SEEN, PLAYER_USER, FORMAL, TESTER);
+  await openEntry(page); await pick(page, "zhuangbei").check(); await page.locator(".di-next").click(); await expect(page.locator(".di-warn")).toHaveCount(0); await page.locator(".di-go").click();
+  await expect(page.locator(".di-msg")).toContainText("已覆蓋 0 個、新增 2 個方案"); expect((await doc(page, "users-test/t9")).testZhuangbeiPresets.map((p) => p.name)).toEqual(["主力", "備用"]);
+});
+
+for (const c of CALCS) {
+  test("從正式版匯入與還原後打開測試版" + c.dir + "，舊裝置不會把舊方案蓋回來", async ({ page, browser }) => {
+    const v = (n) => c.num ? n : String(n), T = 1700000000000;
+    const S = (n) => Object.assign(c.num ? { version: 1 } : {}, { [c.f]: v(n) });
+    const base = c.sp.replace("Presets", ""), old = [P(11, "主力", S(10), T), P(12, "留著", S(20), T)];
+    const dst = { [c.sp]: old, [base + "UpdatedAt"]: T, [base + "DeviceId"]: "other-device", [base + "Settings"]: S(33) };
+    await setup(page, { "users-test/u1": dst, "users/u1": { [c.dp]: [P(1, "主力", S(90), T), P(2, "備用", S(50), T)] } }, SEEN, PLAYER_USER, FORMAL);
+    await openEntry(page); await pick(page, c.id).check(); await page.locator(".di-next").click(); await page.locator(".di-go").click();
+    await expect(page.locator(".di-msg")).toContainText("已覆蓋 1 個、新增 1 個方案");
+    const imported = await doc(page, "users-test/u1");
+    await page.locator(".di-back").click(); await page.locator(".di-restore").click(); await page.locator(".di-go").click();
+    await expect(page.locator(".di-msg")).toContainText("已還原 2 個方案");
+    const restored = await doc(page, "users-test/u1"), K = "test:u1:" + c.key + ".";
+    async function visit(cloud, presets, at, want) {
+      const context = await browser.newContext(), p2 = await context.newPage();
+      await setup(p2, { "users-test/u1": cloud }, { "test:firebaseProject": "yinian-test", "test:currentUid": "u1", [K + "presets.v1"]: JSON.stringify(presets),
+        [K + "presetsBackup.v1"]: JSON.stringify(presets), [K + "updatedAt.v1"]: String(at), [K + "deviceId.v1"]: "this-device" }, PLAYER_USER, BASE + encodeURIComponent(c.dir) + "/");
+      const read = () => p2.evaluate(([k, f]) => JSON.parse(localStorage.getItem(k + "presets.v1") || "[]").map((q) => q.name + "=" + q.state[f]).sort(), [K, c.f]);
+      await expect.poll(read, { timeout: 8000 }).toEqual(want);
+      await p2.waitForTimeout(1200);
+      expect((await doc(p2, "users-test/u1"))[c.sp].map((q) => q.name + "=" + q.state[c.f]).sort()).toEqual(want);
+      await context.close();
+    }
+    await visit(imported, old, T, ["主力=90", "備用=50", "留著=20"].sort());
+    await visit(restored, imported[c.sp], imported[base + "UpdatedAt"], ["主力=10", "留著=20"].sort());
+  });
+}
+
 test("日誌分組渲染順序顏色標籤空隱藏", async ({ page }) => {
   await setup(page, seed());
   const heads = await page.evaluate(() => {

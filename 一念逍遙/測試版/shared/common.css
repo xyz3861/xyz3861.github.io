@@ -1,6 +1,6 @@
 /* 一念逍遙測試版共用元件樣式
    公告欄 / 側邊導覽 / 登入與同步圖示 / 儲存方案
-   修改共用介面只需改本檔；各頁引用 shared/common.css?v=20261226c */
+   修改共用介面只需改本檔；各頁引用 shared/common.css?v=20261226d */
 
 /* ===== 公告欄 ===== */
 /* 公告專用變數（亮/暗，不受各頁主題變數影響） */
@@ -506,6 +506,9 @@ html[data-theme="light"] body .sidebar .btn-theme::before{-webkit-mask-image:url
 .sidebar a[href*="寵物計算機"],.tool[href*="寵物計算機"]{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M8.500 15.500c.8-2 2-3 3.500-3s2.700 1 3.500 3c.5 1.200 1.500 1.700 1.500 3 0 1.200-1 2-2.200 2-1 0-1.800-.5-2.800-.5s-1.800.5-2.800.5C8 20.500 7 19.700 7 18.500c0-1.300 1-1.800 1.500-3z%22/%3E%3Cellipse cx=%225%22 cy=%2211.500%22 rx=%221.500%22 ry=%222.100%22/%3E%3Cellipse cx=%229.300%22 cy=%226.500%22 rx=%221.600%22 ry=%222.300%22/%3E%3Cellipse cx=%2214.700%22 cy=%226.500%22 rx=%221.600%22 ry=%222.300%22/%3E%3Cellipse cx=%2219%22 cy=%2211.500%22 rx=%221.500%22 ry=%222.100%22/%3E%3C/svg%3E")}
 .sidebar a[href*="裝備計算機"],.tool[href*="裝備計算機"]{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 2.500 20 5.500v6c0 5-3.300 8.300-8 10-4.700-1.700-8-5-8-10v-6z%22/%3E%3Cpath d=%22M12 7v9M8.500 11.500h7%22/%3E%3C/svg%3E")}
 .sidebar a.changelog-entry{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 3h9l4 4v14H6z%22/%3E%3Cpath d=%22M14.500 3v4.500H19M9.500 12h6M9.500 16h6%22/%3E%3C/svg%3E")}
+/* 側欄分隔線：兩站同一條（測試版 sidebar.js 另有一份相同的，頁面還沒載入樣式檔時用） */
+.sidebar .side-sep{border-top:1px solid var(--line);margin:8px 10px 4px}
+.sidebar a.di-entry{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 3.500v11M7.500 10.500 12 15l4.500-4.500M4 15v5h16v-5%22/%3E%3C/svg%3E")}
 .sidebar a[href*="管理員"],.sidebar a.admin-only{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 7h9M18 7h2M4 17h2M11 17h9%22/%3E%3Ccircle cx=%2215.500%22 cy=%227%22 r=%222.300%22/%3E%3Ccircle cx=%228.500%22 cy=%2217%22 r=%222.300%22/%3E%3C/svg%3E")}
 .sidebar a[href*="公告設定"]{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 10v4h3l8 4.500v-13L7 10zM18.500 9.500c1 1.500 1 3.500 0 5M8 14.500V19h2.500%22/%3E%3C/svg%3E")}
 .sidebar a[href*="接收的回饋"]{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 13 6.500 5h11L20 13v6H4z%22/%3E%3Cpath d=%22M4 13h5l1.500 2.500h3L15 13h5%22/%3E%3C/svg%3E")}

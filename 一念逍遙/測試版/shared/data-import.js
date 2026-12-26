@@ -13,9 +13,11 @@
    備份：寫入雲端前先存在本機（只記被動到的方案），存不進去就不匯入；最近 10 筆。
    還原逐個方案比對 updated_at，匯入後又改過或刪掉的方案不動，因此結果未明的備份也能安全還原。
    兩個 Project（2026-12-24）：測試版與正式版各用自己的 Firebase Project，同一個人兩邊 uid 不同。
-   - 來源用本頁的連線；目的端用看不見的 formal-bridge.html 連線，沿用玩家在正式版的登入。
+   - 來源用本頁的連線；目的端用看不見的小頁（formal-bridge.html／test-bridge.html）連線，沿用玩家在那一站的登入。
    - 兩邊信箱必須相同且都已驗證才放行；備份以「目的端 uid」記，拆開前的備份仍可還原。
    - 交易只能涵蓋一個 Project：來源在每次交易裡重新從伺服器讀一次，再用簽章確認和畫面相同。
+   正式版的入口（宇澤 2026-12-26）：只有這台裝置用同一個信箱登入過測試版的人才看得到「匯入測試版」和「前往測試版」；
+   管理員照樣看得到「前往測試版」。兩站的資料庫分開，別台裝置登入過查不到；要寫進測試版本來也得在這台登入過。
    開放狀態：ACCESS_MODE（目前 ALL_USERS＝所有已登入、信箱已驗證的玩家），身分以 Firebase Auth
    當下使用者為準，執行函式本身也會驗證，不是只隱藏入口。
    純邏輯與交易流程可由 Node require 離線測試（tests/data-import.test.js）。 */
@@ -43,6 +45,8 @@
     formal: { id: "formal", label: "正式版", collection: "users" },
     test: { id: "test", label: "測試版", collection: "users-test" }
   };
+  /* 另一站的連線小頁：data-import.js 旁邊的檔案 */
+  var BRIDGES = { formal: "formal-bridge.html", test: "test-bridge.html" };
   var MAX_BACKUPS = 10;
   var ADMIN_EMAIL = "jerry10655156@gmail.com";
   var ACCESS_MODE = "ALL_USERS"; /* ADMIN_ONLY | TEST_USERS | ALL_USERS；宇澤 2026-12-23 16:17 決定全部開放 */
@@ -66,6 +70,33 @@
   function samePerson(user, other, otherUid) {
     return !!user && !!other && other.uid === otherUid && user.emailVerified === true && other.emailVerified === true &&
       !!user.email && !!other.email && user.email.toLowerCase() === other.email.toLowerCase();
+  }
+  /* 這台裝置登入過測試版的信箱：測試版每次確認登入就記一筆（SEEN_KEY）；
+     加上這項功能之前登入過的，從測試版各帳號原本就存在這台裝置的信箱紀錄認。 */
+  var SEEN_KEY = "test:seenAccounts.v1", MAX_SEEN = 20;
+  function mail(v) { return typeof v === "string" ? v.trim().toLowerCase() : ""; }
+  function jsonList(storage, key) {
+    try { var v = JSON.parse(storage.getItem(key) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+  }
+  function seenOnTest(storage, email) {
+    var want = mail(email);
+    if (!want || !storage) return false;
+    try {
+      if (jsonList(storage, SEEN_KEY).some(function (v) { return mail(v) === want; })) return true;
+      if (jsonList(storage, "test:carryAccounts.v1").some(function (a) { return isObj(a) && mail(a.email) === want; })) return true;
+      for (var i = 0; i < storage.length; i++) {
+        var k = storage.key(i);
+        if (/^test:[^:]+:shuaguai\.authEmail\.v1$/.test(k) && mail(storage.getItem(k)) === want) return true;
+      }
+    } catch (e) { /* 不能用本機儲存：當作沒登入過 */ }
+    return false;
+  }
+  function rememberSeen(storage, user) {
+    var m = user && user.emailVerified === true ? mail(user.email) : "";
+    if (!m || !storage) return;
+    var list = jsonList(storage, SEEN_KEY).filter(function (v) { return typeof v === "string"; });
+    if (list.indexOf(m) >= 0) return;
+    try { storage.setItem(SEEN_KEY, JSON.stringify([m].concat(list).slice(0, MAX_SEEN))); } catch (e) { /* 空間不足：下次再記 */ }
   }
   function fail(code, message) { var e = new Error(message); e.code = code; return e; }
   /* 瀏覽器一律看 firebase.auth().currentUser，不信呼叫端傳入的 user。 */
@@ -350,6 +381,7 @@
 
   var api = { CALCS: CALCS, ENVS: ENVS, CURRENT_ENV: CURRENT_ENV, MAX_BACKUPS: MAX_BACKUPS,
     ACCESS_MODE: ACCESS_MODE, ADMIN_EMAIL: ADMIN_EMAIL, isAdminUser: isAdminUser, canUseImport: canUseImport,
+    seenOnTest: seenOnTest, rememberSeen: rememberSeen, SEEN_KEY: SEEN_KEY,
     fields: fields, presetKey: presetKey, isBlankPreset: isBlankPreset, buildPlan: buildPlan, signature: signature,
     backupKey: backupKey, readBackups: readBackups, planRestore: planRestore,
     executeImport: executeImport, executeRestore: executeRestore };
@@ -460,7 +492,7 @@
   /* ---------- 目的端連線（另一個 Project） ---------- */
   var BRIDGE_URL = (function () {
     var me = document.currentScript || document.querySelector('script[src*="data-import.js"]');
-    return me && me.src ? me.src.replace(/data-import\.js/, "formal-bridge.html") : "shared/formal-bridge.html";
+    return me && me.src ? me.src.replace(/data-import\.js/, BRIDGES[DST]) : "shared/" + BRIDGES[DST];
   })();
   var BRIDGE_WAIT = 20000, link = null; /* {frame, db, user, plain} */
   function closeLink() { if (link && link.frame.parentNode) link.frame.parentNode.removeChild(link.frame); link = null; }
@@ -469,7 +501,7 @@
     closeLink();
     return new Promise(function (resolve, reject) {
       var frame = document.createElement("iframe"), start = Date.now();
-      frame.src = BRIDGE_URL; frame.hidden = true; frame.tabIndex = -1; frame.title = "正式版連線"; frame.setAttribute("aria-hidden", "true");
+      frame.src = BRIDGE_URL; frame.hidden = true; frame.tabIndex = -1; frame.title = ENVS[DST].label + "連線"; frame.setAttribute("aria-hidden", "true");
       document.body.appendChild(frame);
       link = { frame: frame };
       var mineLink = link;
@@ -492,7 +524,8 @@
   }
   function askLogin(user, other) {
     var a = el("a", "di-link", "打開" + ENVS[DST].label + "登入 ↗");
-    a.href = BRIDGE_URL.replace(/測試版\/shared\/.*$|%E6%B8%AC%E8%A9%A6%E7%89%88\/shared\/.*$/, ""); a.target = "_blank"; a.rel = "noopener";
+    a.href = DST === "test" ? BRIDGE_URL.replace(/shared\/[^/]*$/, "") + encodeURIComponent("測試版") + "/"
+      : BRIDGE_URL.replace(/測試版\/shared\/.*$|%E6%B8%AC%E8%A9%A6%E7%89%88\/shared\/.*$/, ""); a.target = "_blank"; a.rel = "noopener";
     show(ENTRY_TEXT, [el("p", "di-msg", other
       ? ENVS[DST].label + "目前登入的是另一個帳號（" + other.email + "）。請在" + ENVS[DST].label + "改用 " + user.email + " 登入。"
       : "這台裝置還沒登入" + ENVS[DST].label + "。請先用同一個帳號（" + user.email + "）登入一次，再回來這裡。"), a],
@@ -501,6 +534,12 @@
 
   function openPicker() {
     var user = currentUser();
+    if (!user && SRC === "formal" && !resolved) { /* 選單先照上次結果顯示，登入狀態還在確認 */
+      var turn = ++generation;
+      message(ENTRY_TEXT, "確認登入狀態中…");
+      setTimeout(function () { if (turn === generation) openPicker(); }, 300);
+      return;
+    }
     if (!user) { message(ENTRY_TEXT, "請先登入 Google 帳號，才能匯入方案。"); return; }
     if (!canUseImport(user)) { message(ENTRY_TEXT, "目前帳號不能使用匯入，請重新登入後再試。"); return; }
     var mine = ++generation, uid = user.uid;
@@ -647,12 +686,42 @@
       el("p", "di-note", "匯入後你又改過的方案不會動。")], [cancel, go]);
   }
 
-  /* 入口：全面開放後未登入也看得到（點開提示登入）；未開放時只有可用的人看得到。 */
+  /* 正式版：登入過測試版的人才看得到。登入狀態確認前先照上次的結果顯示，換頁時選單才不會晚一步才冒出來；
+     確認後不符合就立刻收起。真正能不能匯入，執行時仍會重新確認兩邊是同一個人。 */
+  var HINT_KEY = "shuaguai.testerMenu.v1", resolved = false;
+  function hint() { try { return localStorage.getItem(HINT_KEY) === "1"; } catch (e) { return false; } }
+  function setHint(on) { try { if (on) localStorage.setItem(HINT_KEY, "1"); else localStorage.removeItem(HINT_KEY); } catch (e) { /* 只是記住顯示 */ } }
+  function isTester() {
+    if (window.__sideAuthReady) resolved = true; /* 側欄比這支程式更早確認好的情況 */
+    if (!resolved) return hint();
+    var user = currentUser(), on = canUseImport(user) && seenOnTest(storage(), user.email);
+    if (on !== hint()) setHint(on);
+    return on;
+  }
+  /* 排法和測試版一樣（宇澤 2026-12-26）：計算機、分隔線、前往測試版、匯入測試版、管理員區。
+     管理員不管有沒有登入過測試版，「前往測試版」都在同一個位置；其他沒登入過的人兩樣都沒有，也沒有分隔線。 */
+  function syncTestLink(side, tester) {
+    var a = side.querySelector('a.admin-only[href$="測試版/"]'), sep = side.querySelector(".side-sep");
+    if (!a) return;
+    /* 登入狀態確認前，管理員照 theme-init.js 記住的結果先排好，才不會確認後跳位置 */
+    var user = currentUser(), admin = !!user && user.email === ADMIN_EMAIL; /* 只管連結顯示，和 sidebar.js 其他管理員選項同一個條件 */
+    var on = tester || (resolved ? admin : document.documentElement.classList.contains("admin-hint"));
+    if (on && !sep) {
+      sep = el("div", "side-sep"); sep.setAttribute("role", "separator");
+      side.insertBefore(sep, side.querySelector("a.admin-only"));
+      side.insertBefore(a, sep.nextSibling);
+    } else if (!on && sep) {
+      sep.remove(); side.insertBefore(a, document.getElementById("side-email"));
+    }
+    if (on || resolved) a.hidden = !on;
+  }
+  /* 入口：測試版全面開放，未登入也看得到（點開提示登入）；未開放時只有可用的人看得到。 */
   function syncEntry() {
     var side = document.getElementById("sidebar");
     if (!side) return;
-    var existing = side.querySelector(".di-entry");
-    if (ACCESS_MODE !== "ALL_USERS" && !canUseImport(currentUser())) { if (existing) existing.remove(); return; }
+    var existing = side.querySelector(".di-entry"), allowed = ACCESS_MODE === "ALL_USERS" || canUseImport(currentUser());
+    if (SRC === "formal") { allowed = isTester(); syncTestLink(side, allowed); }
+    if (!allowed) { if (existing) existing.remove(); return; }
     if (existing) return;
     var a = el("a", "sub di-entry", ENTRY_TEXT);
     a.href = "#data-import";
@@ -662,7 +731,7 @@
       opener = a; picked = {}; openPicker();
     });
     /* 放在管理員區之前，玩家與管理員看到的位置一致 */
-    var before = side.querySelector("a.admin-only") || document.getElementById("side-email");
+    var before = side.querySelector('a.admin-only:not([href$="測試版/"])') || document.getElementById("side-email");
     if (before && before.parentNode === side) side.insertBefore(a, before); else side.appendChild(a);
   }
   function init() {
@@ -672,9 +741,11 @@
     var lastUid = null;
     setInterval(function () {
       var user = currentUser(), uid = user ? user.uid : null;
-      if (uid !== lastUid) { if (lastUid) closePanel(); lastUid = uid; }
+      if (uid !== lastUid) { if (lastUid) closePanel(); lastUid = uid; if (SRC === "test") rememberSeen(storage(), user); }
       syncEntry();
     }, 1000);
   }
+  /* 正式版 sidebar.js 確認登入狀態後呼叫，不用等下一次輪詢 */
+  api.authReady = function () { resolved = true; syncEntry(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

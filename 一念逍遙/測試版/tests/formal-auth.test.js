@@ -20,7 +20,7 @@ function walk(d) {
 }
 const OWNER = "jerry10655156@gmail.com";
 const srcFiles = walk(BASE).filter(f => /\.(html|js)$/.test(f));
-t("正式版 html/js 檔案共 33 個（v3.3.0 新增日誌 4 頁＋2 個共用檔、v3.4.0 新增 calc-tools.js、v3.5.1 新增 5 個分享入口、v3.9.0 新增 calc-ui.js、v3.11.0 新增 login-count.js）", srcFiles.length === 33);
+t("正式版 html/js 檔案共 35 個（v3.3.0 新增日誌 4 頁＋2 個共用檔、v3.4.0 新增 calc-tools.js、v3.5.1 新增 5 個分享入口、v3.9.0 新增 calc-ui.js、v3.11.0 新增 login-count.js、v3.14.0 新增 data-import.js 與 test-bridge.html）", srcFiles.length === 35);
 
 // 1) 全站不得再出現「未登入時以快取信箱推定管理員」的舊寫法
 const badPatterns = [

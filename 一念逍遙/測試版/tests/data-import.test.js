@@ -67,6 +67,28 @@ async function run(data, over = {}) {
 
 (async () => {
   /* 開放狀態 */
+  /* 正式版的匯入測試版（宇澤 2026-12-26）：兩站同一份程式、連線設定正確、每頁都掛上 */
+  const read = (...p) => fs.readFileSync(path.join(...p), "utf8");
+  const mine = read(TEST, "shared/data-import.js"), theirs = read(FORMAL, "shared/data-import.js");
+  t("兩站匯入程式只差目前所在的站", mine.split('  var CURRENT_ENV = "test";').length === 2 && mine.replace('  var CURRENT_ENV = "test";', '  var CURRENT_ENV = "formal";') === theirs);
+  const cfg = (s, from) => vm.runInNewContext("(" + s.slice(s.indexOf("{", s.indexOf(from)), s.indexOf("}", s.indexOf(from)) + 1) + ")");
+  const bridge = read(FORMAL, "shared/test-bridge.html"), back = read(TEST, "shared/formal-bridge.html");
+  t("正式版的連線小頁用測試版資料庫，設定和測試版相同", eq(cfg(bridge, "initializeApp("), cfg(read(TEST, "shared/firebase-config.js"), "__FIREBASE_CONFIG =")) && cfg(bridge, "initializeApp(").projectId === "yinian-test" && !bridge.includes("yinian-765f5"));
+  t("測試版的連線小頁用正式版資料庫", cfg(back, "initializeApp(").projectId === "yinian-765f5" && !back.includes("yinian-test"));
+  t("兩個連線小頁除設定與說明外相同", eq(...[bridge, back].map((s) => s.slice(s.indexOf("<script>")).replace(/initializeApp\(\{[\s\S]*?\}\)/, ""))));
+  const pages = (function walk(d) { return fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.name === "測試版" || e.name === "shared" ? [] : e.isDirectory() ? walk(path.join(d, e.name)) : e.name === "index.html" ? [path.join(d, e.name)] : []); })(FORMAL).filter((f) => read(f).includes('id="sidebar"'));
+  t("正式版有側欄的 13 頁都掛上一次，並有前往測試版連結", pages.length === 13 && pages.every((f) => (read(f).match(/<script src="[^"]*shared\/data-import\.js\?v=/g) || []).length === 1 && /<a href="(\.\.\/)*測試版\/" class="sub admin-only" target="_blank" rel="noopener" hidden>/.test(read(f))));
+  t("正式版側欄確認登入後會通知匯入選單", read(FORMAL, "shared/sidebar.js").includes("if(authResolved){window.__sideAuthReady=true;if(window.__dataImport)window.__dataImport.authReady();}"));
+  const mem = (o) => { const m = new Map(Object.entries(o || {})); return { get length() { return m.size; }, key: (i) => [...m.keys()][i], getItem: (k) => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)) }; };
+  const box = mem(); di.rememberSeen(box, PLAYER); di.rememberSeen(box, Object.assign({}, PLAYER, { email: " P@Example.com " }));
+  t("登入測試版會記一次信箱，不重複", box.getItem(di.SEEN_KEY) === '["p@example.com"]' && di.seenOnTest(box, "P@example.com"));
+  di.rememberSeen(box, { uid: "x", email: "no@example.com", emailVerified: false }); di.rememberSeen(box, null);
+  t("沒驗證的信箱與訪客不記", box.getItem(di.SEEN_KEY) === '["p@example.com"]' && !di.seenOnTest(box, "no@example.com"));
+  for (let i = 0; i < 30; i++) di.rememberSeen(box, { uid: "u" + i, email: "a" + i + "@example.com", emailVerified: true });
+  t("紀錄最多 20 個", JSON.parse(box.getItem(di.SEEN_KEY)).length === 20);
+  t("沒有信箱、沒有儲存空間、正式版自己的紀錄都不算登入過", !di.seenOnTest(box, "") && !di.seenOnTest(box, undefined) && !di.seenOnTest(null, "p@example.com") &&
+    !di.seenOnTest(mem({ "u1:shuaguai.authEmail.v1": "p@example.com", "guest:shuaguai.authEmail.v1": "p@example.com" }), "p@example.com"));
+  t("本機儲存整個不能用時不出錯", di.seenOnTest({ get length() { throw new Error("x"); }, key() { throw new Error("x"); }, getItem() { throw new Error("x"); } }, "p@example.com") === false);
   t("開放給所有已登入玩家，訪客不可", di.ACCESS_MODE === "ALL_USERS" && di.canUseImport(ADMIN) && di.canUseImport(PLAYER) && !di.canUseImport(null));
   t("僅管理員模式仍可切回", di.canUseImport(ADMIN, "ADMIN_ONLY") && !di.canUseImport(PLAYER, "ADMIN_ONLY"));
   t("管理員信箱未驗證不可用", !di.canUseImport({ uid: "u1", email: di.ADMIN_EMAIL, emailVerified: false }));
