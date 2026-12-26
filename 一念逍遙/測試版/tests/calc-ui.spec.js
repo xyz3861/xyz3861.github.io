@@ -240,6 +240,21 @@ for (const SITE of [{ name: "測試版", base: BASE, pre: "test:guest:" }, { nam
     expect(last.length === 1 || last[last.length - 1].length > 1, last.join("／")).toBe(true);
   });
 
+  test("萬妖果：畫面一律寫返虛；存檔代號不變，以前存的方案照樣讀得到（宇澤 2026-12-26）", async ({ page }) => {
+    const errors = await open(page, "萬妖果計算機"), $ = (id) => page.locator("#" + id), seen = () => page.evaluate(() => document.querySelector("main").innerText + [...document.querySelectorAll("main option")].map((o) => o.textContent).join());
+    expect(await seen()).not.toContain("反虛"); await expect($("in-main-realm").locator("option").nth(1)).toHaveText("返虛");
+    /* 以前存的內容是「反虛」：載入後顯示返虛，存回去的代號一樣 */
+    await page.evaluate((k) => { const id = "in-main-realm", e = document.getElementById(id); e.value = "反虛"; e.dispatchEvent(new Event("change", { bubbles: true })); }, "");
+    for (const [id, v] of [["in-progress", "50"], ["in-count", "1000"]]) await $(id).fill(v);
+    for (const id of ["in-lv-exp", "in-lv-qual", "in-lv-surge"]) await $(id).evaluate((e) => { e.value = e.options[e.options.length - 1].value; e.dispatchEvent(new Event("change", { bubbles: true })); });
+    await expect($("in-main-realm")).toHaveValue("反虛"); await expect($("out-current-stage")).toHaveText(/^返虛/); await expect($("out-reach")).toHaveText(/^(返虛|合體|大乘)/);
+    await expect($("in-calc-realm").locator("option").first()).toHaveText("返虛");
+    expect(await seen()).not.toContain("反虛");
+    const at = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k))["in-main-realm"], SITE.pre + "wanyaoguo.state.v1");
+    await expect.poll(at).toBe("反虛"); await page.reload(); await expect($("in-main-realm")).toHaveValue("反虛"); await expect($("out-current-stage")).toHaveText(/^返虛/); expect(await at()).toBe("反虛");
+    expect(errors).toEqual([]);
+  });
+
   test("刷怪：流派沒打開不能選境界，打開才出現，選過的會記著（宇澤 2026-12-26）", async ({ page }) => {
     await open(page, "刷怪計算機"); const sel = page.locator("#flow-realm-鬼"), on = page.locator("#flow-on-鬼"), high = () => page.locator("#flow-鬼").evaluate((e) => e.getBoundingClientRect().height);
     for (const f of ["法", "鬼", "儒", "體", "劍", "血"]) { await expect(page.locator("#flow-on-" + f)).not.toBeChecked(); await expect(page.locator("#flow-realm-" + f), f).toBeHidden(); }
