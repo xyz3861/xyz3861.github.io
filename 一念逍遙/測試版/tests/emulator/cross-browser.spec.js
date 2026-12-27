@@ -32,6 +32,8 @@ const CALCS = [
     probe: { input: '#pet1-cur-grade', key: 'pet1-cur-grade', v1: '綠', v2: '藍', v3: '紫', v9: '靈品' } },
   { name: '裝備計算機', prefix: 'zhuangbei', field: 'testZhuangbeiPresets', deleted: 'testZhuangbeiDeletedPresets',
     probe: { input: '#cur-lv', key: 'cur-lv', v1: '11', v2: '22', v3: '33', v9: '99' } },
+  { name: '禮包計算機', prefix: 'libao', field: 'testLibaoPresets', deleted: 'testLibaoDeletedPresets',
+    probe: { input: '#in-twd', key: 'in-twd', v1: '11', v2: '22', v3: '33', v9: '99' } },
 ];
 
 test.setTimeout(240000);

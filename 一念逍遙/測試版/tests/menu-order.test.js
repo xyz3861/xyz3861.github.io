@@ -11,27 +11,27 @@ function t(name, cond) {
   if (cond) { pass++; } else { fail++; console.log("FAIL:", name); }
 }
 function eq(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
-const D = ["shuaguai", "wanyaoguo", "xinghen", "chongwu", "zhuangbei"];
+const D = ["shuaguai", "wanyaoguo", "xinghen", "chongwu", "zhuangbei", "libao"];
 
 /* normalize */
 t("預設順序", eq(api.DEFAULT_ORDER, D));
 t("空值回預設", eq(api.normalize(null), D));
 t("非陣列回預設", eq(api.normalize("x"), D));
-t("完整自訂順序保留", eq(api.normalize(["chongwu", "xinghen", "wanyaoguo", "shuaguai", "zhuangbei"]), ["chongwu", "xinghen", "wanyaoguo", "shuaguai", "zhuangbei"]));
-t("缺漏補尾端", eq(api.normalize(["xinghen"]), ["xinghen", "shuaguai", "wanyaoguo", "chongwu", "zhuangbei"]));
-t("未知 id 剔除", eq(api.normalize(["bogus", "chongwu"]), ["chongwu", "shuaguai", "wanyaoguo", "xinghen", "zhuangbei"]));
-t("重複 id 去重", eq(api.normalize(["chongwu", "chongwu", "shuaguai"]), ["chongwu", "shuaguai", "wanyaoguo", "xinghen", "zhuangbei"]));
-t("舊的四項自訂順序保留、裝備補在最後", eq(api.normalize("chongwu xinghen wanyaoguo shuaguai".split(" ")),
-  ["chongwu", "xinghen", "wanyaoguo", "shuaguai", "zhuangbei"]));
+t("完整自訂順序保留", eq(api.normalize(["chongwu", "xinghen", "wanyaoguo", "shuaguai", "zhuangbei", "libao"]), ["chongwu", "xinghen", "wanyaoguo", "shuaguai", "zhuangbei", "libao"]));
+t("缺漏補尾端", eq(api.normalize(["xinghen"]), ["xinghen", "shuaguai", "wanyaoguo", "chongwu", "zhuangbei", "libao"]));
+t("未知 id 剔除", eq(api.normalize(["bogus", "chongwu"]), ["chongwu", "shuaguai", "wanyaoguo", "xinghen", "zhuangbei", "libao"]));
+t("重複 id 去重", eq(api.normalize(["chongwu", "chongwu", "shuaguai"]), ["chongwu", "shuaguai", "wanyaoguo", "xinghen", "zhuangbei", "libao"]));
+t("舊的四項自訂順序保留、裝備和禮包補在最後", eq(api.normalize("chongwu xinghen wanyaoguo shuaguai".split(" ")),
+  ["chongwu", "xinghen", "wanyaoguo", "shuaguai", "zhuangbei", "libao"]));
 t("新增計算機自動排尾端", eq(
   api.normalize(["chongwu", "shuaguai"], D.concat(["newcalc"])),
-  ["chongwu", "shuaguai", "wanyaoguo", "xinghen", "zhuangbei", "newcalc"]));
+  ["chongwu", "shuaguai", "wanyaoguo", "xinghen", "zhuangbei", "libao", "newcalc"]));
 
 /* move（上下移動按鈕） */
-t("上移", eq(api.move(D, "xinghen", -1), ["shuaguai", "xinghen", "wanyaoguo", "chongwu", "zhuangbei"]));
-t("下移", eq(api.move(D, "shuaguai", 1), ["wanyaoguo", "shuaguai", "xinghen", "chongwu", "zhuangbei"]));
+t("上移", eq(api.move(D, "xinghen", -1), ["shuaguai", "xinghen", "wanyaoguo", "chongwu", "zhuangbei", "libao"]));
+t("下移", eq(api.move(D, "shuaguai", 1), ["wanyaoguo", "shuaguai", "xinghen", "chongwu", "zhuangbei", "libao"]));
 t("首項上移不動", eq(api.move(D, "shuaguai", -1), D));
-t("末項下移不動", eq(api.move(D, "zhuangbei", 1), D));
+t("末項下移不動", eq(api.move(D, "libao", 1), D));
 t("未知 id 不動", eq(api.move(D, "bogus", 1), D));
 t("move 不改原陣列", (() => { const a = D.slice(); api.move(a, "shuaguai", 1); return eq(a, D); })());
 
@@ -41,6 +41,7 @@ t("href 萬妖果子頁相對路徑", api.idOfHref("../萬妖果計算機/") ===
 t("href 星痕編碼", api.idOfHref(encodeURIComponent("星痕計算機") + "/") === "xinghen");
 t("href 寵物", api.idOfHref("../../寵物計算機/") === "chongwu");
 t("href 裝備", api.idOfHref("../../裝備計算機/") === "zhuangbei");
+t("href 禮包", api.idOfHref("../../禮包計算機/") === "libao");
 t("href 管理員非計算機", api.idOfHref("管理員/") === null);
 t("href 公告設定非計算機", api.idOfHref("管理員/公告設定/") === null);
 t("href 目錄非計算機", api.idOfHref("../") === null);
@@ -49,7 +50,7 @@ t("href 目錄非計算機", api.idOfHref("../") === null);
 (function () {
   const store = {};
   function key(uid) { return "test:" + uid + ":shuaguai.menuOrder.v1"; }
-  const order = ["chongwu", "shuaguai", "xinghen", "wanyaoguo", "zhuangbei"];
+  const order = ["chongwu", "shuaguai", "xinghen", "wanyaoguo", "zhuangbei", "libao"];
   store[key("guest")] = JSON.stringify({ order, updatedAt: 100 });
   store[key("uidA")] = JSON.stringify({ order: D, updatedAt: 50 });
   t("訪客排序往返", eq(api.normalize(JSON.parse(store[key("guest")]).order), order));
@@ -81,25 +82,25 @@ t("權限錯誤不自動重試", api.isPermanentSyncError({ code: "permission-de
 t("網路錯誤可重試", api.isPermanentSyncError({ code: "unavailable" }) === false);
 t("重試延遲遞增且有上限", api.retryDelayMs(1) === 1000 && api.retryDelayMs(2) === 2000 &&
   api.retryDelayMs(5) === 16000 && api.retryDelayMs(99) === 16000 && api.MAX_SYNC_RETRIES === 5);
-t("sameOrder 正規化比較", api.sameOrder(["chongwu"], ["chongwu", "shuaguai", "wanyaoguo", "xinghen", "zhuangbei"]));
+t("sameOrder 正規化比較", api.sameOrder(["chongwu"], ["chongwu", "shuaguai", "wanyaoguo", "xinghen", "zhuangbei", "libao"]));
 
 /* 九頁靜態接入 */
 const pages = [
   "index.html", "刷怪計算機/index.html", "萬妖果計算機/index.html",
-  "星痕計算機/index.html", "寵物計算機/index.html", "裝備計算機/index.html", "管理員/index.html",
+  "星痕計算機/index.html", "寵物計算機/index.html", "裝備計算機/index.html", "禮包計算機/index.html", "管理員/index.html",
   "管理員/公告設定/index.html", "管理員/接收的回饋/index.html"
 ];
 pages.forEach(function (rel) {
   const s = fs.readFileSync(path.join(root, rel), "utf8");
   const depth = rel.split("/").length - 1;
-  const ver = "20261226g";
+  const ver = "20261227a";
   const expectSrc = "../".repeat(depth) + "shared/menu-order.js?v=" + ver;
   t(rel + " 載入 menu-order", s.includes('src="' + expectSrc + '"'));
   t(rel + " menuOrder 列入私有鍵（UID 隔離）", s.includes("presetOpen|authEmail|menuOrder"));
   t(rel + " 管理員入口仍在", s.includes("admin-only"));
 });
 const home = fs.readFileSync(path.join(root, "index.html"), "utf8");
-t("首頁五張計算機卡片", (home.match(/class="tool"/g) || []).length === 5);
+t("首頁六張計算機卡片", (home.match(/class="tool"/g) || []).length === 6);
 const js = fs.readFileSync(path.join(root, "shared", "menu-order.js"), "utf8");
 t("雲端欄位向下相容", js.includes("testMenuOrder") && js.includes("testMenuOrderUpdatedAt") && js.includes("users-test"));
 t("排序模式按鈕文案", ["自訂排序", "完成排序", "取消", "恢復預設順序"].every(x => js.includes(x)));
@@ -164,13 +165,16 @@ t("只有目錄可排序", eq(Object.keys(api.GROUPS), ["calc"]) && !("ADMIN_DEF
 t("本機鍵不變", api.GROUPS.calc.key === "shuaguai.menuOrder.v1");
 t("雲端欄位不變", api.GROUPS.calc.cloudOrder === "testMenuOrder" && api.GROUPS.calc.cloudAt === "testMenuOrderUpdatedAt");
 t("管理員與已移除 id 剔除", eq(api.normalizeGroup(["announcement", "return-formal", "chongwu", "feedback"], "calc"),
-  ["chongwu", "shuaguai", "wanyaoguo", "xinghen", "zhuangbei"]));
+  ["chongwu", "shuaguai", "wanyaoguo", "xinghen", "zhuangbei", "libao"]));
 t("舊格式 {order,updatedAt} 照用", eq(api.normalizeGroup(JSON.parse('{"order":["chongwu","shuaguai"],"updatedAt":5}').order, "calc"),
-  ["chongwu", "shuaguai", "wanyaoguo", "xinghen", "zhuangbei"]));
+  ["chongwu", "shuaguai", "wanyaoguo", "xinghen", "zhuangbei", "libao"]));
 t("管理員連結不算可排序卡片", api.idOfCard("feedback", "公告設定/", "admin") === null && api.idOfCard("feedback", "接收的回饋/", "calc") === null &&
   api.idOfCard(null, "公告設定/", "calc") === null);
 const formalJs = fs.readFileSync(path.join(root, "..", "shared", "menu-order.js"), "utf8"), ENV_LINE = /  var ENV = \{[^}]*\};\n/;
-t("兩站同一份程式，只有 ENV 不同", formalJs.replace(ENV_LINE, "") === js.replace(ENV_LINE, "") && js.replace(ENV_LINE, "").length > 30000);
+/* 禮包計算機目前只有測試版：拿掉登記它的兩處，其餘必須逐字相同 */
+const noGift = js.replace('"zhuangbei", "libao"]', '"zhuangbei"]').replace('"zhuangbei"],\n    ["禮包計算機", "libao"]', '"zhuangbei"]');
+t("兩站同一份程式，只有 ENV 和禮包計算機不同", formalJs.replace(ENV_LINE, "") === noGift.replace(ENV_LINE, "") && js.replace(ENV_LINE, "").length > 30000);
+t("正式版還沒有禮包計算機", !/libao|禮包計算機/.test(formalJs));
 t("正式版寫正式欄位、不碰測試資料", formalJs.includes('ENV = { users: "users", cloudOrder: "menuOrder", cloudAt: "menuOrderUpdatedAt" }') && !/users-test|testMenuOrder/.test(formalJs));
 t("程式不再讀寫管理員排序", !/testAdmin|AdminMenuOrder|G\.admin/.test(js));
 t("v39 完成只寫該組欄位（merge 單組）",
@@ -198,11 +202,11 @@ t("v39 返回正式版全員可見固定位", home.includes('class="side-sep"') 
   home.indexOf("return-formal") > home.indexOf('data-order-id="chongwu"') &&
   home.indexOf("return-formal") < home.indexOf(">管理員</a>"));
 t("v39 首頁/管理員頁載入 custom-select 與新 cache",
-  home.includes('shared/custom-select.js?v=20261226g') &&
-  home.includes('shared/sidebar.js?v=20261226g') &&
-  adminPage.includes('../shared/custom-select.js?v=20261226g') &&
-  adminPage.includes('../shared/menu-order.js?v=20261226g') &&
-  adminPage.includes('../shared/sidebar.js?v=20261226g'));
+  home.includes('shared/custom-select.js?v=20261227a') &&
+  home.includes('shared/sidebar.js?v=20261227a') &&
+  adminPage.includes('../shared/custom-select.js?v=20261227a') &&
+  adminPage.includes('../shared/menu-order.js?v=20261227a') &&
+  adminPage.includes('../shared/sidebar.js?v=20261227a'));
 const sidebarJs = fs.readFileSync(path.join(root, "shared", "sidebar.js"), "utf8");
 t("v39 sidebar 轉換冪等保底", sidebarJs.includes("return-formal") &&
   !sidebarJs.includes("changelog-admin") && sidebarJs.includes('esc.register("sidebar",10'));

@@ -11,13 +11,14 @@
 (function () {
   "use strict";
   var ENV = { users: "users-test", cloudOrder: "testMenuOrder", cloudAt: "testMenuOrderUpdatedAt" };
-  var DEFAULT_ORDER = ["shuaguai", "wanyaoguo", "xinghen", "chongwu", "zhuangbei"];
+  var DEFAULT_ORDER = ["shuaguai", "wanyaoguo", "xinghen", "chongwu", "zhuangbei", "libao"];
   var HREF_ID = [
     ["刷怪計算機", "shuaguai"],
     ["萬妖果計算機", "wanyaoguo"],
     ["星痕計算機", "xinghen"],
     ["寵物計算機", "chongwu"],
-    ["裝備計算機", "zhuangbei"]
+    ["裝備計算機", "zhuangbei"],
+    ["禮包計算機", "libao"]
   ];
   var GROUPS = {
     calc: {

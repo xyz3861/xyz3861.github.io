@@ -99,6 +99,18 @@ function presetPanel(store) {
   function notice(t, kind) { window.__applyPresetNotice($("preset-notice"), t || "", kind); }
   function fail() { notice(store.tx.restoreFailed() ? RESTORE_FAIL_MSG : SAVE_FAIL_MSG, "error"); }
   function mark(p) { return window.__importMark ? window.__importMark(p) : ""; } /* data-import.js：從另一站匯入、還沒重新儲存的方案 */
+  /* 登入才能儲存方案（宇澤 2026-12-27）：頁面設 window.__PRESET_LOGIN = true 才生效。
+     沒登入時收起所有「儲存」，換成登入提示；以前存在這台裝置的方案照樣能載入、改名、刪除，不刪任何資料 */
+  function locked() { return window.__PRESET_LOGIN === true && (window.__authUid || "guest") === "guest"; }
+  var saveRow = document.querySelector("#preset-body .preset-save"), gate = null;
+  if (window.__PRESET_LOGIN === true) {
+    document.querySelector("#preset-body .hint").textContent = "欄位變更會自動儲存；登入後可以存成方案切換，也會同步到其他裝置。";
+    gate = document.createElement("div"); gate.id = "preset-login"; gate.className = "preset-login";
+    gate.innerHTML = '<button type="button" class="btn-primary" id="btn-preset-login">使用 Google 登入</button><p class="notice">登入後才能儲存方案。</p>';
+    saveRow.insertAdjacentElement("afterend", gate);
+    $("btn-preset-login").addEventListener("click", function () { $("btn-head-login").click(); });
+    document.addEventListener("test-auth-changed", function () { setTimeout(render, 0); });
+  }
   function renameInput() { return document.querySelector("#preset-list input.rename"); }
 
   /* 改名編輯狀態：與雲端合併、畫面重畫分離，同步不中斷編輯 */
@@ -153,10 +165,11 @@ function presetPanel(store) {
     return b;
   }
   function render() {
+    if (gate) { saveRow.hidden = locked(); gate.hidden = !locked(); }
     if (renameEdit && renameInput()) { captureRename(); return; } /* 正在改名：不重畫，改完或取消時再畫 */
     if (store.match) store.match();
     var list = store.list().slice().sort(byNewest), active = store.active(), wrap = $("preset-list");
-    var sig = JSON.stringify([list.map(function (p) { return [p.id, p.name, p.updated_at, mark(p)]; }), active, pendingConfirm, renameEdit ? renameEdit.id : null]);
+    var sig = JSON.stringify([list.map(function (p) { return [p.id, p.name, p.updated_at, mark(p)]; }), active, pendingConfirm, renameEdit ? renameEdit.id : null, locked()]);
     if (sig === lastPresetSig && wrap.children.length) return;
     lastPresetSig = sig;
     $("preset-name").disabled = !!renameEdit; $("btn-save-preset").disabled = !!renameEdit;
@@ -170,6 +183,7 @@ function presetPanel(store) {
       time.textContent = p.updated_at ? new Date(p.updated_at).toLocaleString("zh-TW", {month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit"}) + " 更新" : "";
       row.appendChild(name); row.appendChild(time);
       ["load", "save", "rename", "delete"].forEach(function (action) {
+        if (action === "save" && locked()) return;
         var sure = !!pendingConfirm && pendingConfirm.id === p.id && pendingConfirm.action === action, word = (sure ? "確認" : "") + WORD[action];
         row.appendChild(button(word, (action === "save" ? (sure ? "確認" : "") + "以目前設定儲存" : word) + "方案 " + p.name,
           action === "delete" || sure ? "danger" : "", function () { act(p, action); }, renameEdit));
@@ -196,7 +210,7 @@ function presetPanel(store) {
   function ask(p, action, text) { pendingConfirm = {id: p.id, action: action}; render(); notice(text, "warning"); }
   /* 載入、儲存、刪除都要按兩次；另一個方案還有沒存的更動時，先提醒並先存好 */
   function act(p, action) {
-    if (renameEdit) return;
+    if (renameEdit || (action === "save" && locked())) return;
     p = find(p.id); if (!p) return; /* 一律用清單裡最新的那份：儲存失敗還原後，按鈕手上的可能是舊的 */
     var word = WORD[action], step = pendingConfirm && pendingConfirm.id === p.id ? pendingConfirm.action : "";
     if (action === "rename") {
@@ -213,7 +227,8 @@ function presetPanel(store) {
     if (step !== action) {
       if (action !== "delete" && p.id !== store.active() && store.dirty()) {
         var now = find(store.active());
-        if (now) ask(p, action + "-dirty-save", "目前設定已更動，還未儲存到方案「" + now.name + "」。再按一次「" + word + "」會先儲存到「" + now.name + "」再繼續；按其他按鈕取消。");
+        if (locked()) ask(p, action + "-dirty-ok", "目前設定已更動，登入後才能儲存。再按一次「" + word + "」直接繼續，或按其他按鈕取消。");
+        else if (now) ask(p, action + "-dirty-save", "目前設定已更動，還未儲存到方案「" + now.name + "」。再按一次「" + word + "」會先儲存到「" + now.name + "」再繼續；按其他按鈕取消。");
         else ask(p, action + "-dirty-ok", "目前設定已更動，還未儲存成方案。再按一次「" + word + "」直接繼續，或先在上方輸入名稱儲存。");
         return;
       }
@@ -225,7 +240,7 @@ function presetPanel(store) {
     if (ok) notice("已" + word + "方案「" + p.name + "」。", "success"); else fail();
   }
   function submit() {
-    if (renameEdit) return;
+    if (renameEdit || locked()) return;
     var name = $("preset-name").value.trim(), same = store.list().filter(function (x) { return x.name === name; })[0];
     if (!name) { notice("請輸入方案名稱。", "error"); $("preset-name").focus(); return; }
     if (same && !(pendingConfirm && pendingConfirm.id === same.id && pendingConfirm.action === "save")) {
