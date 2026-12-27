@@ -30,10 +30,11 @@ t("預設下 74 種單價和試算表顯示的相同", D.IT.length === Object.ke
 /* 困魔一次閉關多少星塵：0～1500，沒填就是 1500 */
 const dust = (q) => G.prices({}, {}, q).E["下品星塵"], one = dust("");
 t("星塵：沒填、1500、超過都一樣；750 變兩倍；0 不算價值", one === dust(1500) && one === dust(9999) && near(dust(750), one * 2) && dust(0) === 0);
+t("藍本命「已升滿」加在最後一項、價值 0；其他不變", (() => { const o = G.SETTINGS.flatMap((g) => g[1]).find((s) => s[0] === "lan")[2], a = G.prices({}, {}).E, b = G.prices({ lan: 6 }, {}).E; return o.length === 7 && o[6][0] === "已升滿" && b["藍本命"] === 0 && D.IT.filter((k) => a[k] !== b[k]).join() === "藍本命"; })());
 t("自訂單價會影響由它推算的道具", G.prices({}, { "下品星塵": "1" }).E["中品星塵"] === 6);
 /* 方案與分享連結記的是順序：既有的不可改、不可插隊，新的只能加在最後（加了就把這裡的筆數往上調，指紋不變） */
 const mark = (x) => crypto.createHash("sha256").update(JSON.stringify(x)).digest("hex").slice(0, 12);
-const order = { item: mark(D.IT.slice(0, 74)), set: mark(G.SETTINGS.flatMap((g) => g[1].map((s) => [s[0], s[2].map((o) => o[1])]))), pick: mark(D.packs.filter((p) => p.s).map((p) => [p.at, p.s.map((s) => s[1].map((o) => o[0]))])), tide: mark([T.LAYERS.map((l) => l.map((i) => i.id)), T.PACKS.map((p) => p[0])]) };
+const order = { item: mark(D.IT.slice(0, 74)), set: mark(G.SETTINGS.flatMap((g) => g[1].map((s) => [s[0], s[2].map((o) => o[1]).slice(0, s[0] === "lan" ? 6 : undefined)]))), pick: mark(D.packs.filter((p) => p.s).map((p) => [p.at, p.s.map((s) => s[1].map((o) => o[0]))])), tide: mark([T.LAYERS.map((l) => l.map((i) => i.id)), T.PACKS.map((p) => p[0])]) };
 t("道具、設定、自選、獸潮的順序沒有變", JSON.stringify(order) === '{"item":"451f2615a249","set":"6c4a78ffcec0","pick":"705bcb82d940","tide":"3a79e817d4ed"}', JSON.stringify(order));
 console.log(`gift：${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

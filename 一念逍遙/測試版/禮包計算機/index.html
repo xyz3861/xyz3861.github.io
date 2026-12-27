@@ -218,7 +218,38 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 .collapse-head{min-height:44px;gap:10px}.fold>div>.hint{margin-top:10px}.chev{color:var(--accent);font-size:.85rem}
 .input-wrap.plain input{padding-right:10px}
 .grid>.stat{align-self:end}
-#prog h3,#price h3,#shop h3{margin:18px 0 8px;font-size:.98rem}#prog h3:first-child,#price h3:first-child,#shop h3:first-child{margin-top:4px}
+#prog-more h4,#price h4,#shop h3{margin:18px 0 8px;font-size:.98rem;font-weight:800}#prog-more h4:first-child,#shop h3:first-child{margin-top:4px}
+.shop-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:18px 0 8px}.shop-head:first-child{margin-top:4px}#shop .shop-head h3{margin:0;white-space:nowrap}
+.shop-head .field{flex-direction:row;align-items:center;gap:8px;flex:0 1 auto}.shop-head .field label{white-space:nowrap}.shop-head .field .cs-wrap,.shop-head .field select{width:auto;min-width:0}
+:root,:root[data-theme="dark"]{--c-g:#e3c878;--c-p:#dcbfeb;--c-b:#9bd3fb;--c-n:#8fd98a;--c-o:#ffab66;--c-r:#ff9a8f;--c-s:#cfd8ea;--badge:#1a1405}
+:root[data-theme="light"]{--c-g:#574000;--c-p:#5f3283;--c-b:#0d4574;--c-n:#1d5a1a;--c-o:#713000;--c-r:#8a1810;--c-s:#3b4669;--badge:#ffffff}
+@media (prefers-color-scheme:light){:root:not([data-theme]){--c-g:#574000;--c-p:#5f3283;--c-b:#0d4574;--c-n:#1d5a1a;--c-o:#713000;--c-r:#8a1810;--c-s:#3b4669;--badge:#ffffff}}
+/* 用色和其他計算機同一套：藍＝目前的狀況、橘＝自己改的或限時、紫藍綠紅金＝品質或種類（宇澤 2026-12-27） */
+.k-g{--k:var(--c-g)}.k-p{--k:var(--c-p)}.k-b{--k:var(--c-b)}.k-n{--k:var(--c-n)}.k-o{--k:var(--c-o)}.k-r{--k:var(--c-r)}
+.q-g{color:var(--c-g)}.q-p{color:var(--c-p)}.q-b{color:var(--c-b)}.q-n{color:var(--c-n)}.q-r{color:var(--c-r)}
+.gp[class*="k-"]{border-color:color-mix(in srgb,var(--k) 38%,transparent);box-shadow:inset 3px 0 0 var(--k);background:linear-gradient(100deg,color-mix(in srgb,var(--k) 15%,transparent),transparent 62%),var(--well)}
+.chip{display:inline-block;padding:0 7px;border:1px solid color-mix(in srgb,var(--k,var(--muted)) 60%,transparent);border-radius:3px;color:var(--k,var(--muted));font-size:.78rem;font-weight:800;line-height:1.55;white-space:nowrap}
+.gp .sub .chip{margin-right:7px}.gp .r b{color:var(--ink)}.gp .r.hi b{color:var(--c-g)}.gp .r.mid b{color:var(--c-n)}
+.gp .no i{display:inline-block;min-width:26px;padding:3px 0;border-radius:3px;background:var(--rk);color:var(--badge);font-style:normal;font-weight:900;line-height:1.2}
+.rk1{--rk:var(--c-g)}.rk2{--rk:var(--c-s)}.rk3{--rk:var(--c-o)}
+.gp.top[class*="k-"]{box-shadow:inset 3px 0 0 var(--k)}
+.part,.shop-head h3,#tide-in h3{padding-left:10px;border-left:3px solid var(--k,var(--tick))}
+.part[class*="k-"],.shop-head[class*="k-"] h3,#tide-in h3[class*="k-"]{color:var(--k)}
+html body .now .field label{color:var(--c-b)}html body .now .field select,html body .now .field input{border-color:color-mix(in srgb,var(--c-b) 55%,transparent)}
+html body .now .field label.q-g,html body #price label.q-g{color:var(--c-g)}html body .now .field label.q-p,html body #price label.q-p{color:var(--c-p)}html body #price label.q-b{color:var(--c-b)}html body #price label.q-n{color:var(--c-n)}html body #price label.q-r{color:var(--c-r)}
+html body .input-wrap input.is-edited{border-color:var(--c-o);color:var(--c-o)}
+html body #main-tide .field.on label{color:var(--k)}html body #main-tide .field.on select{border-color:var(--k);background-color:color-mix(in srgb,var(--k) 16%,transparent)}
+html body .card:not(.png-mode) .stat[class*="k-"]{border-color:color-mix(in srgb,var(--k) 45%,transparent);box-shadow:inset 2px 0 0 var(--k)}html body .stat[class*="k-"] .k{color:var(--k)}
+html body .png-mode .stat[class*="k-"]{border-color:color-mix(in srgb,var(--k) 60%,transparent);box-shadow:inset 2px 0 0 var(--k)}
+.set-line{margin:4px 0 0;color:var(--muted);font-size:.9rem;font-weight:700;line-height:1.55}
+.part{margin:22px 0 4px!important;font-size:1.05rem}#set-body>.part:first-child{margin-top:16px!important}
+.sub-head{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;margin-top:12px;padding:8px 12px;border:1px solid var(--hair-2);border-radius:3px;background:var(--well);color:inherit;font-weight:800;text-align:left;cursor:pointer}
+#prog-more{margin-top:14px}#price-none{margin-top:12px}#set-body .share-actions{margin-top:12px}
+.rank-bar{margin-top:0}#rank-filter{margin-top:14px}
+.gp.mark{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 10px;align-items:center;width:100%;padding:11px 12px;min-height:44px;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.gp.mark .no::before{content:"";display:block;width:20px;height:20px;margin:auto;box-sizing:border-box;border:2px solid var(--muted);border-radius:3px}
+.gp.mark[aria-pressed="true"] .no::before{border-color:var(--accent);background:linear-gradient(var(--accent),var(--accent)) center/10px 10px no-repeat}
+.gp.mark[aria-pressed="true"] .nm,.gp.mark[aria-pressed="true"] .r b{color:var(--muted);text-decoration:line-through}
 .input-wrap input.is-edited{font-weight:900}
 .count{margin:14px 0 8px;color:var(--muted);font-size:.88rem}
 .gp{border:1px solid var(--hair);border-radius:3px;background:var(--well);box-shadow:inset 2px 0 0 var(--hair-2);margin-top:8px}
@@ -230,7 +261,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 .gp .nm{font-weight:800;line-height:1.5;overflow-wrap:anywhere}
 .gp .in{display:block;font-weight:500;font-size:.9rem;color:var(--ink);line-height:1.55}
 .gp .sub{display:block;color:var(--muted);font-size:.84rem;font-weight:500;line-height:1.55}
-.gp .r{text-align:right;font-variant-numeric:tabular-nums;line-height:1.2;white-space:nowrap}.gp .r b{font-size:1.25rem;font-weight:900;color:var(--gold)}.gp .r small{display:block;color:var(--muted);font-size:.74rem;font-weight:700;margin-top:2px}
+.gp .r{text-align:right;font-variant-numeric:tabular-nums;line-height:1.2;white-space:nowrap}.gp .r b{font-size:1.25rem;font-weight:900}.gp .r small{display:block;color:var(--muted);font-size:.74rem;font-weight:700;margin-top:2px}
 .gp .d{padding:2px 12px 12px;border-top:1px solid var(--hair)}
 .gp .picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 12px 12px}
 .gp table{width:100%;border-collapse:collapse;font-size:.92rem;font-variant-numeric:tabular-nums}.gp td{padding:7px 0;border-bottom:1px solid var(--hair);vertical-align:top}.gp td+td{text-align:right;white-space:nowrap;padding-left:10px}.gp tr:last-child td{border-bottom:0;font-weight:900}.gp td small{color:var(--muted);font-size:.84rem}
@@ -263,11 +294,11 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 .rew td+td{white-space:nowrap;padding-left:10px}
 .png-mode .rew td{padding:3px 2px;font-size:13px}
 </style>
-<link rel="stylesheet" href="../shared/common.css?v=20261227b">
-<script src="../shared/theme-init.js?v=20261227b"></script><script src="../shared/firebase-config.js?v=20261227b"></script>
-<script src="../shared/preset-compare.js?v=20261227b"></script>
-<script src="../shared/preset-notice.js?v=20261227b"></script><script src="../shared/preset-tx.js?v=20261227b"></script><script src="../shared/calc-ui.js?v=20261227b"></script>
-<link rel="stylesheet" href="../bg.css?v=20261227b"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
+<link rel="stylesheet" href="../shared/common.css?v=20261227c">
+<script src="../shared/theme-init.js?v=20261227c"></script><script src="../shared/firebase-config.js?v=20261227c"></script>
+<script src="../shared/preset-compare.js?v=20261227c"></script>
+<script src="../shared/preset-notice.js?v=20261227c"></script><script src="../shared/preset-tx.js?v=20261227c"></script><script src="../shared/calc-ui.js?v=20261227c"></script>
+<link rel="stylesheet" href="../bg.css?v=20261227c"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('test:currentUid')||'guest';}catch(e){}
   window.__authUid=uid; window.__authSessionVersion=0;
@@ -461,7 +492,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
 <nav class="sidebar" id="sidebar" aria-label="主要導覽"><div class="brand">一念逍遙 <span class="test-badge">測試版</span></div><a href="../">目錄</a><a href="../刷怪計算機/" class="sub" data-order-id="shuaguai">刷怪計算機</a><a href="../萬妖果計算機/" class="sub" data-order-id="wanyaoguo">萬妖果計算機</a><a href="../星痕計算機/" class="sub" data-order-id="xinghen">星痕計算機</a><a href="../寵物計算機/" class="sub" data-order-id="chongwu">寵物計算機</a><a href="../裝備計算機/" class="sub" data-order-id="zhuangbei">裝備計算機</a><a href="../禮包計算機/" class="sub active" data-order-id="libao">禮包計算機</a><div class="side-sep" aria-hidden="true"></div><a href="../../" class="sub return-formal" target="_blank" rel="noopener">返回正式版 ↗</a><a href="../管理員/" class="admin-only" hidden>管理員</a><a href="../管理員/公告設定/" class="sub admin-only" data-order-id="announcement" hidden>公告設定</a><a href="../管理員/接收的回饋/" class="sub admin-only" data-order-id="feedback" hidden>問題回報管理</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
-<script src="../shared/menu-order.js?v=20261227b"></script>
+<script src="../shared/menu-order.js?v=20261227c"></script>
 
 <main class="wrap">
   <header class="page-head">
@@ -472,7 +503,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="../shared/announcement.js?v=20261227b"></script>
+  </div><script src="../shared/announcement.js?v=20261227c"></script>
 
 
 
@@ -490,7 +521,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   <section class="card" id="sec-tide-pack">
     <h2>獸潮禮包</h2>
     <p class="hint">會買幾次。禮包送的妖魄會先扣掉，少打幾隻。</p>
-    <div class="grid" id="tide-pack"></div>
+    <div class="grid k-o" id="tide-pack"></div>
   </section>
   <section class="card" id="sec-tide-out">
     <h2>獸潮結果</h2>
@@ -503,35 +534,39 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   </section>
   </div>
 
-  <section class="card" id="sec-cash">
-    <h2>買代金</h2>
-    <p class="hint">填你平常買代金的價錢，下面的禮包都會換算成你實際花的錢。</p>
-    <div class="grid">
-      <div class="field"><label for="in-coin">代金數量</label><div class="input-wrap"><input id="in-coin" type="number" inputmode="numeric" min="1" step="1" placeholder="68000"><span class="unit">代金</span></div></div>
-      <div class="field"><label for="in-twd">花多少錢</label><div class="input-wrap"><input id="in-twd" type="number" inputmode="decimal" min="0" step="any" placeholder="3290"><span class="unit">元</span></div></div>
-      <div class="stat"><div class="k">1 元換到</div><div class="v" id="out-coin">—</div></div>
-      <div class="stat"><div class="k">33 元禮包實際花</div><div class="v" id="out-33">—</div></div>
-    </div>
-  </section>
-
-  <section class="card fold" id="sec-prog">
-    <button type="button" class="collapse-head" aria-expanded="false" aria-controls="prog-body"><h2>我的設定</h2><span class="chev">▼</span></button>
-    <div id="prog-body" hidden><p class="hint">同一種道具，對每個人的價值不一樣。選好後，道具單價和禮包排行會跟著變。</p><div id="prog"></div></div>
-  </section>
-
-  <section class="card fold" id="sec-price">
-    <button type="button" class="collapse-head" aria-expanded="false" aria-controls="price-body"><h2>道具單價</h2><span class="chev">▼</span></button>
-    <div id="price-body" hidden><p class="hint">一個值多少機緣。灰字是照「我的設定」算出來的；想自己定價就直接填，由它推算的道具會一起變。</p>
+  <section class="card fold" id="sec-set">
+    <button type="button" class="collapse-head" aria-expanded="false" aria-controls="set-body"><h2>設定</h2><span class="chev">▼</span></button>
+    <p class="set-line" id="set-line"></p>
+    <div id="set-body" hidden>
+      <h3 class="part k-g">買代金</h3>
+      <p class="hint">填你平常買代金的價錢，下面的禮包都會換算成你實際花的錢。</p>
+      <div class="grid">
+        <div class="field"><label for="in-coin">代金數量</label><div class="input-wrap"><input id="in-coin" type="number" inputmode="numeric" min="1" step="1" placeholder="68000"><span class="unit">代金</span></div></div>
+        <div class="field"><label for="in-twd">花多少錢</label><div class="input-wrap"><input id="in-twd" type="number" inputmode="decimal" min="0" step="any" placeholder="3290"><span class="unit">元</span></div></div>
+        <div class="stat gold"><div class="k">1 元換到</div><div class="v" id="out-coin">—</div></div>
+        <div class="stat"><div class="k">33 元禮包實際花</div><div class="v" id="out-33">—</div></div>
+      </div>
+      <h3 class="part k-b">我的設定</h3>
+      <p class="hint">同一種道具，對每個人的價值不一樣。這 5 項影響排行最多，其他放在「更多設定」。</p>
+      <div class="grid now" id="prog"></div>
+      <button type="button" class="sub-head" id="btn-prog-more" aria-expanded="false" aria-controls="prog-more"><span id="prog-more-label">更多設定</span><span class="chev">▼</span></button>
+      <div id="prog-more" class="now" hidden></div>
+      <h3 class="part k-o">道具單價</h3>
+      <p class="hint">一個值多少機緣。灰字是照「我的設定」算出來的；想自己定價就直接填，由它推算的道具會一起變。</p>
+      <div class="field"><label for="in-price-find">找道具</label><div class="input-wrap plain"><input id="in-price-find" type="text" placeholder="例如 引靈書" autocomplete="off" maxlength="20"></div></div>
       <div id="price"></div>
-      <div class="share-actions"><button type="button" class="btn-small" id="btn-clear-price" hidden>清除個別修改</button><span class="notice" id="price-msg" role="status"></span></div></div>
+      <p class="none" id="price-none"></p>
+      <div class="share-actions"><button type="button" class="btn-small" id="btn-price-all" aria-expanded="false" aria-controls="price"></button><button type="button" class="btn-small" id="btn-clear-price" hidden>清除個別修改</button><span class="notice" id="price-msg" role="status"></span></div>
+    </div>
   </section>
 
   <div id="main-gift" role="tabpanel" aria-labelledby="tab-gift">
   <section class="card fold" id="sec-rank">
     <button type="button" class="collapse-head" aria-expanded="true" aria-controls="rank-body"><h2>禮包排行</h2><span class="chev">▲</span></button>
     <div id="rank-body">
-    <p class="hint">數字越大越划算。點一下可以看內容怎麼算；1 天命當 1 機緣。</p>
-    <div class="grid">
+    <p class="hint">1 元換到多少機緣，越大越划算。點一下看怎麼算。</p>
+    <div class="share-actions rank-bar"><button type="button" class="btn-small" id="btn-filter" aria-expanded="false" aria-controls="rank-filter"></button><button type="button" class="btn-small" id="btn-mark" aria-pressed="false">隱藏不要的禮包</button><button type="button" class="btn-small" id="btn-mark-all" hidden></button><button type="button" class="btn-small" id="btn-mark-clear" hidden>全部放回排行</button><span class="notice" id="mark-msg" role="status"></span></div>
+    <div class="grid" id="rank-filter" hidden>
       <div class="field"><label for="in-cat">種類</label><select id="in-cat" data-custom-select></select></div>
       <div class="field"><label for="in-max">價錢上限</label><select id="in-max" data-custom-select></select></div>
       <div class="field"><label for="in-sort">排序</label><select id="in-sort" data-custom-select><option value="best">最划算在前</option><option value="cheap">最便宜在前</option></select></div>
@@ -540,6 +575,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     <p class="count" id="rank-count" role="status"></p>
     <div id="rank"></div>
     <div class="share-actions"><button type="button" class="btn-small more" id="btn-more">再看 10 筆</button></div>
+    <p class="hint after">數字金色是前 20 名、綠色是前 100 名；左邊的顏色是禮包種類。</p>
     </div>
   </section>
 
@@ -548,8 +584,9 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     <div id="shop-body" hidden><p class="hint">用積分、妖魂幣、機緣或天命換的。只能和同一家店比，不能和上面的禮包比。</p><div id="shop"></div></div>
   </section>
 
-  <section class="card" id="sec-own">
-    <h2>自己算一包</h2>
+  <section class="card fold" id="sec-own">
+    <button type="button" class="collapse-head" aria-expanded="false" aria-controls="own-body"><h2>自己算一包</h2><span class="chev">▼</span></button>
+    <div id="own-body" hidden>
     <p class="hint">遇到排行裡沒有的禮包，把內容和價錢填進來算。</p>
     <div id="own-rows"></div>
     <div class="share-actions"><button type="button" class="btn-small" id="btn-add">加一種道具</button></div>
@@ -564,10 +601,12 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       <div class="stat gold"><div class="k">1 元換到</div><div class="v" id="out-own-r">—</div></div>
       <div class="stat gold"><div class="k">放進排行會是</div><div class="v" id="out-own-n">—</div></div>
     </div>
+    </div>
   </section>
 
-  <section class="card" id="sec-tm">
-    <h2>天命換算</h2>
+  <section class="card fold" id="sec-tm">
+    <button type="button" class="collapse-head" aria-expanded="false" aria-controls="tm-body"><h2>天命換算</h2><span class="chev">▼</span></button>
+    <div id="tm-body" hidden>
     <p class="hint">1 天命算 2 代金。標準是你覺得「1 元至少要換到多少機緣」，沒填就跟著月卡。</p>
     <div class="grid">
       <div class="field"><label for="in-tm">天命數量</label><div class="input-wrap plain"><input id="in-tm" type="number" inputmode="numeric" min="0" step="1" placeholder="2250"></div></div>
@@ -576,12 +615,13 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
       <div class="stat gold"><div class="k">照標準來看</div><div class="v" id="out-tm-do">—</div></div>
     </div>
     <p class="hint after" id="tm-why"></p>
+    </div>
   </section>
   </div>
 </main>
 
-<script src="../shared/calc-tools.js?v=20261227b"></script>
-<script src="gift-data.js?v=20261227b"></script><script src="gift-calc.js?v=20261227b"></script><script src="tide-calc.js?v=20261227b"></script>
+<script src="../shared/calc-tools.js?v=20261227c"></script>
+<script src="gift-data.js?v=20261227c"></script><script src="gift-calc.js?v=20261227c"></script><script src="tide-calc.js?v=20261227c"></script>
 <script>
 (function () {
 "use strict";
@@ -593,7 +633,17 @@ function unit(x) { return n(x, x < 1 ? 3 : 2); }
 function two(x) { return Number(x).toLocaleString("zh-TW", {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
 var NOTE = {"特殊功法": "（福靈商店）", "蛇": "（福靈商店）", "人/靈界古堡自選箱": "（福靈商店）"};
 function show(nm) { return nm + (NOTE[nm] || ""); } /* 只改顯示，道具代號不變 */
-function plus(s) { return String(s).split("+").map(function (x, i) { return '<span class="nb">' + (i ? "＋" : "") + esc(x) + "</span>"; }).join("<wbr>"); } /* 一項道具不從中間斷行 */
+function plus(s) { return String(s).split("+").map(function (x, i) { return '<span class="nb">' + (i ? "＋" : "") + tint(x) + "</span>"; }).join("<wbr>"); }
+/* 名字帶金紫藍綠紅的道具照品質上色 */
+var QUALITY = {"金": "q-g", "紫": "q-p", "藍": "q-b", "綠": "q-n", "紅": "q-r"};
+function quality(nm) { var m = /(金|紫|藍|綠|紅)(本命|本體殘卷|殘卷|碎|精魄|珀|丹|蠱后)/.exec(nm); return m ? QUALITY[m[1]] : ""; }
+function tint(x) { var q = quality(x); return q ? '<span class="' + q + '">' + esc(x) + "</span>" : esc(x); }
+/* 禮包種類的顏色 */
+function kind(p) {
+  if (p.u) return {"論道商店": "k-b", "仙魔決": "k-p"}[p.c] || (/^追獵/.test(p.c) ? "k-o" : "k-g");
+  return /^(其他|機緣戰令)$/.test(p.c) ? "k-g" : /^限時/.test(p.c) ? "k-o" : /^(日禮包|週禮包)$/.test(p.c) ? "k-b" : /^(仙閣|官網儲值|奇緣商店)$/.test(p.c) ? "k-n" : "k-p";
+}
+function grade(p) { if (p.u) return ""; var i = ranked.indexOf(p); return i < 20 ? " hi" : i < 100 ? " mid" : ""; } /* 一項道具不從中間斷行 */
 var PRICE_GROUPS = [["裝備", "鑄器石 靈塵 凝紋寶玉"], ["古堡", "升星石 下品星塵 中品星塵 上品星塵 極品星塵 初級星塵寶箱 中級星塵寶箱 高級星塵寶箱 鍛靈神玉 探寶令 人/靈界古堡自選箱 金碎 紫碎 藍碎 寶壇靈玉"],
   ["功法", "功法點 功法要訣 特殊功法"], ["寵物", "寵物蛋 寵物袋 精魄自選箱 紫精魄 藍精魄 綠精魄 鹿 蛇 龍丹 龍髓 龍血"], ["丹藥", "紫丹 金丹 丹藥福袋"],
   ["仙術", "符玉 玉令 金殘卷 紫殘卷 藍殘卷 金本體殘卷 紫本體殘卷 藍本體殘卷"], ["本命", "金本命 紫本命 藍本命 殞鐵 玉衡"],
@@ -601,7 +651,7 @@ var PRICE_GROUPS = [["裝備", "鑄器石 靈塵 凝紋寶玉"], ["古堡", "升
   ["其他", "天機石 福靈幣 研習心得 造化玉簡 造化露 造化玉 仙魔石 天運晶 賜福令 造化圖 琳瑯籙"]].map(function (g) { return [g[0], g[1].split(" ")]; });
 
 /* 獸潮預設：免費、300 機緣買滿，其他都是 0（宇澤 2026-12-27 19:01） */
-function blank() { return {coin: "", twd: "", kmq: "", sel: {}, own: {}, pick: {}, cat: "", max: "", sort: "best", find: "", rows: [{i: "", q: ""}], tm2: "", p: "170", dj: "", tm: "", std: "", xian: "1", td: {}, pk: {free: 7, j300: 1}, tab: "gift"}; }
+function blank() { return {coin: "", twd: "", kmq: "", sel: {}, own: {}, pick: {}, cat: "", max: "", sort: "best", find: "", rows: [{i: "", q: ""}], tm2: "", p: "170", dj: "", tm: "", std: "", gone: [], xian: "1", td: {}, pk: {free: 7, j300: 1}, tab: "gift"}; }
 function tidy(d) { var s = Object.assign(blank(), d || {}); if (s.sort === "sheet") s.sort = "best"; return s; }
 /* 畫面用的（種類、排序、看到哪個分頁）只存這台裝置，不進方案、不上雲端 */
 var UI = ["cat", "max", "sort", "find", "tab"], FIELDS = [];
@@ -633,22 +683,35 @@ function calc() {
 }
 
 /* ---------- 禮包一列 ---------- */
+/* 名稱只在畫面上改清楚，資料照試算表 */
+function catName(c) { return c === "其他" ? "月卡類" : c.replace(/\((.+)\)/, "（$1）"); }
+function buys(t) { /* 1690*2＋玉令33 → 1,690 元 ×2＋玉令 33 元 */
+  return t.split("+").map(function (x) { var m = /^(\D*)(\d+)(?:\*(\d+))?$/.exec(x); return m ? (m[1] ? m[1] + " " : "") + n(m[2]) + " 元" + (m[3] ? " ×" + m[3] : "") : x; }).join("＋");
+}
+function tierName(t) {
+  var m = /^(\d+)積分:(.+)$/.exec(t); if (m) return m[1] + " 積分檔：買" + (/^\d/.test(m[2]) ? " " : "") + buys(m[2]);
+  m = /^(\d+)\(單買\)$/.exec(t); if (m) return "單買 " + n(m[1]) + " 元";
+  m = /^(\D+)(\d+)(?:\((.+)\))?$/.exec(t); return m ? m[1] + " " + n(m[2]) + " 元" + (m[3] ? "（" + m[3] + "）" : "") : t;
+}
+function clear(t) { return t.replace(/\([^)]*不用換\)/g, "").replace(/(\d)(藍珀|紫珀|金珀|紅珀|碎片)/g, "$1仙蠱$2").replace("中品星塵寶箱", "中級星塵寶箱").replace("高品星塵寶箱", "高級星塵寶箱"); }
 function split(p) { /* 「月卡:內容」拆成名稱與內容；檔位類只有名稱，內容由道具列出來 */
-  var m = /^([^:+]+):(.+)$/.exec(p.n), tier = /檔位/.test(p.c);
+  var m = /^([^:+]+):(.+)$/.exec(p.n);
   if (p.s) return ["", p._pickText + (p.n ? "+" + p.n : "")];
-  if (tier) return [m ? m[1] + "（" + m[2].replace(/\*/g, "×") + "）" : p.n, list(p)];
-  if (m) return [p.c === "機緣戰令" ? m[1] + " 元檔" + (p.p < Number(m[1]) ? "（從 200 升上來）" : "") : m[1], m[2]];
-  return ["", p.n];
+  if (/檔位/.test(p.c)) return [tierName(p.n), list(p)];
+  if (m && p.c === "機緣戰令") return [p.p < Number(m[1]) ? "機緣戰令升到 " + m[1] + " 元（已有 " + (m[1] - p.p) + "，再補 " + p.p + "）" : "機緣戰令 " + m[1] + " 元", m[2]];
+  return m ? [m[1], clear(m[2])] : ["", clear(p.n)];
 }
 function list(p) { return (p._c.k ? n(p._c.k) + "天命與機緣" : "") + p._c.t.map(function (x) { return "+" + n(x[1], 2) + show(IT[x[0]]); }).join("").replace(p._c.k ? /$^/ : /^\+/, ""); }
 function row(p, no, top) {
   if (p.s) p._pickText = p.s.map(function (s, i) { return s[1][idx(p, i)][0]; }).join("+");
   var t = split(p), u = p.u, id = p.at;
-  var sub = (u ? [n(p.p) + " " + u] : [p.c.replace(/\((.+)\)/, "（$1）"), n(p.p) + " 元"].concat(p.d ? "實際約 " + n(p._pay, p._pay < 100 ? 1 : 0) + " 元" : [], p.s ? "可自選" : [])).map(function (x, i, a) { return '<span class="nb">' + esc(x) + (i < a.length - 1 ? "・" : "") + "</span>"; }).join("<wbr>");
-  return '<details class="gp' + (top ? " top" : "") + '" data-id="' + id + '"' + (open[id] ? " open" : "") + "><summary><span class=\"no\">" + (no || "") + '</span><span class="nm">' + (t[0] ? esc(t[0]) + '<span class="in">' + plus(t[1]) + "</span>" : plus(t[1]))
-    + '<span class="sub">' + sub + '</span></span><span class="r"><b>' + (p._r == null ? "—" : two(p._r)) + "</b><small>機緣／" + (u || "元") + "</small></span></summary>"
-    + picks(p) + '<div class="d"><table><tbody>' + (p._c.k ? "<tr><td>天命、機緣等固定價值</td><td>" + n(p._c.k) + "</td></tr>" : "")
-    + p._c.t.map(function (x) { var nm = IT[x[0]]; return "<tr><td>" + esc(show(nm)) + " <small>" + n(x[1], 2) + " × " + unit(E[nm]) + "</small></td><td>" + (E[nm] ? n(E[nm] * x[1], 1) : "—") + "</td></tr>"; }).join("")
+  var sub = (u ? [n(p.p) + " " + u] : [n(p.p) + " 元"].concat(p.d ? "實際約 " + n(p._pay, p._pay < 100 ? 1 : 0) + " 元" : [], p.s ? "可自選" : [])).map(function (x, i, a) { return '<span class="nb">' + esc(x) + (i < a.length - 1 ? "・" : "") + "</span>"; }).join("<wbr>");
+  if (!u) sub = '<span class="chip">' + esc(catName(p.c)) + "</span><wbr>" + sub;
+  if (marking && !u) return '<button type="button" class="gp mark ' + kind(p) + '" data-mark="' + id + '" aria-pressed="' + isGone(p) + '"><span class="no"></span><span class="nm">' + (t[0] ? esc(t[0]) + '<span class="in">' + plus(t[1]) + "</span>" : plus(t[1])) + '<span class="sub">' + sub + '</span></span><span class="r' + grade(p) + '"><b>' + (p._r == null ? "—" : two(p._r)) + "</b><small>機緣／元</small></span></button>";
+  return '<details class="gp ' + kind(p) + (top ? " top" : "") + '" data-id="' + id + '"' + (open[id] ? " open" : "") + "><summary><span class=\"no\">" + (top ? '<i class="rk' + no + '">' + no + "</i>" : no || "") + '</span><span class="nm">' + (t[0] ? esc(t[0]) + '<span class="in">' + plus(t[1]) + "</span>" : plus(t[1]))
+    + '<span class="sub">' + sub + '</span></span><span class="r' + grade(p) + '"><b>' + (p._r == null ? "—" : two(p._r)) + "</b><small>機緣／" + (u || "元") + "</small></span></summary>"
+    + picks(p) + '<div class="d"><table><tbody>' + (p._c.k ? "<tr><td>天命、機緣等固定價值 <small>1 天命當 1 機緣</small></td><td>" + n(p._c.k) + "</td></tr>" : "")
+    + p._c.t.map(function (x) { var nm = IT[x[0]]; return "<tr><td>" + '<span class="' + quality(nm) + '">' + esc(show(nm)) + "</span> <small>" + n(x[1], 2) + " × " + unit(E[nm]) + "</small></td><td>" + (E[nm] ? n(E[nm] * x[1], 1) : "—") + "</td></tr>"; }).join("")
     + "<tr><td>總價值</td><td>" + n(p._v) + "</td></tr></tbody></table>" + (p.d ? '<p class="pay">要 ' + n(p.d) + " 代金，照你買代金的價錢約 " + n(p._pay, 1) + " 元。</p>" : u ? "" : '<p class="pay">官網直接刷 ' + n(p.p) + " 元，不用代金。</p>") + "</div></details>";
 }
 function idx(p, i) { var k = S.pick[p.at]; return k && k[i] != null && p.s[i][1][k[i]] ? k[i] : p.s[i][0]; }
@@ -663,25 +726,64 @@ function picks(p) {
 }
 /* ---------- 畫面 ---------- */
 function text(id, t) { if ($(id).textContent !== t) $(id).textContent = t; }
-function hit(p, q) { return (p.c + p.n + p._c.t.map(function (x) { return IT[x[0]]; }).join(" ") + (p.s || []).map(function (s) { return s[1].map(function (o) { return o[0]; }).join(" "); }).join(" ")).indexOf(q) >= 0; }
-function drawRank() {
-  var q = S.find.trim(), max = Number(S.max) || Infinity, l = ranked.slice();
-  if (S.sort === "cheap") l.sort(function (a, b) { return a.p - b.p || b._r - a._r; });
-  l = l.filter(function (p) { return (!S.cat || p.c === S.cat) && p.p <= max && (!q || hit(p, q)); });
-  text("rank-count", l.length ? "共 " + l.length + " 筆" + (l.length > shown ? "，先顯示前 " + shown + " 筆" : "") : "");
-  $("rank").innerHTML = l.slice(0, shown).map(function (p, i) { return row(p, i + 1, S.sort === "best" && i < 3); }).join("") || '<p class="none">沒有符合的禮包，換個種類、價錢或道具試試。</p>';
-  $("btn-more").hidden = l.length <= shown;
+function hit(p, q) { return (p.c + catName(p.c) + p.n + p._c.t.map(function (x) { return IT[x[0]]; }).join(" ") + (p.s || []).map(function (s) { return s[1].map(function (o) { return o[0]; }).join(" "); }).join(" ")).indexOf(q) >= 0; }
+/* 隱藏不要的禮包：勾掉的禮包不出現在排行。跟著方案走，不同角色各自一份；分享連結不帶 */
+var marking = false;
+function isGone(p) { return S.gone.indexOf(p.at) >= 0; }
+function matched() {
+  var q = S.find.trim(), max = Number(S.max) || Infinity;
+  return ranked.filter(function (p) { return (!S.cat || p.c === S.cat) && p.p <= max && (!q || hit(p, q)); });
 }
+function drawRank() {
+  var all = matched(), l = marking ? all : all.filter(function (p) { return !isGone(p); }), off = all.length - l.length;
+  if (S.sort === "cheap") l.sort(function (a, b) { return a.p - b.p || b._r - a._r; });
+  text("rank-count", l.length ? "共 " + l.length + " 筆" + (l.length > shown ? "，先顯示前 " + shown + " 筆" : "") + (off ? "，另外隱藏 " + off + " 筆" : "") : "");
+  $("rank").innerHTML = l.slice(0, shown).map(function (p, i) { return row(p, i + 1, S.sort === "best" && i < 3); }).join("")
+    || '<p class="none">' + (off ? "這裡的 " + off + " 筆都隱藏了，按「隱藏不要的禮包」可以放回來。" : "沒有符合的禮包，換個種類、價錢或道具試試。") + "</p>";
+  $("btn-more").hidden = l.length <= shown;
+  drawMark();
+}
+function openFilter(on) { $("rank-filter").hidden = !on; $("btn-filter").setAttribute("aria-expanded", String(on)); drawFilter(); }
+function drawFilter() {
+  var k = (S.cat ? 1 : 0) + (S.max ? 1 : 0) + (S.find.trim() ? 1 : 0) + (S.sort === "cheap" ? 1 : 0);
+  text("btn-filter", "篩選與排序" + (k ? "（" + k + "）" : "") + ($("rank-filter").hidden ? " ▼" : " ▲"));
+}
+function drawMark() {
+  drawFilter();
+  var btn = $("btn-mark"), all = $("btn-mark-all"), l = marking && S.cat ? matched() : [], left = l.filter(function (p) { return !isGone(p); }).length;
+  btn.setAttribute("aria-pressed", String(marking)); btn.classList.toggle("btn-primary", marking); btn.classList.toggle("btn-small", !marking);
+  text("btn-mark", marking ? "完成" : "隱藏不要的禮包" + (S.gone.length ? "（" + S.gone.length + "）" : ""));
+  all.hidden = !l.length; if (l.length) text("btn-mark-all", left ? "這 " + l.length + " 筆全部隱藏" : "這 " + l.length + " 筆全部放回");
+  $("btn-mark-clear").hidden = !marking || !S.gone.length;
+}
+function markSay() { text("mark-msg", marking ? "不要的禮包點一下，就不會出現在排行；再點一次放回來。選「種類」可以整類一起隱藏。" : ""); }
+function setGone(list) { S.gone = D.packs.map(function (p) { return p.at; }).filter(function (at) { return list.indexOf(at) >= 0; }); if (save() && window.__lbQueueWrite) window.__lbQueueWrite(); drawOwn(); drawMark(); }
+/* 藍本命升滿：和「更多設定」的藍本命是同一個設定，價值算 0，商店不列（宇澤 2026-12-27） */
+var LAN_FULL = G.SETTINGS.reduce(function (a, g) { return a.concat(g[1]); }, []).filter(function (s) { return s[0] === "lan"; })[0][2].length - 1, lanBefore = null;
+function lanFull() { return S.sel.lan === LAN_FULL; }
+/* 每家店的標題固定不重畫，選單放在標題旁邊才不會一直重建；每次只換下面的清單 */
+var SHOPS = [];
+D.shops.forEach(function (p) {
+  var k = {"日禮包": "用機緣或天命換", "奇緣商店": "用機緣或天命換"}[p.c] || p.c.replace(/\(.+\)/, ""), one = SHOPS.filter(function (x) { return x[0] === k; })[0];
+  if (one) one[1].push(p); else SHOPS.push([k, [p]]);
+});
+$("shop").innerHTML = SHOPS.map(function (x, i) {
+  return '<div class="shop-head ' + kind(x[1][0]) + '"><h3>' + esc(x[0]) + "</h3>" + (x[0] === "論道商店" ? '<div class="field"><label for="sh-lan">藍本命</label><select id="sh-lan" data-custom-select><option value="0" selected>還沒升滿</option><option value="1">已升滿，不顯示</option></select></div>' : "") + '</div><div id="shop-' + i + '"></div>';
+}).join("");
 function drawShop() {
-  var by = {}, name = {"日禮包": "用機緣或天命換", "奇緣商店": "用機緣或天命換"};
-  D.shops.forEach(function (p) { var k = name[p.c] || p.c.replace(/\(.+\)/, ""); (by[k] = by[k] || []).push(p); });
-  $("shop").innerHTML = Object.keys(by).map(function (k) {
-    return "<h3>" + esc(k) + "</h3>" + by[k].sort(function (a, b) { return b._r - a._r; }).map(function (p, i) { return row(p, i + 1, false); }).join("");
-  }).join("");
+  var hide = lanFull();
+  SHOPS.forEach(function (x, i) {
+    $("shop-" + i).innerHTML = x[1].filter(function (p) { return !hide || !p.t.some(function (y) { return IT[y[0]] === "藍本命"; }); })
+      .sort(function (a, b) { return b._r - a._r; }).map(function (p, n1) { return row(p, n1 + 1, false); }).join("");
+  });
 }
 function drawPrices() {
   IT.forEach(function (nm, i) { var e = $("pr-" + i); if (e) { e.placeholder = unit(F[nm]); e.classList.toggle("is-edited", e.value !== ""); } });
   $("btn-clear-price").hidden = !Object.keys(S.own).length;
+  var diff = G.SETTINGS.reduce(function (a, g) { return a.concat(g[1]); }, []).filter(function (s) { return S.sel[s[0]] != null && S.sel[s[0]] !== s[3]; }), own = Object.keys(S.own).length, kmq = S.kmq !== "" ? 1 : 0,
+    more = diff.filter(function (s) { return COMMON.indexOf(s[0]) < 0; }).length + kmq;
+  text("set-line", n(num(S.coin, 68000) || 68000) + " 代金＝" + n(num(S.twd, 3290)) + " 元" + (diff.length + kmq ? "・改過 " + (diff.length + kmq) + " 項設定" : "") + (own ? "・自訂 " + own + " 種單價" : ""));
+  text("prog-more-label", "更多設定" + (more ? "（改過 " + more + " 項）" : ""));
 }
 function drawOwn() {
   var v = num(S.tm2, 0), any = v > 0;
@@ -692,7 +794,7 @@ function drawOwn() {
   var free = S.p === "own", dj = free ? num(S.dj, 0) : D.cash[S.p], c = dj * rate, r = any && c ? v / c : null;
   $("own-dj").hidden = !free;
   text("out-own-v", any ? n(v, 1) + " 機緣" : "—"); text("out-own-c", c ? "約 " + n(c, c < 100 ? 1 : 0) + " 元" : "—"); text("out-own-r", r == null ? "—" : n(r, 2) + " 機緣");
-  text("out-own-n", r == null ? "—" : "第 " + (ranked.filter(function (p) { return p._r > r; }).length + 1) + " 名");
+  text("out-own-n", r == null ? "—" : "第 " + (ranked.filter(function (p) { return p._r > r && !isGone(p); }).length + 1) + " 名");
 }
 function drawTm() {
   var card = D.packs.filter(function (p) { return /^月卡/.test(p.n); })[0]._r || 0, tm = num(S.tm, 2250), line = rate ? 1 / rate / 2 : 0, std = num(S.std, card);
@@ -713,7 +815,7 @@ var TIDE = {"td-xian": {get: function () { return S.xian; }, set: function (v) {
 function opts(max, unit, def) { var s = ""; for (var i = 0; i <= max; i++) s += '<option value="' + i + '" data-off' + (i === (def || 0) ? " selected" : "") + ">" + i + " " + unit + "</option>"; return s; }
 function tideField(id, name, list) { return '<div class="field"><label for="' + id + '" id="' + id + '-n">' + name + '</label><select id="' + id + '" data-custom-select>' + list + '</select><small class="tip" id="' + id + '-t"></small></div>'; }
 $("tide-in").innerHTML = T.LAYERS.map(function (l, i) {
-  return '<h3>第' + "一二三四五"[i] + '層</h3><p class="hint lock" id="td-lock-' + i + '" hidden>第' + "一二三四五"[i - 1] + '層有換，才能換這一層。</p><div class="grid" id="td-layer-' + i + '">' + l.map(function (it) {
+  return '<h3 class="k-' + "nbpgr"[i] + '">第' + "一二三四五"[i] + '層</h3><p class="hint lock" id="td-lock-' + i + '" hidden>第' + "一二三四五"[i - 1] + '層有換，才能換這一層。</p><div class="grid k-' + "nbpgr"[i] + '" id="td-layer-' + i + '">' + l.map(function (it) {
     var id = "td-" + it.id; TIDE[id] = {get: function () { return String(S.td[it.id] || 0); }, set: function (v) { S.td[it.id] = Number(v) || 0; }};
     return tideField(id, "", opts(Math.max(it.on[1], it.off[1]), "次", DEFAULT.td[it.id]));
   }).join("") + "</div>";
@@ -722,7 +824,7 @@ $("tide-pack").innerHTML = T.PACKS.map(function (p) {
   var id = "td-" + p[0]; TIDE[id] = {get: function () { return String(S.pk[p[0]] || 0); }, set: function (v) { S.pk[p[0]] = Number(v) || 0; }};
   return tideField(id, p[1], opts(p[2], "次", DEFAULT.pk[p[0]]));
 }).join("");
-function stat(k, v, u, gold) { return '<div class="stat' + (gold ? " gold" : "") + '"><div class="k">' + k + '</div><div class="v">' + v + (u ? " " + u : "") + "</div></div>"; }
+function stat(k, v, u, gold) { return '<div class="stat' + (gold === 1 ? " gold" : gold ? " " + gold : "") + '"><div class="k">' + k + '</div><div class="v">' + v + (u ? " " + u : "") + "</div></div>"; }
 function drawTide() {
   var x = S.xian === "1", fresh = false, cut = false;
   T.LAYERS.forEach(function (l) { l.forEach(function (it) {
@@ -734,29 +836,49 @@ function drawTide() {
   }); });
   if (cut && !viewing) save();
   if (fresh) { try { window.CustomSelect.refresh(); } catch (e) { /* 還沒載入 */ } }
+  document.querySelectorAll("#tide-in select,#tide-pack select").forEach(function (e) { e.closest(".field").classList.toggle("on", e.value !== "0"); });
   T.PACKS.forEach(function (p) { text("td-" + p[0] + "-t", p[3] + " 珠" + (p[4] ? "、" + p[4] + " 妖魄" : "") + (p[5] ? "\n1 顆 " + n(p[5] * rate / p[3], 2) + " 元" : "")); });
   var r = T.run(x, S.td, S.pk, E, rate), b = r.bag;
   r.layers.forEach(function (l, i) { $("td-layer-" + i).hidden = !l.open; $("td-lock-" + i).hidden = l.open; });
   $("tide-none").hidden = !!r.need; $("tide-res").hidden = !r.need; if (!r.need) return;
-  $("tide-main").innerHTML = stat("總擊殺數", n(r.kills), "隻", 1) + stat("需庫存雷劫珠", n(r.stock), "顆", 1) + stat("完成輪次", r.round ? "第 " + r.round + " 輪" : "還沒有") + stat("距離下輪獎勵", r.round >= 7 ? "已達最高" : n(r.next) + " 隻")
-    + stat("妖魄需求量", n(r.need), "個") + stat("妖魄獲取量", n(r.soul), "個") + stat("實際消耗雷劫珠", n(r.use), "顆") + stat("禮包送的雷劫珠", n(b.pearl), "顆");
-  $("tide-rew").innerHTML = r.rewards.filter(function (w) { return w[1]; }).map(function (w) { return "<tr><td>" + w[0] + "</td><td>" + n(w[1]) + "</td></tr>"; }).join("") || "<tr><td>還沒有獎勵</td><td>—</td></tr>";
+  $("tide-main").innerHTML = stat("總擊殺數", n(r.kills), "隻", 1) + stat("需庫存雷劫珠", n(r.stock), "顆", 1) + stat("完成輪次", r.round ? "第 " + r.round + " 輪" : "還沒有", "", "k-n") + stat("距離下輪獎勵", r.round >= 7 ? "已達最高" : n(r.next) + " 隻", "", "k-n")
+    + stat("妖魄需求量", n(r.need), "個", "k-p") + stat("妖魄獲取量", n(r.soul), "個", "k-p") + stat("實際消耗雷劫珠", n(r.use), "顆", "k-b") + stat("禮包送的雷劫珠", n(b.pearl), "顆", "k-b");
+  $("tide-rew").innerHTML = r.rewards.filter(function (w) { return w[1]; }).map(function (w) { return "<tr><td>" + tint(w[0]) + "</td><td>" + n(w[1]) + "</td></tr>"; }).join("") || "<tr><td>還沒有獎勵</td><td>—</td></tr>";
   $("tide-pay").innerHTML = stat("總價值", n(r.value), "機緣") + stat("禮包花費", b.coin ? "約 " + n(b.coin * rate) : "0", "元") + stat(r.paid ? "1 元換到" : "1 顆雷劫珠換到", r.ratio ? n(r.ratio, 2) : "—", r.ratio ? "機緣" : "", 1) + stat("1 造化玉要用", r.perJade ? n(r.perJade, 1) : "—", r.perJade ? "雷劫珠" : "")
     + (r.addPearl ? stat("最貴那種少買一包", "少 " + n(r.addPearl), "顆") + stat("這包雷劫珠 1 顆", n(r.perPearl, 2), "元") : "");
 }
 
 /* ---------- 建立欄位 ---------- */
-$("prog").innerHTML = G.SETTINGS.map(function (g) {
-  return "<h3>" + g[0] + '</h3><div class="grid">' + g[1].map(function (s) {
-    return '<div class="field' + (/^(fuling|zaohua)$/.test(s[0]) ? " wide" : "") + '"><label for="st-' + s[0] + '">' + esc(s[1]) + '</label><select id="st-' + s[0] + '" data-custom-select data-set="' + s[0] + '">' + s[2].map(function (o, i) { return '<option value="' + i + '"' + (i === s[3] ? " selected" : "") + ">" + esc(o[0]) + "</option>"; }).join("") + "</select></div>" + (s[0] === "kunmo" ? '<div class="field"><label for="in-kmq">困魔一次閉關多少星塵</label><div class="input-wrap"><input id="in-kmq" type="number" inputmode="numeric" min="0" max="1500" step="1" placeholder="1500"><span class="unit">星塵</span></div></div>' : "");
-  }).join("") + "</div>";
+/* 影響排行最多的 5 項放外面，其他收進「更多設定」；順序只影響畫面，存檔和分享照 SETTINGS 的代號 */
+var COMMON = ["zhu", "chen", "sheng", "gongfa", "fuling"], LABEL = {zhu: "鑄器石買到幾折", chen: "靈塵買到幾折", sheng: "升星石買到幾折", fuling: "福靈幣拿來做什麼"};
+function setField(s) {
+  return '<div class="field' + (/^(fuling|zaohua)$/.test(s[0]) ? " wide" : "") + '"><label for="st-' + s[0] + '" class="' + quality(s[1]) + '">' + esc(LABEL[s[0]] || s[1]) + '</label><select id="st-' + s[0] + '" data-custom-select data-set="' + s[0] + '">' + s[2].map(function (o, i) { return '<option value="' + i + '"' + (i === s[3] ? " selected" : "") + ">" + esc(o[0]) + "</option>"; }).join("") + "</select></div>"
+    + (s[0] === "kunmo" ? '<div class="field"><label for="in-kmq">困魔一次閉關多少星塵</label><div class="input-wrap"><input id="in-kmq" type="number" inputmode="numeric" min="0" max="1500" step="1" placeholder="1500"><span class="unit">星塵</span></div></div>' : "");
+}
+$("prog").innerHTML = COMMON.map(function (k) { return G.SETTINGS.reduce(function (a, g) { return a.concat(g[1]); }, []).filter(function (s) { return s[0] === k; }).map(setField).join(""); }).join("");
+$("prog-more").innerHTML = G.SETTINGS.map(function (g) {
+  return "<h4>" + g[0] + '</h4><div class="grid">' + g[1].filter(function (s) { return COMMON.indexOf(s[0]) < 0; }).map(setField).join("") + "</div>";
 }).join("");
 $("price").innerHTML = PRICE_GROUPS.map(function (g) {
-  return "<h3>" + g[0] + '</h3><div class="grid">' + g[1].map(function (nm) { var i = IT.indexOf(nm); return '<div class="field"><label for="pr-' + i + '">' + esc(show(nm)) + '</label><div class="input-wrap plain"><input id="pr-' + i + '" data-item="' + i + '" type="number" inputmode="decimal" min="0" step="any"></div></div>'; }).join("") + "</div>";
+  return "<div data-group><h4>" + g[0] + '</h4><div class="grid">' + g[1].map(function (nm) { var i = IT.indexOf(nm); return '<div class="field" data-name="' + esc(show(nm)) + '"><label for="pr-' + i + '" class="' + quality(nm) + '">' + esc(show(nm)) + '</label><div class="input-wrap plain"><input id="pr-' + i + '" data-item="' + i + '" type="number" inputmode="decimal" min="0" step="any"></div></div>'; }).join("") + "</div></div>";
 }).join("");
+/* 平常只列改過的，找道具或按「列出全部」才顯示其他；正在填的那一格不會突然消失 */
+var priceAll = false;
+function drawPriceList() {
+  var q = $("in-price-find").value.trim(), any = false;
+  document.querySelectorAll("#price [data-group]").forEach(function (g) {
+    var on = false;
+    g.querySelectorAll(".field").forEach(function (f) { var nm = IT[f.querySelector("input").dataset.item], ok = q ? f.dataset.name.indexOf(q) >= 0 : priceAll || S.own[nm] != null; f.hidden = !ok; on = on || ok; });
+    g.hidden = !on; any = any || on;
+  });
+  $("price-none").hidden = any; text("price-none", q ? "沒有這種道具，換個字試試。" : "還沒有改過單價。");
+  text("btn-price-all", priceAll ? "只列改過的" : "列出全部 " + IT.length + " 種"); $("btn-price-all").setAttribute("aria-expanded", String(priceAll)); $("btn-price-all").hidden = !!q;
+}
+$("in-price-find").addEventListener("input", drawPriceList);
+$("btn-price-all").addEventListener("click", function () { priceAll = !priceAll; drawPriceList(); });
 function options(id, list) { $(id).innerHTML = list.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + "</option>"; }).join(""); }
 var cats = []; D.packs.forEach(function (p) { if (cats.indexOf(p.c) < 0) cats.push(p.c); });
-options("in-cat", [["", "全部種類"]].concat(cats.map(function (c) { return [c, c.replace(/\((.+)\)/, "（$1）")]; })));
+options("in-cat", [["", "全部種類"]].concat(cats.map(function (c) { return [c, catName(c)]; })));
 options("in-max", [["", "不限"]].concat([33, 70, 100, 170, 330, 490, 670, 990, 1690, 3290].map(function (x) { return [String(x), n(x) + " 元以下"]; })));
 options("in-own-p", Object.keys(D.cash).map(Number).sort(function (a, b) { return a - b; }).map(function (x) { return [String(x), n(x) + " 元"]; }).concat([["own", "自己填代金"]]));
 function drawRows() {
@@ -779,14 +901,20 @@ function fill() { /* 狀態 → 欄位 */
   document.querySelectorAll("[data-set]").forEach(function (e) { var k = e.dataset.set; e.value = String(S.sel[k] == null ? G.DEF[k] : S.sel[k]); });
   document.querySelectorAll("[data-item]").forEach(function (e) { var v = S.own[IT[e.dataset.item]]; e.value = v == null ? "" : v; });
   Object.keys(TIDE).forEach(function (id) { $(id).value = TIDE[id].get(); }); $("ps-more").value = more(); keepPicks();
-  drawRows(); try { window.CustomSelect.refresh(); } catch (e) {}
+  $("sh-lan").value = lanFull() ? "1" : "0"; drawRows(); drawPriceList(); try { window.CustomSelect.refresh(); } catch (e) {}
 }
 function onEdit(e) {
   if (window.__applyingRemote || window.__authSwitching || bulk) { if (e.type === "input") pull(); return; } /* 載入方案、雲端、換帳號、套用分享：全部欄位一次讀回 */
   var t = e.target, d = t.dataset || {};
+  if (t.id === "sh-lan") {
+    if ((t.value === "1") === lanFull()) return;
+    if (t.value === "1") { lanBefore = S.sel.lan == null ? G.DEF.lan : S.sel.lan; S.sel.lan = LAN_FULL; } else S.sel.lan = lanBefore == null ? G.DEF.lan : lanBefore;
+    $("st-lan").value = String(S.sel.lan); try { window.CustomSelect.refresh(); } catch (x) { /* 還沒載入 */ }
+    return changed();
+  }
   if (t.id === "in-kmq" && Number(t.value) > 1500) t.value = "1500";
   if (BIND[t.id]) { if (S[BIND[t.id]] === t.value) return; S[BIND[t.id]] = t.value; if (/^in-(cat|max|sort|find)$/.test(t.id)) { shown = STEP; saveUi(); return drawRank(); } }
-  else if (d.set) S.sel[d.set] = Number(t.value);
+  else if (d.set) { S.sel[d.set] = Number(t.value); if (d.set === "lan") { $("sh-lan").value = lanFull() ? "1" : "0"; try { window.CustomSelect.refresh(); } catch (x) { /* 還沒載入 */ } } }
   else if (d.item) { var nm = IT[d.item]; if (t.value === "" || !(Number(t.value) >= 0)) delete S.own[nm]; else S.own[nm] = t.value; }
   else if (d.pick) { var p = D.packs.filter(function (x) { return x.at === d.pick; })[0], a = p.s.map(function (s, i) { return idx(p, i); }); a[d.n] = Number(t.value); S.pick[d.pick] = a; }
   else if (d.row) S.rows[d.row].i = t.value === "" ? "" : Number(t.value);
@@ -798,21 +926,30 @@ function onEdit(e) {
 document.addEventListener("input", onEdit); document.addEventListener("change", onEdit);
 document.addEventListener("toggle", function (e) { var id = e.target.dataset && e.target.dataset.id; if (id) { if (e.target.open) open[id] = 1; else delete open[id]; } }, true);
 document.addEventListener("click", function (e) {
-  var h = e.target.closest(".collapse-head[aria-controls]"), del = e.target.closest("[data-del]");
+  var h = e.target.closest(".collapse-head[aria-controls],.sub-head"), del = e.target.closest("[data-del]");
   if (h) { var b = $(h.getAttribute("aria-controls")); fold(h, b.hidden); }
+  var mk = e.target.closest("[data-mark]");
+  if (mk) { var on = mk.getAttribute("aria-pressed") !== "true"; mk.setAttribute("aria-pressed", String(on)); setGone(on ? S.gone.concat(mk.dataset.mark) : S.gone.filter(function (x) { return x !== mk.dataset.mark; })); }
   if (del) { S.rows.splice(Number(del.dataset.del), 1); drawRows(); changed(); }
 });
 function fold(h, on) { $(h.getAttribute("aria-controls")).hidden = !on; h.setAttribute("aria-expanded", String(on)); h.querySelector(".chev").textContent = on ? "▲" : "▼"; }
+$("btn-filter").addEventListener("click", function () { openFilter($("rank-filter").hidden); });
+$("btn-mark").addEventListener("click", function () { marking = !marking; shown = STEP; if (marking) openFilter(true); markSay(); drawRank(); });
+$("btn-mark-all").addEventListener("click", function () {
+  var l = matched().map(function (p) { return p.at; }), hide = l.some(function (at) { return S.gone.indexOf(at) < 0; });
+  setGone(S.gone.filter(function (at) { return l.indexOf(at) < 0; }).concat(hide ? l : [])); drawRank();
+});
+window.CalcUI.confirmButton($("btn-mark-clear"), "全部放回排行", "確認全部放回", function (on) { if (on) text("mark-msg", "再按一次「確認全部放回」，隱藏的 " + S.gone.length + " 筆會全部回到排行。"); else markSay(); }, function () { setGone([]); drawRank(); text("mark-msg", "已全部放回排行。"); });
 $("btn-more").addEventListener("click", function () { shown += STEP; drawRank(); });
 $("btn-add").addEventListener("click", function () { S.rows.push({i: "", q: ""}); drawRows(); changed(); $("ow-" + (S.rows.length - 1)).focus(); });
 window.CalcUI.confirmButton($("btn-clear-price"), "清除個別修改", "確認清除個別修改", function (on) { text("price-msg", on ? "再按一次「確認清除個別修改」，自己填的單價會改回照進度計算。" : ""); }, function () { S.own = {}; fill(); changed(); text("price-msg", "已清除，單價都照「我的設定」計算。"); });
 ["input", "change"].forEach(function (ev) { document.addEventListener(ev, function () { text("price-msg", ""); }); });
-window.CalcTools.jump([["sec-presets", "儲存方案"], ["sec-tide", "兌換次數"], ["sec-tide-pack", "獸潮禮包"], ["sec-tide-out", "獸潮結果"], ["sec-cash", "買代金"], ["sec-prog", "我的設定"], ["sec-price", "道具單價"], ["sec-rank", "禮包排行"], ["sec-shop", "積分商店"], ["sec-own", "自己算一包"], ["sec-tm", "天命換算"]]);
+window.CalcTools.jump([["sec-presets", "儲存方案"], ["sec-tide", "兌換次數"], ["sec-tide-pack", "獸潮禮包"], ["sec-tide-out", "獸潮結果"], ["sec-set", "設定"], ["sec-rank", "禮包排行"], ["sec-shop", "積分商店"], ["sec-own", "自己算一包"], ["sec-tm", "天命換算"]]);
 /* 跳到收起來的區塊時順便打開 */
 document.addEventListener("click", function (e) { var j = e.target.closest("[data-jump]"), c = j && $(j.dataset.jump), h = c && c.querySelector(".collapse-head"); if (h && h.getAttribute("aria-expanded") === "false") { if (h.hasAttribute("aria-controls")) fold(h, true); else h.click(); } }, true);
 
 /* ---------- 分頁 ---------- */
-var ONLY = {gift: ["sec-cash", "sec-prog", "sec-price", "sec-rank", "sec-shop", "sec-own", "sec-tm"], tide: ["sec-tide", "sec-tide-pack", "sec-tide-out"]};
+var ONLY = {gift: ["sec-set", "sec-rank", "sec-shop", "sec-own", "sec-tm"], tide: ["sec-tide", "sec-tide-pack", "sec-tide-out"]};
 function setTab(k) {
   S.tab = k === "tide" ? "tide" : "gift";
   ["gift", "tide"].forEach(function (x) {
@@ -828,7 +965,7 @@ document.querySelector(".tablist").addEventListener("keydown", function (e) {
 });
 
 /* ---------- 儲存方案、同步、分享 ---------- */
-function more() { return JSON.stringify([S.rows, S.tm2, S.p, S.dj, S.tm]); } /* 自己算一包、天命數量：不是固定欄位，整包放在看不見的欄位；不進分享 */
+function more() { return JSON.stringify([S.rows, S.tm2, S.p, S.dj, S.tm, S.gone]); } /* 自己算一包、天命數量、隱藏的禮包：不是固定欄位，整包放在看不見的欄位；不進分享 */
 function ids(sel) { return [].map.call(document.querySelectorAll(sel), function (e) { return e.id; }); }
 /* 分享連結照這個順序編碼：既有的不可改順序，也不可從中間插入，新的只能加在最後 */
 var SHARE = ["in-coin", "in-twd", "in-kmq", "in-std"].concat(Object.keys(TIDE), Object.keys(G.DEF).map(function (k) { return "st-" + k; }), PICKS.map(function (k) { return k.id; }), IT.map(function (_n, i) { return "pr-" + i; }));
@@ -845,6 +982,7 @@ function fromFields() { /* 欄位 → 狀態；畫面用的選擇照舊 */
   if (Array.isArray(m) && Array.isArray(m[0]) && m[0].length) {
     s.rows = m[0].map(function (r) { return {i: r && IT[r.i] ? r.i : "", q: r && r.q != null ? String(r.q) : ""}; });
     s.tm2 = String(m[1] || ""); s.p = m[2] === "own" || D.cash[m[2]] ? String(m[2]) : "170"; s.dj = String(m[3] || ""); s.tm = String(m[4] || "");
+    if (Array.isArray(m[5])) s.gone = D.packs.map(function (p) { return p.at; }).filter(function (at) { return m[5].indexOf(at) >= 0; }); /* 舊存檔沒有這一項＝都沒隱藏 */
   }
   return s;
 }
@@ -881,7 +1019,7 @@ function sharedView(v) {
   fill();
   if (saved) { FIELDS.forEach(function (id) { if (saved[id] != null) $(id).value = saved[id]; }); S = fromFields(); fill(); }
   else __store.removeItem("libao.baselineState.v1"); /* 還沒存過任何設定：比對基準跟著現在的預設，改版後不會誤報「已更動」 */
-  last = states(); draw(); setTab(S.tab);
+  last = states(); draw(); setTab(S.tab); openFilter(window.matchMedia("(min-width:720px)").matches); /* 手機先收起篩選，打開就看到排行 */
   presets = window.CalcUI.fieldPresets({ns: "libao", fields: FIELDS, queue: function () { if (window.__lbQueueWrite) window.__lbQueueWrite(); }});
   window.__lbPresets = presets.sync; /* 供同步程式合併雲端方案 */
   window.CalcTools.setup({
@@ -898,7 +1036,7 @@ window.__gift = {state: function () { return S; }, row: row, share: SHARE}; /* �
 })();
 </script>
 
-<script src="../shared/version.js?v=20261227b"></script><script src="../shared/sidebar.js?v=20261227b"></script><script src="../shared/login-count.js?v=20261227b"></script>
+<script src="../shared/version.js?v=20261227c"></script><script src="../shared/sidebar.js?v=20261227c"></script><script src="../shared/login-count.js?v=20261227c"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -1101,6 +1239,6 @@ window.__gift = {state: function () { return S; }, row: row, share: SHARE}; /* �
 })();
 </script>
 
-<script src="../shared/problem-report.js?v=20261227b"></script><script src="../shared/custom-select.js?v=20261227b"></script><script src="../shared/changelog.js?v=20261227b"></script><script src="../shared/data-import.js?v=20261227b"></script>
+<script src="../shared/problem-report.js?v=20261227c"></script><script src="../shared/custom-select.js?v=20261227c"></script><script src="../shared/changelog.js?v=20261227c"></script><script src="../shared/data-import.js?v=20261227c"></script>
 </body>
 </html>

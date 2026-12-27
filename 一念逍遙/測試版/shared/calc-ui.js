@@ -102,6 +102,8 @@ function presetPanel(store) {
   /* 登入才能儲存方案（宇澤 2026-12-27）：頁面設 window.__PRESET_LOGIN = true 才生效。
      沒登入時收起所有「儲存」，換成登入提示；以前存在這台裝置的方案照樣能載入、改名、刪除，不刪任何資料 */
   function locked() { return window.__PRESET_LOGIN === true && (window.__authUid || "guest") === "guest"; }
+  /* 「不儲存，直接載入」（宇澤 2026-12-27）：頁面設 window.__LOAD_SKIP = true 才出現，先只有測試版 */
+  function canSkip() { return window.__LOAD_SKIP === true; }
   var saveRow = document.querySelector("#preset-body .preset-save"), gate = null;
   if (window.__PRESET_LOGIN === true) {
     document.querySelector("#preset-body .hint").textContent = "欄位變更會自動儲存；登入後可以存成方案切換，也會同步到其他裝置。";
@@ -189,7 +191,13 @@ function presetPanel(store) {
           action === "delete" || sure ? "danger" : "", function () { act(p, action); }, renameEdit));
       });
       if (pendingConfirm && pendingConfirm.id === p.id && !renameEdit) {
-        row.appendChild(button("取消", "取消" + WORD[pendingConfirm.action.split("-")[0]], "cancel-key", function () { pendingConfirm = null; notice(""); render(); }));
+        var stop = button("取消", "取消" + WORD[pendingConfirm.action.split("-")[0]], "cancel-key", function () { pendingConfirm = null; notice(""); render(); }), pair = null;
+        if (canSkip() && /^load-dirty/.test(pendingConfirm.action)) {
+          pair = document.createElement("div"); pair.className = "confirm-pair";
+          pair.appendChild(button("不儲存，直接載入", "不儲存目前更動，直接載入方案 " + p.name, "skip-key", function () { discardAndLoad(p); }));
+          pair.appendChild(stop);
+        }
+        row.appendChild(pair || stop);
       }
       if (renameEdit && renameEdit.id === p.id) {
         var input = document.createElement("input");
@@ -208,6 +216,14 @@ function presetPanel(store) {
     });
   }
   function ask(p, action, text) { pendingConfirm = {id: p.id, action: action}; render(); notice(text, "warning"); }
+  /* 丟掉目前還沒存的更動，直接換方案（宇澤 2026-12-27）：原本的方案一個字都不動 */
+  function discardAndLoad(p) {
+    p = find(p.id); if (!p || renameEdit) return;
+    pendingConfirm = null;
+    var ok = store.load(p);
+    render();
+    if (ok) notice("已載入方案「" + p.name + "」，剛才的更動沒有儲存。", "success"); else fail();
+  }
   /* 載入、儲存、刪除都要按兩次；另一個方案還有沒存的更動時，先提醒並先存好 */
   function act(p, action) {
     if (renameEdit || (action === "save" && locked())) return;
@@ -228,7 +244,7 @@ function presetPanel(store) {
       if (action !== "delete" && p.id !== store.active() && store.dirty()) {
         var now = find(store.active());
         if (locked()) ask(p, action + "-dirty-ok", "目前設定已更動，登入後才能儲存。再按一次「" + word + "」直接繼續，或按其他按鈕取消。");
-        else if (now) ask(p, action + "-dirty-save", "目前設定已更動，還未儲存到方案「" + now.name + "」。再按一次「" + word + "」會先儲存到「" + now.name + "」再繼續；按其他按鈕取消。");
+        else if (now) ask(p, action + "-dirty-save", "目前設定已更動，還未儲存到方案「" + now.name + "」。再按一次「" + word + "」會先儲存到「" + now.name + "」再繼續；" + (action === "load" && canSkip() ? "不想留就按「不儲存，直接載入」。" : "按其他按鈕取消。"));
         else ask(p, action + "-dirty-ok", "目前設定已更動，還未儲存成方案。再按一次「" + word + "」直接繼續，或先在上方輸入名稱儲存。");
         return;
       }

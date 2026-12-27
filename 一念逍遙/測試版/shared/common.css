@@ -1,6 +1,6 @@
 /* 一念逍遙測試版共用元件樣式
    公告欄 / 側邊導覽 / 登入與同步圖示 / 儲存方案
-   修改共用介面只需改本檔；各頁引用 shared/common.css?v=20261227b */
+   修改共用介面只需改本檔；各頁引用 shared/common.css?v=20261227c */
 
 /* ===== 公告欄 ===== */
 /* 公告專用變數（亮/暗，不受各頁主題變數影響） */
@@ -376,6 +376,7 @@ h1 .test-badge{vertical-align:middle;font-size:.8rem;line-height:1.4}
 
 /* 二次確認的「取消」：自己一整排、放在該區最下面 */
 .cancel-key.cancel-key{flex:0 0 100%;grid-column:1/-1;width:100%;min-height:44px}
+.confirm-pair{flex:0 0 100%;grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}.confirm-pair .btn-small.btn-small{flex:1 1 0;width:auto;min-width:min(100%,130px);min-height:44px}
 .pet-actions{flex-wrap:wrap}
 
 /* ===== 質感版（試用） ===== */

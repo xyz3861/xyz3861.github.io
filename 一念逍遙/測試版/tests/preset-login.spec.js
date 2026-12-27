@@ -39,12 +39,36 @@ for (const [dir, ns, field, value, cloud] of CALCS) test(dir + "：沒登入不�
   expect(errors).toEqual([]);
 });
 
+for (const [dir, ns, field, value] of CALCS) test(dir + "：不儲存，直接載入——換過去、原本的方案一個字不動；取消就留在原地", async ({ page }) => {
+  const errors = await open(page, BASE, dir); await page.evaluate(() => window.__login("uA")); await ready(page, "uA");
+  const other = { shuaguai: "22", wanyaoguo: "9", xinghen: "5.5", chongwu: "藍", zhuangbei: "22", libao: "3000" }[ns], third = { shuaguai: "33", wanyaoguo: "5", xinghen: "6.5", chongwu: "紫", zhuangbei: "33", libao: "2500" }[ns], el = page.locator("#" + field), note = page.locator("#preset-notice");
+  const add = async (n, v) => { await set(page, field, v); await page.fill("#preset-name", n); await page.click("#btn-save-preset"); await expect(page.locator(".preset-row.current")).toContainText(n); };
+  await add("甲", value); await add("乙", other); const read = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)).find((p) => p.name === "乙"), "test:uA:" + ns + ".presets.v1"), before = await read();
+  await set(page, field, third); const row = page.locator(".preset-row", { hasText: "甲" }), skip = row.getByRole("button", { name: "不儲存目前更動，直接載入方案 甲" });
+  await row.getByRole("button", { name: "載入方案 甲", exact: true }).click(); await expect(note).toContainText("不想留就按「不儲存，直接載入」"); await expect(skip).toHaveText("不儲存，直接載入");
+  const [a, b] = [await skip.boundingBox(), await row.locator(".cancel-key").boundingBox()]; expect(Math.abs(a.y - b.y)).toBeLessThan(2); expect(b.x).toBeGreaterThan(a.x + a.width - 1); expect(a.height).toBeGreaterThanOrEqual(44);
+  await row.locator(".cancel-key").click(); await expect(skip).toHaveCount(0); await expect(el).toHaveValue(third); await expect(page.locator(".preset-row.current")).toContainText("乙");
+  await row.getByRole("button", { name: "載入方案 甲", exact: true }).click(); await skip.click(); await expect(el).toHaveValue(value); await expect(page.locator(".preset-row.current")).toContainText("甲"); await expect(note).toContainText("剛才的更動沒有儲存"); expect(await read()).toEqual(before);
+  /* 原本的走法照舊：再按一次載入，會先存進目前方案 */
+  await set(page, field, third); const back = page.locator(".preset-row", { hasText: "乙" }); await back.getByRole("button", { name: "載入方案 乙", exact: true }).click(); await back.getByRole("button", { name: "載入方案 乙", exact: true }).click(); await expect(back.locator(".skip-key")).toHaveCount(0); await back.getByRole("button", { name: "確認載入方案 乙" }).click();
+  await expect(el).toHaveValue(other); expect(await page.evaluate((k) => JSON.stringify(JSON.parse(localStorage.getItem(k)).find((p) => p.name === "甲").state), "test:uA:" + ns + ".presets.v1")).toContain(third); expect(errors).toEqual([]);
+});
+
 test("登入按鈕就是上方那顆登入；欄位照樣自動記住", async ({ page }) => {
   await open(page, BASE, "禮包計算機"); await page.evaluate(() => { window.__hit = 0; document.getElementById("btn-head-login").addEventListener("click", (e) => { window.__hit++; e.stopImmediatePropagation(); }, true); });
-  await page.click("#btn-preset-login"); expect(await page.evaluate(() => window.__hit)).toBe(1); await page.fill("#in-twd", "2500"); await page.reload(); await expect(page.locator("#in-twd")).toHaveValue("2500");
+  await page.click("#btn-preset-login"); expect(await page.evaluate(() => window.__hit)).toBe(1); await page.click("#sec-set .collapse-head"); await page.fill("#in-twd", "2500"); await page.reload(); await expect(page.locator("#in-twd")).toHaveValue("2500");
 });
 
 test("正式版不變：沒登入也能儲存方案", async ({ page }) => {
   await open(page, FORMAL_BASE, "裝備計算機"); await expect(page.locator("#preset-login")).toHaveCount(0); await page.fill("#cur-lv", "12"); await page.fill("#preset-name", "照舊"); await page.click("#btn-save-preset");
   await expect(page.locator(".preset-row", { hasText: "照舊" })).toBeVisible(); expect(await saved(page, "guest:zhuangbei.presets.v1")).toEqual(["照舊"]);
+});
+
+test("正式版不變：切換方案還是原本的「再按一次」和「取消」，沒有「不儲存，直接載入」", async ({ page }) => {
+  await open(page, FORMAL_BASE, "裝備計算機"); const note = page.locator("#preset-notice"), row = page.locator(".preset-row", { hasText: "甲" });
+  for (const [n, v] of [["甲", "12"], ["乙", "22"]]) { await page.fill("#cur-lv", v); await page.fill("#preset-name", n); await page.click("#btn-save-preset"); await expect(page.locator(".preset-row.current")).toContainText(n); }
+  await page.fill("#cur-lv", "33"); await row.getByRole("button", { name: "載入方案 甲", exact: true }).click(); await expect(note).toContainText("會先儲存到「乙」再繼續；按其他按鈕取消。");
+  await expect(page.locator(".skip-key,.confirm-pair")).toHaveCount(0); expect(await row.locator(".cancel-key").evaluate((e) => e.parentElement.className)).toContain("preset-row");
+  const [a, b] = [await row.boundingBox(), await row.locator(".cancel-key").boundingBox()]; expect(b.width).toBeGreaterThan(a.width * 0.85); expect(b.height).toBeGreaterThanOrEqual(44);
+  await row.locator(".cancel-key").click(); await expect(page.locator("#cur-lv")).toHaveValue("33"); await expect(page.locator(".preset-row.current")).toContainText("乙");
 });

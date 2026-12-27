@@ -97,6 +97,7 @@ for (const base of [{ name: "正式版", url: FORMAL_BASE, env: "" }, { name: "�
       await expect(page.locator("#" + calc.field)).toHaveValue(calc.seed);
       // 改欄位後按該方案的「儲存」：第一次確認、第二次寫入目前設定
       const el = page.locator("#" + calc.field);
+      if (calc.prefix === "libao" && await el.isHidden()) await page.click("#sec-set .collapse-head"); // 禮包的買代金收在「設定」卡片裡
       if (await el.evaluate((e) => e.tagName === "SELECT")) await el.selectOption(calc.changed); else await el.fill(calc.changed);
       await page.dispatchEvent("#" + calc.field, "input");
       await row.getByRole("button", { name: "以目前設定儲存方案 " + PRESET_NAME }).click();
