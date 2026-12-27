@@ -294,11 +294,11 @@ html body .png-mode .stat[class*="k-"]{border-color:color-mix(in srgb,var(--k) 6
 .rew td+td{white-space:nowrap;padding-left:10px}
 .png-mode .rew td{padding:3px 2px;font-size:13px}
 </style>
-<link rel="stylesheet" href="../shared/common.css?v=20261227d">
-<script src="../shared/theme-init.js?v=20261227d"></script><script src="../shared/firebase-config.js?v=20261227d"></script>
-<script src="../shared/preset-compare.js?v=20261227d"></script>
-<script src="../shared/preset-notice.js?v=20261227d"></script><script src="../shared/preset-tx.js?v=20261227d"></script><script src="../shared/calc-ui.js?v=20261227d"></script>
-<link rel="stylesheet" href="../bg.css?v=20261227d"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
+<link rel="stylesheet" href="../shared/common.css?v=20261227e">
+<script src="../shared/theme-init.js?v=20261227e"></script><script src="../shared/firebase-config.js?v=20261227e"></script>
+<script src="../shared/preset-compare.js?v=20261227e"></script>
+<script src="../shared/preset-notice.js?v=20261227e"></script><script src="../shared/preset-tx.js?v=20261227e"></script><script src="../shared/calc-ui.js?v=20261227e"></script>
+<link rel="stylesheet" href="../bg.css?v=20261227e"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('test:currentUid')||'guest';}catch(e){}
   window.__authUid=uid; window.__authSessionVersion=0;
@@ -492,7 +492,7 @@ html body .png-mode .stat[class*="k-"]{border-color:color-mix(in srgb,var(--k) 6
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
 <nav class="sidebar" id="sidebar" aria-label="主要導覽"><div class="brand">一念逍遙 <span class="test-badge">測試版</span></div><a href="../">目錄</a><a href="../刷怪計算機/" class="sub" data-order-id="shuaguai">刷怪計算機</a><a href="../萬妖果計算機/" class="sub" data-order-id="wanyaoguo">萬妖果計算機</a><a href="../星痕計算機/" class="sub" data-order-id="xinghen">星痕計算機</a><a href="../寵物計算機/" class="sub" data-order-id="chongwu">寵物計算機</a><a href="../裝備計算機/" class="sub" data-order-id="zhuangbei">裝備計算機</a><a href="../禮包計算機/" class="sub active" data-order-id="libao">禮包計算機</a><div class="side-sep" aria-hidden="true"></div><a href="../../" class="sub return-formal" target="_blank" rel="noopener">返回正式版 ↗</a><a href="../管理員/" class="admin-only" hidden>管理員</a><a href="../管理員/公告設定/" class="sub admin-only" data-order-id="announcement" hidden>公告設定</a><a href="../管理員/接收的回饋/" class="sub admin-only" data-order-id="feedback" hidden>問題回報管理</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
-<script src="../shared/menu-order.js?v=20261227d"></script>
+<script src="../shared/menu-order.js?v=20261227e"></script>
 
 <main class="wrap">
   <header class="page-head">
@@ -503,7 +503,7 @@ html body .png-mode .stat[class*="k-"]{border-color:color-mix(in srgb,var(--k) 6
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="../shared/announcement.js?v=20261227d"></script>
+  </div><script src="../shared/announcement.js?v=20261227e"></script>
 
 
 
@@ -620,8 +620,8 @@ html body .png-mode .stat[class*="k-"]{border-color:color-mix(in srgb,var(--k) 6
   </div>
 </main>
 
-<script src="../shared/calc-tools.js?v=20261227d"></script>
-<script src="gift-data.js?v=20261227d"></script><script src="gift-calc.js?v=20261227d"></script><script src="tide-calc.js?v=20261227d"></script>
+<script src="../shared/calc-tools.js?v=20261227e"></script>
+<script src="gift-data.js?v=20261227e"></script><script src="gift-calc.js?v=20261227e"></script><script src="tide-calc.js?v=20261227e"></script>
 <script>
 (function () {
 "use strict";
@@ -643,7 +643,10 @@ function kind(p) {
   if (p.u) return {"論道商店": "k-b", "仙魔決": "k-p"}[p.c] || (/^追獵/.test(p.c) ? "k-o" : "k-g");
   return /^(其他|機緣戰令)$/.test(p.c) ? "k-g" : /^限時/.test(p.c) ? "k-o" : /^(日禮包|週禮包)$/.test(p.c) ? "k-b" : /^(仙閣|官網儲值|奇緣商店)$/.test(p.c) ? "k-n" : "k-p";
 }
-function grade(p) { if (p.u) return ""; var i = ranked.indexOf(p); return i < 20 ? " hi" : i < 100 ? " mid" : ""; } /* 一項道具不從中間斷行 */
+function grade(p) { return p.u ? "" : p._no <= 20 ? " hi" : p._no <= 100 ? " mid" : ""; }
+/* 名次：畫面上的數字一樣就同名次，下一個照筆數跳（1 1 1 4，宇澤 2026-12-27） */
+function places(l) { var no = 0, last = null; return l.map(function (p, i) { var v = p._r == null ? null : two(p._r); if (v === null || v !== last) no = i + 1; last = v; return no; }); }
+ /* 一項道具不從中間斷行 */
 var PRICE_GROUPS = [["裝備", "鑄器石 靈塵 凝紋寶玉"], ["古堡", "升星石 下品星塵 中品星塵 上品星塵 極品星塵 初級星塵寶箱 中級星塵寶箱 高級星塵寶箱 鍛靈神玉 探寶令 人/靈界古堡自選箱 金碎 紫碎 藍碎 寶壇靈玉"],
   ["功法", "功法點 功法要訣 特殊功法"], ["寵物", "寵物蛋 寵物袋 精魄自選箱 紫精魄 藍精魄 綠精魄 鹿 蛇 龍丹 龍髓 龍血"], ["丹藥", "紫丹 金丹 丹藥福袋"],
   ["仙術", "符玉 玉令 金殘卷 紫殘卷 藍殘卷 金本體殘卷 紫本體殘卷 藍本體殘卷"], ["本命", "金本命 紫本命 藍本命 殞鐵 玉衡"],
@@ -680,6 +683,7 @@ function calc() {
     var c = G.content(p, S.pick[p.at]); p._c = c; p._v = G.value(c, E, IT); p._pay = G.cost(p, rate); p._r = p._pay > 0 ? p._v / p._pay : null;
   });
   ranked = D.packs.slice().sort(function (a, b) { return (b._r || 0) - (a._r || 0); });
+  places(ranked).forEach(function (no, i) { ranked[i]._no = no; });
 }
 
 /* ---------- 禮包一列 ---------- */
@@ -738,7 +742,8 @@ function drawRank() {
   var all = matched(), l = marking ? all : all.filter(function (p) { return !isGone(p); }), off = all.length - l.length;
   if (S.sort === "cheap") l.sort(function (a, b) { return a.p - b.p || b._r - a._r; });
   text("rank-count", l.length ? "共 " + l.length + " 筆" + (l.length > shown ? "，先顯示前 " + shown + " 筆" : "") + (off ? "，另外隱藏 " + off + " 筆" : "") : "");
-  $("rank").innerHTML = l.slice(0, shown).map(function (p, i) { return row(p, i + 1, S.sort === "best" && i < 3); }).join("")
+  var best = S.sort === "best", no = best ? places(l) : [];
+  $("rank").innerHTML = l.slice(0, shown).map(function (p, i) { return row(p, best ? no[i] : i + 1, best && no[i] <= 3); }).join("")
     || '<p class="none">' + (off ? "這裡的 " + off + " 筆都隱藏了，按「隱藏不要的禮包」可以放回來。" : "沒有符合的禮包，換個種類、價錢或道具試試。") + "</p>";
   $("btn-more").hidden = l.length <= shown;
   drawMark();
@@ -774,7 +779,7 @@ function drawShop() {
   var hide = lanFull();
   SHOPS.forEach(function (x, i) {
     $("shop-" + i).innerHTML = x[1].filter(function (p) { return !hide || !p.t.some(function (y) { return IT[y[0]] === "藍本命"; }); })
-      .sort(function (a, b) { return b._r - a._r; }).map(function (p, n1) { return row(p, n1 + 1, false); }).join("");
+      .sort(function (a, b) { return b._r - a._r; }).map(function (p, n1, l) { return row(p, places(l)[n1], false); }).join("");
   });
 }
 function drawPrices() {
@@ -794,7 +799,7 @@ function drawOwn() {
   var free = S.p === "own", dj = free ? num(S.dj, 0) : D.cash[S.p], c = dj * rate, r = any && c ? v / c : null;
   $("own-dj").hidden = !free;
   text("out-own-v", any ? n(v, 1) + " 機緣" : "—"); text("out-own-c", c ? "約 " + n(c, c < 100 ? 1 : 0) + " 元" : "—"); text("out-own-r", r == null ? "—" : n(r, 2) + " 機緣");
-  text("out-own-n", r == null ? "—" : "第 " + (ranked.filter(function (p) { return p._r > r && !isGone(p); }).length + 1) + " 名");
+  text("out-own-n", r == null ? "—" : "第 " + (ranked.filter(function (p) { return Number(p._r).toFixed(2) - r.toFixed(2) > 0 && !isGone(p); }).length + 1) + " 名");
 }
 function drawTm() {
   var card = D.packs.filter(function (p) { return /^月卡/.test(p.n); })[0]._r || 0, tm = num(S.tm, 2250), line = rate ? 1 / rate / 2 : 0, std = num(S.std, card);
@@ -1038,7 +1043,7 @@ window.__gift = {state: function () { return S; }, row: row, share: SHARE}; /* �
 })();
 </script>
 
-<script src="../shared/version.js?v=20261227d"></script><script src="../shared/sidebar.js?v=20261227d"></script><script src="../shared/login-count.js?v=20261227d"></script>
+<script src="../shared/version.js?v=20261227e"></script><script src="../shared/sidebar.js?v=20261227e"></script><script src="../shared/login-count.js?v=20261227e"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -1241,6 +1246,6 @@ window.__gift = {state: function () { return S; }, row: row, share: SHARE}; /* �
 })();
 </script>
 
-<script src="../shared/problem-report.js?v=20261227d"></script><script src="../shared/custom-select.js?v=20261227d"></script><script src="../shared/changelog.js?v=20261227d"></script><script src="../shared/data-import.js?v=20261227d"></script>
+<script src="../shared/problem-report.js?v=20261227e"></script><script src="../shared/custom-select.js?v=20261227e"></script><script src="../shared/changelog.js?v=20261227e"></script><script src="../shared/data-import.js?v=20261227e"></script>
 </body>
 </html>
