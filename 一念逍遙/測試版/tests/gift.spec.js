@@ -171,6 +171,24 @@ test("自選禮包：選了哪個會記住，方案和重新整理都在", async
   const v = await gp.locator(".r b").textContent(); await page.reload(); await expect(page.locator('#rank .gp[data-id="AI9"] .r b')).toHaveText(v); await expect(page.locator("#pk-AI9-0")).toHaveValue("3");
 });
 
+test("數字一樣就同名次：1 1 1 4；禮包排行、積分商店、自己算一包都一樣", async ({ page }) => {
+  const errors = await open(page); await openFold(page, "sec-shop");
+  const list = (box) => page.$$eval(box, (l) => l.map((e) => [Number(e.querySelector(".no").textContent), e.querySelector(".r b").textContent]));
+  const want = (l) => l.map((x) => [l.findIndex((y) => y[1] === x[1]) + 1, x[1]]); /* 同數字的都拿第一個出現的位置 */
+  const shops = () => page.$$eval('#shop > div[id^="shop-"]', (l) => l.map((e) => "#" + e.id + " .gp"));
+  for (let ties = 0, k = 0; k < 2; k++) { for (const s of await shops()) { const l = await list(s); expect(l).toEqual(want(l)); ties += l.length - new Set(l.map((x) => x[1])).size; } expect(ties).toBeGreaterThan(3); await set(page, "sh-lan", "1"); }
+  /* 論道商店：預設有一整排 0.50 */
+  const ludao = await page.evaluate(() => "#" + [...document.querySelectorAll("#shop h3")].find((e) => e.textContent === "論道商店").parentElement.nextElementSibling.id + " .gp"), l = await list(ludao), i = l.findIndex((x) => x[1] === "0.50"), m = l.filter((x) => x[1] === "0.50").length;
+  expect(m).toBeGreaterThan(2); expect(l.slice(i, i + m).map((x) => x[0])).toEqual(Array(m).fill(i + 1)); if (l[i + m]) expect(l[i + m][0]).toBe(i + m + 1);
+  while (await page.locator("#btn-more").isVisible()) await page.click("#btn-more"); const all = await list("#rank .gp"); expect(all).toHaveLength(202); expect(all).toEqual(want(all)); expect(new Set(all.map((x) => x[1])).size).toBeLessThan(202);
+  /* 顏色照名次：前 20 名金、前 100 名綠 */
+  expect(await page.$$eval("#rank .gp", (r) => r.every((e) => { const n = Number(e.querySelector(".no").textContent), c = e.querySelector(".r").classList; return c.contains("hi") === n <= 20 && c.contains("mid") === (n > 20 && n <= 100); }))).toBe(true);
+  /* 前三名同分：名次牌一起給；照價錢排就是單純的順序 */
+  await page.evaluate(() => { const D = window.GIFT, p = D.packs.find((x) => x.at === document.querySelectorAll("#rank .gp")[1].dataset.id), q = D.packs.find((x) => x.at === document.querySelectorAll("#rank .gp")[2].dataset.id); q.k = p.k; q.t = p.t; q.s = p.s; q.p = p.p; q.d = p.d; }); await set(page, "in-find", "x"); await set(page, "sh-lan", "0"); await set(page, "in-find", "");
+  expect((await list("#rank .gp")).slice(0, 4).map((x) => x[0])).toEqual([1, 2, 2, 4]); await expect(page.locator("#rank .gp .no i")).toHaveText(["1", "2", "2"]);
+  await set(page, "in-sort", "cheap"); expect((await list("#rank .gp")).slice(0, 5).map((x) => x[0])).toEqual([1, 2, 3, 4, 5]); expect(errors).toEqual([]);
+});
+
 test("剛點開就馬上改自選內容，禮包不會自己收起來；再點一次照樣收起", async ({ page }) => {
   await open(page); await page.fill("#in-find", "引靈書"); const gp = page.locator('#rank .gp[data-id="AI9"]');
   /* 同一個動作裡做完點開和改內容：這時瀏覽器還沒通知「已展開」 */
