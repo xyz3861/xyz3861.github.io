@@ -103,6 +103,7 @@ async function openCount(page, site, cfg, url) {
   cfg = { ...cfg, ...SITES[site] };
   await page.addInitScript((c) => {
     const L = window.__L = { gets: 0, sets: [], mode: c.mode };
+    localStorage.setItem("changelogPopupSeen:test", "999999"); localStorage.setItem("changelogPopupSeen", "999999"); /* 新版通知由 changelog.spec.js 測，這裡不讓它擋住按鈕 */
     if (c.counted) localStorage.setItem(c.key, "1");
     const user = c.email && { uid: "u1", email: c.email, emailVerified: true, metadata: { creationTime: c.created || "Sat, 26 Dec 2026 12:00:00 GMT" }, getIdToken: () => Promise.resolve("idtok") };
     const other = { get: () => Promise.resolve({ exists: false, data: () => ({}) }), set: () => Promise.resolve(), onSnapshot: () => () => {}, collection: () => coll("x") };

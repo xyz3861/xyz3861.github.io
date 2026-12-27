@@ -24,6 +24,7 @@ const CALCS = [
   { label: "萬妖果", dir: "萬妖果計算機", prefix: "wanyaoguo", field: "in-progress", seed: "42", changed: "43" },
   { label: "星痕", dir: "星痕計算機", prefix: "xinghen", field: "xh-attr-0", seed: "12345", changed: "6.2" },
   { label: "裝備", dir: "裝備計算機", prefix: "zhuangbei", field: "cur-lv", seed: "40", changed: "41" },
+  { label: "禮包", dir: "禮包計算機", prefix: "libao", field: "in-twd", seed: "2900", changed: "3000", testOnly: true },
 ];
 
 function pageUrl(base, dir) { return base + encodeURIComponent(dir) + "/"; }
@@ -72,6 +73,7 @@ async function storedPresets(page, env, prefix) {
 
 for (const base of [{ name: "正式版", url: FORMAL_BASE, env: "" }, { name: "測試版", url: TEST_BASE, env: "test:" }]) {
   for (const calc of CALCS) {
+    if (calc.testOnly && !base.env) continue;
     test(`P-BUG-005 ${base.name}${calc.label}：首次登入不重新整理即可載入方案`, async ({ page }) => {
       const errors = await openFresh(page, pageUrl(base.url, calc.dir));
       await expandPresets(page);

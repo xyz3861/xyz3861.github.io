@@ -18,7 +18,7 @@ async function cardIds(page) {
 async function sidebarIds(page, group) {
   const ids = group === 'admin'
     ? ['announcement', 'feedback']
-    : ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei'];
+    : ['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei', 'libao'];
   return page.locator('#sidebar a.sub[data-order-id]').evaluateAll(
     (els, want) => els.map(el => el.getAttribute('data-order-id')).filter(id => want.includes(id)), ids);
 }
@@ -44,7 +44,7 @@ test('目錄滑鼠拖曳跨位：DOM/側欄/保存一致，拖曳後不跳頁', 
   await page.setViewportSize({ width: 480, height: 900 });
   await page.goto(BASE);
   await expect(page.locator('#menu-order-start')).toBeVisible();
-  expect(await cardIds(page)).toEqual(['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei']);
+  expect(await cardIds(page)).toEqual(['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei', 'libao']);
   await page.click('#menu-order-start');
   const first = page.locator('.list .menu-order-item').first();
   const h = (await first.boundingBox()).height;
@@ -81,8 +81,8 @@ test('目錄觸控拖曳（pointer 序列）＋取消還原', async ({ page }) =
   }, { x: box.x + box.width / 2, y: box.y + box.height / 2, dy: itemH + 20 });
   expect((await cardIds(page))[0]).toBe('wanyaoguo');
   await page.click('#menu-order-cancel');
-  expect(await cardIds(page)).toEqual(['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei']);
-  expect(await sidebarIds(page, 'calc')).toEqual(['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei']);
+  expect(await cardIds(page)).toEqual(['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei', 'libao']);
+  expect(await sidebarIds(page, 'calc')).toEqual(['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei', 'libao']);
 });
 
 /* 宇澤 2026-12-24 錄影：電腦一排兩張時，往右拖會跳到第二排、拖過一格就卡住、放開後還黏著 */
@@ -105,11 +105,11 @@ test('電腦兩排：抓卡片任何地方都能拖，卡片跟著滑鼠，連�
   await page.mouse.up();
   await expect(page.locator('.menu-order-ghost')).toHaveCount(0);
   await expect(page.locator('.menu-dragging')).toHaveCount(0);
-  expect(await ids()).toEqual(['wanyaoguo', 'shuaguai', 'xinghen', 'chongwu', 'zhuangbei']);
+  expect(await ids()).toEqual(['wanyaoguo', 'shuaguai', 'xinghen', 'chongwu', 'zhuangbei', 'libao']);
   await page.mouse.move(slots[4].x, slots[4].y, { steps: 5 }); // 放開後再移動，不能還黏著
-  expect(await ids()).toEqual(['wanyaoguo', 'shuaguai', 'xinghen', 'chongwu', 'zhuangbei']);
+  expect(await ids()).toEqual(['wanyaoguo', 'shuaguai', 'xinghen', 'chongwu', 'zhuangbei', 'libao']);
   await page.click('#menu-order-done');
-  expect(await sidebarIds(page, 'calc')).toEqual(['wanyaoguo', 'shuaguai', 'xinghen', 'chongwu', 'zhuangbei']);
+  expect(await sidebarIds(page, 'calc')).toEqual(['wanyaoguo', 'shuaguai', 'xinghen', 'chongwu', 'zhuangbei', 'libao']);
   expect(decodeURIComponent(page.url())).toBe(decodeURIComponent(BASE));
 });
 
@@ -141,32 +141,32 @@ test('拖曳中斷（pointercancel）還原本次前且保留排序模式', asyn
     el.dispatchEvent(new window.PointerEvent('pointermove', opts(y + dy)));
     el.dispatchEvent(new window.PointerEvent('pointercancel', opts(y + dy)));
   }, itemH + 20);
-  expect(await cardIds(page)).toEqual(['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei']);
+  expect(await cardIds(page)).toEqual(['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei', 'libao']);
   await expect(page.locator('#menu-order-done')).toBeVisible();
 });
 
 test('恢復預設免確認、完成才存、取消還原', async ({ page }) => {
   await seed(page, [[
     'test:guest:shuaguai.menuOrder.v1',
-    JSON.stringify({ order: ['chongwu', 'xinghen', 'wanyaoguo', 'shuaguai', 'zhuangbei'], updatedAt: 100 })
+    JSON.stringify({ order: ['chongwu', 'xinghen', 'wanyaoguo', 'shuaguai', 'zhuangbei', 'libao'], updatedAt: 100 })
   ]]);
   await page.goto(BASE);
-  expect(await cardIds(page)).toEqual(['chongwu', 'xinghen', 'wanyaoguo', 'shuaguai', 'zhuangbei']);
+  expect(await cardIds(page)).toEqual(['chongwu', 'xinghen', 'wanyaoguo', 'shuaguai', 'zhuangbei', 'libao']);
   await page.click('#menu-order-start');
   await page.click('#menu-order-reset');
-  expect(await cardIds(page)).toEqual(['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei']);
+  expect(await cardIds(page)).toEqual(['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei', 'libao']);
   // 完成前未儲存
   expect(await page.evaluate(() =>
     JSON.parse(localStorage.getItem('test:guest:shuaguai.menuOrder.v1')).order))
-    .toEqual(['chongwu', 'xinghen', 'wanyaoguo', 'shuaguai', 'zhuangbei']);
+    .toEqual(['chongwu', 'xinghen', 'wanyaoguo', 'shuaguai', 'zhuangbei', 'libao']);
   await page.click('#menu-order-cancel');
-  expect(await cardIds(page)).toEqual(['chongwu', 'xinghen', 'wanyaoguo', 'shuaguai', 'zhuangbei']);
+  expect(await cardIds(page)).toEqual(['chongwu', 'xinghen', 'wanyaoguo', 'shuaguai', 'zhuangbei', 'libao']);
   await page.click('#menu-order-start');
   await page.click('#menu-order-reset');
   await page.click('#menu-order-done');
   expect(await page.evaluate(() =>
     JSON.parse(localStorage.getItem('test:guest:shuaguai.menuOrder.v1')).order))
-    .toEqual(['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei']);
+    .toEqual(['shuaguai', 'wanyaoguo', 'xinghen', 'chongwu', 'zhuangbei', 'libao']);
 });
 
 test('舊資料注入含已移除/跨組 id 不重現、有效序保留', async ({ page }) => {
@@ -177,7 +177,7 @@ test('舊資料注入含已移除/跨組 id 不重現、有效序保留', async 
       JSON.stringify({ order: ['shuaguai', 'feedback', 'return-formal'], updatedAt: 100 })]
   ]);
   await page.goto(BASE);
-  expect(await cardIds(page)).toEqual(['chongwu', 'shuaguai', 'wanyaoguo', 'xinghen', 'zhuangbei']);
+  expect(await cardIds(page)).toEqual(['chongwu', 'shuaguai', 'wanyaoguo', 'xinghen', 'zhuangbei', 'libao']);
   expect(await sidebarIds(page, 'admin')).toEqual(['announcement', 'feedback']); // 管理員固定順序
   await expect(page.locator('#sidebar a.return-formal')).toHaveCount(1);
   await expect(page.locator('#sidebar a.return-formal')).toBeVisible();

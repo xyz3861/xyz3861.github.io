@@ -5,8 +5,11 @@
 // changelog.spec.js / data-import.spec.js 自行注入假 Firebase，不使用本 helper。
 "use strict";
 
+/* 方案的新增、改名、寫入失敗還原等規則和登入無關（正式版也共用同一份程式），所以一般測試先關掉「登入才能儲存」；
+   「登入才能儲存」本身由 preset-login.spec.js 六台全測，跨裝置測試（emulator）則是真的登入。 */
 function isolateOnline(test) {
   test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => { window.__PRESET_LOGIN = false; });
     await page.route(/gstatic\.com\/firebasejs\/.*\.js/, (route) => route.abort());
     await page.addInitScript(() => {
       try {
