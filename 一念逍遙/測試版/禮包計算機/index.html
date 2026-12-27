@@ -294,11 +294,11 @@ html body .png-mode .stat[class*="k-"]{border-color:color-mix(in srgb,var(--k) 6
 .rew td+td{white-space:nowrap;padding-left:10px}
 .png-mode .rew td{padding:3px 2px;font-size:13px}
 </style>
-<link rel="stylesheet" href="../shared/common.css?v=20261227c">
-<script src="../shared/theme-init.js?v=20261227c"></script><script src="../shared/firebase-config.js?v=20261227c"></script>
-<script src="../shared/preset-compare.js?v=20261227c"></script>
-<script src="../shared/preset-notice.js?v=20261227c"></script><script src="../shared/preset-tx.js?v=20261227c"></script><script src="../shared/calc-ui.js?v=20261227c"></script>
-<link rel="stylesheet" href="../bg.css?v=20261227c"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
+<link rel="stylesheet" href="../shared/common.css?v=20261227d">
+<script src="../shared/theme-init.js?v=20261227d"></script><script src="../shared/firebase-config.js?v=20261227d"></script>
+<script src="../shared/preset-compare.js?v=20261227d"></script>
+<script src="../shared/preset-notice.js?v=20261227d"></script><script src="../shared/preset-tx.js?v=20261227d"></script><script src="../shared/calc-ui.js?v=20261227d"></script>
+<link rel="stylesheet" href="../bg.css?v=20261227d"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('test:currentUid')||'guest';}catch(e){}
   window.__authUid=uid; window.__authSessionVersion=0;
@@ -492,7 +492,7 @@ html body .png-mode .stat[class*="k-"]{border-color:color-mix(in srgb,var(--k) 6
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
 <nav class="sidebar" id="sidebar" aria-label="主要導覽"><div class="brand">一念逍遙 <span class="test-badge">測試版</span></div><a href="../">目錄</a><a href="../刷怪計算機/" class="sub" data-order-id="shuaguai">刷怪計算機</a><a href="../萬妖果計算機/" class="sub" data-order-id="wanyaoguo">萬妖果計算機</a><a href="../星痕計算機/" class="sub" data-order-id="xinghen">星痕計算機</a><a href="../寵物計算機/" class="sub" data-order-id="chongwu">寵物計算機</a><a href="../裝備計算機/" class="sub" data-order-id="zhuangbei">裝備計算機</a><a href="../禮包計算機/" class="sub active" data-order-id="libao">禮包計算機</a><div class="side-sep" aria-hidden="true"></div><a href="../../" class="sub return-formal" target="_blank" rel="noopener">返回正式版 ↗</a><a href="../管理員/" class="admin-only" hidden>管理員</a><a href="../管理員/公告設定/" class="sub admin-only" data-order-id="announcement" hidden>公告設定</a><a href="../管理員/接收的回饋/" class="sub admin-only" data-order-id="feedback" hidden>問題回報管理</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
-<script src="../shared/menu-order.js?v=20261227c"></script>
+<script src="../shared/menu-order.js?v=20261227d"></script>
 
 <main class="wrap">
   <header class="page-head">
@@ -503,7 +503,7 @@ html body .png-mode .stat[class*="k-"]{border-color:color-mix(in srgb,var(--k) 6
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="../shared/announcement.js?v=20261227c"></script>
+  </div><script src="../shared/announcement.js?v=20261227d"></script>
 
 
 
@@ -581,7 +581,7 @@ html body .png-mode .stat[class*="k-"]{border-color:color-mix(in srgb,var(--k) 6
 
   <section class="card fold" id="sec-shop">
     <button type="button" class="collapse-head" aria-expanded="false" aria-controls="shop-body"><h2>積分商店</h2><span class="chev">▼</span></button>
-    <div id="shop-body" hidden><p class="hint">用積分、妖魂幣、機緣或天命換的。只能和同一家店比，不能和上面的禮包比。</p><div id="shop"></div></div>
+    <div id="shop-body" hidden><p class="hint">用積分、妖魂幣、機緣或天命換的。只能和同一家店比，不能和上面的禮包比。</p><div id="shop"></div><p class="hint after" id="shop-zero"></p></div>
   </section>
 
   <section class="card fold" id="sec-own">
@@ -620,8 +620,8 @@ html body .png-mode .stat[class*="k-"]{border-color:color-mix(in srgb,var(--k) 6
   </div>
 </main>
 
-<script src="../shared/calc-tools.js?v=20261227c"></script>
-<script src="gift-data.js?v=20261227c"></script><script src="gift-calc.js?v=20261227c"></script><script src="tide-calc.js?v=20261227c"></script>
+<script src="../shared/calc-tools.js?v=20261227d"></script>
+<script src="gift-data.js?v=20261227d"></script><script src="gift-calc.js?v=20261227d"></script><script src="tide-calc.js?v=20261227d"></script>
 <script>
 (function () {
 "use strict";
@@ -678,8 +678,10 @@ function calc() {
   E = r.E; F = r.F; rate = num(S.twd, 3290) / coin;
   D.packs.concat(D.shops).forEach(function (p) {
     var c = G.content(p, S.pick[p.at]); p._c = c; p._v = G.value(c, E, IT); p._pay = G.cost(p, rate); p._r = p._pay > 0 ? p._v / p._pay : null;
+    /* 價值 0 的不顯示（宇澤 2026-12-27）。自選的要每個選項都是 0 才算，不然選到 0 那項就整包不見、改不回來 */
+    p._zero = G.value(p, E, IT) + (p.s || []).reduce(function (a, s) { return a + Math.max.apply(null, s[1].map(function (o) { return G.value({k: o[1], t: o[2]}, E, IT); })); }, 0) <= 0;
   });
-  ranked = D.packs.slice().sort(function (a, b) { return (b._r || 0) - (a._r || 0); });
+  ranked = D.packs.filter(function (p) { return !p._zero; }).sort(function (a, b) { return (b._r || 0) - (a._r || 0); });
 }
 
 /* ---------- 禮包一列 ---------- */
@@ -730,16 +732,16 @@ function hit(p, q) { return (p.c + catName(p.c) + p.n + p._c.t.map(function (x) 
 /* 隱藏不要的禮包：勾掉的禮包不出現在排行。跟著方案走，不同角色各自一份；分享連結不帶 */
 var marking = false;
 function isGone(p) { return S.gone.indexOf(p.at) >= 0; }
-function matched() {
+function matched(from) {
   var q = S.find.trim(), max = Number(S.max) || Infinity;
-  return ranked.filter(function (p) { return (!S.cat || p.c === S.cat) && p.p <= max && (!q || hit(p, q)); });
+  return (from || ranked).filter(function (p) { return (!S.cat || p.c === S.cat) && p.p <= max && (!q || hit(p, q)); });
 }
 function drawRank() {
-  var all = matched(), l = marking ? all : all.filter(function (p) { return !isGone(p); }), off = all.length - l.length;
+  var all = matched(), l = marking ? all : all.filter(function (p) { return !isGone(p); }), off = all.length - l.length, zero = matched(D.packs.filter(function (p) { return p._zero; })).length;
   if (S.sort === "cheap") l.sort(function (a, b) { return a.p - b.p || b._r - a._r; });
-  text("rank-count", l.length ? "共 " + l.length + " 筆" + (l.length > shown ? "，先顯示前 " + shown + " 筆" : "") + (off ? "，另外隱藏 " + off + " 筆" : "") : "");
+  text("rank-count", l.length ? "共 " + l.length + " 筆" + (l.length > shown ? "，先顯示前 " + shown + " 筆" : "") + (off ? "，另外隱藏 " + off + " 筆" : "") + (zero ? "，價值 0 的 " + zero + " 筆不顯示" : "") : "");
   $("rank").innerHTML = l.slice(0, shown).map(function (p, i) { return row(p, i + 1, S.sort === "best" && i < 3); }).join("")
-    || '<p class="none">' + (off ? "這裡的 " + off + " 筆都隱藏了，按「隱藏不要的禮包」可以放回來。" : "沒有符合的禮包，換個種類、價錢或道具試試。") + "</p>";
+    || '<p class="none">' + (off ? "這裡的 " + off + " 筆都隱藏了，按「隱藏不要的禮包」可以放回來。" : zero ? "符合的 " + zero + " 筆照你的設定價值都是 0，所以不顯示。" : "沒有符合的禮包，換個種類、價錢或道具試試。") + "</p>";
   $("btn-more").hidden = l.length <= shown;
   drawMark();
 }
@@ -771,11 +773,14 @@ $("shop").innerHTML = SHOPS.map(function (x, i) {
   return '<div class="shop-head ' + kind(x[1][0]) + '"><h3>' + esc(x[0]) + "</h3>" + (x[0] === "論道商店" ? '<div class="field"><label for="sh-lan">藍本命</label><select id="sh-lan" data-custom-select><option value="0" selected>還沒升滿</option><option value="1">已升滿，不顯示</option></select></div>' : "") + '</div><div id="shop-' + i + '"></div>';
 }).join("");
 function drawShop() {
-  var hide = lanFull();
+  var hide = lanFull(), zero = 0;
   SHOPS.forEach(function (x, i) {
-    $("shop-" + i).innerHTML = x[1].filter(function (p) { return !hide || !p.t.some(function (y) { return IT[y[0]] === "藍本命"; }); })
+    var l = x[1].filter(function (p) { if (hide && p.t.some(function (y) { return IT[y[0]] === "藍本命"; })) return false; if (p._zero) zero++; return !p._zero; });
+    $("shop-" + i).previousElementSibling.hidden = !l.length && x[0] !== "論道商店"; /* 論道商店的標題旁有藍本命選單，要留著才改得回來 */
+    $("shop-" + i).innerHTML = l
       .sort(function (a, b) { return b._r - a._r; }).map(function (p, n1) { return row(p, n1 + 1, false); }).join("");
   });
+  text("shop-zero", zero ? "照你的設定，價值 0 的 " + zero + " 項不顯示。" : "");
 }
 function drawPrices() {
   IT.forEach(function (nm, i) { var e = $("pr-" + i); if (e) { e.placeholder = unit(F[nm]); e.classList.toggle("is-edited", e.value !== ""); } });
@@ -924,6 +929,8 @@ function onEdit(e) {
   changed();
 }
 document.addEventListener("input", onEdit); document.addEventListener("change", onEdit);
+/* 瀏覽器的 toggle 會晚一點才通知；按下去就先記，剛點開馬上改自選內容才不會被重畫收起來 */
+document.addEventListener("click", function (e) { var s = e.target.closest && e.target.closest("details.gp > summary"), d = s && s.parentElement; if (d && d.dataset.id) { if (d.open) delete open[d.dataset.id]; else open[d.dataset.id] = 1; } }, true);
 document.addEventListener("toggle", function (e) { var id = e.target.dataset && e.target.dataset.id; if (id) { if (e.target.open) open[id] = 1; else delete open[id]; } }, true);
 document.addEventListener("click", function (e) {
   var h = e.target.closest(".collapse-head[aria-controls],.sub-head"), del = e.target.closest("[data-del]");
@@ -1036,7 +1043,7 @@ window.__gift = {state: function () { return S; }, row: row, share: SHARE}; /* �
 })();
 </script>
 
-<script src="../shared/version.js?v=20261227c"></script><script src="../shared/sidebar.js?v=20261227c"></script><script src="../shared/login-count.js?v=20261227c"></script>
+<script src="../shared/version.js?v=20261227d"></script><script src="../shared/sidebar.js?v=20261227d"></script><script src="../shared/login-count.js?v=20261227d"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -1239,6 +1246,6 @@ window.__gift = {state: function () { return S; }, row: row, share: SHARE}; /* �
 })();
 </script>
 
-<script src="../shared/problem-report.js?v=20261227c"></script><script src="../shared/custom-select.js?v=20261227c"></script><script src="../shared/changelog.js?v=20261227c"></script><script src="../shared/data-import.js?v=20261227c"></script>
+<script src="../shared/problem-report.js?v=20261227d"></script><script src="../shared/custom-select.js?v=20261227d"></script><script src="../shared/changelog.js?v=20261227d"></script><script src="../shared/data-import.js?v=20261227d"></script>
 </body>
 </html>

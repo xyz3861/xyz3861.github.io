@@ -171,6 +171,42 @@ test("自選禮包：選了哪個會記住，方案和重新整理都在", async
   const v = await gp.locator(".r b").textContent(); await page.reload(); await expect(page.locator('#rank .gp[data-id="AI9"] .r b')).toHaveText(v); await expect(page.locator("#pk-AI9-0")).toHaveValue("3");
 });
 
+test("價值 0 的禮包和積分兌換都不顯示，改回來就出現；整家都是 0 標題也收", async ({ page }) => {
+  const errors = await open(page); await openFold(page, "sec-shop");
+  const pickOff = (id) => page.evaluate((i) => { const e = document.getElementById(i), o = [...e.options].find((x) => /不買|溢出/.test(x.text) && !/未溢出/.test(x.text)); const was = e.value; e.value = o.value; e.dispatchEvent(new Event("input", { bubbles: true })); return was; }, id);
+  const names = () => page.$$eval("#shop .gp", (l) => l.map((e) => e.dataset.id)), count = page.locator("#rank-count"), note = page.locator("#shop-zero"), zeros = () => page.$$eval("#rank .gp .r b,#shop .gp .r b", (l) => l.filter((e) => Number(e.textContent.replace(/,/g, "")) === 0).length);
+  /* 預設沒有價值 0 的，一筆都不少 */
+  await expect(count).toHaveText("共 202 筆，先顯示前 10 筆"); await expect(page.locator("#shop .gp")).toHaveCount(23); await expect(note).toHaveText("");
+  /* 鑄器石、靈塵都不買：芸丫兩筆、日禮包一筆、仙魔決兩筆變 0 */
+  const a = await pickOff("st-zhu"), b = await pickOff("st-chen"); await expect(count).toHaveText("共 200 筆，先顯示前 10 筆，價值 0 的 2 筆不顯示"); await expect(note).toHaveText("照你的設定，價值 0 的 3 項不顯示。");
+  const left = await names(); expect(left).toHaveLength(20); for (const x of ["R2", "R62", "R63"]) expect(left).not.toContain(x);
+  expect(await zeros()).toBe(0);
+  await page.fill("#in-find", "鑄器石"); expect(await page.$$eval("#rank .gp", (l) => l.map((e) => e.dataset.id))).not.toContain("R38"); await page.fill("#in-find", "");
+  await page.reload(); await expect(count).toContainText("價值 0 的 2 筆不顯示"); await openFold(page, "sec-shop"); expect(await names()).toEqual(left); /* 重新整理還是一樣 */
+  await set(page, "st-zhu", a); await set(page, "st-chen", b); await expect(count).toHaveText("共 202 筆，先顯示前 10 筆"); await expect(page.locator("#shop .gp")).toHaveCount(23);
+  /* 整家店都是 0：標題一起收；論道商店的標題留著，藍本命選單在那裡 */
+  const zero = (list) => page.evaluate((l) => l.forEach((x) => { const e = document.getElementById("pr-" + x); e.value = "0"; e.dispatchEvent(new Event("input", { bubbles: true })); }), list), items = (c) => page.evaluate((x) => [...new Set(window.GIFT.shops.filter((p) => x.includes(p.c)).flatMap((p) => p.t.map((y) => y[0])))], c);
+  const head = (t) => page.locator("#shop h3", { hasText: t }); await expect(head("用機緣或天命換")).toBeVisible(); await zero(await items(["日禮包", "奇緣商店"])); await expect(head("用機緣或天命換")).toHaveCount(1); await expect(head("用機緣或天命換")).toBeHidden();
+  await zero(await items(["論道商店"])); await expect(head("論道商店")).toBeVisible(); await expect(page.locator("#sh-lan")).toBeAttached(); expect((await names()).some((x) => ["R46", "R48", "R52", "R54"].includes(x))).toBe(false); expect(await zeros()).toBe(0); expect(errors).toEqual([]);
+});
+
+test("自選禮包選到價值 0 的那項還留著（不然改不回來）；每一項都是 0 才不顯示", async ({ page }) => {
+  await open(page); await page.fill("#in-find", "25金本命"); const gp = page.locator('#rank .gp[data-id="AI5"]'), val = gp.locator(".r b"); /* 固定送的＋三選一 */
+  const ids = await page.evaluate(() => { const p = window.GIFT.packs.find((x) => x.at === "AI5"); return p.k === 0 && p.s.length === 1 ? p.s[0][1].map((o) => o[2].map((x) => x[0])).concat([p.t.map((x) => x[0])]) : []; }); expect(ids).toHaveLength(4);
+  const own = (l, v) => page.evaluate(([a, x]) => a.forEach((k) => { const e = document.getElementById("pr-" + k); e.value = x; e.dispatchEvent(new Event("input", { bubbles: true })); }), [l, v]);
+  await gp.locator("summary").click(); await set(page, "pk-AI5-0", "0"); await own(ids[0].concat(ids[3]), "0"); await expect(gp).toHaveCount(1); await expect(val).toHaveText("0.00"); await expect(page.locator("#rank-count")).not.toContainText("價值 0");
+  await set(page, "pk-AI5-0", "1"); await expect(val).not.toHaveText("0.00"); await own(ids.flat(), "0"); await expect(gp).toHaveCount(0); await expect(page.locator("#rank .none")).toHaveText("符合的 2 筆照你的設定價值都是 0，所以不顯示。");
+  await own(ids[1], ""); await expect(gp).toHaveCount(1); await expect(page.locator("#pk-AI5-0")).toHaveValue("1");
+});
+
+test("剛點開就馬上改自選內容，禮包不會自己收起來；再點一次照樣收起", async ({ page }) => {
+  await open(page); await page.fill("#in-find", "引靈書"); const gp = page.locator('#rank .gp[data-id="AI9"]');
+  /* 同一個動作裡做完點開和改內容：這時瀏覽器還沒通知「已展開」 */
+  await page.evaluate(() => { document.querySelector('#rank .gp[data-id="AI9"] summary').click(); const e = document.getElementById("pk-AI9-0"); e.value = "3"; for (const t of ["input", "change"]) e.dispatchEvent(new Event(t, { bubbles: true })); });
+  await expect(gp).toHaveAttribute("open", ""); await expect(page.locator("#pk-AI9-0")).toHaveValue("3");
+  await gp.locator("summary").click(); await expect(gp).not.toHaveAttribute("open"); await page.fill("#in-find", "引靈"); await expect(gp).not.toHaveAttribute("open");
+});
+
 test("換帳號：各自的設定分開，自己算一包也不外流", async ({ page }) => {
   await fakeCloud(page); const errors = await open(page); await login(page, "uA");
   await openSet(page); await page.fill("#in-twd", "2000"); await set(page, "ow-0", "3"); await openFold(page, "sec-own"); await page.fill("#oq-0", "9");
