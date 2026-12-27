@@ -171,6 +171,14 @@ test("自選禮包：選了哪個會記住，方案和重新整理都在", async
   const v = await gp.locator(".r b").textContent(); await page.reload(); await expect(page.locator('#rank .gp[data-id="AI9"] .r b')).toHaveText(v); await expect(page.locator("#pk-AI9-0")).toHaveValue("3");
 });
 
+test("剛點開就馬上改自選內容，禮包不會自己收起來；再點一次照樣收起", async ({ page }) => {
+  await open(page); await page.fill("#in-find", "引靈書"); const gp = page.locator('#rank .gp[data-id="AI9"]');
+  /* 同一個動作裡做完點開和改內容：這時瀏覽器還沒通知「已展開」 */
+  await page.evaluate(() => { document.querySelector('#rank .gp[data-id="AI9"] summary').click(); const e = document.getElementById("pk-AI9-0"); e.value = "3"; for (const t of ["input", "change"]) e.dispatchEvent(new Event(t, { bubbles: true })); });
+  await expect(gp).toHaveAttribute("open", ""); await expect(page.locator("#pk-AI9-0")).toHaveValue("3");
+  await gp.locator("summary").click(); await expect(gp).not.toHaveAttribute("open"); await page.fill("#in-find", "引靈"); await expect(gp).not.toHaveAttribute("open");
+});
+
 test("換帳號：各自的設定分開，自己算一包也不外流", async ({ page }) => {
   await fakeCloud(page); const errors = await open(page); await login(page, "uA");
   await openSet(page); await page.fill("#in-twd", "2000"); await set(page, "ow-0", "3"); await openFold(page, "sec-own"); await page.fill("#oq-0", "9");
