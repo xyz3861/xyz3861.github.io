@@ -323,6 +323,28 @@ for (const SITE of [{ name: "測試版", base: BASE, pre: "test:guest:" }, { nam
       expect(r, "寬 " + width).toEqual({ hit: false, over: false }); }
   });
 
+  if (SITE.name === "測試版") test("目錄自動縮放：電腦各種視窗都一頁看到全部、不用捲、不被回報按鈕蓋到，有公告、排序中也一樣；手機不硬塞，平常大小用滑的（宇澤 2026-12-27）", async ({ page }) => {
+    const errors = []; page.on("pageerror", (e) => errors.push(e.message)); await page.goto(SITE.base);
+    const read = () => page.evaluate(() => { const m = document.querySelector("main.home"), r = [...m.querySelectorAll(".list .tool")].map((e) => e.getBoundingClientRect()), b = document.getElementById("pr-btn").getBoundingClientRect(), hit = (x) => x.right > b.left && x.left < b.right && x.bottom > b.top && x.top < b.bottom;
+      return { n: r.length, scroll: document.documentElement.scrollHeight - window.innerHeight, side: document.documentElement.scrollWidth - document.documentElement.clientWidth, seen: r.every((x) => x.top >= 0 && x.bottom <= window.innerHeight), hit: r.some(hit), apart: r.every((x, i) => r.every((y, j) => i === j || x.right <= y.left + 0.5 || y.right <= x.left + 0.5 || x.bottom <= y.top + 0.5 || y.bottom <= x.top + 0.5)),
+        font: Math.min(...[...m.querySelectorAll(".tool p")].map((e) => parseFloat(getComputedStyle(e).fontSize))), cut: [...m.querySelectorAll(".tool h2, .tool p, .tool .go")].some((e) => { const c = e.closest(".tool").getBoundingClientRect(), x = e.getBoundingClientRect(); return x.bottom > c.bottom + 0.5 || x.right > c.right + 0.5; }), fit: m.dataset.fit, k: Number(m.style.getPropertyValue("--k")) }; });
+    const good = (x, at) => { expect(x, at + JSON.stringify(x)).toMatchObject({ n: 6, side: 0, seen: true, hit: false, apart: true, cut: false }); expect(x.scroll, at).toBeLessThanOrEqual(0); expect(x.font, at).toBeGreaterThanOrEqual(12); };
+    for (const [width, height] of [[1273, 560], [1280, 720], [1440, 800], [1920, 950], [1024, 600], [900, 700]]) { await page.setViewportSize({ width, height }); await expect.poll(async () => (await read()).scroll, { message: width + "x" + height }).toBeLessThanOrEqual(0); good(await read(), width + "x" + height); }
+    /* 夠大就是平常的大小 */
+    await page.setViewportSize({ width: 1440, height: 900 }); await expect.poll(async () => { const x = await read(); return [x.fit, x.k]; }).toEqual(["a", 1]);
+    /* 跳出公告、打開排序：自己重算 */
+    await page.setViewportSize({ width: 1273, height: 640 }); await page.evaluate(() => { document.getElementById("announce").hidden = false; document.getElementById("announce-text").textContent = "今晚十點更新"; }); await expect.poll(async () => (await read()).scroll).toBeLessThanOrEqual(0); good(await read(), "有公告");
+    await page.locator("#menu-order-bar button").first().click(); await expect(page.locator("body")).toHaveClass(/menu-sorting/); await expect.poll(async () => (await read()).scroll).toBeLessThanOrEqual(0); good(await read(), "排序中");
+    await page.evaluate(() => { document.getElementById("announce").hidden = true; }); for (const [width, height] of [[1024, 640], [1440, 800]]) { await page.setViewportSize({ width, height }); await expect.poll(async () => (await read()).scroll, { message: "排序中 " + width }).toBeLessThanOrEqual(0); good(await read(), "排序中 " + width); }
+    await page.setViewportSize({ width: 1024, height: 640 }); await page.locator("#menu-order-bar button:visible", { hasText: "取消" }).click(); await expect(page.locator("body")).not.toHaveClass(/menu-sorting/); await expect.poll(async () => (await read()).scroll).toBeLessThanOrEqual(0); good(await read(), "離開排序"); await page.locator("#menu-order-bar button").first().click(); await expect(page.locator("body")).toHaveClass(/menu-sorting/); await expect.poll(async () => (await read()).scroll).toBeLessThanOrEqual(0); good(await read(), "再進排序"); await page.locator("#menu-order-bar button:visible", { hasText: "取消" }).click();
+    /* 手機、很矮的視窗：平常大小，能捲到最後一張，捲到底時不被回報按鈕蓋到 */
+    for (const [width, height] of [[412, 915], [390, 844], [360, 640], [1000, 300]]) { await page.setViewportSize({ width, height }); await expect.poll(async () => { const x = await read(); return [x.fit, x.k, x.scroll > 0]; }, { message: width + "x" + height }).toEqual(["a", 1, true]);
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await expect(page.locator(".list .tool").last(), width + "x" + height).toBeInViewport();
+      const y = await page.evaluate(() => [window.scrollY, window.__homeFit(), window.scrollY]); expect(y[0], width + "x" + height).toBeGreaterThan(0); expect(y[2], width + "x" + height).toBe(y[0]); /* 重算大小不能把捲動位置弄掉 */
+      const x = await read(); expect([x.side, x.apart, x.cut, x.font > 14], width + "x" + height).toEqual([0, true, false, true]); if (width < 900) expect(x.hit, width + "x" + height).toBe(false); }
+    expect(errors).toEqual([]);
+  });
+
   test("側欄：每一項都有外框，目前這一頁的框顏色不同；亮暗、手機都不透出後面的字", async ({ page }) => {
     for (const scheme of ["light", "dark"]) for (const width of [390, 1200]) {
       await page.emulateMedia({ colorScheme: scheme }); await page.setViewportSize({ width, height: 844 }); await open(page, "星痕計算機"); if (width < 900) await page.click("#btn-menu");
