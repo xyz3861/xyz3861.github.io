@@ -1,6 +1,6 @@
 # 架構與 Firebase 隔離
 
-更新時間：2026-12-26 14:35 Asia/Taipei
+更新時間：2026-12-27 18:35 Asia/Taipei
 
 ## 網站結構
 
@@ -22,6 +22,8 @@
 | `data-import.js` | 方案匯入 | 只差一行 `CURRENT_ENV`（目前在哪一站） |
 | `firebase-config.js`、`formal-bridge.html` | 測試版資料庫設定、連正式版的小頁 | 只有測試版有 |
 | `test-bridge.html` | 連測試版的小頁 | 只有正式版有，而且是正式版**唯一**可以連 `yinian-test` 的檔案 |
+
+**禮包計算機（只有測試版）**：`測試版/禮包計算機/` 另有 `gift-data.js`（道具與禮包資料）、`gift-calc.js`（單價公式）、`tide-calc.js`（獸潮公式）。本機鍵 `libao.*`、雲端欄位 `testLibao*`，沿用 `users-test` 規則。方案和分享連結記的是順序，**新道具、新選項只能加在最後**，`gift.test.js` 會擋。「登入才能儲存方案」由 `window.__PRESET_LOGIN` 開關，規則在 `calc-ui.js`，目前只有測試版的 `firebase-config.js` 打開。
 
 **五台必須一樣的東西只改共用模組，不要各頁分開改。** 使用者的目標是所有計算機的功能與操作盡量一致。刷怪的欄位結構不同，保留自己的資料規則，只接共用畫面。
 
