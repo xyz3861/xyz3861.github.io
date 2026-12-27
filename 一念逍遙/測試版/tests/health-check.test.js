@@ -19,7 +19,7 @@ for (const [rel, s] of Object.entries(src)) {
   // 真 id 屬性（排除 data-order-id 等以 -id 結尾的屬性誤匹配）
   const ids = [...s.matchAll(/(?<![-\w])id="([^"]+)"/g)].map(m => m[1]);
   t(rel + ' 無重複id', new Set(ids).size === ids.length);
-  t(rel + ' 共用CSS快取版本統一', s.includes('common.css?v=20261228a'));
+  t(rel + ' 共用CSS快取版本統一', s.includes('common.css?v=20261228b'));
   t(rel + ' 無Storage.prototype覆寫', !s.includes('Storage.prototype'));
   t(rel + ' 無eval/document.write', !/eval\(|document\.write/.test(s));
   // 測試版資料隔離：不得出現正式集合寫入（users/ 需排除 users-test）
@@ -65,11 +65,11 @@ t('刷怪除零保護', (atk => atk > 0 ? 100 / atk : 0)(0) === 0);
 // v09：同步時間隔離 + 方案正規化比較
 for (const [rel, s] of Object.entries(src)) {
   t(rel + ' lastSyncAt測試版隔離', !s.includes("'shuaguai.lastSyncAt.'") && s.includes('test:shuaguai.lastSyncAt.'));
-  t(rel + ' 快取版本統一20261228a', s.includes('?v=20261228a') && !/202612(18e|19l|20h)/.test(s));
+  t(rel + ' 快取版本統一20261228b', s.includes('?v=20261228b') && !/202612(18e|19l|20h)/.test(s));
 }
 for (const c of ['刷怪計算機', '萬妖果計算機', '星痕計算機', '寵物計算機', '裝備計算機', '禮包計算機']) {
   const s = src[c + '/index.html'];
-  t(c + ' 正規化比較', s.includes('__presetEqual') && s.includes('shared/preset-compare.js?v=20261228a'));
+  t(c + ' 正規化比較', s.includes('__presetEqual') && s.includes('shared/preset-compare.js?v=20261228b'));
   t(c + ' 無順序敏感方案比較', !/JSON\.stringify\(merged\) !== JSON\.stringify/.test(s));
 }
 
@@ -102,7 +102,7 @@ t('問題回報透明遮罩阻擋背景', pr.includes('pr-overlay')&&pr.includes
 t('問題回報下拉共用樣式', css.includes('.pr-select,.pr-filters select')&&css.includes('color-scheme:dark')&&pr.includes('class="pr-select"'));
 t('問題回報防重複', pr.includes('randomUUID')&&pr.includes('pending')&&pr.includes('sending'));
 t('問題回報不收集方案', !pr.includes('presets')&&pr.includes('不會附帶方案內容'));
-for(const rel of Object.keys(formalHref)) t(rel+' 問題回報載入', src[rel].includes('problem-report.js?v=20261228a'));
+for(const rel of Object.keys(formalHref)) t(rel+' 問題回報載入', src[rel].includes('problem-report.js?v=20261228b'));
 t('對話輸入重繪保留節點與焦點', pr.includes('preservedTa')&&pr.includes('pendingFocusTa.focus()'));
 t('管理員對話輸入重繪保留節點與焦點', src['管理員/接收的回饋/index.html'].includes('preservedTa')&&src['管理員/接收的回饋/index.html'].includes('pendingFocusTa.focus()'));
 t('管理改名且管理員頁無返回正式版卡片', src['管理員/接收的回饋/index.html'].includes('問題回報管理')&&!src['管理員/index.html'].slice(src['管理員/index.html'].indexOf('<nav class="list">')).includes('返回正式版')&&(src['管理員/index.html'].match(/返回正式版/g)||[]).length===1);
@@ -169,10 +169,13 @@ t('v36 Emulator五種port隔離', run36.includes('check_ports')&&['firebase.json
 
 // v37 介面優化：共用下拉展開/側欄永久展開/OG/管理員整理/分頁
 const sidebar37=fs.readFileSync(path.join(BASE,'shared/sidebar.js'),'utf8');
-{const sb=f=>{const x=fs.readFileSync(path.join(BASE,f),'utf8');return x.slice(x.indexOf('/* 電腦側欄（>=900px）'),x.indexOf('  paint();\n})();'));};/* 宇澤 2026-12-27 決定圖示列「先測試」：正式版先鎖在原本那一段（指紋），不准跟著漂移；正式版跟上時改回「兩站同一段」 */
-const cut=require('crypto').createHash('sha256').update(sb('../shared/sidebar.js')).digest('hex').slice(0,16);
-t('電腦側欄：測試版是圖示列、正式版維持原本那一段',sb('shared/sidebar.js').length>2000&&sb('shared/sidebar.js').includes('side-tip')&&!sb('shared/sidebar.js').includes('peek')&&cut==='9b403c808409e00d');}
-for(const [site,test] of [['..',false],['.',true]])for(const c of ['刷怪計算機','萬妖果計算機','星痕計算機','寵物計算機','裝備計算機'].concat(test?'禮包計算機':[])){
+{const rd=f=>fs.readFileSync(path.join(BASE,f),'utf8'),seg=(x,a,b)=>{const i=x.indexOf(a),j=x.indexOf(b,i);return i<0||j<0?'':x.slice(i,j);};/* 宇澤 2026-12-28「測試版有的正式版都要有」：側欄、目錄、共用樣式兩站同一份 */
+const sb=f=>seg(rd(f),'/* 電腦側欄（>=900px）','  paint();\n})();');
+t('電腦側欄：兩站同一段圖示列',sb('shared/sidebar.js').length>2000&&sb('shared/sidebar.js').includes('side-tip')&&sb('shared/sidebar.js')===sb('../shared/sidebar.js')&&!rd('../shared/sidebar.js').includes('peek'));
+t('共用樣式兩站只差第一行說明',rd('shared/common.css').split('\n').slice(1).join('\n')===rd('../shared/common.css').split('\n').slice(1).join('\n'));
+const homeCss=f=>seg(rd(f),'/* 電腦版目錄自動縮放','</style>'),homeJs=f=>seg(rd(f),'/* 目錄自動縮放：','</script>');
+t('目錄自動縮放兩站同一段',homeCss('index.html').length>2000&&homeCss('index.html')===homeCss('../index.html')&&homeJs('index.html').length>1000&&homeJs('index.html')===homeJs('../index.html')&&rd('../index.html').includes('<main class="wrap home">'));}
+for(const [site,test] of [['..',false],['.',true]])for(const c of ['刷怪計算機','萬妖果計算機','星痕計算機','寵物計算機','裝備計算機','禮包計算機']){
   const h=fs.readFileSync(path.join(BASE,site,c,'分享.html'),'utf8'),og=(h.match(/og:title" content="([^"]*)"/)||[])[1]||'';
   t((test?'測試版 ':'正式版 ')+c+' 分享入口',/^有人分享.+設定給你/.test(og)&&og.includes('測試版')===test&&h.includes('location.replace("./" + location.hash)')&&h.includes('noindex')&&!h.includes('og:url')&&(h.match(/<script/g)||[]).length===1);
 }
@@ -276,8 +279,8 @@ t('lint涵蓋新檔(glob)', testsPkg.scripts.lint.includes('shared/*.js')&&tests
 
 // 方案匯入鎖定（宇澤 2026-12-23）：各頁載入、只寫方案、先備份、交易核對、npm/Playwright 串接
 const diSrc=fs.readFileSync(path.join(BASE,'shared/data-import.js'),'utf8');
-for(const rel of Object.keys(formalHref)) t(rel+' 資料匯入載入', src[rel].includes('data-import.js?v=20261228a'));
-t('匯入涵蓋五個計算機', ['shuaguai','wanyaoguo','xinghen','chongwu','zhuangbei'].every(id=>diSrc.includes('id: "'+id+'"')));
+for(const rel of Object.keys(formalHref)) t(rel+' 資料匯入載入', src[rel].includes('data-import.js?v=20261228b'));
+t('匯入涵蓋六個計算機', ['shuaguai','wanyaoguo','xinghen','chongwu','zhuangbei','libao'].every(id=>diSrc.includes('id: "'+id+'"')));
 t('匯入不碰設定與排序主題', !/orderField|themeKey|\+ "Settings"|"testSettings"/.test(diSrc));
 t('匯入備份失敗禁止', diSrc.includes('fail("backup-failed"')&&diSrc.indexOf('putBackup(opts.storage')<diSrc.indexOf('txWrite(tx, dstRef'));
 t('匯入transaction原子核對', diSrc.includes('runTransaction')&&diSrc.includes('signature(plan) !== opts.signature'));
@@ -289,7 +292,7 @@ t('npm test含匯入測試', testsPkg.scripts.test.includes('node data-import.te
 t('Playwright含匯入spec', testsPkg.scripts['test:ui'].includes('data-import.spec.js'));
 const diEmuTest=fs.readFileSync(path.join(BASE,'tests/emulator/data-import-rules.test.js'),'utf8');
 const diEmuCount=(diEmuTest.match(/^\s*t\("/gm)||[]).length;
-t('data-import Emulator斷言數量鎖定19', diEmuCount===19&&diEmuTest.includes('EXPECTED_TOTAL = 19')&&diEmuTest.includes('相同內容再匯入不寫入'));
+t('data-import Emulator斷言數量鎖定21', diEmuCount===21&&diEmuTest.includes('EXPECTED_TOTAL = 21')&&diEmuTest.includes('相同內容再匯入不寫入'));
 t('Emulator每輪總數481', 45+69+29+14+125+183+16===481);
 const isoSrc=fs.readFileSync(path.join(BASE,'tests/isolate-online.js'),'utf8');
 t('一般UI測試隔離線上Firebase與日誌彈窗', isoSrc.includes('gstatic')&&isoSrc.includes('changelogRead:test')&&['ui-playwright.spec.js','menu-order-drag.spec.js','pet-v39.spec.js'].every(f=>fs.readFileSync(path.join(BASE,'tests',f),'utf8').includes('isolateOnline(test)')));

@@ -7,8 +7,8 @@ const { fakeCloud } = require("./fake-cloud");
 isolateOnline(test);
 const BASE = (process.env.BASE_URL || "http://127.0.0.1:4173/" + encodeURIComponent("一念逍遙") + "/" + encodeURIComponent("測試版") + "/").replace(/\/?$/, "/");
 const FORMAL_BASE = /\/(測試版|%E6%B8%AC%E8%A9%A6%E7%89%88)\/$/i.test(BASE) ? new URL("../", BASE).href : BASE;
-/* ns 本機鍵開頭、cloud 雲端集合、f 雲端欄位開頭、skip 切換方案時有沒有「不儲存，直接載入」（正式版還沒有） */
-const SITES = [{ name: "測試版", base: BASE, ns: "test:", cloud: "users-test/", f: "testLibao", skip: true }, { name: "正式版", base: FORMAL_BASE, ns: "", cloud: "users/", f: "libao", skip: false }];
+/* ns 本機鍵開頭、cloud 雲端集合、f 雲端欄位開頭 */
+const SITES = [{ name: "測試版", base: BASE, ns: "test:", cloud: "users-test/", f: "testLibao" }, { name: "正式版", base: FORMAL_BASE, ns: "", cloud: "users/", f: "libao" }];
 for (const SITE of SITES) test.describe(SITE.name, () => {
 const URL_G = SITE.base + encodeURIComponent("禮包計算機") + "/", CLOUD = SITE.cloud, SET = SITE.f + "Settings", PRE = SITE.f + "Presets";
 async function open(page, hash) {
@@ -131,7 +131,7 @@ test("隱藏不要的禮包：排行不出現、名次往前補；整類隱藏�
   /* 全部放回：兩次、有取消 */
   await mark.click(); const c = page.locator("#btn-mark-clear"); await c.click(); await expect(c).toHaveText("確認全部放回"); await page.locator("#sec-rank .cancel-key").click(); await expect(c).toHaveText("全部放回排行"); await expect(page.locator("#mark-msg")).toContainText("點一下");
   await c.click(); await c.click(); await expect(c).toBeHidden(); await expect(page.locator("#mark-msg")).toHaveText("已全部放回排行。"); await mark.click(); expect(await ids()).toEqual(was);
-  await page.getByRole("button", { name: "載入方案 甲" }).click(); if (SITE.skip) await page.getByRole("button", { name: "不儲存目前更動，直接載入方案 甲" }).click(); else { await expect(page.locator(".skip-key")).toHaveCount(0); for (let i = 0; i < 3 && JSON.stringify(await ids()) !== JSON.stringify(now); i++) await page.getByRole("button", { name: /^(確認)?載入方案 甲$/ }).click(); } expect(await ids()).toEqual(now);
+  await page.getByRole("button", { name: "載入方案 甲" }).click(); await page.getByRole("button", { name: "不儲存目前更動，直接載入方案 甲" }).click(); expect(await ids()).toEqual(now);
   expect(errors).toEqual([]);
 });
 

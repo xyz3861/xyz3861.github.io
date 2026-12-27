@@ -13,7 +13,7 @@ const PLAYER = { uid: "u1", email: "p@example.com", emailVerified: true };
 const NOW = 2000000;
 const calc = (id) => di.CALCS.find((c) => c.id === id);
 const STATE = { shuaguai: (n) => ({ version: 1, realm: "返虛", crit: n }), wanyaoguo: (n) => ({ "in-progress": String(n) }),
-  xinghen: (n) => ({ "xh-attr-0": String(n) }), chongwu: (n) => ({ "pet1-cur-lv0": String(n) }), zhuangbei: (n) => ({ "cur-lv": String(n) }) };
+  xinghen: (n) => ({ "xh-attr-0": String(n) }), chongwu: (n) => ({ "pet1-cur-lv0": String(n) }), zhuangbei: (n) => ({ "cur-lv": String(n) }), libao: (n) => ({ "in-coin": String(n) }) };
 const P = (id, name, n, at, c = "zhuangbei") => ({ id, name, state: STATE[c](n), updated_at: at });
 
 /* 合併規則：由頁面原始碼抽出，不自己重寫 */
@@ -22,7 +22,7 @@ const ctx = { window: {} }; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(TEST, "shared/preset-compare.js"), "utf8"), ctx);
 function cut(src, from, to) { const i = src.indexOf(from), j = src.indexOf(to, i); if (i < 0 || j < 0) throw new Error("找不到 " + from); return src.slice(i, j); }
 function pageMerge(base, id) {
-  const dir = { shuaguai: "刷怪", wanyaoguo: "萬妖果", xinghen: "星痕", chongwu: "寵物", zhuangbei: "裝備" }[id] + "計算機";
+  const dir = { shuaguai: "刷怪", wanyaoguo: "萬妖果", xinghen: "星痕", chongwu: "寵物", zhuangbei: "裝備", libao: "禮包" }[id] + "計算機";
   const src = readPage(path.join(base, dir, "index.html"));
   if (id === "shuaguai") {
     const code = cut(src, "  function sanitizeDeletedPresets(", "  function loadDeletedPresets(") + cut(src, "  function mergePresets(", "  var state = loadInitialState");
@@ -106,8 +106,8 @@ async function run(data, over = {}) {
   t("全面開放：已驗證玩家可用、訪客不可", di.canUseImport(PLAYER, "ALL_USERS") && !di.canUseImport(null, "ALL_USERS") && !di.canUseImport({ uid: "x" }, "ALL_USERS"));
   t("名單模式與未知模式", di.canUseImport(PLAYER, "TEST_USERS", [PLAYER.email]) && !di.canUseImport(PLAYER, "TEST_USERS", []) && !di.canUseImport(PLAYER, "???"));
 
-  /* 五個計算機、欄位名稱與頁面一致 */
-  t("五個計算機", di.CALCS.length === 5);
+  /* 六個計算機、欄位名稱與頁面一致 */
+  t("六個計算機", di.CALCS.length === 6);
   for (const c of di.CALCS) for (const [env, base] of [["formal", FORMAL], ["test", TEST]]) {
     const src = fs.readFileSync(path.join(base, c.label, "index.html"), "utf8"), f = di.fields(env, c);
     t(c.label + env + " 欄位存在於頁面", [f.presets, f.deleted, f.updatedAt].every((k) => new RegExp("\\b" + k + "\\s*:").test(src)));
@@ -173,6 +173,8 @@ async function run(data, over = {}) {
   t("來源兩個同名只選較舊的：與畫面顯示一致為新增，不改成覆蓋", eq(p.rows.map((r) => r.kind), ["overwrite", "add"]) && p.items.length === 1 && p.items[0].type === "add" && eq(p.list[0], dst3.zhuangbeiPresets[0]));
   t("0 以外的數字不算空白", !di.isBlankPreset(calc("zhuangbei"), P(1, "a", 1, 1)));
   t("刷怪空白判斷看面板數字", di.isBlankPreset(calc("shuaguai"), { state: { realm: "煉氣", crit: null } }) && !di.isBlankPreset(calc("shuaguai"), { state: { crit: 5 } }));
+  const G = (o) => di.isBlankPreset(calc("libao"), { state: Object.assign({ "in-coin": "", "td-free": "7", "td-a1": "0", "st-zhu": "4", "st-kunmo": "0", "sp-AI2-0": "1", "sp-R74-0": "", "pr-3": "" }, o) });
+  t("禮包計算機和預設一樣才算空白；改成 0 也算填過", G({}) && !G({ "in-coin": "68000" }) && !G({ "td-free": "0" }) && !G({ "td-a1": "2" }) && !G({ "st-zhu": "0" }) && !G({ "pr-3": "0" }) && !G({ "sp-AI2-0": "k" }) && !G({ "sp-R74-0": "0" }) && !G({ "ps-more": "[]" }));
   t("各計算機未填的方案算空白", di.isBlankPreset(calc("chongwu"), { state: { a: "無寵物", b: "未啟動", c: "維持原狀", d: "" } }) &&
     di.isBlankPreset(calc("xinghen"), { state: { a: "零星", b: "" } }) && di.isBlankPreset(calc("wanyaoguo"), { state: { a: "化神", b: "前期", c: "是", d: "0", e: "白", f: "否" } }) &&
     !di.isBlankPreset(calc("wanyaoguo"), { state: { a: "合體" } }));

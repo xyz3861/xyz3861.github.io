@@ -6,7 +6,6 @@
      不覆蓋、不刪除舊資料；複製不完整就整個計算機退回，下次登入再試。之後由原本的同步流程送上雲端。 */
 (function () {
   "use strict";
-  if (window.__LOAD_SKIP === undefined) window.__LOAD_SKIP = true; /* 切換方案時多一顆「不儲存，直接載入」（宇澤 2026-12-27，先只有測試版） */
   window.__FIREBASE_CONFIG = {
     apiKey: "AIzaSyALNcF1n5x6QD3YX0fFZH95dGNDZ9ufzZE",
     authDomain: "yinian-test.firebaseapp.com",

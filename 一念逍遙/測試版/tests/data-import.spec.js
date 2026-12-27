@@ -125,7 +125,7 @@ async function openEntry(page) {
   const entry = page.locator(".di-entry");
   await expect(entry).toHaveCount(1, { timeout: 8000 });
   await entry.evaluate((e) => e.click());
-  await expect(page.locator(".di-pick")).toHaveCount(5);
+  await expect(page.locator(".di-pick")).toHaveCount(6);
 }
 
 test("測試版入口為匯入正式版：自選、警告、覆蓋、還原", async ({ page }) => {
@@ -159,7 +159,7 @@ test("測試版入口為匯入正式版：自選、警告、覆蓋、還原", as
   after = await doc(page, "users/u1");
   expect(after.zhuangbeiPresets.map((p) => [p.id, p.state["cur-lv"]])).toEqual([[11, "10"], [12, "20"]]);
   await page.locator(".di-back").click();
-  await expect(page.locator(".di-pick")).toHaveCount(5);
+  await expect(page.locator(".di-pick")).toHaveCount(6);
   await expect(page.locator(".di-restore")).toHaveCount(0);
 });
 
@@ -251,7 +251,7 @@ test("警告畫面按取消不寫入，Esc 可關閉", async ({ page }) => {
   await pick(page, "zhuangbei").check();
   await page.locator(".di-next").click();
   await page.locator(".di-cancel").click();
-  await expect(page.locator(".di-pick")).toHaveCount(5);
+  await expect(page.locator(".di-pick")).toHaveCount(6);
   await page.keyboard.press("Escape");
   await expect(page.locator(".di-overlay")).toBeHidden();
   expect(await doc(page, "users/u1")).toEqual(seed()["users/u1"]);
@@ -343,7 +343,7 @@ test("正式版還沒登入：請玩家去登入，登入後再讀一次就能�
   await expect(page.locator(".di-msg")).toContainText("還沒登入正式版");
   expect(decodeURIComponent(await page.locator(".di-link").evaluate((e) => e.href))).toBe(decodeURIComponent(FORMAL));
   await page.evaluate((u) => window.__fakeDI.setFormalUser(u), FORMAL_USER); await page.locator(".di-retry").click();
-  await expect(page.locator(".di-pick")).toHaveCount(5);
+  await expect(page.locator(".di-pick")).toHaveCount(6);
 });
 
 test("正式版登入的是別人：不顯示資料也不寫入，直接呼叫也被拒", async ({ page }) => {
@@ -388,6 +388,7 @@ const CALCS = [
   { id: "xinghen", dir: "星痕計算機", key: "xinghen", sp: "testXinghenPresets", dp: "xinghenPresets", at: "xinghenUpdatedAt", dev: "xinghenDeviceId", set: "xinghenSettings", f: "xh-attr-0" },
   { id: "chongwu", dir: "寵物計算機", key: "chongwu", sp: "testChongwuPresets", dp: "chongwuPresets", at: "chongwuUpdatedAt", dev: "chongwuDeviceId", set: "chongwuSettings", f: "pet1-cur-lv0" },
   { id: "zhuangbei", dir: "裝備計算機", key: "zhuangbei", sp: "testZhuangbeiPresets", dp: "zhuangbeiPresets", at: "zhuangbeiUpdatedAt", dev: "zhuangbeiDeviceId", set: "zhuangbeiSettings", f: "cur-lv" },
+  { id: "libao", dir: "禮包計算機", key: "libao", sp: "testLibaoPresets", dp: "libaoPresets", at: "libaoUpdatedAt", dev: "libaoDeviceId", set: "libaoSettings", f: "in-coin" },
 ];
 for (const c of CALCS) {
   test("匯入與還原後打開正式版" + c.dir + "，舊裝置不會把舊方案蓋回來", async ({ page, browser }) => {
@@ -511,7 +512,7 @@ test("正式版匯入測試版：寫到測試版自己的 uid，正式版不動�
   expect(await page.evaluate(() => window.__fakeDI.formalProject)).toBe("yinian-test"); /* 隱藏小頁連的是測試版資料庫 */
   await pick(page, "zhuangbei").check(); await page.locator(".di-next").click();
   await expect(page.locator(".di-warn")).toContainText("測試版有 1 個同名方案會被覆蓋"); await expect(page.locator(".di-warn")).toContainText("主力");
-  await page.locator(".di-cancel").click(); await expect(page.locator(".di-pick")).toHaveCount(5); expect(await doc(page, "users-test/t9")).toEqual(both()["users-test/t9"]);
+  await page.locator(".di-cancel").click(); await expect(page.locator(".di-pick")).toHaveCount(6); expect(await doc(page, "users-test/t9")).toEqual(both()["users-test/t9"]);
   await page.locator(".di-next").click(); await page.locator(".di-go").click();
   await expect(page.locator(".di-msg")).toContainText("已覆蓋 1 個、新增 1 個方案。打開測試版的計算機就看得到");
   const after = await doc(page, "users-test/t9");
@@ -535,7 +536,7 @@ test("正式版匯入測試版：測試版登出了就請玩家去登入；登�
   const code = await page.evaluate(async () => { const o = window.__fakeDI.formalUser(); try { await window.__dataImport.executeImport(firebase.firestore(), { uid: "u1", dstUid: o.uid, dstUser: o,
     srcEnv: "formal", dstEnv: "test", calcs: ["zhuangbei"], signature: "", storage: localStorage }); return "not-rejected"; } catch (e) { return e.code; } });
   expect(code).toBe("access-denied"); expect(await doc(page, "users-test/t9")).toEqual(both()["users-test/t9"]);
-  await page.evaluate((u) => window.__fakeDI.setFormalUser(u), TESTER); await page.locator(".di-retry").click(); await expect(page.locator(".di-pick")).toHaveCount(5);
+  await page.evaluate((u) => window.__fakeDI.setFormalUser(u), TESTER); await page.locator(".di-retry").click(); await expect(page.locator(".di-pick")).toHaveCount(6);
 });
 
 test("測試版還沒有任何資料的帳號也能匯入", async ({ page }) => {
@@ -671,6 +672,14 @@ test("日誌分組渲染順序顏色標籤空隱藏", async ({ page }) => {
   });
   expect(heads.map(h => h.text)).toEqual(["🟢 新增", "🟣 優化", "🟠 修正"]);
   expect(heads[0].color).not.toBe(heads[1].color);
+});
+
+/* 空白判斷用的預設寫在 data-import.js，頁面的預設改了這裡會擋 */
+for (const [label, base] of [["測試版", BASE], ["正式版", FORMAL]]) test(label + "禮包計算機：剛打開的樣子算空白，改任何一格就不算", async ({ page }) => {
+  await setup(page, {}, {}, null, base + encodeURIComponent("禮包計算機") + "/"); await page.waitForFunction(() => !!window.__dataImport && !!window.__gift);
+  const r = await page.evaluate(() => { const c = window.__dataImport.CALCS.find((x) => x.id === "libao"), s = {}, blank = (o) => window.__dataImport.isBlankPreset(c, { state: o }); window.__lbFields.forEach((id) => { s[id] = document.getElementById(id).value; });
+    return { n: Object.keys(s).length, start: blank(s), missed: Object.keys(s).filter((k) => blank(Object.assign({}, s, { [k]: s[k] === "9" ? "8" : "9" }))), zero: Object.keys(s).filter((k) => s[k] !== "0" && blank(Object.assign({}, s, { [k]: "0" }))), extra: Object.keys(c.start).filter((k) => !(k in s)) }; });
+  expect(r.n).toBeGreaterThan(140); expect(r).toMatchObject({ start: true, missed: [], zero: [], extra: [] });
 });
 
 for (const [label, base, env] of [["測試版", BASE, "test:"], ["正式版", FORMAL, ""]]) {

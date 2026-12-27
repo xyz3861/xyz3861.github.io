@@ -525,7 +525,7 @@ for (const c of [["刷怪計算機", "shuaguai"], ["萬妖果計算機", "wanyao
   });
 
 test("側欄獨立捲動：實際滾輪/觸控捲到底、主頁不跟著捲、底部主題鈕可操作", async ({ page, browserName }) => {
-  await page.setViewportSize({ width: 1280, height: 360 });
+  await page.setViewportSize({ width: 1280, height: 260 }); /* 側欄會跟著視窗縮小，要矮到連最小都放不下才會捲 */
   await open(page, { entries: L(1, false), user: null, local: { [SITE.read]: "1" } }, HOME);
   const side = page.locator("#sidebar");
   await expect(side).toBeVisible();

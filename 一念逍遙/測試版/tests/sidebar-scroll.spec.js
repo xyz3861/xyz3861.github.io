@@ -96,9 +96,14 @@ async function scrollSidebarToBottomAndToggleTheme(page) {
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 }
 
-test("桌面 1293×480：管理員側欄可捲動、亮暗切換可達可點", async ({ page }) => {
+test("桌面 1293×480 放得下全部；更矮（300）時管理員側欄可捲動；亮暗切換都可達可點", async ({ page }) => {
   await page.setViewportSize({ width: 1293, height: 480 });
   await openAsOwner(page);
+  // v3.16.0 起側欄高度跟著視窗縮放，480 不用捲就看得到最下面的按鈕
+  expect(await page.locator("#sidebar").evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0);
+  const low = await page.locator("#btn-theme").boundingBox();
+  expect(low.y + low.height).toBeLessThanOrEqual(481);
+  await page.setViewportSize({ width: 1293, height: 300 });
   await scrollSidebarToBottomAndToggleTheme(page);
 });
 

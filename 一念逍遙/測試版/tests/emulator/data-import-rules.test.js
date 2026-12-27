@@ -17,7 +17,7 @@ const ADMIN_JS = { uid: "admin-uid",
   email: "jerry10655156@gmail.com", emailVerified: true };
 
 let pass = 0, fail = 0;
-const EXPECTED_TOTAL = 19; // 逐項清點：匯入6+反向4+跨帳號訪客3+還原4+玩家2
+const EXPECTED_TOTAL = 21; // 逐項清點：匯入6+反向4+禮包2+跨帳號訪客3+還原4+玩家2
 function t(name, cond) {
   if (cond) { pass++; console.log("ok -", name); }
   else { fail++; console.log("FAIL -", name); }
@@ -76,10 +76,10 @@ function compatDb(db) {
   const storage = { _m: {},
     getItem(k) { return this._m[k] || null; },
     setItem(k, v) { this._m[k] = v; } };
-  async function opts(srcEnv, dstEnv, now) {
+  async function opts(srcEnv, dstEnv, now, calcs = ["zhuangbei"]) {
     const col = { formal: "users/admin-uid", test: "users-test/admin-uid" };
-    const plan = di.buildPlan(await read(col[srcEnv]), await read(col[dstEnv]), srcEnv, dstEnv, ["zhuangbei"], now);
-    return { uid: "admin-uid", user: ADMIN_JS, srcEnv, dstEnv, calcs: ["zhuangbei"], storage, now, signature: di.signature(plan) };
+    const plan = di.buildPlan(await read(col[srcEnv]), await read(col[dstEnv]), srcEnv, dstEnv, calcs, now);
+    return { uid: "admin-uid", user: ADMIN_JS, srcEnv, dstEnv, calcs, storage, now, signature: di.signature(plan) };
   }
 
   const r = await di.executeImport(compatDb(admin), await opts("test", "formal", NOW));
@@ -104,6 +104,15 @@ function compatDb(db) {
   t("反向匯入記在測試版的欄位", testDoc.testImportLog.length === 1 && testDoc.testImportLog[0].from === "formal" && testDoc.importLog === undefined);
   t("反向匯入保留目的端其他方案", testDoc.testZhuangbeiPresets.length === 2);
   t("反向匯入不倒退已讀、不動設定", testDoc.changelogReadSeq === 5 && testDoc.testZhuangbeiSettings["cur-lv"] === "7");
+
+  /* 禮包計算機（宇澤 2026-12-28 加入）：兩個方向都寫得進去，設定不動 */
+  const G = (id, name, coin, at) => ({ id, name, state: { "in-coin": String(coin) }, updated_at: at });
+  await setDoc(doc(admin, "users-test/admin-uid"), { testLibaoSettings: { "in-coin": "1" }, testLibaoPresets: [G(1, "月卡", 70000, 10)] }, { merge: true });
+  await setDoc(doc(admin, "users/admin-uid"), { libaoSettings: { "in-coin": "2" }, libaoPresets: [G(5, "大包", 66000, 10)] }, { merge: true });
+  await di.executeImport(compatDb(admin), await opts("test", "formal", NOW + 4, ["libao"])); formal = await read("users/admin-uid");
+  t("禮包計算機 測試->正式", formal.libaoPresets.map((p) => p.name + p.state["in-coin"]).join() === "大包66000,月卡70000" && formal.libaoSettings["in-coin"] === "2" && formal.zhuangbeiPresets.length === 1);
+  await di.executeImport(compatDb(admin), await opts("formal", "test", NOW + 5, ["libao"])); const giftDoc = await read("users-test/admin-uid");
+  t("禮包計算機 正式->測試", giftDoc.testLibaoPresets.map((p) => p.name + p.state["in-coin"]).join() === "月卡70000,大包66000" && giftDoc.testLibaoSettings["in-coin"] === "1" && giftDoc.testZhuangbeiPresets.length === 2);
 
   await assertFails(getDoc(doc(bob, "users/admin-uid")));
   t("跨帳號讀正式文件被拒", true);

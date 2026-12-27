@@ -323,7 +323,7 @@ for (const SITE of [{ name: "測試版", base: BASE, pre: "test:guest:" }, { nam
       expect(r, "寬 " + width).toEqual({ hit: false, over: false }); }
   });
 
-  if (SITE.name === "測試版") test("目錄自動縮放：電腦各種視窗都一頁看到全部、不用捲、不被回報按鈕蓋到，有公告、排序中也一樣；手機不硬塞，平常大小用滑的（宇澤 2026-12-27）", async ({ page }) => {
+  test("目錄自動縮放：電腦各種視窗都一頁看到全部、不用捲、不被回報按鈕蓋到，有公告、排序中也一樣；手機不硬塞，平常大小用滑的（宇澤 2026-12-27）", async ({ page }) => {
     const errors = []; page.on("pageerror", (e) => errors.push(e.message)); await page.goto(SITE.base);
     const read = () => page.evaluate(() => { const m = document.querySelector("main.home"), r = [...m.querySelectorAll(".list .tool")].map((e) => e.getBoundingClientRect()), b = document.getElementById("pr-btn").getBoundingClientRect(), hit = (x) => x.right > b.left && x.left < b.right && x.bottom > b.top && x.top < b.bottom;
       return { n: r.length, scroll: document.documentElement.scrollHeight - window.innerHeight, side: document.documentElement.scrollWidth - document.documentElement.clientWidth, seen: r.every((x) => x.top >= 0 && x.bottom <= window.innerHeight), hit: r.some(hit), apart: r.every((x, i) => r.every((y, j) => i === j || x.right <= y.left + 0.5 || y.right <= x.left + 0.5 || x.bottom <= y.top + 0.5 || y.bottom <= x.top + 0.5)),

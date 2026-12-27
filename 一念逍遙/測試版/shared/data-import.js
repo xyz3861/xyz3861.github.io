@@ -1,7 +1,7 @@
 /* 方案匯入（正式版 <-> 測試版，同一個 Google 信箱、玩家主動）。
    宇澤 2026-12-23 定案，取代 v39.1 B-036 舊版（設定／排序／主題匯入、偵測橫幅皆移除）：
    1. 方向固定「從目前所在的站，送到另一站」：測試版入口＝匯入正式版，正式版入口＝匯入測試版。
-   2. 五個計算機的每個方案都列出並可單獨勾選；只帶「儲存的方案」，不動目的端目前填寫的數字。
+   2. 六個計算機的每個方案都列出並可單獨勾選；只帶「儲存的方案」，不動目的端目前填寫的數字。
    3. 目的端同名方案覆蓋，其餘方案保留；匯入前先列出會被覆蓋的方案警告，可取消。
    4. 須登入。空白方案照樣帶過去，但不覆蓋有內容的同名方案。
    資料規則（各計算機同步合併是「依 id 取 updated_at 較新者」，刪除靠刪除紀錄）：
@@ -12,7 +12,7 @@
    - 只寫入方案欄位和匯入紀錄，設定、排序、已讀等其他欄位一律不碰。
    匯入紀錄（宇澤 2026-12-26）：同一次交易把「這次帶來哪些方案」記在目的端玩家自己的文件，最近 10 次；還原時一起拿掉。
    - 目的端打開並登入時跳一次提醒，看過就記時間（整個帳號只跳一次）；方案清單標「○○匯入」。
-   - 標記不寫進方案：用方案 id＋更新時間對照，玩家重新儲存或改名後時間變了就自然不標，五台的同步合併不受影響。
+   - 標記不寫進方案：用方案 id＋更新時間對照，玩家重新儲存或改名後時間變了就自然不標，六台的同步合併不受影響。
    - 不多讀資料庫：changelog.js 每頁本來就會讀一次玩家文件，讀完用 player-doc 事件交過來；同一個瀏覽器匯入的另存本機，馬上看得到。
    備份：寫入雲端前先存在本機（只記被動到的方案），存不進去就不匯入；最近 10 筆。
    還原逐個方案比對 updated_at，匯入後又改過或刪掉的方案不動，因此結果未明的備份也能安全還原。
@@ -31,7 +31,13 @@
   /* ===== 兩站唯一差異：目前所在的站 ===== */
   var CURRENT_ENV = "test";
 
-  /* neutral：該計算機「完全沒填」時欄位會有的值，全部都是這些值才算空白方案。 */
+  /* 禮包計算機打開時本來就有預設值，要和預設完全一樣才算沒填；沒列到的欄位：設定、獸潮、自選是 0，其他是空白。
+     預設改了這裡要一起改，data-import.spec.js 會拿頁面真正的預設來對。 */
+  var LIBAO_START = { "td-xian": "1", "td-free": "7", "td-j300": "1", "st-zhu": "4", "st-chen": "4", "st-sheng": "4", "st-songhe": "3", "st-yuheng": "3",
+    "st-gongfa": "1", "st-she": "1", "st-qidian": "1", "st-sui": "1", "st-xue": "1", "st-lilian": "1", "st-dan": "1", "st-yun": "1",
+    "sp-AI2-0": "1", "sp-AI3-0": "1", "sp-AI4-0": "1", "sp-AI5-0": "1", "sp-AI9-0": "1", "sp-AI10-0": "1", "sp-R74-0": "",
+    "ps-more": '[[{"i":"","q":""}],"","170","","",[]]' };
+  /* neutral：該計算機「完全沒填」時欄位會有的值，全部都是這些值才算空白方案。start：改成逐欄和預設比。 */
   var CALCS = [
     { id: "shuaguai", label: "刷怪計算機", formal: "", test: "test", bumpUpdatedAt: true },
     { id: "wanyaoguo", label: "萬妖果計算機", formal: "wanyaoguo", test: "testWanyaoguo",
@@ -41,7 +47,8 @@
     { id: "chongwu", label: "寵物計算機", formal: "chongwu", test: "testChongwu",
       neutral: ["無寵物", "未啟動", "維持原狀", "0"] },
     { id: "zhuangbei", label: "裝備計算機", formal: "zhuangbei", test: "testZhuangbei",
-      neutral: ["0"] }
+      neutral: ["0"] },
+    { id: "libao", label: "禮包計算機", formal: "libao", test: "testLibao", start: LIBAO_START }
   ];
   var SHUAGUAI_NUMBERS = ["wanjie", "crit", "critmult", "critadd", "monsterdmg",
     "zhongtian", "matk", "patk", "mbase", "pbase"];
@@ -189,6 +196,10 @@
   }
   function isBlankPreset(calc, p) {
     if (calc.id === "shuaguai") return SHUAGUAI_NUMBERS.every(function (k) { return !p.state[k]; });
+    if (calc.start) return Object.keys(p.state).every(function (k) {
+      var v = p.state[k];
+      return v === null || v === undefined || String(v) === (k in calc.start ? calc.start[k] : /^(td|st|sp)-/.test(k) ? "0" : "");
+    });
     return (function blank(v) {
       if (v === null || v === undefined || v === "" || v === 0 || v === false) return true;
       if (typeof v === "string") return calc.neutral.indexOf(v) >= 0;

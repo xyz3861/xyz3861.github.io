@@ -19,8 +19,12 @@ var EDGE=56,drag=null,suppressClick=null;
 function interactive(t){return !!(t&&t.closest&&t.closest("input,select,textarea,[contenteditable]"));}
 function hScrollable(t){for(var el=t;el&&el!==document.body;el=el.parentElement){if(el.scrollWidth>el.clientWidth+1){var ox=getComputedStyle(el).overflowX;if(ox==="auto"||ox==="scroll")return true;}}return false;}
 function clearDragStyle(){s.classList.remove("dragging");s.style.transform="";d.style.opacity="";d.style.visibility="";d.style.pointerEvents="";}
+function modalOpen(){
+  return document.body.classList.contains("pr-open")||
+    !!document.querySelector(".changelog-overlay:not([hidden]),.di-overlay:not([hidden]),[data-esc-modal]:not([hidden])");
+}
 document.addEventListener("touchstart",function(e){
-  if(!isMobile()||e.touches.length!==1||document.body.classList.contains("pr-open")||document.querySelector(".changelog-overlay")){drag=null;return;}
+  if(!isMobile()||e.touches.length!==1||modalOpen()){drag=null;return;}
   var t=e.touches[0],open=s.classList.contains("open");
   if(open){if(!s.contains(e.target)&&e.target!==d){drag=null;return;}}
   else if(t.clientX>EDGE||interactive(e.target)||hScrollable(e.target)){drag=null;return;}
@@ -60,11 +64,11 @@ window.addEventListener("resize",function(){if(!isMobile()){drag=null;clearDragS
 (function(){var o=function(){return isMobile()&&s.classList.contains("open");},c=function(){close();b.focus();},m=window.__escLayers;
   if(m&&m.register)m.register("sidebar",10,o,c);else (window.__escLayers=m||{layers:[]}).layers.push({name:"sidebar",priority:10,isOpen:o,close:c});})();
 var SIDE_NS=""; /* 本站 localStorage 前綴（只給 storage 事件比對） */
-/* 電腦側欄（>=900px）：按圖示收合／展開；收合時滑鼠移到圖示就浮出、移開收回；
+/* 電腦側欄（>=900px）：按圖示收合／展開；收合時留一條圖示列，圖示直接能按、滑過去顯示名稱，按空白處展開；
    拖右緣調寬（180–360），拖到很窄就收合、從左緣往右拖就展開；方向鍵可調、雙擊還原。
    狀態只存這台裝置（不分帳號、不上雲端），首繪由 theme-init.js 套用。 */
 (function(){
-  var KEY="shuaguai.sideLayout.v1",MIN=180,MAX=360,DEF=220,SNAP=120,root=document.documentElement,timer=null,dragging=false;
+  var KEY="shuaguai.sideLayout.v1",MIN=180,MAX=360,DEF=220,SNAP=120,root=document.documentElement,dragging=false;
   var tg=document.createElement("button"),rz=document.createElement("div");
   tg.type="button";tg.id="side-toggle";tg.className="side-toggle";tg.setAttribute("aria-controls","sidebar");
   tg.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg>';
@@ -75,21 +79,34 @@ var SIDE_NS=""; /* 本站 localStorage 前綴（只給 storage 事件比對） *
   function width(){return parseInt(root.style.getPropertyValue("--side-w"),10)||DEF;}
   function clamp(w){return Math.round(Math.max(MIN,Math.min(MAX,w)));}
   function save(){try{__store.setItem(KEY,JSON.stringify({closed:closed(),w:width()}));}catch(e){}}
-  function peek(on){clearTimeout(timer);on=on&&closed();s.classList.toggle("peek",on);tg.classList.toggle("peek",on);}
+  var tip=document.createElement("div");tip.className="side-tip";tip.id="side-tip";tip.hidden=true;tip.setAttribute("aria-hidden","true");document.body.appendChild(tip); /* 名稱本來就在連結裡，提示只給眼睛看 */
+  function hideTip(){tip.hidden=true;}
+  function showTip(el){
+    if(!el||!closed()||dragging||isMobile()){hideTip();return;}
+    var name=el.classList.contains("btn-theme")?"切換亮暗":el===tg?"展開側欄":el.textContent.trim(),r=el.getBoundingClientRect();
+    if(!name){hideTip();return;}
+    tip.textContent=name;tip.style.top=Math.round(r.top+r.height/2)+"px";tip.hidden=false;
+  }
   function paint(){
     var c=closed();
-    tg.setAttribute("aria-expanded",String(!c));tg.setAttribute("aria-label",c?"展開側欄":"收合側欄");tg.title=c?"展開側欄":"收合側欄";
+    tg.setAttribute("aria-expanded",String(!c));tg.setAttribute("aria-label",c?"展開側欄":"收合側欄");if(c)tg.removeAttribute("title");else tg.title="收合側欄";
     rz.setAttribute("aria-valuenow",String(c?0:width()));rz.setAttribute("aria-valuetext",c?"已收合":width()+" 像素");
   }
-  function set(c,w){if(w!=null)root.style.setProperty("--side-w",clamp(w)+"px");root.classList.toggle("side-closed",c);if(!c)peek(false);paint();}
-  tg.addEventListener("click",function(){var c=!closed();peek(false);set(c);save();});
-  function hover(e){if(e.pointerType==="mouse"&&!dragging&&!isMobile())peek(true);}
-  function leave(e){if(e.pointerType!=="mouse"||dragging)return;clearTimeout(timer);timer=setTimeout(function(){peek(false);},220);}
-  [tg,s].forEach(function(el){el.addEventListener("pointerenter",hover);el.addEventListener("pointerleave",leave);});
-  s.addEventListener("focusout",function(e){if(!s.contains(e.relatedTarget))leave({pointerType:"mouse"});});
+  function set(c,w){if(w!=null)root.style.setProperty("--side-w",clamp(w)+"px");root.classList.toggle("side-closed",c);hideTip();paint();}
+  tg.addEventListener("click",function(){set(!closed());save();});
+  function item(e){return e.target.closest?e.target.closest("#sidebar a,#sidebar button,#side-toggle"):null;}
+  [tg,s].forEach(function(el){
+    el.addEventListener("pointerover",function(e){if(e.pointerType==="mouse")showTip(item(e));});
+    el.addEventListener("pointerleave",hideTip);
+    el.addEventListener("focusin",function(e){if(e.target.matches(":focus-visible"))showTip(item(e));});
+    el.addEventListener("focusout",hideTip);
+  });
+  s.addEventListener("scroll",hideTip,{passive:true});
+  /* 圖示列的空白處也能展開；按到圖示就是去那一頁 */
+  s.addEventListener("click",function(e){if(closed()&&!isMobile()&&!item(e)){set(false);save();}});
   rz.addEventListener("pointerdown",function(e){
     if(e.button!==0||isMobile())return;e.preventDefault();
-    var c0=closed(),w0=width(),moved=false;dragging=true;peek(false);
+    var c0=closed(),w0=width(),moved=false;dragging=true;hideTip();
     try{rz.setPointerCapture(e.pointerId);}catch(x){}
     function move(ev){if(!moved&&Math.abs(ev.clientX-e.clientX)<4)return;moved=true;root.classList.add("side-resizing");
       if(ev.clientX<SNAP)set(true);else set(false,ev.clientX);}
