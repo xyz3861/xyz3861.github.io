@@ -64,7 +64,7 @@ test("獸潮：上一層沒換，下一層就鎖住；仙術改未開，超過�
 });
 
 test("單價：改一種會帶動推算的道具；星塵只能填 0～1500；清除個別修改要按兩次、有取消", async ({ page }) => {
-  await open(page); await openSet(page); await page.click("#btn-prog-more"); await page.click("#btn-price-all");
+  await open(page); await openSet(page); await page.click("#btn-price-all");
   const base = Number(await price(page, "中品星塵")); await page.fill("#in-kmq", "750"); expect(Number(await price(page, "中品星塵"))).toBeCloseTo(base * 2, 2);
   await page.fill("#in-kmq", "9999"); await expect(page.locator("#in-kmq")).toHaveValue("1500"); await expect(page.locator("#btn-clear-price")).toBeHidden();
   const id = await page.evaluate(() => [...document.querySelectorAll("#price label")].find((x) => x.textContent === "下品星塵").htmlFor);
@@ -94,14 +94,15 @@ test("換過預設後：沒存過設定的裝置用新預設，舊的比對基�
   await page.evaluate(([a, s]) => localStorage.setItem(a, s), [k + "state.v1", old]); await page.reload(); await expect(page.locator("#td-a3")).toHaveValue("1"); await expect(page.locator("#td-p33")).toHaveValue("1");
 });
 
-test("簡化版面：設定收成一張卡、常用 5 項在外面、自己算一包和天命換算預設收起；手機一打開就看到第一筆", async ({ page }) => {
+test("版面：設定（含更多設定）、禮包排行（含篩選）預設打開，自己算一包和天命換算預設收起；手機、電腦一樣，也都能收合", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 }); const errors = await open(page);
-  for (const id of ["set-body", "own-body", "tm-body", "rank-filter"]) await expect(page.locator("#" + id)).toBeHidden();
-  expect((await page.locator("#rank .gp").first().boundingBox()).y).toBeLessThan(760); await expect(page.locator("#set-line")).toHaveText("68,000 代金＝3,290 元");
+  for (const id of ["set-body", "prog-more", "rank-body", "rank-filter"]) await expect(page.locator("#" + id)).toBeVisible(); for (const id of ["shop-body", "own-body", "tm-body"]) await expect(page.locator("#" + id)).toBeHidden();
+  for (const [h, b] of [["#btn-prog-more", "#prog-more"], ["#sec-set .collapse-head", "#set-body"], ["#sec-rank .collapse-head", "#rank-body"]]) { const e = page.locator(h); await expect(e).toHaveAttribute("aria-expanded", "true"); await expect(e.locator(".chev")).toHaveText("▲"); await e.click(); await expect(page.locator(b)).toBeHidden(); await e.click(); await expect(page.locator(b)).toBeVisible(); }
+  await expect(page.locator("#set-line")).toHaveText("68,000 代金＝3,290 元");
   await openSet(page); expect(await page.$$eval("#prog label", (l) => l.map((x) => x.textContent))).toEqual(["鑄器石買到幾折", "靈塵買到幾折", "升星石買到幾折", "100 功法點買到多少機緣", "福靈幣拿來做什麼"]);
-  await expect(page.locator("#prog-more")).toBeHidden(); expect(await page.locator("#prog select, #prog-more select").count()).toBe(24); /* 23 項＋天地真言 */
+  expect(await page.locator("#prog select, #prog-more select").count()).toBe(24); /* 23 項＋天地真言 */
   await set(page, "st-zhu", "1"); await set(page, "st-she", "0"); await expect(page.locator("#set-line")).toContainText("改過 2 項設定"); await expect(page.locator("#prog-more-label")).toHaveText("更多設定（改過 1 項）");
-  await page.setViewportSize({ width: 1280, height: 800 }); await page.reload(); await expect(page.locator("#rank-filter")).toBeVisible(); expect(errors).toEqual([]);
+  await page.setViewportSize({ width: 1280, height: 800 }); await page.reload(); for (const id of ["set-body", "prog-more", "rank-body", "rank-filter"]) await expect(page.locator("#" + id)).toBeVisible(); expect(errors).toEqual([]);
 });
 
 test("道具單價：平常只列改過的，搜尋才出現其他；清空單價時那一格不會突然消失", async ({ page }) => {
@@ -134,7 +135,7 @@ test("隱藏不要的禮包：排行不出現、名次往前補；整類隱藏�
 
 test("藍本命升滿：積分商店不顯示、和更多設定同步，改回來會回到原本的星數；重新整理還在", async ({ page }) => {
   const errors = await open(page); await openFold(page, "sec-shop"); const lan = page.locator("#shop .nm", { hasText: "藍本命" }); await expect(lan).toHaveCount(1); await set(page, "st-lan", "3");
-  await set(page, "sh-lan", "1"); await expect(lan).toHaveCount(0); await expect(page.locator("#shop .gp")).toHaveCount(22); await expect(page.locator("#st-lan")).toHaveValue("6"); await expect(page.locator("#shop h3")).toHaveCount(4);
+  await set(page, "sh-lan", "1"); await expect(lan).toHaveCount(0); await expect(page.locator("#shop .gp")).toHaveCount(19); await expect(page.locator("#st-lan")).toHaveValue("6"); await expect(page.locator("#shop h3")).toHaveCount(3);
   await page.reload(); await expect(page.locator("#sh-lan")).toHaveValue("1"); await expect(lan).toHaveCount(0); await openFold(page, "sec-shop");
   await set(page, "st-lan", "2"); await expect(page.locator("#sh-lan")).toHaveValue("0"); await expect(lan).toHaveCount(1); await set(page, "sh-lan", "1"); await set(page, "sh-lan", "0"); await expect(page.locator("#st-lan")).toHaveValue("2"); expect(errors).toEqual([]);
 });
@@ -175,7 +176,7 @@ test("數字一樣就同名次：1 1 1 4；禮包排行、積分商店、自己�
   const errors = await open(page); await openFold(page, "sec-shop");
   const list = (box) => page.$$eval(box, (l) => l.map((e) => [Number(e.querySelector(".no").textContent), e.querySelector(".r b").textContent]));
   const want = (l) => l.map((x) => [l.findIndex((y) => y[1] === x[1]) + 1, x[1]]); /* 同數字的都拿第一個出現的位置 */
-  const shops = () => page.$$eval('#shop > div[id^="shop-"]', (l) => l.map((e) => "#" + e.id + " .gp"));
+  const shops = () => page.$$eval('#shop > div[id^="shop-"]', (l) => l.map((e) => "#" + e.id + " .gp").concat("#free .gp"));
   for (let ties = 0, k = 0; k < 2; k++) { for (const s of await shops()) { const l = await list(s); expect(l).toEqual(want(l)); ties += l.length - new Set(l.map((x) => x[1])).size; } expect(ties).toBeGreaterThan(3); await set(page, "sh-lan", "1"); }
   /* 論道商店：預設有一整排 0.50 */
   const ludao = await page.evaluate(() => "#" + [...document.querySelectorAll("#shop h3")].find((e) => e.textContent === "論道商店").parentElement.nextElementSibling.id + " .gp"), l = await list(ludao), i = l.findIndex((x) => x[1] === "0.50"), m = l.filter((x) => x[1] === "0.50").length;
@@ -189,6 +190,34 @@ test("數字一樣就同名次：1 1 1 4；禮包排行、積分商店、自己�
   await set(page, "in-sort", "cheap"); expect((await list("#rank .gp")).slice(0, 5).map((x) => x[0])).toEqual([1, 2, 3, 4, 5]); expect(errors).toEqual([]);
 });
 
+test("價值 0 標紅：積分兌換、禮包排行、明細都是；有價值的照名次上色", async ({ page }) => {
+  const errors = await open(page); await openFold(page, "sec-shop"); const red = (l) => l.evaluate((e) => { const i = document.createElement("i"); i.style.color = "var(--c-r)"; document.body.append(i); const c = getComputedStyle(i).color; i.remove(); return getComputedStyle(e).color === c; });
+  const r = (box, id) => page.locator(box + ' .gp[data-id="' + id + '"] .r b'), reds = () => page.$$eval("#rank .gp .r, #shop .gp .r", (l) => l.filter((e) => e.classList.contains("nil")).length); expect(await reds()).toBe(0); /* 預設沒有 0 */
+  await set(page, "sh-zhenyan", "1"); await expect(r("#shop", "R49")).toHaveText("0.00"); expect(await red(r("#shop", "R49"))).toBe(true); expect(await red(r("#shop", "R48"))).toBe(false); expect(await reds()).toBe(1);
+  await page.locator('#shop .gp[data-id="R49"] summary').click(); await expect(page.locator('#shop .gp[data-id="R49"] td.nil')).toHaveText(["0", "0"]); expect(await red(page.locator('#shop .gp[data-id="R49"] td.nil').first())).toBe(true); await set(page, "sh-zhenyan", "0"); expect(await reds()).toBe(0);
+  /* 禮包：30000 靈塵，靈塵不買＝0 */
+  await page.fill("#in-find", "30000靈塵"); const g = r("#rank", "R42"); await expect(g).not.toHaveText("0.00"); await page.evaluate(() => { const e = document.getElementById("st-chen"); e.value = [...e.options].find((o) => o.text === "不買").value; e.dispatchEvent(new Event("input", { bubbles: true })); });
+  for (const t of ["dark", "light"]) { await page.evaluate((x) => document.documentElement.setAttribute("data-theme", x), t); await expect(g).toHaveText("0.00"); expect(await red(g), t).toBe(true); } expect(errors).toEqual([]);
+});
+
+test("用機緣或天命換的三筆在禮包排行那張卡，跟著種類、找道具篩；積分商店只剩積分和妖魂幣", async ({ page }) => {
+  const errors = await open(page); await openFold(page, "sec-shop"); const ids = (b) => page.$$eval(b + " .gp", (l) => l.map((e) => e.dataset.id));
+  expect(await ids("#free")).toEqual(["R2", "W11", "W12"]); expect(await page.locator("#rank-body #free").count()).toBe(1); await expect(page.locator("#free-box h3")).toHaveText("用機緣或天命換"); await expect(page.locator("#shop .gp")).toHaveCount(20); expect(await page.$$eval("#shop h3", (l) => l.map((e) => e.textContent))).toEqual(["論道商店", "仙魔決", "追獵商店"]);
+  await expect(page.locator("#rank-count")).toContainText("共 202 筆"); expect(await page.$$eval("#free .r small", (l) => l.map((e) => e.textContent))).toEqual(["機緣／機緣", "機緣／天命", "機緣／機緣"]);
+  await page.fill("#in-find", "歷練點"); expect(await ids("#free")).toEqual(["W11", "W12"]); await page.fill("#in-find", "沒有這個"); await expect(page.locator("#free-box")).toBeHidden(); await page.fill("#in-find", ""); await set(page, "in-cat", "週禮包"); await expect(page.locator("#free-box")).toBeHidden(); await set(page, "in-cat", "奇緣商店"); expect(await ids("#free")).toEqual(["W11", "W12"]); await set(page, "in-cat", ""); expect(await ids("#free")).toHaveLength(3);
+  await page.locator('#free .gp[data-id="R2"] summary').click(); await expect(page.locator('#free .gp[data-id="R2"]')).toHaveAttribute("open", ""); expect(errors).toEqual([]);
+});
+
+test("積分商店可以隱藏價值 0 的：沒有 0 就不放按鈕，記在這台裝置，論道商店的選單留著", async ({ page }) => {
+  const errors = await open(page); await openFold(page, "sec-shop"); const btn = page.locator("#btn-zero"), items = page.locator("#shop .gp"), off = (id) => page.evaluate((i) => { const e = document.getElementById(i); e.value = [...e.options].find((o) => o.text === "不買").value; e.dispatchEvent(new Event("input", { bubbles: true })); }, id);
+  await expect(btn).toBeHidden(); await off("st-zhu"); await off("st-chen"); await set(page, "sh-zhenyan", "1"); await expect(btn).toHaveText("隱藏價值 0 的"); await expect(items).toHaveCount(20); await expect(page.locator("#shop .r.nil")).toHaveCount(3);
+  await btn.click(); await expect(btn).toHaveText("顯示價值 0 的"); await expect(btn).toHaveAttribute("aria-pressed", "true"); await expect(items).toHaveCount(17); await expect(page.locator("#shop .r.nil")).toHaveCount(0); await expect(page.locator("#zero-msg")).toHaveText("已隱藏 3 項。");
+  const [a, b] = [await btn.boundingBox(), await page.locator("#zero-msg").boundingBox()]; expect(b.y).toBeGreaterThanOrEqual(a.y + a.height - 1); /* 提醒文字在按鈕下面 */
+  await page.reload(); await openFold(page, "sec-shop"); await expect(items).toHaveCount(17); /* 名次照剩下的排 */ expect(await page.$$eval("#shop > div[id] .gp:first-child .no", (l) => l.map((e) => e.textContent))).toEqual(["1", "1", "1"]);
+  await page.evaluate(() => { const I = window.GIFT.IT; [...new Set(window.GIFT.shops.filter((p) => p.c === "論道商店").flatMap((p) => p.t.map((x) => I[x[0]])))].forEach((n) => { const e = document.getElementById("pr-" + I.indexOf(n)); if (e.closest("#price")) { e.value = "0"; e.dispatchEvent(new Event("input", { bubbles: true })); } }); }); await expect(page.locator("#shop h3", { hasText: "論道商店" })).toBeVisible(); await expect(page.locator("#sh-lan")).toBeAttached();
+  await btn.click(); await expect(items).toHaveCount(20); expect(errors).toEqual([]);
+});
+
 test("剛點開就馬上改自選內容，禮包不會自己收起來；再點一次照樣收起", async ({ page }) => {
   await open(page); await page.fill("#in-find", "引靈書"); const gp = page.locator('#rank .gp[data-id="AI9"]');
   /* 同一個動作裡做完點開和改內容：這時瀏覽器還沒通知「已展開」 */
@@ -198,7 +227,7 @@ test("剛點開就馬上改自選內容，禮包不會自己收起來；再點�
 });
 
 test("天地真言：在更多設定的溢出那組；溢出時論道商店和獸潮不算價值，分享、方案都記得，不混進自訂單價", async ({ page }) => {
-  const errors = await open(page); await openSet(page); await page.click("#btn-prog-more"); await openFold(page, "sec-shop"); const pick = page.locator("#sh-zhenyan"), shop = page.locator('#shop .gp[data-id="R49"] .r b'), share = () => page.evaluate(() => window.CalcTools.encode(Object.fromEntries(window.__gift.share.map((i) => [i, document.getElementById(i).value])), window.CalcTools.specs));
+  const errors = await open(page); await openSet(page); await openFold(page, "sec-shop"); const pick = page.locator("#sh-zhenyan"), shop = page.locator('#shop .gp[data-id="R49"] .r b'), share = () => page.evaluate(() => window.CalcTools.encode(Object.fromEntries(window.__gift.share.map((i) => [i, document.getElementById(i).value])), window.CalcTools.specs));
   expect(await page.evaluate(() => [...document.getElementById("sh-zhenyan").closest(".grid").querySelectorAll("label")].map((e) => e.textContent))).toEqual(["造化至寶進度", "蛇", "仙魔器殿", "龍髓", "龍血", "歷練點", "紫丹", "天地真言"]); expect(await page.$$eval("#prog-more h4", (l) => l.map((e) => e.textContent))).toEqual(["商店買到幾折", "其他", "本命"]); expect(await page.evaluate(() => [...document.getElementById("sh-zhenyan").options].map((o) => o.text))).toEqual(["溢出", "未溢出"]);
   await expect(pick).toHaveValue("0"); await expect(shop).toHaveText("0.50"); const before = await share(), plain = await page.evaluate(() => Object.fromEntries(window.__lbFields.map((i) => [i, document.getElementById(i).value])));
   /* 仙術未開、換 20 天地真言：總價值差 4,000 */

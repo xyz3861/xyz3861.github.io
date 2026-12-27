@@ -70,14 +70,22 @@ if (SITE.rail) test("收合時是圖示列：圖示直接能按、滑過去顯�
   await page.hover("#sidebar a >> nth=2"); await expect(tip).toBeHidden(); await gap(); await settle(page, { left: 0, width: 260, pad: 260 }); expect(errors).toEqual([]);
 });
 
-if (SITE.rail) test("側欄高度跟著視窗縮放：矮視窗也放得下全部、不用捲；收合和展開都一樣，手機不變", async ({ page }) => {
+if (SITE.rail) test("側欄高度跟著視窗縮放：矮視窗也放得下全部、不用捲；收合和展開都一樣", async ({ page }) => {
   await open(page, "裝備計算機", { closed: true, w: 220 }); await page.evaluate(() => { document.querySelectorAll("#sidebar .admin-only").forEach((e) => { e.hidden = false; }); }); /* 管理員項目最多，用最擠的情況量 */
   const read = () => page.evaluate(() => { const s = document.getElementById("sidebar"), b = [...s.querySelectorAll("a"), document.getElementById("btn-theme")].filter((e) => e.offsetParent).map((e) => { const r = e.getBoundingClientRect(), i = getComputedStyle(e, "::before"); return { t: r.top, b: r.bottom, h: r.height, i: parseFloat(i.height) }; });
     return { n: b.length, fit: s.scrollHeight <= s.clientHeight && b[b.length - 1].b <= window.innerHeight, apart: b.every((x, k) => !k || x.t >= b[k - 1].b - 0.5), h: Math.min(...b.map((x) => x.h)), max: Math.max(...b.map((x) => x.h)), icon: b.every((x) => x.i >= 14 && x.i <= x.h) }; });
   for (const closed of [true, false]) { if (!closed) await page.click("#side-toggle"); let last = 99;
     for (const h of [1080, 900, 720, 600, 520]) { await page.setViewportSize({ width: 1280, height: h }); const x = await read(), at = (closed ? "收合 " : "展開 ") + h + JSON.stringify(x);
       expect(x.n, at).toBe(14); expect(x.fit, at).toBe(true); expect(x.apart, at).toBe(true); expect(x.icon, at).toBe(true); expect(x.max, at).toBeLessThanOrEqual(44.5); expect(x.h, at).toBeGreaterThanOrEqual(20); expect(x.h, at).toBeLessThanOrEqual(last + 0.5); last = x.h; if (h >= 900) expect(x.h, at).toBeGreaterThanOrEqual(43.5); } }
-  await page.setViewportSize({ width: 390, height: 600 }); await page.click("#btn-menu"); expect(await page.$$eval("#sidebar a", (l) => l.filter((e) => e.offsetParent).every((e) => e.getBoundingClientRect().height >= 43.5))).toBe(true); /* 手機照舊每顆 44px，放不下用滑的 */
+});
+
+test("手機側欄盡量一次看到全部：管理員項目全開也放得下，每顆至少 36px；放不下就用滑的，不硬塞", async ({ page }) => {
+  for (const [w, h] of [[430, 932], [412, 800], [390, 844], [390, 760]]) {
+    await page.setViewportSize({ width: w, height: h }); await open(page, "裝備計算機"); await page.evaluate(() => { document.querySelectorAll("#sidebar .admin-only").forEach((e) => { e.hidden = false; }); document.getElementById("side-email").textContent = "someone.long.name@example.test"; }); await page.click("#btn-menu"); await settle(page, { left: 0 });
+    const x = await page.evaluate(() => { const s = document.getElementById("sidebar"), b = [...s.querySelectorAll("a"), document.getElementById("side-email"), document.getElementById("btn-theme")].filter((e) => e.offsetHeight).map((e) => e.getBoundingClientRect()), a = [...s.querySelectorAll("a")].filter((e) => e.offsetHeight).map((e) => e.getBoundingClientRect().height); return { n: a.length, fit: s.scrollHeight <= s.clientHeight, end: Math.round(b[b.length - 1].bottom), apart: b.every((r, i) => !i || r.top >= b[i - 1].bottom - 0.5), min: Math.min(...a), max: Math.max(...a) }; }), at = w + "x" + h + JSON.stringify(x);
+    expect(x.n, at).toBeGreaterThanOrEqual(SITE.rail ? 13 : 10); expect(x.fit, at).toBe(true); expect(x.end, at).toBeLessThanOrEqual(h); expect(x.apart, at).toBe(true); expect(x.min, at).toBeGreaterThanOrEqual(36); expect(x.max, at).toBeLessThanOrEqual(44.5); if (h > 900) expect(x.min, at).toBeGreaterThan(41);
+  }
+  await page.setViewportSize({ width: 360, height: 480 }); expect(await page.$$eval("#sidebar a", (l) => l.filter((e) => e.offsetHeight).every((e) => e.getBoundingClientRect().height >= 35.5))).toBe(true); expect(await page.evaluate(() => { const s = document.getElementById("sidebar"); s.scrollTop = 9999; return s.scrollTop > 0; })).toBe(true); await expect(page.locator("#btn-theme")).toBeInViewport();
 });
 
 test("拖邊線調寬：範圍 180–360，拖到左邊收合，從左緣拖出展開；雙擊還原", async ({ page }) => {

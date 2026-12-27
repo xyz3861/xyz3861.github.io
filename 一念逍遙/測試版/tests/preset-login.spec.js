@@ -56,7 +56,7 @@ for (const [dir, ns, field, value] of CALCS) test(dir + "：不儲存，直接�
 
 test("登入按鈕就是上方那顆登入；欄位照樣自動記住", async ({ page }) => {
   await open(page, BASE, "禮包計算機"); await page.evaluate(() => { window.__hit = 0; document.getElementById("btn-head-login").addEventListener("click", (e) => { window.__hit++; e.stopImmediatePropagation(); }, true); });
-  await page.click("#btn-preset-login"); expect(await page.evaluate(() => window.__hit)).toBe(1); await page.click("#sec-set .collapse-head"); await page.fill("#in-twd", "2500"); await page.reload(); await expect(page.locator("#in-twd")).toHaveValue("2500");
+  await page.click("#btn-preset-login"); expect(await page.evaluate(() => window.__hit)).toBe(1); await page.fill("#in-twd", "2500"); await page.reload(); await expect(page.locator("#in-twd")).toHaveValue("2500");
 });
 
 test("正式版不變：沒登入也能儲存方案", async ({ page }) => {

@@ -1,6 +1,6 @@
 /* 一念逍遙正式版共用元件樣式
    公告欄 / 側邊導覽 / 登入與同步圖示 / 儲存方案
-   修改共用介面只需改本檔；各頁引用 shared/common.css?v=20261226g */
+   修改共用介面只需改本檔；各頁引用 shared/common.css?v=20261227g */
 
 /* ===== 公告欄 ===== */
 /* 公告專用變數（亮/暗，不受各頁主題變數影響） */
@@ -332,6 +332,16 @@ h3,h4,.eq-title,.xh-card h3,#share-body h3,.result-details h3,.cl-card-title{fon
   .side-resizing .sidebar{transition:none!important}
 }
 @media (min-width:900px) and (prefers-reduced-motion:reduce){.side-closed .sidebar,.side-closed .sidebar.peek{transition:none}}
+/* 手機側欄高度跟著畫面縮放，盡量一次看到全部（宇澤 2026-12-27）：平常每顆 44px，放不下才變矮，最矮 36px；再放不下就照樣用滑的，不硬塞 */
+@media (max-width:899px){
+  html body nav.sidebar{gap:clamp(1px,(100vh - 480px)/50,6px);padding-top:14px;padding-bottom:12px}
+  html body nav.sidebar .brand{padding-bottom:10px;margin-bottom:2px}
+  html body nav.sidebar a,html body nav.sidebar a.sub,html body nav.sidebar a.return-formal{flex:0 1 44px;height:auto;min-height:36px;padding-top:0;padding-bottom:0;line-height:1.2}
+  html body nav.sidebar .side-sep{margin:clamp(1px,.6vh,8px) 10px clamp(1px,.4vh,4px)}
+  html body nav.sidebar .side-email{padding:4px 4px 2px}
+  html body nav.sidebar .btn-theme{flex:0 1 48px;height:auto;min-height:40px;margin-top:4px}
+  html body nav.sidebar .btn-theme::before{max-height:82%}
+}
 @media print{.side-toggle,.side-resizer{display:none!important}}
 
 /* 按鈕提示：按下按鈕後出現的文字，全站同字型、同大小、同粗細、同顏色（金）；只有失敗訊息用紅色。
