@@ -9,11 +9,13 @@ const near = (a, b) => a === b || Math.abs(a - b) <= 1e-7 * Math.max(1, Math.abs
 const all = D.packs.concat(D.shops);
 /* 宇澤 2026-12-27 指定鹿＝20 紫精魄（試算表是 10）：只有鹿和含鹿的禮包比試算表多一份鹿，其他要和試算表完全相同 */
 const DEER = D.IT.indexOf("鹿"), deerIn = (p) => p.t.reduce((a, x) => a + (x[0] === DEER ? x[1] : 0), 0);
-t("道具 74 種、禮包 202 筆、商店 23 筆", D.IT.length === 74 && D.packs.length === 202 && D.shops.length === 23);
+/* 試算表的 74 種，加上宇澤 2026-12-27 要求獨立出來的天地真言（試算表直接寫 200 機緣，沒有自己的單價） */
+const SHEET = D.IT.slice(0, 74);
+t("道具 74＋1 種、禮包 202 筆、商店 23 筆", D.IT.length === 75 && D.IT[74] === "天地真言" && D.packs.length === 202 && D.shops.length === 23);
 let n = 0, bad = [];
 C.gift.forEach((c, k) => {
   const E = G.prices(c.sel, {}).E;
-  D.IT.forEach((nm, i) => { n++; if (!near(E[nm], c.unit[i] * (i === DEER ? 2 : 1))) bad.push(k + nm); });
+  SHEET.forEach((nm, i) => { n++; if (!near(E[nm], c.unit[i] * (i === DEER ? 2 : 1))) bad.push(k + nm); });
   all.forEach((p, i) => { n++; if (!near(G.value(G.content(p), E, D.IT), c.v[i] + deerIn(p) * c.unit[DEER])) bad.push(k + p.n); });
 });
 t("單價與禮包價值和試算表相同（" + n + " 個數字）", n === C.gift.length * 299 && !bad.length, bad.slice(0, 5).join("、"));
@@ -28,16 +30,23 @@ C.tide.forEach((c, k) => {
 t("獸潮和試算表相同（" + C.tide.length + " 種組合、" + n + " 個數字）", n > 700 && !bad.length, bad.slice(0, 5).join("、"));
 t("預設＝試算表 2026-12-27 選的值", JSON.stringify(G.DEF) === JSON.stringify(Object.assign({}, G.DEF, C.now.sel)));
 const now = G.prices({}, {}).E;
-t("預設下 74 種單價和試算表顯示的相同", D.IT.length === Object.keys(C.now.unit).length && D.IT.every((k) => Math.abs(now[k] - C.now.unit[k] * (k === "鹿" ? 2 : 1)) <= 0.0101));
-t("鹿＝20 個紫精魄，跟著紫精魄變；只有一個禮包直接含鹿，蛇沒有改", (() => { const e = G.prices({}, { "紫精魄": "100" }).E, has = D.packs.concat(D.shops).filter((p) => deerIn(p) || (p.s || []).some((s) => s[1].some((o) => o[2].some((x) => x[0] === DEER)))); return near(now["鹿"], now["紫精魄"] * 20) && e["鹿"] === 2000 && e["蛇"] === 1000 && has.length === 1 && has[0].at === "R29"; })());
+t("預設下 74 種單價和試算表顯示的相同", SHEET.length === Object.keys(C.now.unit).length && SHEET.every((k) => Math.abs(now[k] - C.now.unit[k] * (k === "鹿" ? 2 : 1)) <= 0.0101));
+t("鹿＝20 個紫精魄，跟著紫精魄變；只有週禮包直接含鹿、仙崽夢園可以選鹿，蛇沒有改", (() => { const e = G.prices({}, { "紫精魄": "100" }).E, has = D.packs.concat(D.shops).filter((p) => deerIn(p) || (p.s || []).some((s) => s[1].some((o) => o[2].some((x) => x[0] === DEER)))); return near(now["鹿"], now["紫精魄"] * 20) && e["鹿"] === 2000 && e["蛇"] === 1000 && has.map((p) => p.at).join() === "R29,R74"; })());
+t("仙崽夢園「2蛇/鹿」：可以選蛇或鹿；資料裡的第一項是蛇（和試算表相同）", (() => { const p = D.packs.find((x) => x.at === "R74"), v = (i) => G.value(G.content(p, i == null ? undefined : [i]), now, D.IT), base = 1980 + 4 * now["龍丹"]; return p.late === 1 && near(v(), v(0)) && near(v(0), base + 2 * now["蛇"]) && near(v(1), base + 2 * now["鹿"]); })());
+t("自選預設最高：每一包、每組設定，挑出來的都不輸任何搭配；一樣高就用原本那項", (() => {
+  const packs = D.packs.filter((p) => p.s), ways = (p) => p.s.reduce((a, s) => a.flatMap((x) => s[1].map((_, j) => x.concat(j))), [[]]);
+  return packs.length === 11 && C.gift.every((c) => { const E = G.prices(c.sel, {}).E, val = (p, k) => G.value(G.content(p, k), E, D.IT); return packs.every((p) => { const b = p.s.map((s) => G.best(s, E, D.IT)), top = Math.max(...ways(p).map((k) => val(p, k))); return near(val(p, b), top) && p.s.every((s, i) => b[i] === s[0] || val(p, b) > val(p, b.map((x, j) => (j === i ? s[0] : x)))); }); });
+})());
 /* 困魔一次閉關多少星塵：0～1500，沒填就是 1500 */
 const dust = (q) => G.prices({}, {}, q).E["下品星塵"], one = dust("");
 t("星塵：沒填、1500、超過都一樣；750 變兩倍；0 不算價值", one === dust(1500) && one === dust(9999) && near(dust(750), one * 2) && dust(0) === 0);
 t("藍本命「已升滿」加在最後一項、價值 0；其他不變", (() => { const o = G.SETTINGS.flatMap((g) => g[1]).find((s) => s[0] === "lan")[2], a = G.prices({}, {}).E, b = G.prices({ lan: 6 }, {}).E; return o.length === 7 && o[6][0] === "已升滿" && b["藍本命"] === 0 && D.IT.filter((k) => a[k] !== b[k]).join() === "藍本命"; })());
+t("天地真言：平常 200 機緣，溢出時論道商店和獸潮都變 0，其他不受影響", (() => { const a = G.prices({}, {}).E, b = G.prices({}, { "天地真言": "0" }).E, p = D.shops.find((x) => x.at === "R49"), run = (E) => T.run(true, { a1: 1, b1: 1, c1: 0, c3: 0 }, {}, E, 0.05), c = T.LAYERS[2][0].off;
+  return a["天地真言"] === 200 && G.value(G.content(p), a, D.IT) === 200 && G.value(G.content(p), b, D.IT) === 0 && D.IT.filter((k) => a[k] !== b[k]).join() === "天地真言" && c[0] === "20 天地真言" && c[3]["天地真言"] === 20 && run(a).value === run(b).value && T.run(false, { a2: 1, b1: 1, c1: 1 }, {}, a, 0.05).value - T.run(false, { a2: 1, b1: 1, c1: 1 }, {}, b, 0.05).value === 4000; })());
 t("自訂單價會影響由它推算的道具", G.prices({}, { "下品星塵": "1" }).E["中品星塵"] === 6);
 /* 方案與分享連結記的是順序：既有的不可改、不可插隊，新的只能加在最後（加了就把這裡的筆數往上調，指紋不變） */
 const mark = (x) => crypto.createHash("sha256").update(JSON.stringify(x)).digest("hex").slice(0, 12);
-const order = { item: mark(D.IT.slice(0, 74)), set: mark(G.SETTINGS.flatMap((g) => g[1].map((s) => [s[0], s[2].map((o) => o[1]).slice(0, s[0] === "lan" ? 6 : undefined)]))), pick: mark(D.packs.filter((p) => p.s).map((p) => [p.at, p.s.map((s) => s[1].map((o) => o[0]))])), tide: mark([T.LAYERS.map((l) => l.map((i) => i.id)), T.PACKS.map((p) => p[0])]) };
+const order = { item: mark(D.IT.slice(0, 74)), set: mark(G.SETTINGS.flatMap((g) => g[1].map((s) => [s[0], s[2].map((o) => o[1]).slice(0, s[0] === "lan" ? 6 : undefined)]))), pick: mark(D.packs.filter((p) => p.s && !p.late).map((p) => [p.at, p.s.map((s) => s[1].map((o) => o[0]))])), tide: mark([T.LAYERS.map((l) => l.map((i) => i.id)), T.PACKS.map((p) => p[0])]) };
 t("道具、設定、自選、獸潮的順序沒有變", JSON.stringify(order) === '{"item":"451f2615a249","set":"6c4a78ffcec0","pick":"705bcb82d940","tide":"3a79e817d4ed"}', JSON.stringify(order));
 console.log(`gift：${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

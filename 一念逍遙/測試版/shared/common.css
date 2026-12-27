@@ -1,6 +1,6 @@
 /* 一念逍遙測試版共用元件樣式
    公告欄 / 側邊導覽 / 登入與同步圖示 / 儲存方案
-   修改共用介面只需改本檔；各頁引用 shared/common.css?v=20261227e */
+   修改共用介面只需改本檔；各頁引用 shared/common.css?v=20261227f */
 
 /* ===== 公告欄 ===== */
 /* 公告專用變數（亮/暗，不受各頁主題變數影響） */
@@ -308,7 +308,7 @@ h3,h4,.eq-title,.xh-card h3,#share-body h3,.result-details h3,.cl-card-title{fon
 .png-mode .share-line{display:flex;justify-content:center;gap:5px;font-size:13px;line-height:1.45}.png-mode .share-line+.share-line{margin-top:0}.png-mode .share-line span{display:inline;font-size:12px;line-height:inherit}
 .png-mode .notice{margin:5px 0 0;padding:3px 9px;font-size:12px}
 
-/* ===== 電腦側欄：收合、浮出、拖曳調寬（v5.5.0，只在 900px 以上；手機維持滑動抽屜） ===== */
+/* ===== 電腦側欄：收合成圖示列、拖曳調寬（v5.5.0，v5.18.0 改圖示列，只在 900px 以上；手機維持滑動抽屜） ===== */
 :root{--side-w:220px}
 .side-toggle,.side-resizer{display:none}
 @media (min-width:900px){
@@ -324,16 +324,32 @@ h3,h4,.eq-title,.xh-card h3,#share-body h3,.result-details h3,.cl-card-title{fon
   .side-resizer::after{content:"";position:absolute;top:0;bottom:0;left:3px;width:2px;background:var(--accent);opacity:0;transition:opacity .15s}
   .side-resizer:hover::after,.side-resizer:focus-visible::after,.side-resizing .side-resizer::after{opacity:1}
   .side-closed body{padding-left:60px}
-  .side-closed .bottombar{left:0}
-  .side-closed .sidebar{transform:translateX(-100%);visibility:hidden;transition:transform .18s ease,visibility 0s linear .18s}
-  .side-closed .sidebar.peek{transform:none;visibility:visible;transition:transform .18s ease,visibility 0s;box-shadow:8px 0 32px rgba(0,0,0,.35)}
-  .side-closed .side-toggle:not(.peek){border-color:var(--line);background:var(--surface);color:var(--ink)}
-  .side-closed .side-resizer{left:0}
+  .side-closed .bottombar{left:60px}
+  /* 收合＝留一條 60px 的圖示列，圖示直接能按，名稱用 .side-tip 提示（宇澤 2026-12-27） */
+  html.side-closed body .sidebar{width:60px;padding:62px 7px 10px;align-items:center;scrollbar-width:none;cursor:e-resize}
+  .side-closed .sidebar::-webkit-scrollbar{display:none}
+  html.side-closed body .sidebar .brand,html.side-closed body .sidebar .side-email,html.side-closed body .sidebar>span{display:none}
+  html.side-closed body .sidebar a,html.side-closed body .sidebar a.sub,html.side-closed body .sidebar a.return-formal{width:44px;margin:0;padding:0;gap:0;justify-content:center;font-size:0;letter-spacing:0;border-color:transparent;background:none}
+  html.side-closed body .sidebar a::before{width:21px;height:21px;max-height:82%}
+  html.side-closed body .sidebar a:hover{border-color:var(--hair-2);background:rgba(132,164,240,.16)}
+  html.side-closed body .sidebar a.active{border-color:color-mix(in srgb,var(--tick) 75%,transparent);background:color-mix(in srgb,var(--tick) 22%,transparent)}
+  html.side-closed body .sidebar .side-sep{width:30px;margin:clamp(1px,.7vh,6px) 0}
+  html.side-closed body .sidebar .changelog-dot{position:absolute;top:max(2px,calc(50% - 15px));right:7px;margin:0}
+  html.side-closed body .sidebar .btn-theme{width:44px}
+  /* 高度跟著視窗縮放，剛好放得下全部、不用捲（宇澤 2026-12-27）：平常每顆 44px，放不下才一起變矮；
+     矮到連最小高度都放不下（約 430px 以下）才會捲。手機抽屜不受影響 */
+  html body nav.sidebar{gap:clamp(1px,(100vh - 480px)/50,6px)}
+  html body nav.sidebar a,html body nav.sidebar a.sub,html body nav.sidebar a.return-formal{flex:0 1 44px;height:auto;min-height:20px;padding-top:0;padding-bottom:0;line-height:1.2}
+  html body nav.sidebar .btn-theme{flex:0 1 44px;height:auto;min-height:20px;margin-top:auto}
+  html body nav.sidebar .btn-theme::before{max-height:82%}
+  .side-closed .side-toggle{left:11px}
+  .side-closed .side-resizer{left:56px}
+  .side-tip{position:fixed;left:66px;z-index:63;transform:translateY(-50%);padding:7px 12px;border:1px solid var(--hair-2,var(--line));border-radius:4px;background:var(--side,var(--surface));color:var(--ink);font-size:.88rem;font-weight:700;line-height:1.3;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.35);pointer-events:none}
   .side-resizing,.side-resizing *{cursor:col-resize!important;user-select:none!important;-webkit-user-select:none!important}
   .side-resizing .sidebar{transition:none!important}
 }
-@media (min-width:900px) and (prefers-reduced-motion:reduce){.side-closed .sidebar,.side-closed .sidebar.peek{transition:none}}
-@media print{.side-toggle,.side-resizer{display:none!important}}
+.side-tip[hidden]{display:none}
+@media print{.side-toggle,.side-resizer,.side-tip{display:none!important}}
 
 /* 按鈕提示：按下按鈕後出現的文字，全站同字型、同大小、同粗細、同顏色（金）；只有失敗訊息用紅色。
    各頁自己的舊規則很多，這裡用 !important 收成一處，要改只改這裡 */

@@ -99,7 +99,7 @@ test("簡化版面：設定收成一張卡、常用 5 項在外面、自己算�
   for (const id of ["set-body", "own-body", "tm-body", "rank-filter"]) await expect(page.locator("#" + id)).toBeHidden();
   expect((await page.locator("#rank .gp").first().boundingBox()).y).toBeLessThan(760); await expect(page.locator("#set-line")).toHaveText("68,000 代金＝3,290 元");
   await openSet(page); expect(await page.$$eval("#prog label", (l) => l.map((x) => x.textContent))).toEqual(["鑄器石買到幾折", "靈塵買到幾折", "升星石買到幾折", "100 功法點買到多少機緣", "福靈幣拿來做什麼"]);
-  await expect(page.locator("#prog-more")).toBeHidden(); expect(await page.locator("#prog select, #prog-more select").count()).toBe(23);
+  await expect(page.locator("#prog-more")).toBeHidden(); expect(await page.locator("#prog select, #prog-more select").count()).toBe(24); /* 23 項＋天地真言 */
   await set(page, "st-zhu", "1"); await set(page, "st-she", "0"); await expect(page.locator("#set-line")).toContainText("改過 2 項設定"); await expect(page.locator("#prog-more-label")).toHaveText("更多設定（改過 1 項）");
   await page.setViewportSize({ width: 1280, height: 800 }); await page.reload(); await expect(page.locator("#rank-filter")).toBeVisible(); expect(errors).toEqual([]);
 });
@@ -195,6 +195,52 @@ test("剛點開就馬上改自選內容，禮包不會自己收起來；再點�
   await page.evaluate(() => { document.querySelector('#rank .gp[data-id="AI9"] summary').click(); const e = document.getElementById("pk-AI9-0"); e.value = "3"; for (const t of ["input", "change"]) e.dispatchEvent(new Event(t, { bubbles: true })); });
   await expect(gp).toHaveAttribute("open", ""); await expect(page.locator("#pk-AI9-0")).toHaveValue("3");
   await gp.locator("summary").click(); await expect(gp).not.toHaveAttribute("open"); await page.fill("#in-find", "引靈"); await expect(gp).not.toHaveAttribute("open");
+});
+
+test("天地真言：在更多設定的溢出那組；溢出時論道商店和獸潮不算價值，分享、方案都記得，不混進自訂單價", async ({ page }) => {
+  const errors = await open(page); await openSet(page); await page.click("#btn-prog-more"); await openFold(page, "sec-shop"); const pick = page.locator("#sh-zhenyan"), shop = page.locator('#shop .gp[data-id="R49"] .r b'), share = () => page.evaluate(() => window.CalcTools.encode(Object.fromEntries(window.__gift.share.map((i) => [i, document.getElementById(i).value])), window.CalcTools.specs));
+  expect(await page.evaluate(() => [...document.getElementById("sh-zhenyan").closest(".grid").querySelectorAll("label")].map((e) => e.textContent))).toEqual(["造化至寶進度", "蛇", "仙魔器殿", "龍髓", "龍血", "歷練點", "紫丹", "天地真言"]); expect(await page.$$eval("#prog-more h4", (l) => l.map((e) => e.textContent))).toEqual(["商店買到幾折", "其他", "本命"]); expect(await page.evaluate(() => [...document.getElementById("sh-zhenyan").options].map((o) => o.text))).toEqual(["溢出", "未溢出"]);
+  await expect(pick).toHaveValue("0"); await expect(shop).toHaveText("0.50"); const before = await share(), plain = await page.evaluate(() => Object.fromEntries(window.__lbFields.map((i) => [i, document.getElementById(i).value])));
+  /* 仙術未開、換 20 天地真言：總價值差 4,000 */
+  const total = () => page.evaluate(() => Number(document.querySelector("#tide-pay").textContent.match(/總價值\s*([\d,]+)/)[1].replace(/,/g, ""))); await set(page, "td-xian", "0"); for (const k of ["a2", "b1", "c1"]) await set(page, "td-" + k, "1"); const full = await total();
+  await set(page, "sh-zhenyan", "1"); await expect(shop).toHaveText("0.00"); expect(full - (await total())).toBe(4000); await expect(page.locator("#set-line")).toHaveText("68,000 代金＝3,290 元・改過 1 項設定"); await expect(page.locator("#prog-more-label")).toHaveText("更多設定（改過 1 項）");
+  /* 不是自訂單價：清單不列、清除個別修改不會動到它 */
+  await expect(page.locator("#btn-clear-price")).toBeHidden(); await page.fill("#in-price-find", "天地"); await expect(page.locator("#price-none")).toContainText("沒有這種道具"); await page.fill("#in-price-find", "引靈書"); await page.locator("#price .field:visible input").fill("90"); await page.fill("#in-price-find", "");
+  await page.click("#btn-clear-price"); await page.click("#btn-clear-price"); await expect(page.locator("#btn-clear-price")).toBeHidden(); await expect(pick).toHaveValue("1"); await page.reload(); await expect(pick).toHaveValue("1"); expect(await share()).not.toBe(before);
+  /* 分享：對方看得到；沒溢出的連結和以前一樣長 */
+  const code = await share(); await page.evaluate((c) => { location.hash = "e=" + c; }, code); await expect(page.locator("#sec-share")).toContainText("天地真言"); await expect(page.locator("#sec-share")).toContainText("溢出"); await expect(page.locator("#sec-share")).not.toContainText("自訂單價"); await page.click("#btn-share-close");
+  /* 以前存的方案沒有這一項：載入就回到未溢出，也不會誤報「已更動」 */
+  await page.evaluate((s) => { delete s["pr-74"]; localStorage.setItem("test:guest:libao.presets.v1", JSON.stringify([{ id: 5, name: "以前的", state: s, updated_at: 1700000000000 }, { id: 6, name: "別的", state: Object.assign({}, s, { "in-twd": "2900" }), updated_at: 1700000000000 }])); }, plain); await page.reload(); await presetOpen(page);
+  const load = async (n) => { await page.getByRole("button", { name: "載入方案 " + n, exact: true }).click(); const y = page.getByRole("button", { name: "確認載入方案 " + n }); if (await y.count()) await y.click(); };
+  await load("以前的"); if ((await pick.inputValue()) !== "0") await load("以前的"); await expect(pick).toHaveValue("0"); await expect(shop).toHaveText("0.50");
+  await page.getByRole("button", { name: "載入方案 別的", exact: true }).click(); await expect(page.locator("#preset-notice")).not.toContainText("已更動"); await page.click("#btn-reset"); await page.click("#btn-reset"); await expect(pick).toHaveValue("0"); expect(errors).toEqual([]);
+});
+
+test("自選禮包預設價值最高的搭配，跟著設定換；自己選了就照選的，也能換回自動", async ({ page }) => {
+  const errors = await open(page); const code = () => page.evaluate(() => window.CalcTools.encode(Object.fromEntries(window.__gift.share.map((i) => [i, document.getElementById(i).value])), window.CalcTools.specs)), before = await code();
+  /* 畫面上每一包的價值＝所有搭配裡最高的 */
+  const top = () => page.evaluate(() => { const D = window.GIFT, G = window.GiftCalc, s = window.__gift.state(), E = G.prices(s.sel, s.own, s.kmq).E; return D.packs.filter((p) => p.s).map((p) => { const d = document.createElement("div"); d.innerHTML = window.__gift.row(p, 1, false); const max = G.value(p, E, D.IT) + p.s.reduce((a, x) => a + Math.max(...x[1].map((o) => G.value({ k: o[1], t: o[2] }, E, D.IT))), 0); return [p.at, d.querySelector(".r b").textContent.replace(/,/g, ""), (max / G.cost(p, 3290 / 68000)).toFixed(2), d.querySelectorAll("select").length === p.s.length && [...d.querySelectorAll("select")].every((x) => x.value === "auto" && x.selectedOptions[0].textContent.startsWith("自動選最高："))]; }); });
+  const list = await top(); expect(list).toHaveLength(11); for (const x of list) { expect(x[1], x[0]).toBe(x[2]); expect(x[3], x[0]).toBe(true); }
+  /* 170 元限時自選：龍丹＋紫碎；龍丹變便宜就自動換成引靈書 */
+  await page.fill("#in-find", "引靈書"); const gp = page.locator('#rank .gp[data-id="AI9"]'), nm = gp.locator(".nm"), item = (n, v) => page.evaluate(([a, b]) => { const e = document.getElementById("pr-" + window.GIFT.IT.indexOf(a)); e.value = b; e.dispatchEvent(new Event("input", { bubbles: true })); }, [n, v]);
+  await expect(nm).toContainText("3龍丹"); await expect(nm).toContainText("60紫碎"); await item("龍丹", "1"); await expect(nm).toContainText("16引靈書"); await item("龍丹", ""); await expect(nm).toContainText("3龍丹"); expect(await code()).toBe(before);
+  /* 自己選：試算表原本那項（引靈書）也能指定，重新整理還在，單價變了也不會被換掉；另一項仍是自動 */
+  await gp.locator("summary").click(); await set(page, "pk-AI9-0", "1"); await expect(nm).toContainText("16引靈書"); expect(await state(page)).toMatchObject({ "sp-AI9-0": "k", "sp-AI9-1": "0" }); await item("引靈書", "1"); await expect(nm).toContainText("16引靈書"); await item("引靈書", "");
+  await page.reload(); await expect(nm).toContainText("16引靈書"); await expect(page.locator("#pk-AI9-0")).toHaveValue("1"); await expect(page.locator("#pk-AI9-1")).toHaveValue("auto"); const mine = await code(); expect(mine).not.toBe(before);
+  await set(page, "pk-AI9-0", "auto"); await expect(nm).toContainText("3龍丹"); expect(await code()).toBe(before);
+  await page.evaluate((c) => { location.hash = "e=" + c; }, mine); await page.click("#btn-share-apply"); await page.click("#btn-share-apply"); await expect(nm).toContainText("16引靈書"); expect(errors).toEqual([]);
+});
+
+test("仙崽夢園「2蛇/鹿」可以選蛇或鹿：預設價值高的那個；方案、重新整理、分享都記得，以前的方案沒有這一欄也能用", async ({ page }) => {
+  const errors = await open(page); await page.fill("#in-find", "鹿"); const gp = page.locator('#rank .gp[data-id="R74"]'), nm = gp.locator(".nm"), code = () => page.evaluate(() => window.CalcTools.encode(Object.fromEntries(window.__gift.share.map((i) => [i, document.getElementById(i).value])), window.CalcTools.specs));
+  /* 沒養蛇：鹿比較高；有養蛇：蛇比較高 */
+  await expect(gp).toHaveCount(1); await expect(nm).toContainText("2鹿"); await expect(gp).toContainText("可自選"); const before = await code(), plain = await page.evaluate(() => Object.fromEntries(window.__lbFields.map((i) => [i, document.getElementById(i).value])));
+  await set(page, "st-she", "0"); await expect(nm).toContainText("2蛇"); await set(page, "st-she", "1"); await expect(nm).toContainText("2鹿");
+  await gp.locator("summary").click(); expect(await page.$$eval("#pk-R74-0 option", (l) => l.map((o) => o.textContent.replace(/（.*/, "")))).toEqual(["自動選最高：2鹿", "2蛇", "2鹿"]); await set(page, "pk-R74-0", "0"); await expect(nm).toContainText("2蛇"); await expect(nm).not.toContainText("鹿"); await expect(gp).toHaveAttribute("open", "");
+  await page.reload(); await expect(nm).toContainText("2蛇"); const now = await code(); expect(now).not.toBe(before);
+  await set(page, "pk-R74-0", "auto"); await expect(nm).toContainText("2鹿"); expect(await code()).toBe(before); await page.evaluate((c) => { location.hash = "e=" + c; }, now); await page.click("#btn-share-apply"); await page.click("#btn-share-apply"); await expect(nm).toContainText("2蛇");
+  await page.evaluate((s) => { delete s["sp-R74-0"]; delete s["pr-74"]; localStorage.setItem("test:guest:libao.presets.v1", JSON.stringify([{ id: 5, name: "以前的", state: s, updated_at: 1700000000000 }])); }, plain); await page.reload(); await presetOpen(page); await expect(nm).toContainText("2蛇");
+  for (let i = 0; i < 3 && !/2鹿/.test(await nm.textContent()); i++) await page.locator(".preset-row", { hasText: "以前的" }).getByRole("button", { name: /^(確認)?載入方案 以前的$/ }).click(); await expect(nm).toContainText("2鹿"); expect(errors).toEqual([]);
 });
 
 test("換帳號：各自的設定分開，自己算一包也不外流", async ({ page }) => {

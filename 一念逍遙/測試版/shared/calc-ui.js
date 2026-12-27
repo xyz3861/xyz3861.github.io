@@ -318,7 +318,7 @@ function fieldPresets(cfg) {
   function getState() { var s = {}; FIELDS.forEach(function (id) { s[id] = $(id).value; }); return s; }
   function applyState(s) {
     if (!s) return;
-    FIELDS.forEach(function (id) { if (s[id] != null) { if (cfg.apply) cfg.apply(id, s[id]); else $(id).value = s[id]; } });
+    FIELDS.forEach(function (id) { if (s[id] != null) { if (cfg.apply) cfg.apply(id, s[id]); else $(id).value = s[id]; } else if (cfg.late && cfg.late.indexOf(id) >= 0) $(id).value = ""; }); /* late：後來才加的欄位，舊方案裡沒有就回到預設（空白） */
     set("state", getState());
     window.__applyingRemote = true;
     try { $(FIELDS[0]).dispatchEvent(new Event("input", {bubbles: true})); } finally { window.__applyingRemote = false; }

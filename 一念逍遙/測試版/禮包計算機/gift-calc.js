@@ -13,12 +13,12 @@ var SETTINGS = [
     ["yuheng", "玉衡", [["不買", 0], ["六折", 0.6], ["八折", 0.8], ["全買", 1]], 0],
     ["gongfa", "100 功法點買到多少機緣", [["0 機緣", 0], ["50 機緣", 50], ["100 機緣", 100], ["200 機緣", 200], ["400 機緣", 400], ["600 機緣", 600]], 1],
     ["kunmo", "困魔買到多少機緣", [["50 機緣", 50], ["150 機緣", 100], ["350 機緣", 200], ["750 機緣", 400], ["1,250 機緣", 500]], 1]]],
-  ["拿來做什麼", [
+  /* 「拿來做什麼」併進「其他」（宇澤 2026-12-27）；代號的先後沒變，分享連結照舊 */
+  ["其他", [
     ["fuling", "福靈幣", [["換功法／仙友／會心", 40], ["換三星套", 20], ["換覺醒套", 10]], 1],
     ["zaohua", "造化至寶進度", [["升五星瓶", 4000], ["升五星鏡／令／珠", 2000], ["升其他至寶", 1000]], 1],
     ["she", "蛇", [["有養蛇", 1], ["沒養蛇", 0]], 0],
-    ["qidian", "仙魔器殿", [["已換完", 1], ["未換完", 0]], 1]]],
-  ["其他", [
+    ["qidian", "仙魔器殿", [["已換完", 1], ["未換完", 0]], 1],
     ["sui", "龍髓", FULL, 0], ["xue", "龍血", FULL, 0], ["lilian", "歷練點", FULL, 1], ["dan", "紫丹", FULL, 0]]],
   ["本命", [
     ["jin", "金本命", body([2000, 444, 290, 256, 256, 167]), 1], ["jinz", "金本命用途", MAIN, 0],
@@ -62,6 +62,7 @@ function prices(sel, own, kmq) { /* kmq＝困魔一次閉關拿到的下品星�
   put("琳瑯籙", 100); put("寶壇靈玉", 8); put("金碎", 50); put("紫碎", 30); put("藍碎", 20);
   put("紫丹", 60 * v("dan")); put("金丹", 150); put("丹藥福袋", v("dan") ? 80 : E["金丹"] * 2 / 9); put("玉衡", 1000 * v("yuheng")); put("鍛靈神玉", E["福靈幣"]);
   put("仙蠱碎片", 4.875); put("仙蠱藍珀", 54); put("仙蠱紫珀", 305); put("仙蠱金珀", 602); put("仙蠱紅珀", 4218); put("仙蠱源繭", 18600);
+  put("天地真言", 200); /* 溢出時畫面把單價填 0 */
   return {E: E, F: F};
 }
 /* 一包的內容 → {k 固定值, t [[道具序號, 數量]…]}；自選的禮包把選到的那項加進來 */
@@ -71,8 +72,10 @@ function content(p, pick) {
   return {k: k, t: t};
 }
 function value(c, E, names) { return c.t.reduce(function (a, x) { return a + E[names[x[0]]] * x[1]; }, c.k); }
+/* 自選的一項裡價值最高的是第幾個；一樣高就用試算表原本那個（宇澤 2026-12-27：所有能自選的都預設最高） */
+function best(s, E, names) { var v = s[1].map(function (o) { return value({k: o[1], t: o[2]}, E, names); }), m = Math.max.apply(null, v); return v[s[0]] === m ? s[0] : v.indexOf(m); }
 /* 實際花的台幣：要代金的禮包用買代金的價錢換算，官網儲值與積分照標價 */
 function cost(p, rate) { return p.d ? p.d * rate : p.p; }
-var api = {SETTINGS: SETTINGS, DEF: DEF, prices: prices, content: content, value: value, cost: cost};
+var api = {SETTINGS: SETTINGS, DEF: DEF, prices: prices, content: content, value: value, best: best, cost: cost};
 if (typeof module !== "undefined" && module.exports) module.exports = api; else root.GiftCalc = api;
 })(this);
