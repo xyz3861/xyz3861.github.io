@@ -191,3 +191,16 @@ test("正式版 登入人數：起點之前建立的帳號已算在 14 人裡，
     await p.close();
   }
 });
+
+for (const site of ["測試版", "正式版"]) test(site + " 公告設定：編輯框填滿畫面，發布、清除按鈕不用捲就看得到；有公告、有提示時也不蓋到", async ({ page }) => {
+  const url = site === "測試版" ? BASE : new URL("../", BASE).href; await page.route(/gstatic\.com\/firebasejs\//, (r) => r.abort());
+  for (const [w, h] of [[1920, 950], [1280, 800], [1000, 600], [390, 844], [360, 640]]) {
+    await page.setViewportSize({ width: w, height: h }); await page.goto(url + encodeURI("管理員/公告設定/"));
+    await expect(page.locator("#announce-edit")).toBeHidden(); /* 不是管理員還是看不到 */
+    await page.evaluate(() => { document.getElementById("announce-edit").hidden = false; }); const at = site + w + "x" + h;
+    const read = () => page.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(), t = r("#announce-input"), b = r("#btn-announce-publish"), c = r("#btn-announce-clear"), n = document.getElementById("announce-notice"); return { fixed: [...document.querySelectorAll("button")].filter((e) => e.offsetWidth && getComputedStyle(e).position === "fixed" && !/^(btn-menu|side-toggle)$/.test(e.id)).length, h: t.height, w: t.width, gap: b.top - t.bottom, end: Math.max(b.bottom, c.bottom), over: document.documentElement.scrollWidth - document.documentElement.clientWidth, tall: document.documentElement.scrollHeight - window.innerHeight, note: n.hidden ? null : n.getBoundingClientRect().top - b.bottom, hit: [...document.querySelectorAll("button")].filter((e) => e.offsetWidth && getComputedStyle(e).position === "fixed" && !/^(btn-menu|side-toggle)$/.test(e.id)).map((e) => e.getBoundingClientRect()).some((q) => q.top < c.bottom && q.bottom > c.top && q.left < c.right && q.right > c.left) }; });
+    const x = await read(); expect(x.h, at + JSON.stringify(x)).toBeGreaterThan(h * 0.42); expect(x.end, at).toBeLessThanOrEqual(h); expect(x.gap, at).toBeGreaterThanOrEqual(6); expect(x.over, at).toBe(0); expect(x.tall, at).toBeLessThanOrEqual(0); expect(x.fixed, at).toBeGreaterThan(0); expect(x.hit, at).toBe(false); /* 右下角的回報按鈕 */ if (w > 1400) expect(x.w, at).toBeGreaterThan(1050);
+    await page.evaluate(() => { document.getElementById("announce").hidden = false; document.getElementById("announce-text").textContent = "今晚更新".repeat(12); const n = document.getElementById("announce-notice"); n.hidden = false; n.textContent = "已發布"; });
+    const y = await read(); expect(y.h, at).toBeGreaterThanOrEqual(180); expect(y.gap, at).toBeGreaterThanOrEqual(6); expect(y.note, at).toBeGreaterThanOrEqual(0); expect(y.over, at).toBe(0);
+  }
+});

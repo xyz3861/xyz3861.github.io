@@ -288,6 +288,15 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   },true);
 })();
 </script>
+<style>
+/* 公告設定頁只有這一個框，直接填滿畫面（宇澤 2026-12-27） */
+html body{padding-bottom:0}
+main.wrap{max-width:1200px;min-height:100vh;min-height:100dvh;box-sizing:border-box;padding-bottom:64px;display:flex;flex-direction:column}
+#announce-edit:not([hidden]){flex:1 1 auto;display:flex;flex-direction:column}
+#announce-edit textarea.pr-field{flex:1 1 auto;min-height:180px;padding:16px 18px;font-size:1.2rem;line-height:1.75}
+#announce-edit .row{flex:none}
+#announce-edit .pr-btn{min-height:48px;padding:10px 22px;font-size:1.05rem}
+</style>
 </head>
 <body>
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
