@@ -77,7 +77,7 @@ async function run(data, over = {}) {
   t("測試版的連線小頁用正式版資料庫", cfg(back, "initializeApp(").projectId === "yinian-765f5" && !back.includes("yinian-test"));
   t("兩個連線小頁除設定與說明外相同", eq(...[bridge, back].map((s) => s.slice(s.indexOf("<script>")).replace(/initializeApp\(\{[\s\S]*?\}\)/, ""))));
   const pages = (function walk(d) { return fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.name === "測試版" || e.name === "shared" ? [] : e.isDirectory() ? walk(path.join(d, e.name)) : e.name === "index.html" ? [path.join(d, e.name)] : []); })(FORMAL).filter((f) => read(f).includes('id="sidebar"'));
-  t("正式版有側欄的 13 頁都掛上一次，並有前往測試版連結", pages.length === 13 && pages.every((f) => (read(f).match(/<script src="[^"]*shared\/data-import\.js\?v=/g) || []).length === 1 && /<a href="(\.\.\/)*測試版\/" class="sub admin-only" target="_blank" rel="noopener" hidden>/.test(read(f))));
+  t("正式版有側欄的 14 頁都掛上一次，並有前往測試版連結", pages.length === 14 && pages.every((f) => (read(f).match(/<script src="[^"]*shared\/data-import\.js\?v=/g) || []).length === 1 && /<a href="(\.\.\/)*測試版\/" class="sub admin-only" target="_blank" rel="noopener" hidden>/.test(read(f))));
   t("正式版側欄確認登入後會通知匯入選單", read(FORMAL, "shared/sidebar.js").includes("if(authResolved){window.__sideAuthReady=true;if(window.__dataImport)window.__dataImport.authReady();}"));
   const mem = (o) => { const m = new Map(Object.entries(o || {})); return { get length() { return m.size; }, key: (i) => [...m.keys()][i], getItem: (k) => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)) }; };
   const box = mem(); di.rememberSeen(box, PLAYER); di.rememberSeen(box, Object.assign({}, PLAYER, { email: " P@Example.com " }));

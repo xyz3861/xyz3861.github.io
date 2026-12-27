@@ -99,16 +99,16 @@ t("正式版 head 無測試版字樣", !fh.slice(0, fh.indexOf("</head>")).inclu
 t("正式版雲端欄位", ["Settings", "Presets", "DeletedPresets", "PresetsBackup", "UpdatedAt", "DeviceId"].every((k) => fh.includes("zhuangbei" + k)) && fh.split('db.collection("users")').length === 3);
 t("正式版標題與外殼", fh.includes("<title>裝備計算機｜一念逍遙</title>") && fh.includes('<main class="wrap">') && fh.includes('aria-label="主要導覽"'));
 const fpages = fs.readdirSync(FORMAL, { withFileTypes: true }).filter((e) => e.isDirectory() && !/^(測試版|shared)$/.test(e.name)).flatMap((e) => walk(path.join(FORMAL, e.name))).concat(path.join(FORMAL, "index.html"));
-t("正式版 13 頁", fpages.length === 13);
+t("正式版 14 頁", fpages.length === 14);
 for (const p of fpages) {
   const s = fs.readFileSync(p, "utf8"), rel = "正式版 " + path.relative(FORMAL, p), re = s.match(/var PRIV=(\/\^.*\/);/);
   t(rel + " 裝備資料依帳號隔離", !!re && new RegExp(re[1].slice(1, -1)).test("zhuangbei.state.v1"));
   t(rel + " 同步時間分開", s.includes("if(p.indexOf('裝備計算機')>=0)return 'zhuangbei';"));
   t(rel + " 側欄有裝備", (s.match(/裝備計算機\/" class="sub(?: active)?">裝備計算機<\/a>/g) || []).length === 1);
-  const mark = "20261226g";
+  const mark = "20261228a";
   t(rel + " 快取已更新", s.includes("shared/menu-order.js?v=" + mark) && s.includes("shared/version.js?v=" + mark));
 }
 const fmo = fs.readFileSync(path.join(FORMAL, "shared/menu-order.js"), "utf8");
-t("正式版目錄排序含裝備", fmo.includes('"chongwu", "zhuangbei"];') && fmo.includes('["裝備計算機", "zhuangbei"]'));
+t("正式版目錄排序含裝備", fmo.includes('"chongwu", "zhuangbei", "libao"];') && fmo.includes('["裝備計算機", "zhuangbei"]'));
 console.log(`裝備計算機：${pass} passed, ${failures.length} failed`);
 if (failures.length) { console.log(failures.map((f) => "  ✗ " + f).join("\n")); process.exit(1); }

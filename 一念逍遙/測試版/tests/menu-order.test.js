@@ -93,7 +93,7 @@ const pages = [
 pages.forEach(function (rel) {
   const s = fs.readFileSync(path.join(root, rel), "utf8");
   const depth = rel.split("/").length - 1;
-  const ver = "20261227g";
+  const ver = "20261228a";
   const expectSrc = "../".repeat(depth) + "shared/menu-order.js?v=" + ver;
   t(rel + " 載入 menu-order", s.includes('src="' + expectSrc + '"'));
   t(rel + " menuOrder 列入私有鍵（UID 隔離）", s.includes("presetOpen|authEmail|menuOrder"));
@@ -171,10 +171,8 @@ t("舊格式 {order,updatedAt} 照用", eq(api.normalizeGroup(JSON.parse('{"orde
 t("管理員連結不算可排序卡片", api.idOfCard("feedback", "公告設定/", "admin") === null && api.idOfCard("feedback", "接收的回饋/", "calc") === null &&
   api.idOfCard(null, "公告設定/", "calc") === null);
 const formalJs = fs.readFileSync(path.join(root, "..", "shared", "menu-order.js"), "utf8"), ENV_LINE = /  var ENV = \{[^}]*\};\n/;
-/* 禮包計算機目前只有測試版：拿掉登記它的兩處，其餘必須逐字相同 */
-const noGift = js.replace('"zhuangbei", "libao"]', '"zhuangbei"]').replace('"zhuangbei"],\n    ["禮包計算機", "libao"]', '"zhuangbei"]');
-t("兩站同一份程式，只有 ENV 和禮包計算機不同", formalJs.replace(ENV_LINE, "") === noGift.replace(ENV_LINE, "") && js.replace(ENV_LINE, "").length > 30000);
-t("正式版還沒有禮包計算機", !/libao|禮包計算機/.test(formalJs));
+t("兩站同一份程式，只有 ENV 不同", formalJs.replace(ENV_LINE, "") === js.replace(ENV_LINE, "") && js.replace(ENV_LINE, "").length > 30000);
+t("正式版有禮包計算機", formalJs.includes('"zhuangbei", "libao"]') && formalJs.includes('["禮包計算機", "libao"]'));
 t("正式版寫正式欄位、不碰測試資料", formalJs.includes('ENV = { users: "users", cloudOrder: "menuOrder", cloudAt: "menuOrderUpdatedAt" }') && !/users-test|testMenuOrder/.test(formalJs));
 t("程式不再讀寫管理員排序", !/testAdmin|AdminMenuOrder|G\.admin/.test(js));
 t("v39 完成只寫該組欄位（merge 單組）",
@@ -202,11 +200,11 @@ t("v39 返回正式版全員可見固定位", home.includes('class="side-sep"') 
   home.indexOf("return-formal") > home.indexOf('data-order-id="chongwu"') &&
   home.indexOf("return-formal") < home.indexOf(">管理員</a>"));
 t("v39 首頁/管理員頁載入 custom-select 與新 cache",
-  home.includes('shared/custom-select.js?v=20261227g') &&
-  home.includes('shared/sidebar.js?v=20261227g') &&
-  adminPage.includes('../shared/custom-select.js?v=20261227g') &&
-  adminPage.includes('../shared/menu-order.js?v=20261227g') &&
-  adminPage.includes('../shared/sidebar.js?v=20261227g'));
+  home.includes('shared/custom-select.js?v=20261228a') &&
+  home.includes('shared/sidebar.js?v=20261228a') &&
+  adminPage.includes('../shared/custom-select.js?v=20261228a') &&
+  adminPage.includes('../shared/menu-order.js?v=20261228a') &&
+  adminPage.includes('../shared/sidebar.js?v=20261228a'));
 const sidebarJs = fs.readFileSync(path.join(root, "shared", "sidebar.js"), "utf8");
 t("v39 sidebar 轉換冪等保底", sidebarJs.includes("return-formal") &&
   !sidebarJs.includes("changelog-admin") && sidebarJs.includes('esc.register("sidebar",10'));

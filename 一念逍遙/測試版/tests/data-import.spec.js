@@ -461,13 +461,13 @@ for (const [name, user, local, want] of [
 
 /* 目錄排序程式會重排計算機，和這支程式誰先跑不一定，順序都要一樣 */
 test("正式版側欄排法和測試版一樣：計算機、分隔線、前往測試版、匯入測試版、管理員，每頁一致，有自己的圖示", async ({ page }) => {
-  const five = ["刷怪計算機", "萬妖果計算機", "星痕計算機", "寵物計算機", "裝備計算機"], email = ADMIN_USER.email;
+  const six = ["刷怪計算機", "萬妖果計算機", "星痕計算機", "寵物計算機", "裝備計算機", "禮包計算機"], email = ADMIN_USER.email;
   await setup(page, both(), { "test:seenAccounts.v1": JSON.stringify([email]) }, ADMIN_USER, FORMAL, Object.assign({}, TESTER, { email }));
-  for (const dir of ["", "更新日誌", "刷怪計算機", "裝備計算機", "管理員", ""]) {
+  for (const dir of ["", "更新日誌", "刷怪計算機", "禮包計算機", "管理員", ""]) {
     await page.goto(FORMAL + (dir ? encodeURIComponent(dir) + "/" : "")); await settledMenu(page); await expect(page.locator(".di-entry")).toHaveCount(1);
     await page.waitForTimeout(500);
     const names = await page.evaluate(() => [...document.querySelectorAll("#sidebar a, #sidebar .side-sep")].filter((a) => !a.hidden && !a.classList.contains("changelog-entry")).map((a) => a.textContent.trim() || "——"));
-    expect(names, dir || "目錄").toEqual(["目錄", ...five, "——", "前往測試版 ↗", "匯入測試版", "管理員", "公告設定", "問題回報管理"]);
+    expect(names, dir || "目錄").toEqual(["目錄", ...six, "——", "前往測試版 ↗", "匯入測試版", "管理員", "公告設定", "問題回報管理"]);
   }
   /* 分隔線要真的看得到，而且和測試版那條一樣 */
   const line = () => page.locator("#sidebar .side-sep").evaluate((e) => { const c = getComputedStyle(e), r = e.getBoundingClientRect(); return [c.borderTopWidth, c.borderTopStyle, c.borderTopColor, c.backgroundColor, c.margin, Math.round(r.width), r.height]; });
@@ -481,7 +481,7 @@ test("正式版側欄排法和測試版一樣：計算機、分隔線、前往�
 test("管理員沒登入過測試版：前往測試版也在同一個位置，換頁時一開始就排好、不會跳", async ({ page }) => {
   await setup(page, both(), {}, ADMIN_USER, FORMAL, null); await settledMenu(page);
   const list = () => page.evaluate(() => [...document.querySelectorAll("#sidebar a, #sidebar .side-sep")].filter((a) => getComputedStyle(a).display !== "none" && !a.classList.contains("changelog-entry")).map((a) => a.textContent.trim() || "——"));
-  const want = ["目錄", "刷怪計算機", "萬妖果計算機", "星痕計算機", "寵物計算機", "裝備計算機", "——", "前往測試版 ↗", "管理員", "公告設定", "問題回報管理"];
+  const want = ["目錄", "刷怪計算機", "萬妖果計算機", "星痕計算機", "寵物計算機", "裝備計算機", "禮包計算機", "——", "前往測試版 ↗", "管理員", "公告設定", "問題回報管理"];
   for (const dir of ["", "更新日誌", "刷怪計算機"]) { await page.goto(FORMAL + (dir ? encodeURIComponent(dir) + "/" : "")); await settledMenu(page); await page.waitForTimeout(500); expect(await list(), dir || "目錄").toEqual(want); }
   /* 登入狀態還沒確認前就在定位 */
   await page.addInitScript(() => { firebase.auth().onAuthStateChanged = () => () => {}; });

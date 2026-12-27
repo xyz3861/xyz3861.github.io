@@ -99,13 +99,13 @@ function presetPanel(store) {
   function notice(t, kind) { window.__applyPresetNotice($("preset-notice"), t || "", kind); }
   function fail() { notice(store.tx.restoreFailed() ? RESTORE_FAIL_MSG : SAVE_FAIL_MSG, "error"); }
   function mark(p) { return window.__importMark ? window.__importMark(p) : ""; } /* data-import.js：從另一站匯入、還沒重新儲存的方案 */
-  /* 登入才能儲存方案（宇澤 2026-12-27）：頁面設 window.__PRESET_LOGIN = true 才生效。
+  /* 登入才能儲存方案（宇澤 2026-12-27 測試版、12-28 正式版）：兩站六台都一樣；測試要關掉時設 window.__PRESET_LOGIN = false。
      沒登入時收起所有「儲存」，換成登入提示；以前存在這台裝置的方案照樣能載入、改名、刪除，不刪任何資料 */
-  function locked() { return window.__PRESET_LOGIN === true && (window.__authUid || "guest") === "guest"; }
+  function locked() { return window.__PRESET_LOGIN !== false && (window.__authUid || "guest") === "guest"; }
   /* 「不儲存，直接載入」（宇澤 2026-12-27）：頁面設 window.__LOAD_SKIP = true 才出現，先只有測試版 */
   function canSkip() { return window.__LOAD_SKIP === true; }
   var saveRow = document.querySelector("#preset-body .preset-save"), gate = null;
-  if (window.__PRESET_LOGIN === true) {
+  if (window.__PRESET_LOGIN !== false) {
     document.querySelector("#preset-body .hint").textContent = "欄位變更會自動儲存；登入後可以存成方案切換，也會同步到其他裝置。";
     gate = document.createElement("div"); gate.id = "preset-login"; gate.className = "preset-login";
     gate.innerHTML = '<button type="button" class="btn-primary" id="btn-preset-login">使用 Google 登入</button><p class="notice">登入後才能儲存方案。</p>';
@@ -307,7 +307,7 @@ function presetPanel(store) {
   };
 }
 
-/* ---------- 儲存方案：欄位型計算機的資料（萬妖果、星痕、寵物、裝備） ---------- */
+/* ---------- 儲存方案：欄位型計算機的資料（萬妖果、星痕、寵物、裝備、禮包） ---------- */
 /* cfg：ns 儲存鍵開頭、fields 欄位 id、apply(id, 值) 可省略、same(a, b) 可省略、queue() 通知雲端寫入 */
 function fieldPresets(cfg) {
   var store = window.__store, FIELDS = cfg.fields, panel, presets, deleted, activePresetId, baseline;

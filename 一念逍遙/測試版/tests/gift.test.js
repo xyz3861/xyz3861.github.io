@@ -1,5 +1,5 @@
 "use strict";
-/* 禮包計算機（只有測試版）：單價、禮包價值、獸潮與試算表「機緣對照表」原公式的結果相同。
+/* 禮包計算機：單價、禮包價值、獸潮與試算表「機緣對照表」原公式的結果相同。
    gift-cases.json 是直接執行試算表公式得到的答案；獸潮 G13、G18 以 2026-12-27 修正後的公式為準。 */
 const path = require("path"), crypto = require("crypto"), DIR = path.resolve(__dirname, "../禮包計算機");
 const G = require(DIR + "/gift-calc.js"), T = require(DIR + "/tide-calc.js"), D = require(DIR + "/gift-data.js"), C = require("./gift-cases.json");
@@ -48,5 +48,17 @@ t("自訂單價會影響由它推算的道具", G.prices({}, { "下品星塵": "
 const mark = (x) => crypto.createHash("sha256").update(JSON.stringify(x)).digest("hex").slice(0, 12);
 const order = { item: mark(D.IT.slice(0, 74)), set: mark(G.SETTINGS.flatMap((g) => g[1].map((s) => [s[0], s[2].map((o) => o[1]).slice(0, s[0] === "lan" ? 6 : undefined)]))), pick: mark(D.packs.filter((p) => p.s && !p.late).map((p) => [p.at, p.s.map((s) => s[1].map((o) => o[0]))])), tide: mark([T.LAYERS.map((l) => l.map((i) => i.id)), T.PACKS.map((p) => p[0])]) };
 t("道具、設定、自選、獸潮的順序沒有變", JSON.stringify(order) === '{"item":"451f2615a249","set":"6c4a78ffcec0","pick":"705bcb82d940","tide":"3a79e817d4ed"}', JSON.stringify(order));
+/* 正式版（v3.16.0 起）：資料和公式兩站逐字相同，頁面只差環境設定 */
+const fs = require("fs"), F = path.resolve(__dirname, "../../禮包計算機"), text = (d, f) => fs.readFileSync(path.join(d, f), "utf8");
+for (const f of ["gift-data.js", "gift-calc.js", "tide-calc.js"]) t("兩站相同 " + f, text(DIR, f) === text(F, f));
+const page = (d) => { const s = text(d, "index.html"), i = s.indexOf('(function () {\n"use strict";\nvar D = window.GIFT'); return i > 0 ? s.slice(i, s.indexOf("\n</script>", i)) : ""; }, body = (d) => { const s = text(d, "index.html"); return s.slice(s.indexOf("CalcUI.topBar("), s.indexOf("</main>")); };
+t("兩站畫面和計算程式逐字相同", page(DIR).length > 30000 && page(DIR) === page(F) && body(DIR).length > 5000 && body(DIR) === body(F));
+const fh = text(F, "index.html"), st = (s) => (s.match(/<style>([\s\S]*?)<\/style>/) || [])[1].replace(/@import url\([^\n]*\n/, "");
+t("兩站頁面樣式相同", st(fh) === st(text(DIR, "index.html")));
+for (const bad of ["testLibao", "users-test", "'test:", '"test:', "announcement-test", "__FIREBASE_CONFIG", "firebase-config", "（測試版）", "@import"]) t("正式版沒有測試站的設定 " + bad, !fh.includes(bad));
+t("正式版連正式資料庫、寫自己的欄位", (fh.match(/projectId: "yinian-765f5"/g) || []).length === 2 && fh.split('db.collection("users")').length === 3 && ["Settings", "Presets", "DeletedPresets", "PresetsBackup", "UpdatedAt", "DeviceId"].every((k) => fh.includes("libao" + k)) && fh.includes("<title>禮包計算機｜一念逍遙</title>") && text(F, "分享.html") === text(DIR, "分享.html").replace(/（測試版）/g, ""));
+const formal = path.resolve(F, ".."), walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.name === "測試版" ? [] : e.isDirectory() ? walk(path.join(d, e.name)) : e.name === "index.html" ? [path.join(d, e.name)] : []), all14 = walk(formal);
+t("正式版 14 頁：側欄都有禮包、資料依帳號隔離、同步時間分開", all14.length === 14 && all14.every((p) => { const s = fs.readFileSync(p, "utf8"), re = s.match(/var PRIV=(\/\^.*\/);/); return (s.match(/禮包計算機\/" class="sub(?: active)?">禮包計算機<\/a>/g) || []).length === 1 && !!re && new RegExp(re[1].slice(1, -1)).test("libao.state.v1") && s.includes("if(p.indexOf('禮包計算機')>=0)return 'libao';"); }));
+t("正式版目錄有禮包", /<a class="tool" href="禮包計算機\/"/.test(text(formal, "index.html")) && text(formal, "index.html").includes("六個計算機"));
 console.log(`gift：${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

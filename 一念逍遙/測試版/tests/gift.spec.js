@@ -1,4 +1,4 @@
-// 禮包計算機瀏覽器測試（只有測試版）：分頁、排行、單價、獸潮、清空、方案、帳號隔離、雲端、分享、存圖。
+// 禮包計算機瀏覽器測試（兩站都跑）：分頁、排行、單價、獸潮、清空、方案、帳號隔離、雲端、分享、存圖。
 // 假 Firebase（不連線上）；公式本身由 gift.test.js 和試算表比對。
 "use strict";
 const { test, expect } = require("@playwright/test");
@@ -6,14 +6,18 @@ const { isolateOnline } = require("./isolate-online");
 const { fakeCloud } = require("./fake-cloud");
 isolateOnline(test);
 const BASE = (process.env.BASE_URL || "http://127.0.0.1:4173/" + encodeURIComponent("一念逍遙") + "/" + encodeURIComponent("測試版") + "/").replace(/\/?$/, "/");
-const URL_G = BASE + encodeURIComponent("禮包計算機") + "/", CLOUD = "users-test/";
+const FORMAL_BASE = /\/(測試版|%E6%B8%AC%E8%A9%A6%E7%89%88)\/$/i.test(BASE) ? new URL("../", BASE).href : BASE;
+/* ns 本機鍵開頭、cloud 雲端集合、f 雲端欄位開頭、skip 切換方案時有沒有「不儲存，直接載入」（正式版還沒有） */
+const SITES = [{ name: "測試版", base: BASE, ns: "test:", cloud: "users-test/", f: "testLibao", skip: true }, { name: "正式版", base: FORMAL_BASE, ns: "", cloud: "users/", f: "libao", skip: false }];
+for (const SITE of SITES) test.describe(SITE.name, () => {
+const URL_G = SITE.base + encodeURIComponent("禮包計算機") + "/", CLOUD = SITE.cloud, SET = SITE.f + "Settings", PRE = SITE.f + "Presets";
 async function open(page, hash) {
   const errors = []; page.on("pageerror", (e) => errors.push(String(e && e.message || e)));
-  await page.addInitScript(() => { try { localStorage.setItem("changelogPopupSeen:test", "999"); } catch (e) { /* 不能存就算了 */ } });
+  await page.addInitScript(() => { try { localStorage.setItem("changelogPopupSeen:test", "999"); localStorage.setItem("changelogPopupSeen", "999"); } catch (e) { /* 不能存就算了 */ } });
   await page.goto(URL_G + (hash || "")); await expect(page.locator("#rank .gp").first()).toBeAttached();
   return errors;
 }
-const state = (page, uid = "guest") => page.evaluate((u) => JSON.parse(localStorage.getItem("test:" + u + ":libao.state.v1")), uid);
+const state = (page, uid = "guest") => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), SITE.ns + uid + ":libao.state.v1");
 const cloud = (page, uid) => page.evaluate((k) => JSON.parse(localStorage.getItem("__fakeCloud") || "{}")[k], CLOUD + uid);
 const set = (page, id, v) => page.evaluate(([i, x]) => { const e = document.getElementById(i); e.value = x; e.dispatchEvent(new Event("input", { bubbles: true })); }, [id, v]);
 const price = async (page, name) => page.evaluate((n) => { const l = [...document.querySelectorAll("#price label")].find((x) => x.textContent === n); return document.getElementById(l.htmlFor).placeholder; }, name);
@@ -88,7 +92,7 @@ test("清空設定：兩個分頁全部回預設，自己算一包也清掉，�
 });
 
 test("換過預設後：沒存過設定的裝置用新預設，舊的比對基準不會誤報；存過的照舊", async ({ page }) => {
-  await open(page); const k = "test:guest:libao.", old = await page.evaluate(() => { const s = {}; window.__lbFields.forEach((i) => { s[i] = document.getElementById(i).value; }); s["td-a3"] = "1"; s["td-p33"] = "1"; return JSON.stringify(s); });
+  await open(page); const k = SITE.ns + "guest:libao.", old = await page.evaluate(() => { const s = {}; window.__lbFields.forEach((i) => { s[i] = document.getElementById(i).value; }); s["td-a3"] = "1"; s["td-p33"] = "1"; return JSON.stringify(s); });
   await page.evaluate(([a, s]) => localStorage.setItem(a, s), [k + "baselineState.v1", old]); await page.reload(); await expect(page.locator("#td-a3")).toHaveValue("0");
   expect(await page.evaluate((a) => JSON.parse(localStorage.getItem(a))["td-a3"], k + "baselineState.v1")).toBe("0");
   await page.evaluate(([a, s]) => localStorage.setItem(a, s), [k + "state.v1", old]); await page.reload(); await expect(page.locator("#td-a3")).toHaveValue("1"); await expect(page.locator("#td-p33")).toHaveValue("1");
@@ -127,7 +131,7 @@ test("隱藏不要的禮包：排行不出現、名次往前補；整類隱藏�
   /* 全部放回：兩次、有取消 */
   await mark.click(); const c = page.locator("#btn-mark-clear"); await c.click(); await expect(c).toHaveText("確認全部放回"); await page.locator("#sec-rank .cancel-key").click(); await expect(c).toHaveText("全部放回排行"); await expect(page.locator("#mark-msg")).toContainText("點一下");
   await c.click(); await c.click(); await expect(c).toBeHidden(); await expect(page.locator("#mark-msg")).toHaveText("已全部放回排行。"); await mark.click(); expect(await ids()).toEqual(was);
-  await page.getByRole("button", { name: "載入方案 甲" }).click(); await page.getByRole("button", { name: "不儲存目前更動，直接載入方案 甲" }).click(); expect(await ids()).toEqual(now);
+  await page.getByRole("button", { name: "載入方案 甲" }).click(); if (SITE.skip) await page.getByRole("button", { name: "不儲存目前更動，直接載入方案 甲" }).click(); else { await expect(page.locator(".skip-key")).toHaveCount(0); for (let i = 0; i < 3 && JSON.stringify(await ids()) !== JSON.stringify(now); i++) await page.getByRole("button", { name: /^(確認)?載入方案 甲$/ }).click(); } expect(await ids()).toEqual(now);
   expect(errors).toEqual([]);
 });
 
@@ -168,7 +172,7 @@ test("名稱看得懂；舊存檔（沒有隱藏清單）照常讀", async ({ pa
   await open(page); const name = (at) => page.evaluate((a) => { const d = document.createElement("div"); d.innerHTML = window.__gift.row(window.GIFT.packs.find((p) => p.at === a), 1, false); return d.querySelector(".nm").textContent; }, at);
   for (const [at, x] of [["W20", "12 積分檔：買 33 元"], ["W27", "36 積分檔：買 1,690 元 ×2"], ["W33", "20 積分檔：買玉令 33 元＋符玉 33 元"], ["W21", "戰令 870 元（後四次）"], ["W24", "單買 330 元"], ["W68", "永久限購 170 元"], ["W61", "機緣戰令升到 490 元（已有 200，再補 290）"], ["AB46", "15仙蠱藍珀＋20仙蠱碎片"], ["AB41", "2中級星塵寶箱"], ["W2", "月卡類"]]) expect(await name(at), at).toContain(x);
   const shop = await page.$$eval("#shop .nm", (l) => l.map((x) => x.textContent).join("｜")); expect(shop).not.toContain("不用換"); expect(shop).toContain("仙魔石"); expect(shop).toContain("25藍本命"); expect(shop).toContain("祭煉古堡(40金碎)"); /* 備註拿掉，內容說明留著 */
-  await openFold(page, "sec-own"); await page.fill("#oq-0", "6"); await page.evaluate(() => { const k = "test:guest:libao.state.v1", s = JSON.parse(localStorage.getItem(k)), m = JSON.parse(s["ps-more"]); m.pop(); s["ps-more"] = JSON.stringify(m); localStorage.setItem(k, JSON.stringify(s)); });
+  await openFold(page, "sec-own"); await page.fill("#oq-0", "6"); await page.evaluate((ns) => { const k = ns + "guest:libao.state.v1", s = JSON.parse(localStorage.getItem(k)), m = JSON.parse(s["ps-more"]); m.pop(); s["ps-more"] = JSON.stringify(m); localStorage.setItem(k, JSON.stringify(s)); }, SITE.ns);
   await page.reload(); await expect(page.locator("#oq-0")).toHaveValue("6"); expect(await page.evaluate(() => window.__gift.state().gone)).toEqual([]);
 });
 
@@ -245,7 +249,7 @@ test("天地真言：在更多設定的溢出那組；溢出時論道商店和�
   /* 分享：對方看得到；沒溢出的連結和以前一樣長 */
   const code = await share(); await page.evaluate((c) => { location.hash = "e=" + c; }, code); await expect(page.locator("#sec-share")).toContainText("天地真言"); await expect(page.locator("#sec-share")).toContainText("溢出"); await expect(page.locator("#sec-share")).not.toContainText("自訂單價"); await page.click("#btn-share-close");
   /* 以前存的方案沒有這一項：載入就回到未溢出，也不會誤報「已更動」 */
-  await page.evaluate((s) => { delete s["pr-74"]; localStorage.setItem("test:guest:libao.presets.v1", JSON.stringify([{ id: 5, name: "以前的", state: s, updated_at: 1700000000000 }, { id: 6, name: "別的", state: Object.assign({}, s, { "in-twd": "2900" }), updated_at: 1700000000000 }])); }, plain); await page.reload(); await presetOpen(page);
+  await page.evaluate(([s, ns]) => { delete s["pr-74"]; localStorage.setItem(ns + "guest:libao.presets.v1", JSON.stringify([{ id: 5, name: "以前的", state: s, updated_at: 1700000000000 }, { id: 6, name: "別的", state: Object.assign({}, s, { "in-twd": "2900" }), updated_at: 1700000000000 }])); }, [plain, SITE.ns]); await page.reload(); await presetOpen(page);
   const load = async (n) => { await page.getByRole("button", { name: "載入方案 " + n, exact: true }).click(); const y = page.getByRole("button", { name: "確認載入方案 " + n }); if (await y.count()) await y.click(); };
   await load("以前的"); if ((await pick.inputValue()) !== "0") await load("以前的"); await expect(pick).toHaveValue("0"); await expect(shop).toHaveText("0.50");
   await page.getByRole("button", { name: "載入方案 別的", exact: true }).click(); await expect(page.locator("#preset-notice")).not.toContainText("已更動"); await page.click("#btn-reset"); await page.click("#btn-reset"); await expect(pick).toHaveValue("0"); expect(errors).toEqual([]);
@@ -274,16 +278,16 @@ test("仙崽夢園「2蛇/鹿」可以選蛇或鹿：預設價值高的那個；
   await gp.locator("summary").click(); expect(await page.$$eval("#pk-R74-0 option", (l) => l.map((o) => o.textContent.replace(/（.*/, "")))).toEqual(["自動選最高：2鹿", "2蛇", "2鹿"]); await set(page, "pk-R74-0", "0"); await expect(nm).toContainText("2蛇"); await expect(nm).not.toContainText("鹿"); await expect(gp).toHaveAttribute("open", "");
   await page.reload(); await expect(nm).toContainText("2蛇"); const now = await code(); expect(now).not.toBe(before);
   await set(page, "pk-R74-0", "auto"); await expect(nm).toContainText("2鹿"); expect(await code()).toBe(before); await page.evaluate((c) => { location.hash = "e=" + c; }, now); await page.click("#btn-share-apply"); await page.click("#btn-share-apply"); await expect(nm).toContainText("2蛇");
-  await page.evaluate((s) => { delete s["sp-R74-0"]; delete s["pr-74"]; localStorage.setItem("test:guest:libao.presets.v1", JSON.stringify([{ id: 5, name: "以前的", state: s, updated_at: 1700000000000 }])); }, plain); await page.reload(); await presetOpen(page); await expect(nm).toContainText("2蛇");
+  await page.evaluate(([s, ns]) => { delete s["sp-R74-0"]; delete s["pr-74"]; localStorage.setItem(ns + "guest:libao.presets.v1", JSON.stringify([{ id: 5, name: "以前的", state: s, updated_at: 1700000000000 }])); }, [plain, SITE.ns]); await page.reload(); await presetOpen(page); await expect(nm).toContainText("2蛇");
   for (let i = 0; i < 3 && !/2鹿/.test(await nm.textContent()); i++) await page.locator(".preset-row", { hasText: "以前的" }).getByRole("button", { name: /^(確認)?載入方案 以前的$/ }).click(); await expect(nm).toContainText("2鹿"); expect(errors).toEqual([]);
 });
 
 test("換帳號：各自的設定分開，自己算一包也不外流", async ({ page }) => {
   await fakeCloud(page); const errors = await open(page); await login(page, "uA");
   await openSet(page); await page.fill("#in-twd", "2000"); await set(page, "ow-0", "3"); await openFold(page, "sec-own"); await page.fill("#oq-0", "9");
-  await expect.poll(async () => ((await cloud(page, "uA")) || {}).testLibaoSettings?.["ps-more"] || "").toContain('"9"');
+  await expect.poll(async () => ((await cloud(page, "uA")) || {})?.[SET]?.["ps-more"] || "").toContain('"9"');
   await login(page, "uB"); await expect(page.locator("#in-twd")).toHaveValue(""); await expect(page.locator("#oq-0")).toHaveValue(""); expect(await row(page)).toEqual([{ i: "", q: "" }]);
-  await page.waitForTimeout(1200); const b = (await cloud(page, "uB") || {}).testLibaoSettings; if (b) { expect(b["in-twd"]).toBe(""); expect(b["ps-more"]).not.toContain('"9"'); }
+  await page.waitForTimeout(1200); const b = (await cloud(page, "uB") || {})[SET]; if (b) { expect(b["in-twd"]).toBe(""); expect(b["ps-more"]).not.toContain('"9"'); }
   await login(page, "uA"); await expect(page.locator("#in-twd")).toHaveValue("2000"); await expect(page.locator("#oq-0")).toHaveValue("9"); expect(errors).toEqual([]);
 });
 
@@ -292,20 +296,20 @@ test("雲端：只寫自己的欄位；另一台裝置拿得到設定與方案�
   await page.evaluate((k) => localStorage.setItem("__fakeCloud", JSON.stringify({ [k]: { testXinghenSettings: { a: "1" }, other: 1 } })), CLOUD + "uA");
   await login(page, "uA"); await openSet(page); await page.fill("#in-twd", "2100"); await set(page, "td-a1", "2");
   await presetOpen(page); await page.fill("#preset-name", "雲"); await page.click("#btn-save-preset");
-  await expect.poll(async () => ((await cloud(page, "uA")).testLibaoPresets || []).map((p) => p.name)).toEqual(["雲"]);
-  const d = await cloud(page, "uA"); expect(d.testXinghenSettings).toEqual({ a: "1" }); expect(d.other).toBe(1); expect(d.testLibaoSettings["td-a1"]).toBe("2");
-  expect(Object.keys(d).filter((k) => !/^testLibao|^testXinghenSettings$|^other$|^changelog/.test(k))).toEqual([]);
+  await expect.poll(async () => ((await cloud(page, "uA"))[PRE] || []).map((p) => p.name)).toEqual(["雲"]);
+  const d = await cloud(page, "uA"); expect(d.testXinghenSettings).toEqual({ a: "1" }); expect(d.other).toBe(1); expect(d[SET]["td-a1"]).toBe("2");
+  expect(Object.keys(d).filter((k) => !new RegExp("^" + SITE.f + "|^testXinghenSettings$|^other$|^changelog").test(k))).toEqual([]);
   /* 另一台：清掉本機，只留雲端 */
   await page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes("libao")).forEach((k) => localStorage.removeItem(k)));
   await page.reload(); await ready(page, "uA"); await expect(page.locator("#in-twd")).toHaveValue("2100"); await expect(page.locator("#td-a1")).toHaveValue("2"); await expect(page.locator(".preset-row")).toHaveCount(1);
-  await page.waitForTimeout(1200); expect((await cloud(page, "uA")).testLibaoSettings["in-twd"]).toBe("2100"); expect((await cloud(page, "uA")).testLibaoPresets).toHaveLength(1); expect(errors).toEqual([]);
+  await page.waitForTimeout(1200); expect((await cloud(page, "uA"))[SET]["in-twd"]).toBe("2100"); expect((await cloud(page, "uA"))[PRE]).toHaveLength(1); expect(errors).toEqual([]);
 });
 
 test("離線改的欄位：重新連線後只蓋自己改過的，雲端其他內容保留", async ({ page }) => {
-  await fakeCloud(page); await open(page); await login(page, "uA"); await openSet(page); await page.fill("#in-twd", "2100"); await expect.poll(async () => ((await cloud(page, "uA")) || {}).testLibaoSettings?.["in-twd"]).toBe("2100");
+  await fakeCloud(page); await open(page); await login(page, "uA"); await openSet(page); await page.fill("#in-twd", "2100"); await expect.poll(async () => ((await cloud(page, "uA")) || {})?.[SET]?.["in-twd"]).toBe("2100");
   await page.evaluate(() => window.dispatchEvent(new Event("offline"))); await set(page, "ow-0", "3"); await openFold(page, "sec-own"); await page.fill("#oq-0", "8");
   expect(await page.evaluate(() => Object.keys(window.__offlineEditedFields))).toContain("ps-more");
-  await page.evaluate(() => window.dispatchEvent(new Event("online"))); await expect.poll(async () => (await cloud(page, "uA")).testLibaoSettings["ps-more"]).toContain('"8"'); expect((await cloud(page, "uA")).testLibaoSettings["in-twd"]).toBe("2100");
+  await page.evaluate(() => window.dispatchEvent(new Event("online"))); await expect.poll(async () => (await cloud(page, "uA"))[SET]["ps-more"]).toContain('"8"'); expect((await cloud(page, "uA"))[SET]["in-twd"]).toBe("2100");
 });
 
 /* 固定的舊連結：順序一改就會解錯，這裡會失敗 */
@@ -342,4 +346,5 @@ test("手機：不左右滑、跳轉只列目前分頁、收起來的跳過去�
   await page.setViewportSize({ width: 390, height: 800 }); expect(await page.evaluate(() => new Set([...document.querySelectorAll("#td-layer-0 .field")].map((e) => Math.round(e.getBoundingClientRect().top))).size)).toBe(1);
   await page.click("#jump-btn"); await expect(page.locator("#jump-menu button:visible")).toHaveText(["儲存方案", "兌換次數", "獸潮禮包", "獸潮結果"]); await page.keyboard.press("Escape");
   await page.click("#tab-gift"); await page.click("#jump-btn"); await expect(page.locator("#jump-menu button:visible")).toHaveText(["儲存方案", "設定", "禮包排行", "積分商店", "自己算一包", "天命換算"]); await page.locator('[data-jump="sec-set"]').click(); await expect(page.locator("#set-body")).toBeVisible(); expect(errors).toEqual([]);
+});
 });
