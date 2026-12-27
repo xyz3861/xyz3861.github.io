@@ -17,6 +17,9 @@ const state = (page, uid = "guest") => page.evaluate((u) => JSON.parse(localStor
 const cloud = (page, uid) => page.evaluate((k) => JSON.parse(localStorage.getItem("__fakeCloud") || "{}")[k], CLOUD + uid);
 const set = (page, id, v) => page.evaluate(([i, x]) => { const e = document.getElementById(i); e.value = x; e.dispatchEvent(new Event("input", { bubbles: true })); }, [id, v]);
 const price = async (page, name) => page.evaluate((n) => { const l = [...document.querySelectorAll("#price label")].find((x) => x.textContent === n); return document.getElementById(l.htmlFor).placeholder; }, name);
+/* 試算表 2026-12-27 的獸潮範例：預設只有免費和 300 機緣，其他要自己選 */
+const SAMPLE = { a3: 1, b1: 2, b2: 1, c1: 1, c3: 3, d3: 1, e1: 1, p33: 1, p170: 1, p330: 1 };
+const sample = async (page) => { for (const k in SAMPLE) await set(page, "td-" + k, String(SAMPLE[k])); };
 const row = (page) => page.evaluate(() => window.__gift.state().rows);
 const ready = (page, uid) => expect.poll(() => page.evaluate((u) => window.__authUid === u && !window.__cloudLocked, uid)).toBe(true);
 const other = (page) => page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => k.includes("libao")).sort()));
@@ -38,7 +41,13 @@ test("兩個分頁：獸潮不放設定區，跟著禮包的設定；重新整�
   const errors = await open(page);
   await expect(page.locator("#sec-prog")).toBeVisible(); await expect(page.locator("#sec-tide")).toBeHidden();
   await page.click("#tab-tide"); for (const id of ["sec-cash", "sec-prog", "sec-price", "sec-rank"]) await expect(page.locator("#" + id)).toBeHidden();
+  /* 預設：免費 7 次、300 機緣 1 次買滿，其他禮包和每層次數都是 0，仙術已開（宇澤 2026-12-27） */
+  const chosen = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll("#sec-tide select,#sec-tide-pack select")].filter((e) => e.value !== "0").map((e) => [e.id, e.value])));
+  expect(await chosen()).toEqual({ "td-xian": "1", "td-free": "7", "td-j300": "1" }); await expect(page.locator("#tide-none")).toBeVisible();
+  expect(await page.evaluate(() => ["td-free", "td-j300"].map((i) => { const o = document.getElementById(i).options; return o[o.length - 1].value; }))).toEqual(["7", "1"]); /* 就是買滿 */
+  await sample(page);
   const res = page.locator("#tide-res"); for (const s of ["669 隻", "1,590 顆", "第 4 輪", "2,250 個", "514,266 機緣", "68.77 機緣", "4.39 元"]) await expect(res).toContainText(s);
+  await expect(res.locator("h3")).toHaveText(["輪次獎勵", "性價比"]);
   await expect(res.locator("tr", { hasText: "天罡木" })).toContainText("355");
   await page.reload(); await expect(page.locator("#sec-tide")).toBeVisible();
   await page.locator("#tab-tide").press("ArrowLeft"); await expect(page.locator("#sec-rank")).toBeVisible(); await page.fill("#in-twd", "2900");
@@ -46,7 +55,7 @@ test("兩個分頁：獸潮不放設定區，跟著禮包的設定；重新整�
 });
 
 test("獸潮：上一層沒換，下一層就鎖住；仙術改未開，超過次數自動降到上限", async ({ page }) => {
-  const errors = await open(page); await page.click("#tab-tide");
+  const errors = await open(page); await page.click("#tab-tide"); await sample(page);
   await set(page, "td-c2", "5"); await set(page, "td-xian", "0"); await expect(page.locator("#td-c2-n")).toHaveText("3 玉衡"); await expect(page.locator("#td-c2")).toHaveValue("2");
   await set(page, "td-a3", "0"); await expect(page.locator("#td-lock-1")).toBeVisible(); await expect(page.locator("#td-layer-1")).toBeHidden(); await expect(page.locator("#tide-none")).toBeVisible();
   expect((await state(page))["td-c2"]).toBe("2"); expect(errors).toEqual([]);
@@ -68,12 +77,19 @@ test("清空設定：兩個分頁全部回預設，自己算一包也清掉，�
   await set(page, "ow-0", "0"); await page.fill("#oq-0", "7"); await page.click("#btn-add"); await expect(page.locator(".own-row")).toHaveCount(2);
   await presetOpen(page); await page.fill("#preset-name", "甲"); await page.click("#btn-save-preset"); await expect(page.locator(".preset-row.current")).toContainText("甲");
   await page.click("#btn-reset"); await expect(page.locator("#reset-notice")).toContainText("再按一次"); await expect(page.locator(".top-bar .cancel-key")).toBeVisible(); await expect(page.locator("#in-twd")).toHaveValue("2000");
-  await page.click("#btn-reset"); await expect(page.locator("#in-twd")).toHaveValue(""); await expect(page.locator("#td-a3")).toHaveValue("1"); await expect(page.locator("#st-kunmo")).toHaveValue("0"); await expect(page.locator("#sp-AI9-0")).toHaveValue("1");
+  await page.click("#btn-reset"); await expect(page.locator("#in-twd")).toHaveValue(""); await expect(page.locator("#td-a3")).toHaveValue("0"); await expect(page.locator("#td-free")).toHaveValue("7"); await expect(page.locator("#st-kunmo")).toHaveValue("0"); await expect(page.locator("#sp-AI9-0")).toHaveValue("1");
   await expect(page.locator(".own-row")).toHaveCount(1); await expect(page.locator("#oq-0")).toHaveValue(""); await expect(page.locator(".preset-row")).toHaveCount(1); await expect(page.locator(".preset-row.current")).toHaveCount(0);
   /* 載回方案：兩個分頁、自選、自己算一包都回來 */
   await page.getByRole("button", { name: "載入方案 甲" }).click(); await page.getByRole("button", { name: "確認載入方案 甲" }).click();
   await expect(page.locator("#in-twd")).toHaveValue("2000"); await expect(page.locator("#td-a3")).toHaveValue("3"); await expect(page.locator("#sp-AI9-0")).toHaveValue("2"); await expect(page.locator(".own-row")).toHaveCount(2); await expect(page.locator("#oq-0")).toHaveValue("7");
   await page.reload(); await expect(page.locator("#td-a3")).toHaveValue("3"); await expect(page.locator("#oq-0")).toHaveValue("7"); await expect(page.locator(".preset-row.current")).toContainText("甲"); expect(errors).toEqual([]);
+});
+
+test("換過預設後：沒存過設定的裝置用新預設，舊的比對基準不會誤報；存過的照舊", async ({ page }) => {
+  await open(page); const k = "test:guest:libao.", old = await page.evaluate(() => { const s = {}; window.__lbFields.forEach((i) => { s[i] = document.getElementById(i).value; }); s["td-a3"] = "1"; s["td-p33"] = "1"; return JSON.stringify(s); });
+  await page.evaluate(([a, s]) => localStorage.setItem(a, s), [k + "baselineState.v1", old]); await page.reload(); await expect(page.locator("#td-a3")).toHaveValue("0");
+  expect(await page.evaluate((a) => JSON.parse(localStorage.getItem(a))["td-a3"], k + "baselineState.v1")).toBe("0");
+  await page.evaluate(([a, s]) => localStorage.setItem(a, s), [k + "state.v1", old]); await page.reload(); await expect(page.locator("#td-a3")).toHaveValue("1"); await expect(page.locator("#td-p33")).toHaveValue("1");
 });
 
 test("自選禮包：選了哪個會記住，方案和重新整理都在", async ({ page }) => {
@@ -117,7 +133,7 @@ const CODE = "1__2900___0_0_0_1_2_1_0_1_0_3_0_0_1_1_0_0_7_1_1_1_1_0_0_0_0_4_4_4_
 test("分享：對方看得到設定和結果，不動自己的資料；套用要按兩次", async ({ page }) => {
   const errors = await open(page); await page.fill("#in-twd", "2500"); await set(page, "ow-0", "3"); await page.fill("#oq-0", "5"); const mine = await other(page), top = await page.locator("#rank .gp .r b").first().textContent();
   await page.evaluate((c) => { location.hash = "e=" + c; }, CODE); const s = page.locator("#sec-share"); await expect(s).toBeVisible();
-  for (const x of ["23.45 代金", "750 機緣", "自訂單價", "天機石", "獸潮結果", "1,590 顆", "3.87 元"]) await expect(s).toContainText(x);
+  for (const x of ["23.45 代金", "750 機緣", "自訂單價", "天機石", "獸潮結果", "性價比", "1,590 顆", "3.87 元"]) await expect(s).toContainText(x);
   for (const id of ["sec-rank", "sec-cash", "top-bar .reset-row"]) await expect(page.locator("#" + id)).toBeHidden();
   expect(await other(page)).toBe(mine);
   await page.click("#btn-share-close"); await expect(page.locator("#in-twd")).toHaveValue("2500"); await expect(page.locator("#rank .gp .r b").first()).toHaveText(top); expect(await other(page)).toBe(mine);
@@ -134,7 +150,7 @@ test("分享：還沒改就提示；壞掉的連結不顯示結果；仙術未�
 });
 
 test("存成圖片：第一下預覽、第二下才存；不改欄位", async ({ page }) => {
-  const errors = await open(page); await page.fill("#in-twd", "2900"); const mine = await other(page), btn = page.locator("#btn-own-png");
+  const errors = await open(page); await sample(page); await page.fill("#in-twd", "2900"); const mine = await other(page), btn = page.locator("#btn-own-png");
   await btn.click(); await expect(page.locator("#own-png img")).toBeVisible(); await expect(btn).toHaveText("確認儲存"); expect(await other(page)).toBe(mine);
   const size = await page.locator("#own-png img").evaluate((i) => [i.naturalWidth, i.naturalHeight]); expect(size[0]).toBeGreaterThan(900); expect(size[1]).toBeGreaterThan(1500);
   await Promise.all([page.waitForEvent("download"), btn.click()]); await expect(btn).toHaveText("存成圖片"); expect(await other(page)).toBe(mine); expect(errors).toEqual([]);

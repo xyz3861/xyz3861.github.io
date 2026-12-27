@@ -263,11 +263,11 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 .rew td+td{white-space:nowrap;padding-left:10px}
 .png-mode .rew td{padding:3px 2px;font-size:13px}
 </style>
-<link rel="stylesheet" href="../shared/common.css?v=20261227a">
-<script src="../shared/theme-init.js?v=20261227a"></script><script src="../shared/firebase-config.js?v=20261227a"></script>
-<script src="../shared/preset-compare.js?v=20261227a"></script>
-<script src="../shared/preset-notice.js?v=20261227a"></script><script src="../shared/preset-tx.js?v=20261227a"></script><script src="../shared/calc-ui.js?v=20261227a"></script>
-<link rel="stylesheet" href="../bg.css?v=20261227a"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
+<link rel="stylesheet" href="../shared/common.css?v=20261227b">
+<script src="../shared/theme-init.js?v=20261227b"></script><script src="../shared/firebase-config.js?v=20261227b"></script>
+<script src="../shared/preset-compare.js?v=20261227b"></script>
+<script src="../shared/preset-notice.js?v=20261227b"></script><script src="../shared/preset-tx.js?v=20261227b"></script><script src="../shared/calc-ui.js?v=20261227b"></script>
+<link rel="stylesheet" href="../bg.css?v=20261227b"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('test:currentUid')||'guest';}catch(e){}
   window.__authUid=uid; window.__authSessionVersion=0;
@@ -461,7 +461,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
 <nav class="sidebar" id="sidebar" aria-label="主要導覽"><div class="brand">一念逍遙 <span class="test-badge">測試版</span></div><a href="../">目錄</a><a href="../刷怪計算機/" class="sub" data-order-id="shuaguai">刷怪計算機</a><a href="../萬妖果計算機/" class="sub" data-order-id="wanyaoguo">萬妖果計算機</a><a href="../星痕計算機/" class="sub" data-order-id="xinghen">星痕計算機</a><a href="../寵物計算機/" class="sub" data-order-id="chongwu">寵物計算機</a><a href="../裝備計算機/" class="sub" data-order-id="zhuangbei">裝備計算機</a><a href="../禮包計算機/" class="sub active" data-order-id="libao">禮包計算機</a><div class="side-sep" aria-hidden="true"></div><a href="../../" class="sub return-formal" target="_blank" rel="noopener">返回正式版 ↗</a><a href="../管理員/" class="admin-only" hidden>管理員</a><a href="../管理員/公告設定/" class="sub admin-only" data-order-id="announcement" hidden>公告設定</a><a href="../管理員/接收的回饋/" class="sub admin-only" data-order-id="feedback" hidden>問題回報管理</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
-<script src="../shared/menu-order.js?v=20261227a"></script>
+<script src="../shared/menu-order.js?v=20261227b"></script>
 
 <main class="wrap">
   <header class="page-head">
@@ -472,7 +472,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="../shared/announcement.js?v=20261227a"></script>
+  </div><script src="../shared/announcement.js?v=20261227b"></script>
 
 
 
@@ -498,7 +498,7 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
     <div id="tide-res" hidden>
       <div class="stats" id="tide-main"></div>
       <h3>輪次獎勵</h3><table class="rew"><tbody id="tide-rew"></tbody></table>
-      <h3>划不划算</h3><div class="stats" id="tide-pay"></div>
+      <h3>性價比</h3><div class="stats" id="tide-pay"></div>
     </div>
   </section>
   </div>
@@ -580,8 +580,8 @@ body{background-image:linear-gradient(rgba(8,12,30,.72),rgba(8,12,30,.82)),none;
   </div>
 </main>
 
-<script src="../shared/calc-tools.js?v=20261227a"></script>
-<script src="gift-data.js?v=20261227a"></script><script src="gift-calc.js?v=20261227a"></script><script src="tide-calc.js?v=20261227a"></script>
+<script src="../shared/calc-tools.js?v=20261227b"></script>
+<script src="gift-data.js?v=20261227b"></script><script src="gift-calc.js?v=20261227b"></script><script src="tide-calc.js?v=20261227b"></script>
 <script>
 (function () {
 "use strict";
@@ -600,7 +600,8 @@ var PRICE_GROUPS = [["裝備", "鑄器石 靈塵 凝紋寶玉"], ["古堡", "升
   ["仙友與仙靈", "夜明珠 松鶴圖 洛神賦 瑤池玉液 仙靈自選箱 引靈書 歷練點"], ["領域", "凝魂石 煉魂露"], ["仙蠱", "仙蠱碎片 仙蠱藍珀 仙蠱紫珀 仙蠱金珀 仙蠱紅珀 仙蠱源繭"],
   ["其他", "天機石 福靈幣 研習心得 造化玉簡 造化露 造化玉 仙魔石 天運晶 賜福令 造化圖 琳瑯籙"]].map(function (g) { return [g[0], g[1].split(" ")]; });
 
-function blank() { return {coin: "", twd: "", kmq: "", sel: {}, own: {}, pick: {}, cat: "", max: "", sort: "best", find: "", rows: [{i: "", q: ""}], tm2: "", p: "170", dj: "", tm: "", std: "", xian: "1", td: {a3: 1, b1: 2, b2: 1, c1: 1, c3: 3, d3: 1, e1: 1}, pk: {free: 7, j300: 1, p33: 1, p170: 1, p330: 1}, tab: "gift"}; }
+/* 獸潮預設：免費、300 機緣買滿，其他都是 0（宇澤 2026-12-27 19:01） */
+function blank() { return {coin: "", twd: "", kmq: "", sel: {}, own: {}, pick: {}, cat: "", max: "", sort: "best", find: "", rows: [{i: "", q: ""}], tm2: "", p: "170", dj: "", tm: "", std: "", xian: "1", td: {}, pk: {free: 7, j300: 1}, tab: "gift"}; }
 function tidy(d) { var s = Object.assign(blank(), d || {}); if (s.sort === "sheet") s.sort = "best"; return s; }
 /* 畫面用的（種類、排序、看到哪個分頁）只存這台裝置，不進方案、不上雲端 */
 var UI = ["cat", "max", "sort", "find", "tab"], FIELDS = [];
@@ -869,7 +870,7 @@ function sharedView(v) {
     if (r.need) {
       h += "<h3>獸潮兌換（仙術" + (S.xian === "1" ? "已開" : "未開") + "）</h3>" + v.stats(names.map(function (it, i) { return [(S.xian === "1" ? it.on : it.off)[0], r.layers[Math.floor(i / 3)].c[i % 3]]; }).filter(function (x) { return x[1]; }).map(function (x) { return [x[0], x[1] + " 次"]; }))
         + "<h3>獸潮禮包</h3>" + v.stats(T.PACKS.filter(function (p) { return S.pk[p[0]]; }).map(function (p) { return [p[1], S.pk[p[0]] + " 次"]; }))
-        + "<h3>獸潮結果</h3>" + '<div class="stats">' + v.html("tide-main") + "</div><h3>輪次獎勵</h3>" + v.stats(r.rewards.filter(function (w) { return w[1]; }).map(function (w) { return [w[0], n(w[1])]; })) + '<h3>划不划算</h3><div class="stats">' + v.html("tide-pay") + "</div>";
+        + "<h3>獸潮結果</h3>" + '<div class="stats">' + v.html("tide-main") + "</div><h3>輪次獎勵</h3>" + v.stats(r.rewards.filter(function (w) { return w[1]; }).map(function (w) { return [w[0], n(w[1])]; })) + '<h3>性價比</h3><div class="stats">' + v.html("tide-pay") + "</div>";
     }
     return h;
   } finally { S = mine; draw(); viewing = false; bulk = false; }
@@ -879,6 +880,7 @@ function sharedView(v) {
   var saved = get("libao.state.v1");
   fill();
   if (saved) { FIELDS.forEach(function (id) { if (saved[id] != null) $(id).value = saved[id]; }); S = fromFields(); fill(); }
+  else __store.removeItem("libao.baselineState.v1"); /* 還沒存過任何設定：比對基準跟著現在的預設，改版後不會誤報「已更動」 */
   last = states(); draw(); setTab(S.tab);
   presets = window.CalcUI.fieldPresets({ns: "libao", fields: FIELDS, queue: function () { if (window.__lbQueueWrite) window.__lbQueueWrite(); }});
   window.__lbPresets = presets.sync; /* 供同步程式合併雲端方案 */
@@ -896,7 +898,7 @@ window.__gift = {state: function () { return S; }, row: row, share: SHARE}; /* �
 })();
 </script>
 
-<script src="../shared/version.js?v=20261227a"></script><script src="../shared/sidebar.js?v=20261227a"></script><script src="../shared/login-count.js?v=20261227a"></script>
+<script src="../shared/version.js?v=20261227b"></script><script src="../shared/sidebar.js?v=20261227b"></script><script src="../shared/login-count.js?v=20261227b"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -1099,6 +1101,6 @@ window.__gift = {state: function () { return S; }, row: row, share: SHARE}; /* �
 })();
 </script>
 
-<script src="../shared/problem-report.js?v=20261227a"></script><script src="../shared/custom-select.js?v=20261227a"></script><script src="../shared/changelog.js?v=20261227a"></script><script src="../shared/data-import.js?v=20261227a"></script>
+<script src="../shared/problem-report.js?v=20261227b"></script><script src="../shared/custom-select.js?v=20261227b"></script><script src="../shared/changelog.js?v=20261227b"></script><script src="../shared/data-import.js?v=20261227b"></script>
 </body>
 </html>
