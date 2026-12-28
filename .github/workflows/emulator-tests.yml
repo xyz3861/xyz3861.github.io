@@ -15,4 +15,5 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci
       - run: npx playwright install --with-deps webkit
-      - run: npx playwright test -c diag.config.js
+      - run: npx playwright test -c diag.config.js --repeat-each=40 -g "手機往下滑時"
+      - run: npx playwright test -c diag.config.js --repeat-each=4 -g "往下滑固定在最上面"
