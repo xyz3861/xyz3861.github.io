@@ -2,6 +2,8 @@
 "use strict";
 const { test, expect } = require("@playwright/test");
 const { isolateOnline } = require("./isolate-online");
+/* WebKit 剛啟動的第一頁偶爾數秒不畫畫面（連 scroll 事件都不發），先等它畫出下一格再檢查；說明見 calc-ui.spec.js */
+const drawn = (page) => page.evaluate(() => new Promise((done) => window.requestAnimationFrame(() => window.requestAnimationFrame(() => done()))));
 const { fakeCloud } = require("./fake-cloud");
 isolateOnline(test);
 const BASE = (process.env.BASE_URL || "http://127.0.0.1:4173/" + encodeURIComponent("一念逍遙") + "/" + encodeURIComponent("測試版") + "/").replace(/\/?$/, "/");
@@ -576,7 +578,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     for (const [w, h] of [[360, 640], [412, 700], [1280, 600]]) {
       const at = dir + w; await page.setViewportSize({ width: w, height: h }); await page.goto("about:blank"); await open(page, SITE.base, dir); if (dir !== "刷怪計算機" && CASES[dir]) await fill(page, CASES[dir].fill); else if (dir === "刷怪計算機") await fillSg(page);
       const bar = page.locator("#top-bar"), tall = (await bar.boundingBox()).height; await expect(bar).not.toHaveClass(/stuck/);
-      await page.evaluate(() => window.scrollTo({ top: 700, behavior: "instant" })); await expect(bar, at).toHaveClass(/stuck/); const y = await page.evaluate(() => window.scrollY); expect(y, at).toBeGreaterThan(150);
+      await page.evaluate(() => window.scrollTo({ top: 700, behavior: "instant" })); await drawn(page); await expect(bar, at).toHaveClass(/stuck/); const y = await page.evaluate(() => window.scrollY); expect(y, at).toBeGreaterThan(150);
       const b = await bar.boundingBox(); expect(Math.abs(b.y), at).toBeLessThan(1); expect(Math.abs(b.height - tall), at + " 固定時高度不跳").toBeLessThan(2); expect(b.height, at).toBeLessThan(125);
       const hit = await page.evaluate(() => ["btn-share", "btn-own-png", "btn-reset"].map((id) => { const e = document.getElementById(id), r = e.getBoundingClientRect(); return document.elementFromPoint(r.left + 3, r.top + r.height / 2) === e && r.left >= 0 && r.right <= window.innerWidth; }));
       expect(hit, at + " 按鈕沒被目錄鈕或卡片蓋住").toEqual([true, true, true]); expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), at).toBe(true);

@@ -2,6 +2,8 @@
 "use strict";
 const { test, expect } = require("@playwright/test");
 require("./isolate-online").isolateOnline(test);
+/* WebKit 剛啟動的第一頁偶爾數秒不畫畫面（連 scroll 事件都不發，12-28 實測 180 次出現 6 次），先等它畫出下一格再檢查 */
+const drawn = (page) => page.evaluate(() => new Promise((done) => window.requestAnimationFrame(() => window.requestAnimationFrame(() => done()))));
 const BASE = (process.env.BASE_URL || "http://127.0.0.1:4173/" + encodeURIComponent("一念逍遙") + "/" + encodeURIComponent("測試版") + "/").replace(/\/?$/, "/");
 const FORMAL_BASE = /\/(測試版|%E6%B8%AC%E8%A9%A6%E7%89%88)\/$/i.test(BASE) ? new URL("../", BASE).href : BASE;
 /* ns 儲存鍵開頭、field 一個可填的欄位、other 另一個值、stateKey 目前輸入的儲存鍵 */
@@ -147,7 +149,7 @@ for (const SITE of [{ name: "測試版", base: BASE, pre: "test:guest:" }, { nam
   test("手機往下滑時，固定列按鈕和左上角 ☰ 齊平同高", async ({ page }) => {
     for (const width of [320, 360, 430]) for (const dir of ["刷怪計算機", "萬妖果計算機", "星痕計算機", "寵物計算機", "裝備計算機"]) {
       await page.setViewportSize({ width, height: 760 }); await page.goto(SITE.base + encodeURI(dir + "/")); await page.locator("#btn-share").waitFor();
-      await page.evaluate(() => window.scrollTo(0, 600)); await expect(page.locator("#top-bar")).toHaveClass(/stuck/);
+      await page.evaluate(() => window.scrollTo(0, 600)); await drawn(page); await expect(page.locator("#top-bar")).toHaveClass(/stuck/);
       const m = await page.locator("#btn-menu").boundingBox(), b = await page.locator("#btn-reset").boundingBox();
       const first = await page.locator("#top-bar .reset-row button").evaluateAll((l) => Math.min(...l.filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect().top)));
       expect(Math.abs(first - m.y), dir + width).toBeLessThanOrEqual(1);
