@@ -98,14 +98,15 @@ test("換過預設後：沒存過設定的裝置用新預設，舊的比對基�
   await page.evaluate(([a, s]) => localStorage.setItem(a, s), [k + "state.v1", old]); await page.reload(); await expect(page.locator("#td-a3")).toHaveValue("1"); await expect(page.locator("#td-p33")).toHaveValue("1");
 });
 
-test("版面：設定（含更多設定）、禮包排行（含篩選）預設打開，自己算一包和天命換算預設收起；手機、電腦一樣，也都能收合", async ({ page }) => {
+test("版面：設定全部直接顯示、沒有「更多設定」；設定、禮包排行（含篩選）預設打開，自己算一包和天命換算預設收起；手機、電腦一樣，也都能收合", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 }); const errors = await open(page);
   for (const id of ["set-body", "prog-more", "rank-body", "rank-filter"]) await expect(page.locator("#" + id)).toBeVisible(); for (const id of ["shop-body", "own-body", "tm-body"]) await expect(page.locator("#" + id)).toBeHidden();
-  for (const [h, b] of [["#btn-prog-more", "#prog-more"], ["#sec-set .collapse-head", "#set-body"], ["#sec-rank .collapse-head", "#rank-body"]]) { const e = page.locator(h); await expect(e).toHaveAttribute("aria-expanded", "true"); await expect(e.locator(".chev")).toHaveText("▲"); await e.click(); await expect(page.locator(b)).toBeHidden(); await e.click(); await expect(page.locator(b)).toBeVisible(); }
+  for (const [h, b] of [["#sec-set .collapse-head", "#set-body"], ["#sec-rank .collapse-head", "#rank-body"]]) { const e = page.locator(h); await expect(e).toHaveAttribute("aria-expanded", "true"); await expect(e.locator(".chev")).toHaveText("▲"); await e.click(); await expect(page.locator(b)).toBeHidden(); await e.click(); await expect(page.locator(b)).toBeVisible(); }
+  await expect(page.locator("#btn-prog-more, #set-body .chev")).toHaveCount(0); await expect(page.locator("#set-body")).not.toContainText("更多設定"); for (const e of await page.locator("#prog-more .field").all()) await expect(e).toBeVisible();
   await expect(page.locator("#set-line")).toHaveText("68,000 代金＝3,290 元");
   await openSet(page); expect(await page.$$eval("#prog label", (l) => l.map((x) => x.textContent))).toEqual(["鑄器石買到幾折", "靈塵買到幾折", "升星石買到幾折", "100 功法點買到多少機緣", "福靈幣拿來做什麼"]);
   expect(await page.locator("#prog select, #prog-more select").count()).toBe(24); /* 23 項＋天地真言 */
-  await set(page, "st-zhu", "1"); await set(page, "st-she", "0"); await expect(page.locator("#set-line")).toContainText("改過 2 項設定"); await expect(page.locator("#prog-more-label")).toHaveText("更多設定（改過 1 項）");
+  await set(page, "st-zhu", "1"); await set(page, "st-she", "0"); await expect(page.locator("#set-line")).toContainText("改過 2 項設定");
   await page.setViewportSize({ width: 1280, height: 800 }); await page.reload(); for (const id of ["set-body", "prog-more", "rank-body", "rank-filter"]) await expect(page.locator("#" + id)).toBeVisible(); expect(errors).toEqual([]);
 });
 
@@ -143,7 +144,7 @@ test("隱藏不要的禮包：分享內容不受自己隱藏的影響，清空�
   await page.click("#btn-reset"); await page.click("#btn-reset"); expect(await ids()).toEqual(was); expect(errors).toEqual([]);
 });
 
-test("藍本命升滿：積分商店不顯示、和更多設定同步，改回來會回到原本的星數；重新整理還在", async ({ page }) => {
+test("藍本命升滿：積分商店不顯示、和我的設定同步，改回來會回到原本的星數；重新整理還在", async ({ page }) => {
   const errors = await open(page); await openFold(page, "sec-shop"); const lan = page.locator("#shop .nm", { hasText: "藍本命" }); await expect(lan).toHaveCount(1); await set(page, "st-lan", "3");
   await set(page, "sh-lan", "1"); await expect(lan).toHaveCount(0); await expect(page.locator("#shop .gp")).toHaveCount(19); await expect(page.locator("#st-lan")).toHaveValue("6"); await expect(page.locator("#shop h3")).toHaveCount(3);
   await page.reload(); await expect(page.locator("#sh-lan")).toHaveValue("1"); await expect(lan).toHaveCount(0); await openFold(page, "sec-shop");
@@ -236,13 +237,13 @@ test("剛點開就馬上改自選內容，禮包不會自己收起來；再點�
   await gp.locator("summary").click(); await expect(gp).not.toHaveAttribute("open"); await page.fill("#in-find", "引靈"); await expect(gp).not.toHaveAttribute("open");
 });
 
-test("天地真言：在更多設定的溢出那組；溢出時論道商店和獸潮不算價值，分享、方案都記得，不混進自訂單價", async ({ page }) => {
+test("天地真言：在我的設定的溢出那組；溢出時論道商店和獸潮不算價值，分享、方案都記得，不混進自訂單價", async ({ page }) => {
   const errors = await open(page); await openSet(page); await openFold(page, "sec-shop"); const pick = page.locator("#sh-zhenyan"), shop = page.locator('#shop .gp[data-id="R49"] .r b'), share = () => page.evaluate(() => window.CalcTools.encode(Object.fromEntries(window.__gift.share.map((i) => [i, document.getElementById(i).value])), window.CalcTools.specs));
   expect(await page.evaluate(() => [...document.getElementById("sh-zhenyan").closest(".grid").querySelectorAll("label")].map((e) => e.textContent))).toEqual(["造化至寶進度", "蛇", "仙魔器殿", "龍髓", "龍血", "歷練點", "紫丹", "天地真言"]); expect(await page.$$eval("#prog-more h4", (l) => l.map((e) => e.textContent))).toEqual(["商店買到幾折", "其他", "本命"]); expect(await page.evaluate(() => [...document.getElementById("sh-zhenyan").options].map((o) => o.text))).toEqual(["溢出", "未溢出"]);
   await expect(pick).toHaveValue("0"); await expect(shop).toHaveText("0.50"); const before = await share(), plain = await page.evaluate(() => Object.fromEntries(window.__lbFields.map((i) => [i, document.getElementById(i).value])));
   /* 仙術未開、換 20 天地真言：總價值差 4,000 */
   const total = () => page.evaluate(() => Number(document.querySelector("#tide-pay").textContent.match(/總價值\s*([\d,]+)/)[1].replace(/,/g, ""))); await set(page, "td-xian", "0"); for (const k of ["a2", "b1", "c1"]) await set(page, "td-" + k, "1"); const full = await total();
-  await set(page, "sh-zhenyan", "1"); await expect(shop).toHaveText("0.00"); expect(full - (await total())).toBe(4000); await expect(page.locator("#set-line")).toHaveText("68,000 代金＝3,290 元・改過 1 項設定"); await expect(page.locator("#prog-more-label")).toHaveText("更多設定（改過 1 項）");
+  await set(page, "sh-zhenyan", "1"); await expect(shop).toHaveText("0.00"); expect(full - (await total())).toBe(4000); await expect(page.locator("#set-line")).toHaveText("68,000 代金＝3,290 元・改過 1 項設定");
   /* 不是自訂單價：清單不列、清除個別修改不會動到它 */
   await expect(page.locator("#btn-clear-price")).toBeHidden(); await page.fill("#in-price-find", "天地"); await expect(page.locator("#price-none")).toContainText("沒有這種道具"); await page.fill("#in-price-find", "引靈書"); await page.locator("#price .field:visible input").fill("90"); await page.fill("#in-price-find", "");
   await page.click("#btn-clear-price"); await page.click("#btn-clear-price"); await expect(page.locator("#btn-clear-price")).toBeHidden(); await expect(pick).toHaveValue("1"); await page.reload(); await expect(pick).toHaveValue("1"); expect(await share()).not.toBe(before);

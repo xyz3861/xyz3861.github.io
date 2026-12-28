@@ -243,8 +243,7 @@ html body .card:not(.png-mode) .stat[class*="k-"]{border-color:color-mix(in srgb
 html body .png-mode .stat[class*="k-"]{border-color:color-mix(in srgb,var(--k) 60%,transparent);box-shadow:inset 2px 0 0 var(--k)}
 .set-line{margin:4px 0 0;color:var(--muted);font-size:.9rem;font-weight:700;line-height:1.55}
 .part{margin:22px 0 4px!important;font-size:1.05rem}#set-body>.part:first-child{margin-top:16px!important}
-.sub-head{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;margin-top:12px;padding:8px 12px;border:1px solid var(--hair-2);border-radius:3px;background:var(--well);color:inherit;font-weight:800;text-align:left;cursor:pointer}
-#prog-more{margin-top:14px}#price-none{margin-top:12px}#set-body .share-actions{margin-top:12px}
+#prog-more{margin-top:20px}#price-none{margin-top:12px}#set-body .share-actions{margin-top:12px}
 .rank-bar{margin-top:0}#rank-filter{margin-top:14px}
 .gp.mark{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 10px;align-items:center;width:100%;padding:11px 12px;min-height:44px;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .gp.mark .no::before{content:"";display:block;width:20px;height:20px;margin:auto;box-sizing:border-box;border:2px solid var(--muted);border-radius:3px}
@@ -294,11 +293,11 @@ html body .png-mode .stat[class*="k-"]{border-color:color-mix(in srgb,var(--k) 6
 .rew td+td{white-space:nowrap;padding-left:10px}
 .png-mode .rew td{padding:3px 2px;font-size:13px}
 </style>
-<link rel="stylesheet" href="../shared/common.css?v=20261228b">
-<script src="../shared/theme-init.js?v=20261228b"></script>
-<script src="../shared/preset-compare.js?v=20261228b"></script>
-<script src="../shared/preset-notice.js?v=20261228b"></script><script src="../shared/preset-tx.js?v=20261228b"></script><script src="../shared/calc-ui.js?v=20261228b"></script>
-<link rel="stylesheet" href="../bg.css?v=20261228b"><script>/* formal namespace storage module:, UID isolation, no legacy import */
+<link rel="stylesheet" href="../shared/common.css?v=20261228c">
+<script src="../shared/theme-init.js?v=20261228c"></script>
+<script src="../shared/preset-compare.js?v=20261228c"></script>
+<script src="../shared/preset-notice.js?v=20261228c"></script><script src="../shared/preset-tx.js?v=20261228c"></script><script src="../shared/calc-ui.js?v=20261228c"></script>
+<link rel="stylesheet" href="../bg.css?v=20261228c"><script>/* formal namespace storage module:, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('currentUid')||'guest';}catch(e){}
   window.__authUid=uid; window.__authSessionVersion=0;
@@ -491,7 +490,7 @@ html body .png-mode .stat[class*="k-"]{border-color:color-mix(in srgb,var(--k) 6
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
 <nav class="sidebar" id="sidebar" aria-label="主要導覽"><div class="brand">一念逍遙 <span class="test-badge">正式版</span></div><a href="../">目錄</a><a href="../刷怪計算機/" class="sub">刷怪計算機</a><a href="../萬妖果計算機/" class="sub">萬妖果計算機</a><a href="../星痕計算機/" class="sub">星痕計算機</a><a href="../寵物計算機/" class="sub">寵物計算機</a><a href="../裝備計算機/" class="sub">裝備計算機</a><a href="../禮包計算機/" class="sub active">禮包計算機</a><a href="../管理員/" class="admin-only" hidden>管理員</a><a href="../管理員/公告設定/" class="sub admin-only" hidden>公告設定</a><a href="../管理員/接收的回饋/" class="sub admin-only" hidden>問題回報管理</a><a href="../測試版/" class="sub admin-only" target="_blank" rel="noopener" hidden>前往測試版 ↗</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
-<script src="../shared/menu-order.js?v=20261228b" defer></script>
+<script src="../shared/menu-order.js?v=20261228c" defer></script>
 
 <main class="wrap">
   <header class="page-head">
@@ -502,7 +501,7 @@ html body .png-mode .stat[class*="k-"]{border-color:color-mix(in srgb,var(--k) 6
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="../shared/announcement.js?v=20261228b"></script>
+  </div><script src="../shared/announcement.js?v=20261228c"></script>
 
 
 
@@ -546,9 +545,8 @@ html body .png-mode .stat[class*="k-"]{border-color:color-mix(in srgb,var(--k) 6
         <div class="stat"><div class="k">33 元禮包實際花</div><div class="v" id="out-33">—</div></div>
       </div>
       <h3 class="part k-b">我的設定</h3>
-      <p class="hint">同一種道具，對每個人的價值不一樣。這 5 項影響排行最多，其他放在「更多設定」。</p>
+      <p class="hint">同一種道具，對每個人的價值不一樣。最上面 5 項影響排行最多。</p>
       <div class="grid now" id="prog"></div>
-      <button type="button" class="sub-head" id="btn-prog-more" aria-expanded="true" aria-controls="prog-more"><span id="prog-more-label">更多設定</span><span class="chev">▲</span></button>
       <div id="prog-more" class="now"></div>
       <h3 class="part k-o">道具單價</h3>
       <p class="hint">一個值多少機緣。灰字是照「我的設定」算出來的；想自己定價就直接填，由它推算的道具會一起變。</p>
@@ -620,8 +618,8 @@ html body .png-mode .stat[class*="k-"]{border-color:color-mix(in srgb,var(--k) 6
   </div>
 </main>
 
-<script src="../shared/calc-tools.js?v=20261228b"></script>
-<script src="gift-data.js?v=20261228b"></script><script src="gift-calc.js?v=20261228b"></script><script src="tide-calc.js?v=20261228b"></script>
+<script src="../shared/calc-tools.js?v=20261228c"></script>
+<script src="gift-data.js?v=20261228c"></script><script src="gift-calc.js?v=20261228c"></script><script src="tide-calc.js?v=20261228c"></script>
 <script>
 (function () {
 "use strict";
@@ -766,7 +764,7 @@ function drawMark() {
 }
 function markSay() { text("mark-msg", marking ? "不要的禮包點一下，就不會出現在排行；再點一次放回來。選「種類」可以整類一起隱藏。" : ""); }
 function setGone(list) { S.gone = D.packs.map(function (p) { return p.at; }).filter(function (at) { return list.indexOf(at) >= 0; }); if (save() && window.__lbQueueWrite) window.__lbQueueWrite(); drawOwn(); drawMark(); }
-/* 藍本命升滿：和「更多設定」的藍本命是同一個設定，價值算 0，商店不列（宇澤 2026-12-27） */
+/* 藍本命升滿：和「我的設定」的藍本命是同一個設定，價值算 0，商店不列（宇澤 2026-12-27） */
 var LAN_FULL = G.SETTINGS.reduce(function (a, g) { return a.concat(g[1]); }, []).filter(function (s) { return s[0] === "lan"; })[0][2].length - 1, lanBefore = null;
 function lanFull() { return S.sel.lan === LAN_FULL; }
 /* 每家店的標題固定不重畫，選單放在標題旁邊才不會一直重建；每次只換下面的清單 */
@@ -800,10 +798,8 @@ function drawShop() {
 function drawPrices() {
   IT.forEach(function (nm, i) { var e = $("pr-" + i); if (e) { e.placeholder = unit(F[nm]); e.classList.toggle("is-edited", e.value !== ""); } });
   $("btn-clear-price").hidden = !Object.keys(S.own).some(function (k) { return k !== ZY; });
-  var diff = G.SETTINGS.reduce(function (a, g) { return a.concat(g[1]); }, []).filter(function (s) { return S.sel[s[0]] != null && S.sel[s[0]] !== s[3]; }), zy = zyFull() ? 1 : 0, own = Object.keys(S.own).length - (S.own[ZY] != null ? 1 : 0), kmq = (S.kmq !== "" ? 1 : 0) + zy,
-    more = diff.filter(function (s) { return COMMON.indexOf(s[0]) < 0; }).length + kmq;
+  var diff = G.SETTINGS.reduce(function (a, g) { return a.concat(g[1]); }, []).filter(function (s) { return S.sel[s[0]] != null && S.sel[s[0]] !== s[3]; }), zy = zyFull() ? 1 : 0, own = Object.keys(S.own).length - (S.own[ZY] != null ? 1 : 0), kmq = (S.kmq !== "" ? 1 : 0) + zy;
   text("set-line", n(num(S.coin, 68000) || 68000) + " 代金＝" + n(num(S.twd, 3290)) + " 元" + (diff.length + kmq ? "・改過 " + (diff.length + kmq) + " 項設定" : "") + (own ? "・自訂 " + own + " 種單價" : ""));
-  text("prog-more-label", "更多設定" + (more ? "（改過 " + more + " 項）" : ""));
 }
 function drawOwn() {
   var v = num(S.tm2, 0), any = v > 0;
@@ -869,7 +865,7 @@ function drawTide() {
 }
 
 /* ---------- 建立欄位 ---------- */
-/* 影響排行最多的 5 項放外面，其他收進「更多設定」；順序只影響畫面，存檔和分享照 SETTINGS 的代號 */
+/* 影響排行最多的 5 項放最上面，其他接在下面分組，全部直接顯示、不收合（宇澤 2026-12-28）；順序只影響畫面，存檔和分享照 SETTINGS 的代號 */
 var COMMON = ["zhu", "chen", "sheng", "gongfa", "fuling"], LABEL = {zhu: "鑄器石買到幾折", chen: "靈塵買到幾折", sheng: "升星石買到幾折", fuling: "福靈幣拿來做什麼"};
 function setField(s) {
   return '<div class="field' + (/^(fuling|zaohua)$/.test(s[0]) ? " wide" : "") + '"><label for="st-' + s[0] + '" class="' + quality(s[1]) + '">' + esc(LABEL[s[0]] || s[1]) + '</label><select id="st-' + s[0] + '" data-custom-select data-set="' + s[0] + '">' + s[2].map(function (o, i) { return '<option value="' + i + '"' + (i === s[3] ? " selected" : "") + ">" + esc(o[0]) + "</option>"; }).join("") + "</select></div>"
@@ -963,7 +959,7 @@ document.addEventListener("input", onEdit); document.addEventListener("change", 
 document.addEventListener("click", function (e) { var s = e.target.closest && e.target.closest("details.gp > summary"), d = s && s.parentElement; if (d && d.dataset.id) { if (d.open) delete open[d.dataset.id]; else open[d.dataset.id] = 1; } }, true);
 document.addEventListener("toggle", function (e) { var id = e.target.dataset && e.target.dataset.id; if (id) { if (e.target.open) open[id] = 1; else delete open[id]; } }, true);
 document.addEventListener("click", function (e) {
-  var h = e.target.closest(".collapse-head[aria-controls],.sub-head"), del = e.target.closest("[data-del]");
+  var h = e.target.closest(".collapse-head[aria-controls]"), del = e.target.closest("[data-del]");
   if (h) { var b = $(h.getAttribute("aria-controls")); fold(h, b.hidden); }
   var mk = e.target.closest("[data-mark]");
   if (mk) { var on = mk.getAttribute("aria-pressed") !== "true"; mk.setAttribute("aria-pressed", String(on)); setGone(on ? S.gone.concat(mk.dataset.mark) : S.gone.filter(function (x) { return x !== mk.dataset.mark; })); }
@@ -1058,7 +1054,7 @@ function sharedView(v) {
   fill();
   if (saved) { FIELDS.forEach(function (id) { if (saved[id] != null) $(id).value = saved[id]; }); S = fromFields(); fill(); }
   else __store.removeItem("libao.baselineState.v1"); /* 還沒存過任何設定：比對基準跟著現在的預設，改版後不會誤報「已更動」 */
-  last = states(); draw(); setTab(S.tab); openFilter(true); /* 設定、更多設定、禮包排行和篩選預設都打開（宇澤 2026-12-27 22:54） */
+  last = states(); draw(); setTab(S.tab); openFilter(true); /* 設定、禮包排行和篩選預設都打開（宇澤 2026-12-27 22:54） */
   presets = window.CalcUI.fieldPresets({ns: "libao", fields: FIELDS, late: LATE.concat(ZY_ID), queue: function () { if (window.__lbQueueWrite) window.__lbQueueWrite(); }});
   window.__lbPresets = presets.sync; /* 供同步程式合併雲端方案 */
   window.CalcTools.setup({
@@ -1075,7 +1071,7 @@ window.__gift = {state: function () { return S; }, row: row, share: SHARE}; /* �
 })();
 </script>
 
-<script src="../shared/version.js?v=20261228b"></script><script src="../shared/sidebar.js?v=20261228b"></script><script src="../shared/login-count.js?v=20261228b"></script>
+<script src="../shared/version.js?v=20261228c"></script><script src="../shared/sidebar.js?v=20261228c"></script><script src="../shared/login-count.js?v=20261228c"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -1292,6 +1288,6 @@ window.__gift = {state: function () { return S; }, row: row, share: SHARE}; /* �
 })();
 </script>
 
-<script src="../shared/problem-report.js?v=20261228b"></script><script src="../shared/custom-select.js?v=20261228b"></script><script src="../shared/data-import.js?v=20261228b"></script><script src="../shared/changelog.js?v=20261228b"></script>
+<script src="../shared/problem-report.js?v=20261228c"></script><script src="../shared/custom-select.js?v=20261228c"></script><script src="../shared/data-import.js?v=20261228c"></script><script src="../shared/changelog.js?v=20261228c"></script>
 </body>
 </html>
