@@ -358,9 +358,9 @@ for (const SITE of [{ name: "測試版", base: BASE, pre: "test:guest:" }, { nam
   });
 });
 
-test("加到主畫面（測試版）：設定檔與圖示都讀得到；狀態列顏色跟著亮暗版換", async ({ page }) => {
+for (const [site, home] of [["測試版", BASE], ["正式版", FORMAL_BASE]]) test("加到主畫面（" + site + "）：設定檔與圖示都讀得到；狀態列顏色跟著亮暗版換", async ({ page }) => {
   for (const scheme of ["light", "dark"]) {
-    await page.emulateMedia({ colorScheme: scheme }); await page.goto(BASE);
+    await page.emulateMedia({ colorScheme: scheme }); await page.goto(home);
     const color = () => page.evaluate(() => document.querySelector('meta[name="theme-color"]').content), want = { light: "#dfe7f2", dark: "#0a1024" };
     await expect.poll(color).toBe(want[scheme]);
     await page.evaluate((v) => document.documentElement.setAttribute("data-theme", v), scheme === "light" ? "dark" : "light");

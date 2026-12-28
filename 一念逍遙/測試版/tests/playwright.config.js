@@ -17,6 +17,7 @@ module.exports = defineConfig({
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"], launchOptions: { args: ["--disable-features=BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights,LocalNetworkAccessChecks"] } } },
     { name: "firefox", use: { ...devices["Desktop Firefox"] } },
-    { name: "webkit", use: { ...devices["Desktop Safari"] } },
+    // 整項總時間：步驟多的在 WebKit 平常就要 20～29 秒，慢的機器會超過預設 30 秒（12-29 實測 33 秒）；每個檢查自己的等待時間不變。
+    { name: "webkit", timeout: 60000, use: { ...devices["Desktop Safari"] } },
   ],
 });

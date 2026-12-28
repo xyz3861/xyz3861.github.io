@@ -12,3 +12,6 @@ if(q&&q.addEventListener)q.addEventListener("change",function(){if(saved())retur
 /* 管理員選單和目錄一起出現：這台裝置上次由 Firebase Auth 確認過是管理員（sidebar.js 寫入）才先顯示，登入結果回來後以結果為準。
    只影響側欄連結看不看得到；管理員頁內容與資料仍要等 Auth 與 Rules。 */
 (function(){try{if(localStorage.getItem("shuaguai.adminMenu.v1")==="1")document.documentElement.classList.add("admin-hint");}catch(e){}})();
+/* 手機狀態列（加到主畫面後是整條上緣）跟著亮暗版換色。 */
+(function(){var h=document.documentElement;function c(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=h.getAttribute("data-theme")==="light"?"#dfe7f2":"#0a1024";}
+c();if(window.MutationObserver)new MutationObserver(c).observe(h,{attributes:true,attributeFilter:["data-theme"]});})();
