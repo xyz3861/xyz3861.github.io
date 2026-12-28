@@ -244,7 +244,7 @@ html body .png-mode .stat[class*="k-"]{border-color:color-mix(in srgb,var(--k) 6
 .set-line{margin:4px 0 0;color:var(--muted);font-size:.9rem;font-weight:700;line-height:1.55}
 .part{margin:22px 0 4px!important;font-size:1.05rem}#set-body>.part:first-child{margin-top:16px!important}
 #prog-more{margin-top:20px}#price-none{margin-top:12px}#set-body .share-actions{margin-top:12px}
-.rank-bar{margin-top:0}#rank-filter{margin-top:14px}
+.rank-bar{margin-top:14px}#rank-filter{margin-top:14px}
 .gp.mark{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 10px;align-items:center;width:100%;padding:11px 12px;min-height:44px;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .gp.mark .no::before{content:"";display:block;width:20px;height:20px;margin:auto;box-sizing:border-box;border:2px solid var(--muted);border-radius:3px}
 .gp.mark[aria-pressed="true"] .no::before{border-color:var(--accent);background:linear-gradient(var(--accent),var(--accent)) center/10px 10px no-repeat}
@@ -293,11 +293,11 @@ html body .png-mode .stat[class*="k-"]{border-color:color-mix(in srgb,var(--k) 6
 .rew td+td{white-space:nowrap;padding-left:10px}
 .png-mode .rew td{padding:3px 2px;font-size:13px}
 </style>
-<link rel="stylesheet" href="../shared/common.css?v=20261228c">
-<script src="../shared/theme-init.js?v=20261228c"></script><script src="../shared/firebase-config.js?v=20261228c"></script>
-<script src="../shared/preset-compare.js?v=20261228c"></script>
-<script src="../shared/preset-notice.js?v=20261228c"></script><script src="../shared/preset-tx.js?v=20261228c"></script><script src="../shared/calc-ui.js?v=20261228c"></script>
-<link rel="stylesheet" href="../bg.css?v=20261228c"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
+<link rel="stylesheet" href="../shared/common.css?v=20261228d">
+<script src="../shared/theme-init.js?v=20261228d"></script><script src="../shared/firebase-config.js?v=20261228d"></script>
+<script src="../shared/preset-compare.js?v=20261228d"></script>
+<script src="../shared/preset-notice.js?v=20261228d"></script><script src="../shared/preset-tx.js?v=20261228d"></script><script src="../shared/calc-ui.js?v=20261228d"></script>
+<link rel="stylesheet" href="../bg.css?v=20261228d"><script>/* test env storage module: test: namespace, UID isolation, no legacy import */
 (function(){
   var uid='guest'; try{uid=localStorage.getItem('test:currentUid')||'guest';}catch(e){}
   window.__authUid=uid; window.__authSessionVersion=0;
@@ -491,7 +491,7 @@ html body .png-mode .stat[class*="k-"]{border-color:color-mix(in srgb,var(--k) 6
 <button type="button" class="btn-menu" id="btn-menu" aria-label="開啟選單">☰</button>
 <div class="side-backdrop" id="side-backdrop"></div>
 <nav class="sidebar" id="sidebar" aria-label="主要導覽"><div class="brand">一念逍遙 <span class="test-badge">測試版</span></div><a href="../">目錄</a><a href="../刷怪計算機/" class="sub" data-order-id="shuaguai">刷怪計算機</a><a href="../萬妖果計算機/" class="sub" data-order-id="wanyaoguo">萬妖果計算機</a><a href="../星痕計算機/" class="sub" data-order-id="xinghen">星痕計算機</a><a href="../寵物計算機/" class="sub" data-order-id="chongwu">寵物計算機</a><a href="../裝備計算機/" class="sub" data-order-id="zhuangbei">裝備計算機</a><a href="../禮包計算機/" class="sub active" data-order-id="libao">禮包計算機</a><div class="side-sep" aria-hidden="true"></div><a href="../../" class="sub return-formal" target="_blank" rel="noopener">返回正式版 ↗</a><a href="../管理員/" class="admin-only" hidden>管理員</a><a href="../管理員/公告設定/" class="sub admin-only" data-order-id="announcement" hidden>公告設定</a><a href="../管理員/接收的回饋/" class="sub admin-only" data-order-id="feedback" hidden>問題回報管理</a><div class="side-email" id="side-email"></div><button type="button" class="btn-theme" id="btn-theme" aria-label="切換亮版／暗版">🌙</button></nav>
-<script src="../shared/menu-order.js?v=20261228c"></script>
+<script src="../shared/menu-order.js?v=20261228d"></script>
 
 <main class="wrap">
   <header class="page-head">
@@ -502,7 +502,7 @@ html body .png-mode .stat[class*="k-"]{border-color:color-mix(in srgb,var(--k) 6
   <div class="announce" id="announce" hidden>
     <div class="a-text"><span class="a-tag">公告</span><span id="announce-text"></span></div>
     <button type="button" id="announce-close" aria-label="關閉公告">✕</button>
-  </div><script src="../shared/announcement.js?v=20261228c"></script>
+  </div><script src="../shared/announcement.js?v=20261228d"></script>
 
 
 
@@ -563,13 +563,13 @@ html body .png-mode .stat[class*="k-"]{border-color:color-mix(in srgb,var(--k) 6
     <button type="button" class="collapse-head" aria-expanded="true" aria-controls="rank-body"><h2>禮包排行</h2><span class="chev">▲</span></button>
     <div id="rank-body">
     <p class="hint">1 元換到多少機緣，越大越划算。點一下看怎麼算。</p>
-    <div class="share-actions rank-bar"><button type="button" class="btn-small" id="btn-filter" aria-expanded="false" aria-controls="rank-filter"></button><button type="button" class="btn-small" id="btn-mark" aria-pressed="false">隱藏不要的禮包</button><button type="button" class="btn-small" id="btn-mark-all" hidden></button><button type="button" class="btn-small" id="btn-mark-clear" hidden>全部放回排行</button><span class="notice" id="mark-msg" role="status"></span></div>
     <div class="grid" id="rank-filter" hidden>
       <div class="field"><label for="in-cat">種類</label><select id="in-cat" data-custom-select></select></div>
       <div class="field"><label for="in-max">價錢上限</label><select id="in-max" data-custom-select></select></div>
       <div class="field"><label for="in-sort">排序</label><select id="in-sort" data-custom-select><option value="best">最划算在前</option><option value="cheap">最便宜在前</option></select></div>
       <div class="field"><label for="in-find">找道具</label><div class="input-wrap plain"><input id="in-find" type="text" placeholder="例如 引靈書" autocomplete="off" maxlength="20"></div></div>
     </div>
+    <div class="share-actions rank-bar"><button type="button" class="btn-small" id="btn-filter" aria-expanded="false" aria-controls="rank-filter"></button><button type="button" class="btn-small" id="btn-mark" aria-pressed="false">隱藏不要的禮包</button><button type="button" class="btn-small" id="btn-mark-all" hidden></button><button type="button" class="btn-small" id="btn-mark-clear" hidden>全部放回排行</button><span class="notice" id="mark-msg" role="status"></span></div>
     <p class="count" id="rank-count" role="status"></p>
     <div id="rank"></div>
     <div class="share-actions"><button type="button" class="btn-small more" id="btn-more">再看 10 筆</button></div>
@@ -619,8 +619,8 @@ html body .png-mode .stat[class*="k-"]{border-color:color-mix(in srgb,var(--k) 6
   </div>
 </main>
 
-<script src="../shared/calc-tools.js?v=20261228c"></script>
-<script src="gift-data.js?v=20261228c"></script><script src="gift-calc.js?v=20261228c"></script><script src="tide-calc.js?v=20261228c"></script>
+<script src="../shared/calc-tools.js?v=20261228d"></script>
+<script src="gift-data.js?v=20261228d"></script><script src="gift-calc.js?v=20261228d"></script><script src="tide-calc.js?v=20261228d"></script>
 <script>
 (function () {
 "use strict";
@@ -716,7 +716,7 @@ function row(p, no, top) {
     + '<span class="sub">' + sub + '</span></span><span class="r' + grade(p) + '"><b>' + (p._r == null ? "—" : two(p._r)) + "</b><small>機緣／" + (u || "元") + "</small></span></summary>"
     + picks(p) + '<div class="d"><table><tbody>' + (p._c.k ? "<tr><td>天命、機緣等固定價值 <small>1 天命當 1 機緣</small></td><td>" + n(p._c.k) + "</td></tr>" : "")
     + p._c.t.map(function (x) { var nm = IT[x[0]]; return "<tr><td>" + '<span class="' + quality(nm) + '">' + esc(show(nm)) + "</span> <small>" + n(x[1], 2) + " × " + unit(E[nm]) + "</small></td><td" + (E[nm] ? ">" + n(E[nm] * x[1], 1) : ' class="nil">0') + "</td></tr>"; }).join("")
-    + "<tr><td>總價值</td><td" + (p._v ? "" : ' class="nil"') + ">" + n(p._v) + "</td></tr></tbody></table>" + (p.d ? '<p class="pay">要 ' + n(p.d) + " 代金，照你買代金的價錢約 " + n(p._pay, 1) + " 元。</p>" : u ? "" : '<p class="pay">官網直接刷 ' + n(p.p) + " 元，不用代金。</p>") + "</div></details>";
+    + "<tr><td>總價值</td><td" + (p._v ? "" : ' class="nil"') + ">" + n(p._v) + "</td></tr></tbody></table>" + (p.d ? '<p class="pay">要 ' + n(p.d) + " 代金，照你買代金的價錢約 " + n(p._pay, 1) + " 元。</p>" : u ? "" : '<p class="pay">官網直接刷 ' + n(p.p) + " 元，不用代金。</p>") + '</div><button type="button" class="btn-small fold-end" data-fold-end>收合</button></details>';
 }
 /* 自己選過的是第幾項；沒選過是 null，照目前設定用價值最高的那項 */
 function chosen(p, i) { var k = S.pick[p.at]; return k && k[i] != null && p.s[i][1][k[i]] ? k[i] : null; }
@@ -753,7 +753,7 @@ function drawRank() {
 function openFilter(on) { $("rank-filter").hidden = !on; $("btn-filter").setAttribute("aria-expanded", String(on)); drawFilter(); }
 function drawFilter() {
   var k = (S.cat ? 1 : 0) + (S.max ? 1 : 0) + (S.find.trim() ? 1 : 0) + (S.sort === "cheap" ? 1 : 0);
-  text("btn-filter", "篩選與排序" + (k ? "（" + k + "）" : "") + ($("rank-filter").hidden ? " ▼" : " ▲"));
+  text("btn-filter", $("rank-filter").hidden ? "篩選與排序" + (k ? "（" + k + "）" : "") + " ▼" : "收合篩選 ▲"); /* 排在篩選欄位後面，選完直接收 */
 }
 function drawMark() {
   drawFilter();
@@ -897,7 +897,7 @@ function drawPriceList() {
   text("btn-price-all", priceAll ? "只列改過的" : "列出全部 " + document.querySelectorAll("#price [data-item]").length + " 種"); $("btn-price-all").setAttribute("aria-expanded", String(priceAll)); $("btn-price-all").hidden = !!q;
 }
 $("in-price-find").addEventListener("input", drawPriceList);
-$("btn-price-all").addEventListener("click", function () { priceAll = !priceAll; drawPriceList(); });
+$("btn-price-all").addEventListener("click", function () { window.CalcUI.foldAbove(this, function () { priceAll = !priceAll; drawPriceList(); }); });
 function options(id, list) { $(id).innerHTML = list.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + "</option>"; }).join(""); }
 var cats = []; D.packs.forEach(function (p) { if (cats.indexOf(p.c) < 0) cats.push(p.c); });
 options("in-cat", [["", "全部種類"]].concat(cats.map(function (c) { return [c, catName(c)]; })));
@@ -957,7 +957,7 @@ function onEdit(e) {
 }
 document.addEventListener("input", onEdit); document.addEventListener("change", onEdit);
 /* 瀏覽器的 toggle 會晚一點才通知；按下去就先記，剛點開馬上改自選內容才不會被重畫收起來 */
-document.addEventListener("click", function (e) { var s = e.target.closest && e.target.closest("details.gp > summary"), d = s && s.parentElement; if (d && d.dataset.id) { if (d.open) delete open[d.dataset.id]; else open[d.dataset.id] = 1; } }, true);
+document.addEventListener("click", function (e) { var s = e.target.closest && e.target.closest("details.gp > summary, details.gp [data-fold-end]"), d = s && s.closest("details"); if (d && d.dataset.id) { if (d.open) delete open[d.dataset.id]; else open[d.dataset.id] = 1; } }, true);
 document.addEventListener("toggle", function (e) { var id = e.target.dataset && e.target.dataset.id; if (id) { if (e.target.open) open[id] = 1; else delete open[id]; } }, true);
 document.addEventListener("click", function (e) {
   var h = e.target.closest(".collapse-head[aria-controls]"), del = e.target.closest("[data-del]");
@@ -967,7 +967,7 @@ document.addEventListener("click", function (e) {
   if (del) { S.rows.splice(Number(del.dataset.del), 1); drawRows(); changed(); }
 });
 function fold(h, on) { $(h.getAttribute("aria-controls")).hidden = !on; h.setAttribute("aria-expanded", String(on)); h.querySelector(".chev").textContent = on ? "▲" : "▼"; }
-$("btn-filter").addEventListener("click", function () { openFilter($("rank-filter").hidden); });
+$("btn-filter").addEventListener("click", function () { window.CalcUI.foldAbove(this, function () { openFilter($("rank-filter").hidden); }); });
 $("btn-mark").addEventListener("click", function () { marking = !marking; shown = STEP; if (marking) openFilter(true); markSay(); drawRank(); });
 $("btn-mark-all").addEventListener("click", function () {
   var l = matched().map(function (p) { return p.at; }), hide = l.some(function (at) { return S.gone.indexOf(at) < 0; });
@@ -1072,7 +1072,7 @@ window.__gift = {state: function () { return S; }, row: row, share: SHARE}; /* �
 })();
 </script>
 
-<script src="../shared/version.js?v=20261228c"></script><script src="../shared/sidebar.js?v=20261228c"></script><script src="../shared/login-count.js?v=20261228c"></script>
+<script src="../shared/version.js?v=20261228d"></script><script src="../shared/sidebar.js?v=20261228d"></script><script src="../shared/login-count.js?v=20261228d"></script>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -1275,6 +1275,6 @@ window.__gift = {state: function () { return S; }, row: row, share: SHARE}; /* �
 })();
 </script>
 
-<script src="../shared/problem-report.js?v=20261228c"></script><script src="../shared/custom-select.js?v=20261228c"></script><script src="../shared/changelog.js?v=20261228c"></script><script src="../shared/data-import.js?v=20261228c"></script>
+<script src="../shared/problem-report.js?v=20261228d"></script><script src="../shared/custom-select.js?v=20261228d"></script><script src="../shared/changelog.js?v=20261228d"></script><script src="../shared/data-import.js?v=20261228d"></script>
 </body>
 </html>

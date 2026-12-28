@@ -244,7 +244,7 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     await fillSg(page); await page.evaluate(() => { for (const f of ["法", "鬼", "儒", "體", "劍", "血"]) { const s = document.getElementById("flow-realm-" + f); s.value = "大羅"; s.dispatchEvent(new Event("change", { bubbles: true })); const c = document.getElementById("flow-on-" + f); if (!c.checked) c.click(); } const a = document.getElementById("in-matk"); a.value = "120"; a.dispatchEvent(new Event("input", { bubbles: true })); });
     await expect(page.locator("#skill-list .skill")).toHaveCount(6); await expect(more).toHaveCount(0); await expect(btn).toHaveText("顯示後六名"); await expect(btn).toHaveAttribute("aria-expanded", "false");
     const before = await all(), sum = (sel) => page.locator(sel + " .num").allTextContents().then((l) => l.reduce((a, x) => a + Number(x), 0)); expect(Number(before[0])).toBeCloseTo(await sum("#skill-list"), 0);
-    await btn.click(); await expect(more).toHaveCount(6); await expect(btn).toHaveText("收起後六名"); expect(await more.locator(".rank").allTextContents()).toEqual(["7", "8", "9", "10", "11", "12"]); expect(await all()).toEqual(before);
+    await btn.click(); await expect(more).toHaveCount(6); await expect(btn).toHaveText("收合後六名"); expect(await page.evaluate(() => document.getElementById("skill-more").getBoundingClientRect().bottom <= document.getElementById("btn-skill-more").getBoundingClientRect().top)).toBe(true); expect(await more.locator(".rank").allTextContents()).toEqual(["7", "8", "9", "10", "11", "12"]); expect(await all()).toEqual(before);
     const eff = (await more.locator(".num").allTextContents()).map(Number), first = (await page.locator("#skill-list .num").allTextContents()).map(Number); for (let i = 1; i < 6; i++) expect(eff[i]).toBeLessThanOrEqual(eff[i - 1]); expect(eff[0]).toBeLessThanOrEqual(Math.max(...first));
     const names = [...(await page.locator("#skill-list .sname").allTextContents()), ...(await more.locator(".sname").allTextContents())]; expect(new Set(names).size).toBe(12);
     await more.first().click(); await expect(more.first().locator(".detail")).toBeVisible();
@@ -479,6 +479,29 @@ for (const SITE of [{ name: "測試版", base: BASE, ns: "test:" }, { name: "正
     for (const scheme of ["light", "dark", "light"]) { await page.emulateMedia({ colorScheme: scheme }); await expect.poll(bright).toBe(scheme); await expect(page.locator("#btn-theme")).toHaveText(scheme === "light" ? "🌙" : "☀️"); }
     await page.click("#btn-theme"); expect(await bright()).toBe("dark"); await page.emulateMedia({ colorScheme: "dark" }); await page.emulateMedia({ colorScheme: "light" });
     expect(await bright()).toBe("dark"); await page.goto(SITE.base + encodeURIComponent("刷怪計算機") + "/"); expect(await bright()).toBe("dark");
+  });
+
+  /* 宇澤 2026-12-28：方塊裡面展開的內容，收合按鈕一律在打開後的最後；收合後畫面留在原處 */
+  for (const [dir, head] of [["萬妖果計算機", "#result-details"], ["寵物計算機", "#result-details"], ["裝備計算機", "#result-details"], ["禮包計算機", "#rank details.gp:nth-child(4)"]]) test(dir + "：展開的內容最後有「收合」，按了收起來、標題留在畫面上，之後照樣能再打開", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 600 }); const errors = await open(page, SITE.base, dir), box = page.locator(head), title = box.locator("summary"), end = box.locator("[data-fold-end]"); await expect(end).toBeHidden();
+    for (let k = 0; k < 2; k++) {
+      await title.click(); await expect(end).toBeVisible(); await expect(end).toHaveText("收合"); await expect(box.locator("[data-fold-end]")).toHaveCount(1);
+      expect(await box.evaluate((d) => { const b = d.querySelector("[data-fold-end]").getBoundingClientRect(); return [...d.querySelectorAll("*")].filter((e) => e.getClientRects().length && !e.hasAttribute("data-fold-end")).every((e) => e.getBoundingClientRect().bottom <= b.top + 0.5); })).toBe(true); /* 真的排在最後 */
+      expect((await end.boundingBox()).height).toBeGreaterThanOrEqual(40); await end.scrollIntoViewIfNeeded(); await end.click(); await expect(end).toBeHidden(); await expect(box).not.toHaveAttribute("open", /.*/); await page.waitForTimeout(120);
+      const [y, h, bar] = await title.evaluate((e) => { const r = e.getBoundingClientRect(); return [r.top, r.bottom, document.getElementById("top-bar").getBoundingClientRect().bottom]; }); expect(y).toBeGreaterThanOrEqual(Math.max(0, bar) - 1); expect(h).toBeLessThanOrEqual(601); await expect(title).toBeFocused();
+    }
+    await page.reload(); await expect(end).toBeHidden(); expect(errors).toEqual([]);
+  });
+
+  test("禮包：篩選與排序、列出全部的按鈕在內容後面；打開畫面不跳，收合後按鈕留在原處", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 700 }); const errors = await open(page, SITE.base, "禮包計算機"), y = () => page.evaluate(() => window.scrollY), top = (l) => l.evaluate((e) => e.getBoundingClientRect().top);
+    for (const [id, body, shut, opened] of [["#btn-filter", "#rank-filter", "篩選與排序 ▼", "收合篩選 ▲"], ["#btn-price-all", "#price", "列出全部 74 種", "只列改過的"]]) {
+      const b = page.locator(id); if ((await b.getAttribute("aria-expanded")) === "true") await b.click(); await expect(b).toHaveText(shut); await b.evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 300)); await page.waitForTimeout(80);
+      const y0 = await y(); await b.click(); await expect(b).toHaveText(opened); await page.waitForTimeout(120); expect(Math.abs((await y()) - y0)).toBeLessThanOrEqual(1);
+      expect(await page.evaluate(([i, c]) => document.querySelector(c).getBoundingClientRect().bottom <= document.querySelector(i).getBoundingClientRect().top, [id, body])).toBe(true);
+      await b.evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 400)); await page.waitForTimeout(80); const t0 = await top(b); await b.click(); await expect(b).toHaveText(shut); await page.waitForTimeout(120); expect(Math.abs((await top(b)) - t0)).toBeLessThanOrEqual(2);
+    }
+    expect(errors).toEqual([]);
   });
 
   test("萬妖果：計算結果獨立一張卡，明細和結果對得起來；還沒填顯示「—」", async ({ page }) => {

@@ -456,6 +456,24 @@ if (window.MutationObserver) document.addEventListener("DOMContentLoaded", funct
   markEnough();
   new MutationObserver(markEnough).observe(document.body, {childList: true, subtree: true, characterData: true});
 });
-window.CalcUI = {markEnough: markEnough, topBar: topBar, presetCard: presetCard, clearPair: clearPair, cancelKey: cancelKey, confirmButton: confirmButton, reset: reset,
+/* 方塊裡面展開的內容，收合按鈕一律在打開後的最後（宇澤 2026-12-28 12:16；整張卡片的收合不算）。瀏覽器自己會微調捲動，所以下一格再對一次 */
+function settle(go) { go(); window.requestAnimationFrame(go); }
+/* 只有一顆按鈕、內容排在它上面：打開時從內容開頭看起，收合後按鈕留在手指底下 */
+function foldAbove(btn, toggle) {
+  var close = btn.getAttribute("aria-expanded") === "true", top = btn.getBoundingClientRect().top, y = window.scrollY;
+  toggle();
+  settle(function () { window.scrollTo({top: close ? window.scrollY + btn.getBoundingClientRect().top - top : y, behavior: "instant"}); });
+}
+/* 有標題的（計算明細、單一禮包）：標題留在上面照樣能按，最後多一顆「收合」；收合後標題還看得到 */
+if (document.addEventListener) document.addEventListener("click", function (e) {
+  var btn = e.target.closest && e.target.closest("[data-fold-end]"), box = btn && btn.closest("details");
+  if (!box) return;
+  var head = box.querySelector("summary"), bar = $("top-bar"); box.open = false; head.focus({preventScroll: true});
+  settle(function () {
+    var over = Math.max(0, bar ? bar.getBoundingClientRect().bottom : 0) + 8 - head.getBoundingClientRect().top;
+    if (over > 0) window.scrollBy({top: -over, behavior: "instant"});
+  });
+});
+window.CalcUI = {foldAbove: foldAbove, markEnough: markEnough, topBar: topBar, presetCard: presetCard, clearPair: clearPair, cancelKey: cancelKey, confirmButton: confirmButton, reset: reset,
   presetPanel: presetPanel, fieldPresets: fieldPresets, newId: newId, byNewest: byNewest};
 })();
