@@ -946,6 +946,22 @@
   ],
   "source": "v3.17.0發布紀錄"
  },
+ {
+  "env": "formal",
+  "version": "v3.18.0",
+  "seq": 42,
+  "popup": false,
+  "newVersion": "v3.18.0",
+  "date": "2026-12-30",
+  "title": "目錄可以直接安裝 App",
+  "items": [
+   {
+    "category": "新增",
+    "text": "目錄上方多了「安裝 App」，和「自訂排序」同一排。Android 和電腦的瀏覽器按了會直接跳出安裝視窗；iPhone 和還不能直接跳的瀏覽器，按了會在下面寫步驟。已經在 App 裡就不顯示"
+   }
+  ],
+  "source": "v3.18.0發布紀錄"
+ },
 
 
 

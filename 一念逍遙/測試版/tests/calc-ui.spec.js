@@ -377,30 +377,32 @@ const UA = { android: "Mozilla/5.0 (Linux; Android 14; SM-S936B) AppleWebKit/537
 const useUa = (page, ua) => page.addInitScript((v) => { Object.defineProperty(navigator, "userAgent", { get: () => v }); Object.defineProperty(navigator, "maxTouchPoints", { get: () => /Mobile/.test(v) ? 5 : 0 }); }, ua);
 const offer = (page, outcome) => page.evaluate((o) => { const e = new Event("beforeinstallprompt", { cancelable: true }); e.prompt = () => { window.__asked = (window.__asked || 0) + 1; return Promise.resolve(); }; e.userChoice = Promise.resolve({ outcome: o }); window.dispatchEvent(e); return e.defaultPrevented; }, outcome);
 
-test("安裝 App（測試版目錄）：手機看得到，還不能直接跳就在按鈕下面寫步驟、再按收起；不超出畫面、和自訂排序同一排", async ({ browser }) => {
-  for (const [kind, words] of [["android", ["選單", "加到主畫面", "一念測試版"]], ["iphone", ["分享", "加入主畫面", "一念測試版"]], ["line", ["這裡不能安裝", "瀏覽器"]]]) for (const width of [320, 412]) {
-    const page = await browser.newPage({ viewport: { width, height: 780 } }); await page.route("**gstatic.com/**", (r) => r.abort()); await useUa(page, UA[kind]); await page.goto(BASE);
-    const btn = page.locator("#btn-install"), note = page.locator("#install-note"), at = kind + width; await expect(btn, at).toBeVisible(); await expect(note, at).toBeHidden();
-    await btn.click(); for (const w of words) await expect(note, at).toContainText(w);
-    const r = await page.evaluate(() => { const b = (i) => document.getElementById(i).getBoundingClientRect(), x = b("menu-order-start"), y = b("btn-install"), n = b("install-note"); return { row: Math.abs(x.top - y.top) < 1 && Math.abs(x.height - y.height) < 1, below: n.top >= y.bottom, over: document.documentElement.scrollWidth > window.innerWidth }; });
-    expect(r, at).toEqual({ row: true, below: true, over: false });
-    await btn.click(); await expect(note, at).toBeHidden(); await page.close();
-  }
-});
+for (const [site, home, app] of [["測試版", BASE, "一念測試版"], ["正式版", FORMAL_BASE, "一念計算機"]]) {
+  test("安裝 App（" + site + "目錄）：手機看得到，還不能直接跳就在按鈕下面寫步驟、再按收起；不超出畫面、和自訂排序同一排", async ({ browser }) => {
+    for (const [kind, words] of [["android", ["選單", "加到主畫面", app]], ["iphone", ["分享", "加入主畫面", app]], ["line", ["這裡不能安裝", "瀏覽器"]]]) for (const width of [320, 412]) {
+      const page = await browser.newPage({ viewport: { width, height: 780 } }); await page.route("**gstatic.com/**", (r) => r.abort()); await useUa(page, UA[kind]); await page.goto(home);
+      const btn = page.locator("#btn-install"), note = page.locator("#install-note"), at = kind + width; await expect(btn, at).toBeVisible(); await expect(note, at).toBeHidden();
+      await btn.click(); for (const w of words) await expect(note, at).toContainText(w);
+      const r = await page.evaluate(() => { const b = (i) => document.getElementById(i).getBoundingClientRect(), x = b("menu-order-start"), y = b("btn-install"), n = b("install-note"); return { row: Math.abs(x.top - y.top) < 1 && Math.abs(x.height - y.height) < 1, below: n.top >= y.bottom, over: document.documentElement.scrollWidth > window.innerWidth }; });
+      expect(r, at).toEqual({ row: true, below: true, over: false });
+      await btn.click(); await expect(note, at).toBeHidden(); await page.close();
+    }
+  });
 
-test("安裝 App（測試版目錄）：能直接跳就跳安裝視窗；取消、裝好各有提示；排序中不顯示", async ({ page }) => {
-  await useUa(page, UA.android); await page.goto(BASE); const btn = page.locator("#btn-install"), note = page.locator("#install-note");
-  await btn.click(); await expect(note).toContainText("選單"); expect(await offer(page, "dismissed")).toBe(true); await expect(note).toContainText("現在可以直接裝了");
-  await btn.click(); await expect(note).toContainText("沒有安裝"); expect(await page.evaluate(() => window.__asked)).toBe(1); await expect(btn).toBeVisible();
-  await page.locator("#menu-order-start").click(); await expect(btn).toBeHidden(); await expect(note).toBeHidden(); await page.locator("#menu-order-cancel").click(); await expect(btn).toBeVisible();
-  await offer(page, "accepted"); await btn.click(); await expect(note).toContainText("安裝中"); expect(await page.evaluate(() => window.__asked)).toBe(2);
-  await page.evaluate(() => window.dispatchEvent(new Event("appinstalled"))); await expect(note).toContainText("裝好了"); await expect(btn).toBeHidden();
-});
+  test("安裝 App（" + site + "目錄）：能直接跳就跳安裝視窗；取消、裝好各有提示；排序中不顯示", async ({ page }) => {
+    await useUa(page, UA.android); await page.goto(home); const btn = page.locator("#btn-install"), note = page.locator("#install-note");
+    await btn.click(); await expect(note).toContainText("選單"); expect(await offer(page, "dismissed")).toBe(true); await expect(note).toContainText("現在可以直接裝了");
+    await btn.click(); await expect(note).toContainText("沒有安裝"); expect(await page.evaluate(() => window.__asked)).toBe(1); await expect(btn).toBeVisible();
+    await page.locator("#menu-order-start").click(); await expect(btn).toBeHidden(); await expect(note).toBeHidden(); await page.locator("#menu-order-cancel").click(); await expect(btn).toBeVisible();
+    await offer(page, "accepted"); await btn.click(); await expect(note).toContainText("安裝中"); expect(await page.evaluate(() => window.__asked)).toBe(2);
+    await page.evaluate(() => window.dispatchEvent(new Event("appinstalled"))); await expect(note).toContainText("裝好了"); await expect(btn).toBeHidden();
+  });
 
-test("安裝 App（測試版目錄）：電腦瀏覽器能裝才顯示，跳出提示後目錄照樣一頁看完；已經在 App 裡不顯示", async ({ page }) => {
-  await useUa(page, UA.pc); await page.setViewportSize({ width: 1280, height: 720 }); await page.goto(BASE); const btn = page.locator("#btn-install");
-  await expect(btn).toBeAttached(); await expect(btn).toBeHidden(); await offer(page, "dismissed"); await expect(btn).toBeVisible();
-  await btn.click(); await expect(page.locator("#install-note")).toContainText("重新整理"); await expect(btn).toBeHidden();
-  await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
-  await page.addInitScript(() => { Object.defineProperty(navigator, "standalone", { get: () => true }); }); await page.goto(BASE); await expect(btn).toBeAttached(); await offer(page, "dismissed"); await expect(btn).toBeHidden();
-});
+  test("安裝 App（" + site + "目錄）：電腦瀏覽器能裝才顯示，跳出提示後目錄照樣一頁看完；已經在 App 裡不顯示", async ({ page }) => {
+    await useUa(page, UA.pc); await page.setViewportSize({ width: 1280, height: 720 }); await page.goto(home); const btn = page.locator("#btn-install");
+    await expect(btn).toBeAttached(); await expect(btn).toBeHidden(); await offer(page, "dismissed"); await expect(btn).toBeVisible();
+    await btn.click(); await expect(page.locator("#install-note")).toContainText("重新整理"); await expect(btn).toBeHidden();
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+    await page.addInitScript(() => { Object.defineProperty(navigator, "standalone", { get: () => true }); }); await page.goto(home); await expect(btn).toBeAttached(); await offer(page, "dismissed"); await expect(btn).toBeHidden();
+  });
+}
