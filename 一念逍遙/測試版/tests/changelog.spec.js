@@ -445,18 +445,18 @@ test("日誌檔載入失敗：頻道頁說明原因，不跳通知", async ({ pa
   await expect(popup(page)).toHaveCount(0);
 });
 
-test("入口在版本標籤下，三種身分都看得到，且沒有日誌管理入口", async ({ page }) => {
+test("入口在匯入下面、管理員上面，三種身分都看得到，且沒有日誌管理入口", async ({ page }) => {
   await open(page, { user: { uid: "admin1", email: OWNER },
     data: { [SITE.users + "admin1"]: { changelogReadSeq: 999 } } }, HOME);
   await expect(page.locator('#sidebar a.admin-only').first()).toBeVisible();
-  await expect(page.locator("#sidebar")).not.toContainText("更新日誌管理");
+  await expect(page.locator("#sidebar a", { hasText: "更新日誌管理" })).toHaveCount(0); // 逐個選項看：「更新日誌」後面就是「管理員」，整段文字會連在一起
   for (const user of [undefined, A, null]) {
     if (user !== undefined) await page.evaluate((u) => window.__fake.setUser(u), user);
     await expect(page.locator("#changelog-entry")).toHaveCount(1);
     await expect(page.locator("#changelog-entry")).toBeVisible();
     await expect(page.locator("#changelog-entry")).toContainText("更新日誌");
   }
-  expect(await page.evaluate(() => { const home = document.querySelector("#sidebar .brand").nextElementSibling; return [home.textContent.trim(), home.nextElementSibling.id]; })).toEqual(["目錄", "changelog-entry"]); // 目錄最上面、日誌在它下一個（宇澤 2026-12-30）
+  expect(await page.evaluate(() => [document.querySelector("#sidebar .brand").nextElementSibling.textContent.trim(), document.getElementById("changelog-entry").nextElementSibling.textContent.trim()])).toEqual(["目錄", "管理員"]); // 目錄最上面、日誌在匯入下面、管理員上面（宇澤 2026-12-30）
   await page.keyboard.press("Escape");
   await page.click("#sidebar .test-badge"); /* 版本標籤也可點 */
   await expect(channel(page)).toBeVisible();

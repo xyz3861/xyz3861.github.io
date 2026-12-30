@@ -849,7 +849,7 @@
     var on = tester || (resolved ? admin : document.documentElement.classList.contains("admin-hint"));
     if (on && !sep) {
       sep = el("div", "side-sep"); sep.setAttribute("role", "separator");
-      side.insertBefore(sep, side.querySelector("a.admin-only"));
+      side.insertBefore(sep, side.querySelector(".changelog-entry, a.admin-only"));
       side.insertBefore(a, sep.nextSibling);
     } else if (!on && sep) {
       sep.remove(); side.insertBefore(a, document.getElementById("side-email"));
@@ -871,8 +871,8 @@
       if (busy) return;
       opener = a; picked = {}; openPicker();
     });
-    /* 放在管理員區之前，玩家與管理員看到的位置一致 */
-    var before = side.querySelector('a.admin-only:not([href$="測試版/"])') || document.getElementById("side-email");
+    /* 放在更新日誌、管理員區之前，玩家與管理員看到的位置一致 */
+    var before = side.querySelector(".changelog-entry") || side.querySelector('a.admin-only:not([href$="測試版/"])') || document.getElementById("side-email");
     if (before && before.parentNode === side) side.insertBefore(a, before); else side.appendChild(a);
   }
   function init() {

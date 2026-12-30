@@ -978,6 +978,22 @@
   ],
   "source": "v3.18.1發布紀錄"
  },
+ {
+  "env": "formal",
+  "version": "v3.18.2",
+  "seq": 44,
+  "popup": false,
+  "newVersion": "v3.18.2",
+  "date": "2026-12-30",
+  "title": "側欄的更新日誌移到下面",
+  "items": [
+   {
+    "category": "調整",
+    "text": "側欄的「更新日誌」移到所有計算機和匯入的下面"
+   }
+  ],
+  "source": "v3.18.2發布紀錄"
+ },
 
 
 

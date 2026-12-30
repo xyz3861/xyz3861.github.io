@@ -422,9 +422,10 @@ function mountSidebarEntry(container) {
   dot.setAttribute("aria-hidden", "true");
   a.appendChild(dot);
   function openFromSidebar() { location.href = channelUrl(); }
-  /* 永久入口：「目錄」的下一個（宇澤 2026-12-30 21:11，目錄要在最上面），全員含訪客可見，不參與排序 */
-  var home = host.querySelector("a:not(.sub)"), brand = home || host.querySelector(".brand");
-  if (brand && brand.parentNode === host) host.insertBefore(a, brand.nextSibling);
+  /* 永久入口：排在計算機、前往另一站、匯入的下面，管理員的上面（宇澤 2026-12-30 21:41），全員含訪客可見，不參與排序。
+     data-import.js、menu-order.js 插入項目時都會放在它前面，誰先跑順序都一樣 */
+  var next = host.querySelector('a.admin-only:not([href$="測試版/"])') || document.getElementById("side-email");
+  if (next && next.parentNode === host) host.insertBefore(a, next);
   else host.appendChild(a);
   /* 版本標籤本身可點開歷史（唯讀），鍵盤 Enter/Space 支援 */
   var badge = host.querySelector(".test-badge,.formal-badge,.version-badge");
