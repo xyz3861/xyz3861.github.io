@@ -422,8 +422,8 @@ function mountSidebarEntry(container) {
   dot.setAttribute("aria-hidden", "true");
   a.appendChild(dot);
   function openFromSidebar() { location.href = channelUrl(); }
-  /* 永久入口：左選單版本標籤（.brand）正下方，全員含訪客可見，不參與排序 */
-  var brand = host.querySelector(".brand");
+  /* 永久入口：「目錄」的下一個（宇澤 2026-12-30 21:11，目錄要在最上面），全員含訪客可見，不參與排序 */
+  var home = host.querySelector("a:not(.sub)"), brand = home || host.querySelector(".brand");
   if (brand && brand.parentNode === host) host.insertBefore(a, brand.nextSibling);
   else host.appendChild(a);
   /* 版本標籤本身可點開歷史（唯讀），鍵盤 Enter/Space 支援 */

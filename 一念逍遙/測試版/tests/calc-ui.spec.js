@@ -133,7 +133,7 @@ for (const SITE of [{ name: "測試版", base: BASE, pre: "test:guest:" }, { nam
   test("側欄金框：更新日誌每一頁只有「更新日誌」、目錄和計算機只有自己", async ({ page }) => {
     const logs = SITE.name === "測試版" ? ["", "v1/", "v5/", "正式版/", "正式版/v3/"] : ["", "v1/", "v2/", "v3/"];
     const want = [...logs.map((x) => ["更新日誌/" + x, "更新日誌"]), ["", "目錄"], ...Object.keys(CALCS).map((x) => [x + "/", x])];
-    for (const [path, name] of want) { await page.goto(SITE.base + encodeURI(path)); await expect(page.locator("#changelog-entry")).toHaveCount(1);
+    for (const [path, name] of want) { await page.goto(SITE.base + encodeURI(path)); await expect(page.locator("#changelog-entry")).toHaveCount(1); expect(await page.evaluate(() => [...document.querySelectorAll("#sidebar a")].slice(0, 2).map((e) => e.id || e.textContent.trim())), path).toEqual(["目錄", "changelog-entry"]);
       const on = page.locator("#sidebar a.active"); await expect(on, path).toHaveCount(1); await expect(on, path).toContainText(name);
       const c = await page.evaluate(() => [...document.querySelectorAll("#sidebar a")].map((a) => [a.classList.contains("active"), getComputedStyle(a).borderTopColor])); const gold = c.find((x) => x[0])[1];
       expect(c.every((x) => x[0] || x[1] !== gold), path).toBe(true); }

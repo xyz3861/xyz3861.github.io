@@ -456,7 +456,7 @@ test("入口在版本標籤下，三種身分都看得到，且沒有日誌管�
     await expect(page.locator("#changelog-entry")).toBeVisible();
     await expect(page.locator("#changelog-entry")).toContainText("更新日誌");
   }
-  expect(await page.evaluate(() => document.querySelector("#sidebar .brand").nextElementSibling.id)).toBe("changelog-entry");
+  expect(await page.evaluate(() => { const home = document.querySelector("#sidebar .brand").nextElementSibling; return [home.textContent.trim(), home.nextElementSibling.id]; })).toEqual(["目錄", "changelog-entry"]); // 目錄最上面、日誌在它下一個（宇澤 2026-12-30）
   await page.keyboard.press("Escape");
   await page.click("#sidebar .test-badge"); /* 版本標籤也可點 */
   await expect(channel(page)).toBeVisible();
